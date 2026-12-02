@@ -5,6 +5,7 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.importer.FancyImport;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -39,9 +40,11 @@ public final class DisplayCommand implements TabExecutor {
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
 
     private final Main plugin;
+    private final FancyImport fancy;
 
     public DisplayCommand(Main plugin) {
         this.plugin = plugin;
+        this.fancy = new FancyImport(plugin);
     }
 
     @Override
@@ -74,6 +77,10 @@ public final class DisplayCommand implements TabExecutor {
         }
 
         boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "wand", "import", "capture").contains(sub);
+        if (sub.equals("import") && "fancy".equals(name)) {
+            fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
+            return true;
+        }
         if (needsPlayer && player == null) {
             messages.send(sender, "players-only");
             return true;
@@ -136,7 +143,7 @@ public final class DisplayCommand implements TabExecutor {
                 plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
             case "wand" -> wand.give(player);
-            case "undo" -> service.undo(sender, null);
+            case "undo" -> fancy.undo(sender);
             case "reload" -> {
                 plugin.reload();
                 plugin.messages().send(sender, "reloaded");
@@ -272,6 +279,10 @@ public final class DisplayCommand implements TabExecutor {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("import")) {
+            options.add("fancy");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("import") && args[1].equalsIgnoreCase("fancy")) {
+            options.add("--dry");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("create")) {
             options.addAll(CONTENTS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
