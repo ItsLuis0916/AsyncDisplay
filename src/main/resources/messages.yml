@@ -1,0 +1,115 @@
+prefix: "<#00B0FF><b>DISPLAY</b> <gray>▷ <white>"
+
+players-only: "{prefix}<#FF0000>Only players can use this."
+reloaded: "{prefix}Configuration reloaded."
+
+help:
+  - "{prefix}<#00B0FF>/display <white>- object list"
+  - "<#00B0FF>/display create [name] [text|item|block]"
+  - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
+  - "<#00B0FF>/display clone <name> [new name]"
+  - "<#00B0FF>/display set <name> <key> [value]"
+  - "<#00B0FF>/display list|wand|undo|reload|debug"
+
+debug:
+  - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
+  - "{prefix}Viewers <#00B0FF>{viewers} <white>client entities <#00B0FF>{entities}"
+  - "{prefix}Last tick <#00B0FF>{micros} µs <white>undo steps <#00B0FF>{undo}"
+
+list:
+  header: "{prefix}<#00B0FF>{count} <white>objects"
+  entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <gray>{world} {x} {y} {z}"
+
+object:
+  created: "{prefix}<#00B0FF>{name} <white>created."
+  deleted: "{prefix}<#00B0FF>{name} <white>moved to the trash folder."
+  saved: "{prefix}<#00B0FF>{name} <white>saved."
+  unknown: "{prefix}<#FF0000>There is no object called {name}."
+  exists: "{prefix}<#FF0000>{name} already exists."
+  bad-name: "{prefix}<#FF0000>Names use a-z, 0-9, _ and -, up to 48 characters."
+  bad-number: "{prefix}<#FF0000>{value} is not a number."
+  no-item: "{prefix}<#FF0000>Hold the item first."
+  no-block: "{prefix}<#FF0000>Hold a block first."
+  no-world: "{prefix}<#FF0000>World {world} is not loaded."
+  not-animated: "{prefix}<#FF0000>{name} has no running animation."
+
+store:
+  reloaded: "{prefix}<#00B0FF>{name} <white>reloaded from disk."
+  broken: "{prefix}<#FF0000>{name}.yml is not readable. The file stays untouched."
+  conflict: "{prefix}<#FF0000>{name}.yml was changed by hand. Reloaded, nothing overwritten."
+  invalid: "{prefix}<#FF0000>That change would break {name}.yml."
+  failed: "{prefix}<#FF0000>Could not save {name}."
+  scan-failed: "{prefix}<#FF0000>Could not read the objects folder: {name}"
+
+undo:
+  done: "{prefix}Last change on <#00B0FF>{name} <white>undone."
+  empty: "{prefix}<#FF0000>Nothing to undo."
+
+wand:
+  item-name: "<#00B0FF><b>Editor Wand"
+  item-lore:
+    - "<white>Right click: grab"
+    - "<white>Scroll: distance, angle or size"
+    - "<white>Sneak + scroll: switch mode"
+    - "<white>Left click: place"
+    - "<white>Sneak + right click: dialog"
+    - "<white>Sneak + left click: undo"
+  given: "{prefix}Editor wand added."
+  grabbed: "{prefix}Holding <#00B0FF>{name}<white>."
+  released: "{prefix}<#00B0FF>{name} <white>placed."
+  cancelled: "{prefix}<#FF0000>Grab cancelled."
+  nothing: "{prefix}<#FF0000>You are not looking at an object."
+  busy: "{prefix}<#FF0000>Someone else is holding {name}."
+  actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
+  mode:
+    move: "Move"
+    rotate: "Rotate"
+    scale: "Size"
+
+dialog:
+  list-title: "<#00B0FF>Objects <gray>({count}) {page}/{pages}"
+  create-title: "<#00B0FF>Create object"
+  delete-title: "<#FF0000>Delete {name}?"
+  entry: "{key}. {text}"
+  content:
+    text: "Text"
+    item: "Item"
+    block: "Block"
+  button:
+    create: "Create"
+    wand: "Editor wand"
+    previous: "Previous page"
+    next: "Next page"
+    name: "Name"
+    type: "Type"
+    back: "Back"
+    save: "Save"
+    objects: "All objects"
+    refresh: "Refresh"
+    add: "Add"
+    up: "Move up"
+    down: "Move down"
+    remove: "Remove"
+    delete: "Delete"
+    grab: "Grab"
+    movehere: "Move here"
+    teleport: "Teleport"
+    duplicate: "Duplicate"
+    undo: "Undo"
+    play: "Play transition"
+    fromhand: "From hand"
+
+set-keys:
+  - text
+  - item
+  - block
+  - style.billboard
+  - style.scale
+  - style.view-distance
+  - style.background
+  - bedrock.text
+  - animation.enabled
+  - animation.frames
+  - animation.transition.type
+  - animation.bar.mode
+  - animation.interactive.enabled

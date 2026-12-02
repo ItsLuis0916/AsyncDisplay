@@ -1,0 +1,17 @@
+name: AsyncDisplay
+version: ${project.version}
+main: dev.luis.asyncDisplay.Main
+api-version: '26.2'
+folia-supported: true
+authors: [ luis ]
+depend: [ packetevents ]
+softdepend: [ PlaceholderAPI, floodgate ]
+
+commands:
+  display:
+    aliases: [ ad ]
+    permission: asyncdisplay.admin
+
+permissions:
+  asyncdisplay.admin:
+    default: op

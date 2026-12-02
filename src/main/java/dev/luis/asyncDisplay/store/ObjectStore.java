@@ -1,0 +1,212 @@
+package dev.luis.asyncDisplay.store;
+
+import dev.luis.asyncDisplay.object.DisplayObject;
+import org.bukkit.configuration.InvalidConfigurationException;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class ObjectStore {
+
+    public enum Result {
+        OK,
+        CONFLICT,
+        INVALID,
+        MISSING,
+        REJECTED,
+        FAILED
+    }
+
+    public record Change(String name, boolean broken) {
+    }
+
+    public record Undone(String name, Result result) {
+    }
+
+    private record Seen(String content, long modified, long size) {
+    }
+
+    private static final String SUFFIX = ".yml";
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS", Locale.ROOT);
+
+    private final Path objectsDir;
+    private final Path trashDir;
+    private final Path historyFile;
+    private final UndoStack undo;
+    private final Map<String, DisplayObject> objects = new ConcurrentHashMap<>();
+    private final Map<String, Seen> seen = new ConcurrentHashMap<>();
+    private final Set<String> broken = ConcurrentHashMap.newKeySet();
+
+    public ObjectStore(Path root, int undoLimit) throws IOException {
+        this.objectsDir = root.resolve("objects");
+        this.trashDir = root.resolve("trash");
+        this.historyFile = root.resolve("history.yml");
+        this.undo = new UndoStack(undoLimit);
+        Files.createDirectories(objectsDir);
+        if (Files.exists(historyFile)) undo.load(Files.readString(historyFile, StandardCharsets.UTF_8));
+    }
+
+    public DisplayObject get(String name) {
+        return name == null ? null : objects.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    public Collection<DisplayObject> all() {
+        return objects.values();
+    }
+
+    public boolean broken(String name) {
+        return broken.contains(name);
+    }
+
+    public synchronized int undoSize() {
+        return undo.size();
+    }
+
+    public synchronized List<Change> scan() throws IOException {
+        List<Change> changes = new ArrayList<>();
+        Set<String> present = new HashSet<>();
+
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(objectsDir, "*" + SUFFIX)) {
+            for (Path file : files) {
+                String fileName = file.getFileName().toString();
+                String name = fileName.substring(0, fileName.length() - SUFFIX.length());
+                if (!DisplayObject.validName(name)) continue;
+                present.add(name);
+                try {
+                    long modified = Files.getLastModifiedTime(file).toMillis();
+                    long size = Files.size(file);
+                    Seen known = seen.get(name);
+                    if (known != null && known.modified() == modified && known.size() == size) continue;
+
+                    String content = Files.readString(file, StandardCharsets.UTF_8);
+                    seen.put(name, new Seen(content, modified, size));
+                    if (known != null && known.content().equals(content)) continue;
+
+                    try {
+                        objects.put(name, DisplayObject.parse(name, content));
+                        broken.remove(name);
+                        changes.add(new Change(name, false));
+                    } catch (InvalidConfigurationException exception) {
+                        broken.add(name);
+                        changes.add(new Change(name, true));
+                    }
+                } catch (IOException exception) {
+                    changes.add(new Change(name, true));
+                }
+            }
+        }
+
+        for (String name : new ArrayList<>(seen.keySet())) {
+            if (present.contains(name)) continue;
+            seen.remove(name);
+            broken.remove(name);
+            if (objects.remove(name) != null) changes.add(new Change(name, false));
+        }
+
+        return changes;
+    }
+
+    public synchronized Result put(String name, String content) {
+        if (!DisplayObject.validName(name)) return Result.INVALID;
+        String before = knownContent(name);
+        Result result = apply(name, content);
+        if (result == Result.OK && !Objects.equals(before, content)) {
+            undo.push(new UndoStack.Entry(name, before, content));
+            saveHistory();
+        }
+        return result;
+    }
+
+    public synchronized Result delete(String name) {
+        String before = knownContent(name);
+        if (before == null) return Result.MISSING;
+        Result result = apply(name, null);
+        if (result == Result.OK) {
+            undo.push(new UndoStack.Entry(name, before, null));
+            saveHistory();
+        }
+        return result;
+    }
+
+    public synchronized Undone undo() {
+        UndoStack.Entry entry = undo.pop();
+        if (entry == null) return null;
+        saveHistory();
+        if (!Objects.equals(knownContent(entry.name()), entry.after())) return new Undone(entry.name(), Result.CONFLICT);
+        return new Undone(entry.name(), apply(entry.name(), entry.before()));
+    }
+
+    private String knownContent(String name) {
+        Seen known = seen.get(name);
+        return known == null ? null : known.content();
+    }
+
+    private Result apply(String name, String content) {
+        Path file = objectsDir.resolve(name + SUFFIX);
+        DisplayObject parsed = null;
+        if (content != null) {
+            try {
+                parsed = DisplayObject.parse(name, content);
+            } catch (InvalidConfigurationException exception) {
+                return Result.INVALID;
+            }
+        }
+        if (broken.contains(name)) return Result.CONFLICT;
+        try {
+            String disk = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
+            if (!Objects.equals(disk, knownContent(name))) return Result.CONFLICT;
+
+            if (content == null) {
+                if (disk != null) {
+                    Path target = trashDir.resolve(LocalDateTime.now().format(STAMP));
+                    Files.createDirectories(target);
+                    Files.move(file, target.resolve(name + SUFFIX), StandardCopyOption.REPLACE_EXISTING);
+                }
+                seen.remove(name);
+                objects.remove(name);
+                return Result.OK;
+            }
+
+            write(file, content);
+            seen.put(name, new Seen(content, Files.getLastModifiedTime(file).toMillis(), Files.size(file)));
+            objects.put(name, parsed);
+            return Result.OK;
+        } catch (IOException exception) {
+            return Result.FAILED;
+        }
+    }
+
+    private void saveHistory() {
+        try {
+            write(historyFile, undo.serialize());
+        } catch (IOException exception) {
+            throw new java.io.UncheckedIOException(exception);
+        }
+    }
+
+    private static void write(Path file, String content) throws IOException {
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(temp, content, StandardCharsets.UTF_8);
+        try {
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+}
