@@ -75,14 +75,14 @@ icons:
 bodies:
   list:
     - "<gray>All holograms, NPCs and models."
-    - "<#FFDF25>▶ <b><u>CLICK</u></b> <#FFDF25>an object to edit it"
+    - "<gray>Click an object to edit it."
   create:
     - "<gray>The object appears in front of you."
   delete:
     - "<gray>The file goes to the trash folder. Undo brings it back."
   editor:
     - "<gray>The grid snaps to world coordinates while you hold an object."
-    - "<white>While holding: <#FFDF25><key:key.swapOffhand> <white>turns it on or off"
+    - "<white>While holding: <white><key:key.swapOffhand> turns it on or off"
   main:
     - "<white>World <#00B0FF>{world}"
     - "<white>Position <#00B0FF>{x} {y} {z}"

@@ -114,6 +114,7 @@ final class NpcEngine {
         private HitBox hit;
         private double width;
         private double height;
+        private double seatedHeight;
         private float scale;
         private float yaw;
         private float pitch;
@@ -328,7 +329,8 @@ final class NpcEngine {
         entry.scale = spec.style().scale();
         double[] size = settings.npcSize(type.name());
         entry.width = spec.width() > 0.0D ? spec.width() : size[0];
-        entry.height = spec.height() > 0.0D ? spec.height() : size[1] * settings.poseHeight(spec.pose().name());
+        entry.height = spec.bodyHeight(size[1], settings.poseHeight(spec.pose().name()));
+        entry.seatedHeight = spec.bodyHeight(size[1], settings.poseHeight(NpcPose.SITTING.name()));
         if (spec.points().size() > 1) {
             entry.path = new WalkPath(spec.points(), spec.speed(), spec.mode(), object.position().yaw());
         }
@@ -597,9 +599,17 @@ final class NpcEngine {
         DisplayStyle style = entry.spec.style().with(entry.spec.style().billboard(), entry.scale);
         name(entry.board, style, origin, lines, refresh, dirty);
         entry.board.sync(online, check);
+        lift(entry, entry.board);
         if (entry.flat == null) return;
         name(entry.flat, style, origin, lines, refresh, dirty);
         entry.flat.sync(online, check);
+        lift(entry, entry.flat);
+    }
+
+    private static void lift(Live entry, PacketBoard board) {
+        for (Seen seen : entry.viewers.values()) {
+            board.lift(seen.player, NpcSpec.nameLift(entry.height, entry.seatedHeight, entry.scale, seen.seated));
+        }
     }
 
     private void name(PacketBoard board, DisplayStyle style, Location origin, List<String> lines, boolean refresh,

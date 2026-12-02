@@ -441,8 +441,9 @@ public final class Dialogs {
         }
 
         for (Map.Entry<String, Object> item : items.entrySet()) {
-            Component text = messages.get().text("dialog.entry",
-                    "key", map ? item.getKey() : String.valueOf(Integer.parseInt(item.getKey()) + 1),
+            Component text = map ? messages.get().text("dialog.entry-named", "key", item.getKey())
+                    : messages.get().text("dialog.entry",
+                    "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
                     "text", TextFormat.plain(String.valueOf(item.getValue())));
             Page next = Page.push(page,
                     new Page(page.object(), itemForm, YamlPaths.join(path, item.getKey()), true, 0, null));

@@ -40,10 +40,13 @@ models:
 
 create:
   distance: 3.0
+  ground-range: 64
+  ground-tolerance: 0.1
 
 interact:
   dedupe-millis: 100
   max-hitbox-width: 6.0
+  text-center: 0.125
 
 npc:
   name-gap: 0.2
@@ -61,6 +64,10 @@ npc:
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
     mineskin-url: "https://api.mineskin.org/v2/generate"
     mineskin-key: ""
+  hidden-in-peaceful: [ blaze, bogged, breeze, cave_spider, creaking, creeper, drowned, elder_guardian, enderman,
+    endermite, evoker, ghast, giant, guardian, hoglin, husk, illusioner, magma_cube, parched, phantom, piglin_brute,
+    pillager, ravager, silverfish, skeleton, slime, spider, stray, vex, vindicator, warden, witch, wither,
+    wither_skeleton, zoglin, zombie, zombie_villager, zombified_piglin ]
   pose-height:
     sneaking: 0.83
     sleeping: 0.15

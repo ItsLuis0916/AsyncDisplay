@@ -45,6 +45,7 @@ npc:
   unknown-emote: "{prefix}<#FF0000>Use {allowed}."
   no-player: "{prefix}<#FF0000>{name} is not online."
   skin-no-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml: {name}"
+  peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
 
 model:
@@ -134,8 +135,8 @@ wand:
   nothing: "{prefix}<#FF0000>You are not looking at an object."
   busy: "{prefix}<#FF0000>Someone else is holding {name}."
   actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
-  grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <dark_gray>| <#FFDF25><key:key.swapOffhand>"
-  grid-off: " <dark_gray>| <white>Grid off <dark_gray>| <#FFDF25><key:key.swapOffhand>"
+  grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <dark_gray>| <white><key:key.swapOffhand>"
+  grid-off: " <dark_gray>| <white>Grid off <dark_gray>| <white><key:key.swapOffhand>"
   mode:
     move: "Move"
     rotate: "Rotate"
@@ -146,6 +147,7 @@ dialog:
   create-title: "<#00B0FF>Create object"
   delete-title: "<#FF0000>Delete {name}?"
   entry: "{key}. {text}"
+  entry-named: "{key}"
   editor:
     title: "<#00B0FF>Editor settings"
     snap: "Grid snapping"

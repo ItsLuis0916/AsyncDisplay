@@ -67,6 +67,14 @@ public record NpcSpec(String entity,
                 root.getDouble("hitbox.height", 0.0D));
     }
 
+    public double bodyHeight(double typeHeight, double poseFactor) {
+        return height > 0.0D ? height : typeHeight * poseFactor;
+    }
+
+    public static double nameLift(double height, double seatedHeight, double scale, boolean seated) {
+        return seated ? (seatedHeight - height) * scale : 0.0D;
+    }
+
     public boolean clickable() {
         return !left.isEmpty() || !right.isEmpty();
     }

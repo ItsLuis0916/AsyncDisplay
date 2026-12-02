@@ -232,6 +232,10 @@ public record Settings(FileConfiguration file) {
         return Math.max(0L, file.getLong("interact.dedupe-millis", 100L));
     }
 
+    public double textCenter() {
+        return file.getDouble("interact.text-center", 0.125D);
+    }
+
     public double maxHitboxWidth() {
         return Math.max(0.1D, file.getDouble("interact.max-hitbox-width", 6.0D));
     }
