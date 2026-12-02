@@ -60,7 +60,8 @@ public final class DisplayCommand implements TabExecutor {
                 return true;
             }
             if (service.store().get(name) == null) {
-                messages.send(sender, "object.unknown", "name", name);
+                messages.send(sender, service.store().broken(name) ? ObjectService.conflictKey(true) : "object.unknown",
+                        "name", name);
                 return true;
             }
         }
@@ -153,7 +154,8 @@ public final class DisplayCommand implements TabExecutor {
         String raw = args.length > 3 ? String.join(" ", Arrays.copyOfRange(args, 3, args.length)) : null;
         Object value = raw == null ? null : value(raw);
         plugin.service().edit(sender, name, config -> {
-            Object stored = value instanceof String && YamlPaths.get(config, path) instanceof List<?> ? List.of(value) : value;
+            boolean lines = path.equals("text") || path.equals("bedrock.text") || YamlPaths.get(config, path) instanceof List<?>;
+            Object stored = lines && value != null && !(value instanceof List<?>) ? List.of(String.valueOf(value)) : value;
             if (!YamlPaths.set(config, path, stored)) throw new IllegalArgumentException(path);
         }, result -> saved(result, sender, name));
     }

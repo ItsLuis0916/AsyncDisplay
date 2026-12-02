@@ -62,6 +62,7 @@ public final class AnimationReader {
         bar.setAnimate(section.getBoolean("bar.animate", true));
         bar.setBackground(section.getString("bar.background", bar.background()));
         bar.setForeground(section.getString("bar.foreground", bar.foreground()));
+        bar.setBackdrop(section.getString("bar.backdrop", bar.backdrop()));
         bar.setDotCount(section.getInt("bar.dot-count", 10));
         bar.setDotSymbol(section.getString("bar.dot-symbol", bar.dotSymbol()));
         bar.setDotSeparator(section.getString("bar.dot-separator", bar.dotSeparator()));

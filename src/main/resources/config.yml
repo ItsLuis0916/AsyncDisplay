@@ -41,6 +41,36 @@ models:
 create:
   distance: 3.0
 
+limits:
+  style:
+    scale: [0.01, 64]
+    view-distance: [1, 512]
+    line-width: [1, 100000]
+    opacity: [0, 255]
+    shadow-radius: [0, 64]
+    shadow-strength: [0, 16]
+  animation:
+    near-radius: [0.5, 256]
+    scale: [0.01, 64]
+    frame-duration-millis: [50, 3600000]
+    transition:
+      duration-millis: [0, 600000]
+      fade-millis: [0, 600000]
+      fade-portion: [0, 1]
+    lines:
+      row-delay-millis: [0, 600000]
+    bar:
+      row: [-1, 1000]
+      length: [0.01, 64]
+      thickness: [0.01, 64]
+      half-width: [0, 64]
+      dot-count: [1, 200]
+    sound:
+      volume: [0, 10]
+      pitch-min: [0, 2]
+      pitch-max: [0, 2]
+      radius: [0, 512]
+
 wand:
   material: BLAZE_ROD
   grab-range: 24

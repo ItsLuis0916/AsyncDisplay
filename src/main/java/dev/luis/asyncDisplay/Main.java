@@ -8,6 +8,7 @@ import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.editor.Capture;
 import dev.luis.asyncDisplay.editor.ModelImport;
 import dev.luis.asyncDisplay.editor.ObjectService;
+import dev.luis.asyncDisplay.editor.ValueCheck;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
@@ -20,7 +21,9 @@ import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -30,6 +33,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +49,7 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile Settings settings;
     private volatile Messages messages;
     private volatile Messages forms;
+    private volatile ValueCheck check;
     private volatile HologramEngine engine;
     private InteractionManager interactions;
     private ObjectService service;
@@ -63,15 +71,17 @@ public final class Main extends JavaPlugin implements Listener {
         load();
         Placeholders.detect();
         ObjectStore store;
+        List<ObjectStore.Change> found;
         try {
             store = new ObjectStore(getDataFolder().toPath(), settings.undoLimit());
-            store.scan();
+            found = store.scan();
             library = new ModelLibrary(getDataFolder().toPath(),
                     () -> settings.defaultStepTicks(), () -> settings.maxPartsPerModel());
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        service = new ObjectService(this, store, () -> messages);
+        service = new ObjectService(this, store, () -> messages, () -> check);
+        service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
         interactions = new InteractionManager(this, () -> settings.placeholderRefreshMillis());
         wand = new Wand(this, () -> settings, () -> messages, () -> engine, service);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);
@@ -120,6 +130,25 @@ public final class Main extends JavaPlugin implements Listener {
         settings = new Settings(getConfig());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
+        check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
+                raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name));
+    }
+
+    private YamlConfiguration schema() {
+        try (Reader reader = new InputStreamReader(getResource("schema.yml"), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(reader);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private static boolean blockData(String raw) {
+        try {
+            Bukkit.createBlockData(raw);
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private void start() {

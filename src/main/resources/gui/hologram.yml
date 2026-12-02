@@ -152,6 +152,7 @@ forms:
       - { key: text-shadow, type: bool, label: "Shadow", default: false }
       - { key: animate, type: bool, label: "Move with the rows", default: true }
       - { key: background, type: text, label: "Track", default: "<#4D4D4D><st>                    </st>" }
+      - { key: backdrop, type: text, label: "Box behind the bar: transparent, default, #AARRGGBB", default: transparent }
       - { key: foreground, type: text, label: "Fill", default: "<#B716FA><st>                    </st>" }
       - { key: dot-count, type: int, label: "Dots", default: 10 }
       - { key: dot-symbol, type: text, label: "Dot symbol", default: "⏺" }

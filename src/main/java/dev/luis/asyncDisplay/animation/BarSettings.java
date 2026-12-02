@@ -26,6 +26,8 @@ public final class BarSettings {
     private String background = "<#4D4D4D><st>                    </st>";
     private String foreground = "<#B716FA><st>                    </st>";
 
+    private String backdrop = "transparent";
+
     private int dotCount = 10;
 
     private String dotSymbol = "⏺";
@@ -135,6 +137,14 @@ public final class BarSettings {
 
     public void setForeground(String foreground) {
         this.foreground = foreground == null ? "" : foreground;
+    }
+
+    public String backdrop() {
+        return backdrop;
+    }
+
+    public void setBackdrop(String backdrop) {
+        this.backdrop = backdrop == null ? "transparent" : backdrop;
     }
 
     public int dotCount() {

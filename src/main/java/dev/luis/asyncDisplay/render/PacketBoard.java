@@ -209,15 +209,12 @@ public final class PacketBoard {
         }
     }
 
-    public void setRowShadow(int index, boolean shadow) {
+    public void setRowLook(int index, DisplayStyle look) {
         if (flat) return;
         PacketDisplay display = row(index);
-        byte flags = style.textFlags();
-        byte updated = shadow
-                ? (byte) (flags | PacketDisplay.FLAG_SHADOW)
-                : (byte) (flags & ~PacketDisplay.FLAG_SHADOW);
-        if (display.textFlags() == updated) return;
-        display.textFlags(updated);
+        if (display.textFlags() == look.textFlags() && display.backgroundArgb() == look.backgroundArgb()) return;
+        display.textFlags(look.textFlags());
+        display.backgroundArgb(look.backgroundArgb());
         forgetRow(index);
         for (Viewer viewer : resolved) display.sendMetadata(viewer.player());
     }

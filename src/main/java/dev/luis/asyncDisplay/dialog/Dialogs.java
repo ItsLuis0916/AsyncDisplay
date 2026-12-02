@@ -97,7 +97,7 @@ public final class Dialogs {
         Component title = messages.get().text("dialog.list-title",
                 "count", String.valueOf(names.size()), "page", String.valueOf(current + 1),
                 "pages", String.valueOf(pages));
-        send(player, title, List.of(), buttons, null);
+        send(player, title, List.of(), buttons);
     }
 
     public void create(Player player) {
@@ -111,14 +111,15 @@ public final class Dialogs {
                 DialogInput.singleOption("content", label("type"), options)
                         .width(settings.get().dialogWidth()).build());
 
-        List<ActionButton> buttons = List.of(button(player, label("create"), view -> {
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(player, label("create"), view -> {
             String name = text(view, "name").trim().toLowerCase(Locale.ROOT);
             service.create(player, name, text(view, "content"), inFront(player), result -> {
                 if (result == dev.luis.asyncDisplay.store.ObjectStore.Result.OK) open(player, name);
             });
         }));
-        send(player, messages.get().text("dialog.create-title"), inputs, buttons,
-                button(player, label("back"), view -> list(player, 0)));
+        buttons.add(button(player, label("back"), view -> list(player, 0)));
+        send(player, messages.get().text("dialog.create-title"), inputs, buttons);
     }
 
     public Position inFront(Player player) {
@@ -159,13 +160,13 @@ public final class Dialogs {
         }
         if (page.item()) itemButtons(player, page, fields, buttons);
 
-        ActionButton exit = page.parent() == null
-                ? button(player, label("objects"), view -> list(player, 0))
-                : button(player, label("back"), view -> show(player, page.parent()));
         if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> show(player, page)));
+        buttons.add(page.parent() == null
+                ? button(player, label("objects"), view -> list(player, 0))
+                : button(player, label("back"), view -> show(player, page.parent())));
 
         send(player, TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name())),
-                inputs, buttons, exit);
+                inputs, buttons);
     }
 
     private void input(YamlConfiguration config, Page page, Map<?, ?> spec, String id,
@@ -368,13 +369,10 @@ public final class Dialogs {
     }
 
     private void confirmDelete(Player player, Page page) {
-        Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(messages.get().text("dialog.delete-title", "name", page.object())).build())
-                .type(DialogType.confirmation(
-                        button(player, label("delete"), view -> service.delete(player, page.object(),
-                                result -> list(player, 0))),
-                        button(player, label("back"), view -> show(player, page)))));
-        player.showDialog(dialog);
+        send(player, messages.get().text("dialog.delete-title", "name", page.object()), List.of(), List.of(
+                button(player, label("delete"), view -> service.delete(player, page.object(),
+                        result -> list(player, 0))),
+                button(player, label("back"), view -> show(player, page))));
     }
 
     private ActionButton save(Player player, Page page, Component label, List<Field> fields, Runnable then) {
@@ -394,7 +392,10 @@ public final class Dialogs {
             return;
         }
         service.edit(player, page.object(), config -> changes.forEach(change -> change.accept(config)),
-                result -> then.run());
+                result -> {
+                    if (result == dev.luis.asyncDisplay.store.ObjectStore.Result.OK) then.run();
+                    else show(player, page);
+                });
     }
 
     private Consumer<YamlConfiguration> change(Player player, Field field, DialogResponseView view, String id) {
@@ -420,11 +421,8 @@ public final class Dialogs {
             case "number", "int" -> {
                 if (value.isBlank()) yield config -> YamlPaths.set(config, field.path(), null);
                 Double number = number(value);
-                if (number == null) {
-                    messages.get().send(player, "object.bad-number", "value", value);
-                    yield null;
-                }
-                Object stored = field.type().equals("int") ? (Object) Math.round(number) : number;
+                Object stored = number == null ? value
+                        : field.type().equals("int") && number == Math.rint(number) ? (Object) Math.round(number) : number;
                 yield config -> YamlPaths.set(config, field.path(), stored);
             }
             case "lines" -> {
@@ -466,11 +464,11 @@ public final class Dialogs {
         return value == null ? "" : value;
     }
 
-    private void send(Player player, Component title, List<DialogInput> inputs, List<ActionButton> buttons,
-                      ActionButton exit) {
+    private void send(Player player, Component title, List<DialogInput> inputs, List<ActionButton> buttons) {
+        ActionButton close = ActionButton.builder(label("close")).width(settings.get().dialogButtonWidth()).build();
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(title).inputs(inputs).build())
-                .type(DialogType.multiAction(buttons, exit, settings.get().dialogColumns())));
+                .base(DialogBase.builder(title).canCloseWithEscape(true).inputs(inputs).build())
+                .type(DialogType.multiAction(buttons, close, settings.get().dialogColumns())));
         player.showDialog(dialog);
     }
 }

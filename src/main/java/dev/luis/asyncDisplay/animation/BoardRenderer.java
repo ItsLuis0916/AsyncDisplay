@@ -93,6 +93,8 @@ public final class BoardRenderer {
         float scale = rowScale(board, settings);
         double offsetY = (settings.rowStartOffset() - slot * settings.rowSpacing()) * scale;
 
+        board.setRowLook(index, board.style());
+
         boolean dynamic = Placeholders.has(line);
         String previous = lastText.get(key);
 
@@ -217,8 +219,8 @@ public final class BoardRenderer {
         pushText(board, trackIndex, board.name() + "#bartrack", bar.background());
         pushText(board, fillIndex, board.name() + "#barfill", fill);
 
-        board.setRowShadow(trackIndex, bar.textShadow());
-        board.setRowShadow(fillIndex, bar.textShadow());
+        board.setRowLook(trackIndex, board.style().backdrop(bar.backdrop(), bar.textShadow()));
+        board.setRowLook(fillIndex, board.style().backdrop("transparent", bar.textShadow()));
 
         float thickness = (float) bar.thickness() * boardScale;
         float length = (float) bar.length() * boardScale;
@@ -293,7 +295,7 @@ public final class BoardRenderer {
                 bar.dotCount(), frameColor);
 
         pushText(board, index, board.name() + "#bar", dots);
-        board.setRowShadow(index, bar.textShadow());
+        board.setRowLook(index, board.style().backdrop(bar.backdrop(), bar.textShadow()));
 
         Vector3f scale = new Vector3f(boardScale, boardScale, boardScale);
         boolean holding = state.phase() == AnimationState.Phase.HOLDING;

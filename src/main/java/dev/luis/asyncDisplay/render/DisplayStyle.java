@@ -45,6 +45,15 @@ public record DisplayStyle(byte billboard,
                 (float) Math.max(0.01D, root.getDouble("style.scale", 1.0D)));
     }
 
+    public DisplayStyle backdrop(String raw, boolean shadow) {
+        String value = raw.trim().toLowerCase(Locale.ROOT);
+        int flags = textFlags & ~(PacketDisplay.FLAG_SHADOW | PacketDisplay.FLAG_DEFAULT_BACKGROUND);
+        if (shadow) flags |= PacketDisplay.FLAG_SHADOW;
+        if (value.equals("default")) flags |= PacketDisplay.FLAG_DEFAULT_BACKGROUND;
+        return new DisplayStyle(billboard, argb(value), (byte) flags, lineWidth, viewDistance, textOpacity,
+                shadowRadius, shadowStrength, scale);
+    }
+
     public DisplayStyle with(byte newBillboard, float newScale) {
         return new DisplayStyle(newBillboard, backgroundArgb, textFlags, lineWidth, viewDistance, textOpacity,
                 shadowRadius, shadowStrength, newScale);

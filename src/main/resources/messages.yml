@@ -55,7 +55,24 @@ object:
   no-world: "{prefix}<#FF0000>World {world} is not loaded."
   not-animated: "{prefix}<#FF0000>{name} has no running animation."
 
+invalid:
+  key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
+  number: "{prefix}<#FF0000>{key}: {value} is not a number. Nothing saved."
+  int: "{prefix}<#FF0000>{key}: {value} is not a whole number. Nothing saved."
+  range: "{prefix}<#FF0000>{key}: {value} is out of range ({allowed}). Nothing saved."
+  bool: "{prefix}<#FF0000>{key}: {value} is not valid. Use {allowed}. Nothing saved."
+  option: "{prefix}<#FF0000>{key}: {value} is not valid. Use {allowed}. Nothing saved."
+  item: "{prefix}<#FF0000>{key}: {value} is not an item. Nothing saved."
+  block: "{prefix}<#FF0000>{key}: {value} is not a block. Nothing saved."
+  model: "{prefix}<#FF0000>{key}: there is no model file {value}. Nothing saved."
+  color: "{prefix}<#FF0000>{key}: {value} is not a colour. Use transparent, default, #RRGGBB or #AARRGGBB."
+
+log:
+  broken: "{name}.yml is not readable. The file stays untouched."
+  scan-failed: "Could not read the objects folder: {name}"
+
 store:
+  damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."
   reloaded: "{prefix}<#00B0FF>{name} <white>reloaded from disk."
   broken: "{prefix}<#FF0000>{name}.yml is not readable. The file stays untouched."
   conflict: "{prefix}<#FF0000>{name}.yml was changed by hand. Reloaded, nothing overwritten."
@@ -106,6 +123,7 @@ dialog:
     name: "Name"
     type: "Type"
     back: "Back"
+    close: "Close"
     save: "Save"
     objects: "All objects"
     refresh: "Refresh"
@@ -136,6 +154,7 @@ set-keys:
   - animation.frames
   - animation.transition.type
   - animation.bar.mode
+  - animation.bar.backdrop
   - animation.interactive.enabled
   - model
   - animation.clip

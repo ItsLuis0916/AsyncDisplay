@@ -140,6 +140,10 @@ public final class PacketDisplay {
         this.backgroundArgb = backgroundArgb;
     }
 
+    public int backgroundArgb() {
+        return backgroundArgb;
+    }
+
     public byte textFlags() {
         return textFlags;
     }
