@@ -15,6 +15,29 @@ bedrock:
   enabled: true
   line-spacing: 0.28
 
+models:
+  max-parts-per-model: 2000
+  max-parts-per-player: 1500
+  lod-levels:
+    - { distance: 24, min-volume: 0.002 }
+    - { distance: 40, min-volume: 0.03 }
+  bedrock:
+    min-volume: 0.01
+    max-parts: 300
+  click:
+    reach: 6.0
+    cancel-event: true
+    cooldown-millis: 300
+  default-step-ticks: 2
+  api:
+    url: "https://www.block-display.com/server-api"
+    timeout-seconds: 20
+    max-bytes: 8388608
+  capture:
+    radius: 3.0
+    max-radius: 16.0
+    cooldown-millis: 2000
+
 create:
   distance: 3.0
 
@@ -67,3 +90,14 @@ defaults:
       billboard: FIXED
       scale: 1.0
       view-distance: 48
+  model:
+    style:
+      scale: 1.0
+      view-distance: 48
+    animation:
+      trigger: NONE
+      repeat: false
+      near-radius: 6.0
+      click-button: ANY
+    bedrock:
+      mode: SIMPLIFIED

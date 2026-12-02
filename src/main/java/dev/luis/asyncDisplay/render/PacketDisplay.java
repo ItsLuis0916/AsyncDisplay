@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
@@ -29,6 +30,12 @@ public final class PacketDisplay {
     private static final int IDX_POS_ROT_DURATION = 10;
     private static final int IDX_TRANSLATION = 11;
     private static final int IDX_SCALE = 12;
+    private static final int IDX_LEFT_ROTATION = 13;
+    private static final int IDX_RIGHT_ROTATION = 14;
+    private static final int IDX_BRIGHTNESS = 16;
+    private static final int IDX_GLOW_COLOR = 22;
+    private static final int IDX_ENTITY_FLAGS = 0;
+    private static final byte ENTITY_GLOWING = 0x40;
     private static final int IDX_BILLBOARD = 15;
     private static final int IDX_VIEW_RANGE = 17;
     private static final int IDX_SHADOW_RADIUS = 18;
@@ -75,6 +82,11 @@ public final class PacketDisplay {
     private float shadowRadius;
     private float shadowStrength = 1.0F;
     private byte textOpacity = -1;
+    private Quaternion4f leftRotation;
+    private Quaternion4f rightRotation;
+    private int brightness = -1;
+    private boolean glowing;
+    private int glowColor = -1;
 
     public PacketDisplay(Location location) {
         this.location = location.clone();
@@ -157,24 +169,60 @@ public final class PacketDisplay {
         return textOpacity;
     }
 
+    public void rotation(Quaternion4f left, Quaternion4f right) {
+        this.leftRotation = left;
+        this.rightRotation = right;
+    }
+
+    public void brightness(int brightness) {
+        this.brightness = brightness;
+    }
+
+    public void glow(boolean glowing, int color) {
+        this.glowing = glowing;
+        this.glowColor = color;
+    }
+
     public void spawn(Player player) {
+        send(player, spawnPacket());
+        sendMetadata(player);
+    }
+
+    public PacketWrapper<?> spawnPacket() {
         EntityType type = switch (kind) {
             case TEXT -> EntityTypes.TEXT_DISPLAY;
             case ITEM -> EntityTypes.ITEM_DISPLAY;
             case BLOCK -> EntityTypes.BLOCK_DISPLAY;
         };
-        send(player, new WrapperPlayServerSpawnEntity(
+        return new WrapperPlayServerSpawnEntity(
                 entityId,
                 Optional.of(uuid),
                 type,
                 new Vector3d(location.getX(), location.getY(), location.getZ()),
                 location.getPitch(), location.getYaw(), location.getYaw(), 0,
-                Optional.empty()));
-        sendMetadata(player);
+                Optional.empty());
     }
 
     public void sendMetadata(Player player) {
-        send(player, new WrapperPlayServerEntityMetadata(entityId, metadata()));
+        send(player, metadataPacket());
+    }
+
+    public PacketWrapper<?> metadataPacket() {
+        return new WrapperPlayServerEntityMetadata(entityId, metadata());
+    }
+
+    public PacketWrapper<?> posePacket(Vector3f poseTranslation, Vector3f poseScale, Quaternion4f left,
+                                       Quaternion4f right, Integer delayTicks, Integer durationTicks) {
+        List<EntityData<?>> data = new ArrayList<>(6);
+        if (delayTicks != null) data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, delayTicks));
+        if (durationTicks != null) data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, durationTicks));
+        if (poseTranslation != null) {
+            data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, poseTranslation));
+            data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, poseScale));
+            data.add(new EntityData<>(IDX_LEFT_ROTATION, EntityDataTypes.QUATERNION, left));
+            data.add(new EntityData<>(IDX_RIGHT_ROTATION, EntityDataTypes.QUATERNION, right));
+        }
+        return new WrapperPlayServerEntityMetadata(entityId, data);
     }
 
     public void sendTransform(Player player, boolean withOpacity) {
@@ -221,9 +269,13 @@ public final class PacketDisplay {
     }
 
     public void sendTeleport(Player player) {
-        send(player, new WrapperPlayServerEntityTeleport(entityId,
+        send(player, teleportPacket());
+    }
+
+    public PacketWrapper<?> teleportPacket() {
+        return new WrapperPlayServerEntityTeleport(entityId,
                 new Vector3d(location.getX(), location.getY(), location.getZ()),
-                location.getYaw(), location.getPitch(), false));
+                location.getYaw(), location.getPitch(), false);
     }
 
     public void despawn(Player player) {
@@ -245,6 +297,11 @@ public final class PacketDisplay {
         data.add(new EntityData<>(IDX_VIEW_RANGE, EntityDataTypes.FLOAT, viewRange));
         data.add(new EntityData<>(IDX_SHADOW_RADIUS, EntityDataTypes.FLOAT, shadowRadius));
         data.add(new EntityData<>(IDX_SHADOW_STRENGTH, EntityDataTypes.FLOAT, shadowStrength));
+        if (leftRotation != null) data.add(new EntityData<>(IDX_LEFT_ROTATION, EntityDataTypes.QUATERNION, leftRotation));
+        if (rightRotation != null) data.add(new EntityData<>(IDX_RIGHT_ROTATION, EntityDataTypes.QUATERNION, rightRotation));
+        if (brightness >= 0) data.add(new EntityData<>(IDX_BRIGHTNESS, EntityDataTypes.INT, brightness));
+        if (glowing) data.add(new EntityData<>(IDX_ENTITY_FLAGS, EntityDataTypes.BYTE, ENTITY_GLOWING));
+        if (glowColor != -1) data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, glowColor));
         switch (kind) {
             case TEXT -> {
                 data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, text));

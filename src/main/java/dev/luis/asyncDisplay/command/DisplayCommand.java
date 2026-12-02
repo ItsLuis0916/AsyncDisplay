@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "grab", "set", "play", "wand", "undo", "reload", "debug");
+            "tp", "grab", "set", "play", "import", "capture", "wand", "undo", "reload", "debug");
     private static final List<String> NAMED = List.of("edit", "delete", "clone", "movehere", "tp", "grab", "set", "play");
     private static final List<String> CONTENTS = List.of("text", "item", "block");
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
@@ -65,7 +65,7 @@ public final class DisplayCommand implements TabExecutor {
             }
         }
 
-        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "wand").contains(sub);
+        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "wand", "import", "capture").contains(sub);
         if (needsPlayer && player == null) {
             messages.send(sender, "players-only");
             return true;
@@ -100,6 +100,21 @@ public final class DisplayCommand implements TabExecutor {
             case "set" -> set(sender, name, args);
             case "play" -> {
                 if (!plugin.engine().skip(name)) messages.send(sender, "object.not-animated", "name", name);
+            }
+            case "import" -> {
+                if (args.length < 2) {
+                    messages.send(sender, "help");
+                    return true;
+                }
+                plugin.modelImport().run(player, args[1], args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
+            }
+            case "capture" -> {
+                Double radius = args.length > 1 ? Dialogs.number(args[1]) : null;
+                if (args.length > 1 && radius == null) {
+                    messages.send(sender, "object.bad-number", "value", args[1]);
+                    return true;
+                }
+                plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
             case "wand" -> wand.give(player);
             case "undo" -> service.undo(sender, null);
@@ -168,6 +183,13 @@ public final class DisplayCommand implements TabExecutor {
                 "entities", String.valueOf(stats.entities()),
                 "micros", String.valueOf(stats.tickMicros()),
                 "undo", String.valueOf(plugin.service().store().undoSize()));
+        HologramEngine.ModelStats models = plugin.engine().modelStats();
+        plugin.messages().send(sender, "debug-models",
+                "models", String.valueOf(models.models()),
+                "viewers", String.valueOf(models.viewers()),
+                "parts", String.valueOf(models.parts()),
+                "packets", String.valueOf(models.packets()),
+                "micros", String.valueOf(models.tickMicros()));
     }
 
     @Override

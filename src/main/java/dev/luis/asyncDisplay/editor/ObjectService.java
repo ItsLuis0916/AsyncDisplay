@@ -83,13 +83,31 @@ public final class ObjectService {
         config.set("type", ObjectType.HOLOGRAM.name());
         config.set("content", content);
         position.write(config);
-        ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults." + content.toLowerCase(java.util.Locale.ROOT));
-        if (defaults != null) {
-            for (Map.Entry<String, Object> entry : defaults.getValues(true).entrySet()) {
-                if (!(entry.getValue() instanceof ConfigurationSection)) config.set(entry.getKey(), entry.getValue());
-            }
-        }
+        defaults(config, content.toLowerCase(java.util.Locale.ROOT));
         insert(sender, name, config.saveToString(), then);
+    }
+
+    public void createModel(CommandSender sender, String name, String model, Position position,
+                            Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.MODEL.name());
+        config.set("model", model);
+        position.write(config);
+        defaults(config, "model");
+        insert(sender, name, config.saveToString(), then);
+    }
+
+    private void defaults(YamlConfiguration config, String key) {
+        ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults." + key);
+        if (defaults == null) return;
+        for (Map.Entry<String, Object> entry : defaults.getValues(true).entrySet()) {
+            if (!(entry.getValue() instanceof ConfigurationSection)) config.set(entry.getKey(), entry.getValue());
+        }
+    }
+
+    public void run(Runnable task) {
+        if (!io.isShutdown()) io.execute(task);
     }
 
     private void insert(CommandSender sender, String name, String yaml, Consumer<ObjectStore.Result> then) {

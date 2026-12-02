@@ -9,12 +9,34 @@ help:
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
   - "<#00B0FF>/display set <name> <key> [value]"
+  - "<#00B0FF>/display import <id|file> [name]"
+  - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list|wand|undo|reload|debug"
 
 debug:
   - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
   - "{prefix}Viewers <#00B0FF>{viewers} <white>client entities <#00B0FF>{entities}"
   - "{prefix}Last tick <#00B0FF>{micros} µs <white>undo steps <#00B0FF>{undo}"
+
+debug-models:
+  - "{prefix}Models <#00B0FF>{models} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
+  - "{prefix}Model packets <#00B0FF>{packets} <white>tick <#00B0FF>{micros} µs"
+
+model:
+  fetching: "{prefix}Loading BDEngine export <#00B0FF>{id}<white>."
+  imported: "{prefix}<#00B0FF>{name} <white>imported, <#00B0FF>{parts} <white>parts, <#00B0FF>{animations} <white>animations."
+  not-found: "{prefix}<#FF0000>Export {id} does not exist or is older than 10 minutes."
+  rate-limited: "{prefix}<#FF0000>BDEngine rate limit. Try again in {seconds} seconds."
+  failed: "{prefix}<#FF0000>BDEngine request failed: {reason}"
+  no-file: "{prefix}<#FF0000>There is no models/{file}.json."
+  bad-file: "{prefix}<#FF0000>{file} has no readable display parts or is too large."
+  bad-source: "{prefix}<#FF0000>Use a 6 digit export id or a file name from models/ (a-z, 0-9, _ and -)."
+  save-failed: "{prefix}<#FF0000>Could not write the model file."
+
+capture:
+  done: "{prefix}Captured <#00B0FF>{count} <white>displays into <#00B0FF>{name}<white>."
+  nothing: "{prefix}<#FF0000>No display entities found."
+  too-many: "{prefix}<#FF0000>{count} displays, the limit per model is {limit}."
 
 list:
   header: "{prefix}<#00B0FF>{count} <white>objects"
@@ -54,6 +76,7 @@ wand:
     - "<white>Left click: place"
     - "<white>Sneak + right click: dialog"
     - "<white>Sneak + left click: undo"
+    - "<white>Sneak + swap hands: capture displays"
   given: "{prefix}Editor wand added."
   grabbed: "{prefix}Holding <#00B0FF>{name}<white>."
   released: "{prefix}<#00B0FF>{name} <white>placed."
@@ -98,6 +121,7 @@ dialog:
     undo: "Undo"
     play: "Play transition"
     fromhand: "From hand"
+    trigger: "Play animation"
 
 set-keys:
   - text
@@ -113,3 +137,11 @@ set-keys:
   - animation.transition.type
   - animation.bar.mode
   - animation.interactive.enabled
+  - model
+  - animation.clip
+  - animation.sound
+  - animation.trigger
+  - animation.repeat
+  - animation.near-radius
+  - animation.click-button
+  - bedrock.mode

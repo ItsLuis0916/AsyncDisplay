@@ -6,6 +6,7 @@ import dev.luis.asyncDisplay.animation.BoardRenderer;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.hologram.HologramSpec;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
@@ -15,9 +16,12 @@ import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.BoundingBox;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -36,6 +40,9 @@ public final class HologramEngine {
     }
 
     public record Stats(int objects, int rendered, int viewers, int entities, long tickMicros) {
+    }
+
+    public record ModelStats(int models, int viewers, int parts, int packets, long tickMicros) {
     }
 
     private static final String BEDROCK_SUFFIX = "~b";
@@ -57,6 +64,7 @@ public final class HologramEngine {
     private final ObjectStore store;
     private final InteractionManager interactions;
     private final BoardRenderer renderer;
+    private final ModelEngine models;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -67,12 +75,14 @@ public final class HologramEngine {
     private volatile long lastTickNanos;
     private boolean stopped;
 
-    public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions) {
+    public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
+                          ModelLibrary library) {
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
         this.interactions = interactions;
         this.renderer = new BoardRenderer(settings::placeholderRefreshMillis);
+        this.models = new ModelEngine(plugin, settings, store, library);
     }
 
     public void viewer(Viewer viewer) {
@@ -98,7 +108,30 @@ public final class HologramEngine {
         return entry == null ? null : entry.spec;
     }
 
+    public DisplayStyle style(String name) {
+        HologramSpec spec = spec(name);
+        return spec == null ? models.style(name) : spec.style();
+    }
+
+    public BoundingBox box(String name) {
+        return models.box(name);
+    }
+
+    public boolean click(Player player, boolean leftClick) {
+        return models.click(player, leftClick);
+    }
+
+    public synchronized ModelStats modelStats() {
+        ModelEngine.Stats stats = models.stats();
+        return new ModelStats(stats.models(), stats.viewers(), stats.parts(), stats.packets(), stats.micros());
+    }
+
     public Bounds bounds(String name) {
+        BoundingBox box = models.box(name);
+        DisplayObject object = store.get(name);
+        if (box != null && object != null) {
+            return new Bounds(box.getMinY() - object.position().y(), box.getMaxY() - object.position().y());
+        }
         HologramSpec spec = spec(name);
         if (spec == null) return null;
         double row = settings.rowHeight();
@@ -124,8 +157,10 @@ public final class HologramEngine {
         ticks += settings.tickPeriod();
         Map<UUID, Viewer> snapshot = new HashMap<>(online);
 
+        List<UUID> reborn = new ArrayList<>();
         UUID reset;
         while ((reset = resets.poll()) != null) {
+            reborn.add(reset);
             for (Live entry : live.values()) {
                 entry.java.forgetViewer(reset);
                 if (entry.flat != null) entry.flat.forgetViewer(reset);
@@ -135,7 +170,8 @@ public final class HologramEngine {
 
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            if (store.get(entry.getKey()) != null) continue;
+            DisplayObject kept = store.get(entry.getKey());
+            if (kept != null && kept.type() == ObjectType.HOLOGRAM) continue;
             drop(entry.getKey(), entry.getValue());
             iterator.remove();
         }
@@ -151,6 +187,7 @@ public final class HologramEngine {
             }
         }
         lastTickNanos = System.nanoTime() - started;
+        models.tick(snapshot, previews, reborn, now, rangeTick);
     }
 
     private void tickOne(DisplayObject object, long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
@@ -298,8 +335,7 @@ public final class HologramEngine {
             case ITEM -> {
                 com.github.retrooper.packetevents.protocol.item.ItemStack item =
                         SpigotConversionUtil.fromBukkitItemStack(item(spec.item()));
-                byte transform = (byte) Math.max(0,
-                        ITEM_TRANSFORMS.indexOf(spec.itemTransform().toUpperCase(Locale.ROOT)));
+                byte transform = itemTransform(spec.itemTransform());
                 board.content(display -> display.item(item, transform));
             }
             case BLOCK -> {
@@ -317,12 +353,16 @@ public final class HologramEngine {
         }
     }
 
-    private static int blockState(String raw) {
+    static int blockState(String raw) {
         try {
             return SpigotConversionUtil.fromBukkitBlockData(Bukkit.createBlockData(raw)).getGlobalId();
         } catch (IllegalArgumentException exception) {
             return 0;
         }
+    }
+
+    static byte itemTransform(String name) {
+        return (byte) Math.max(0, ITEM_TRANSFORMS.indexOf(name.toUpperCase(Locale.ROOT)));
     }
 
     private void drop(String name, Live entry) {
@@ -348,7 +388,7 @@ public final class HologramEngine {
 
     public synchronized boolean skip(String name) {
         Live entry = live.get(name);
-        if (entry == null || entry.state == null) return false;
+        if (entry == null || entry.state == null) return models.play(name);
         entry.state.skipToTransition(System.currentTimeMillis());
         return true;
     }
@@ -358,5 +398,6 @@ public final class HologramEngine {
         live.forEach(this::drop);
         live.clear();
         interactions.clear();
+        models.shutdown();
     }
 }

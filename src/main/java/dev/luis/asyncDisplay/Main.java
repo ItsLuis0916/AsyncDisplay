@@ -5,10 +5,14 @@ import dev.luis.asyncDisplay.command.DisplayCommand;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.dialog.Dialogs;
+import dev.luis.asyncDisplay.editor.Capture;
+import dev.luis.asyncDisplay.editor.ModelImport;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.model.BdeClient;
+import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.EntityIds;
 import dev.luis.asyncDisplay.render.HologramEngine;
@@ -44,6 +48,10 @@ public final class Main extends JavaPlugin implements Listener {
     private Wand wand;
     private Dialogs dialogs;
     private Bedrock bedrock;
+    private ModelLibrary library;
+    private BdeClient bde;
+    private ModelImport modelImport;
+    private Capture capture;
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -58,6 +66,8 @@ public final class Main extends JavaPlugin implements Listener {
         try {
             store = new ObjectStore(getDataFolder().toPath(), settings.undoLimit());
             store.scan();
+            library = new ModelLibrary(getDataFolder().toPath(),
+                    () -> settings.defaultStepTicks(), () -> settings.maxPartsPerModel());
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
@@ -66,10 +76,14 @@ public final class Main extends JavaPlugin implements Listener {
         wand = new Wand(this, () -> settings, () -> messages, () -> engine, service);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);
         wand.dialog(dialogs::open);
+        bde = new BdeClient();
+        modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
+        capture = new Capture(this, () -> settings, () -> messages, service, library);
+        wand.capture(capture);
 
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(wand, this);
-        getServer().getPluginManager().registerEvents(new InteractListener(interactions, wand), this);
+        getServer().getPluginManager().registerEvents(new InteractListener(interactions, wand, () -> engine), this);
 
         PluginCommand command = getCommand("display");
         if (command != null) {
@@ -89,12 +103,14 @@ public final class Main extends JavaPlugin implements Listener {
         trackers.clear();
         if (wand != null) wand.clear();
         if (service != null) service.shutdown();
+        if (bde != null) bde.close();
     }
 
     public void reload() {
         stop();
         wand.clear();
         load();
+        library.clear();
         start();
     }
 
@@ -109,7 +125,7 @@ public final class Main extends JavaPlugin implements Listener {
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions);
+        engine = new HologramEngine(this, settings, service.store(), interactions, library);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;
@@ -122,7 +138,10 @@ public final class Main extends JavaPlugin implements Listener {
                 }
             });
         }, 1L, period);
-        watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> service.poll(),
+        watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> {
+            service.poll();
+            library.refresh();
+        },
                 settings.watchMillis(), settings.watchMillis(), TimeUnit.MILLISECONDS);
     }
 
@@ -175,6 +194,14 @@ public final class Main extends JavaPlugin implements Listener {
 
     public Dialogs dialogs() {
         return dialogs;
+    }
+
+    public ModelImport modelImport() {
+        return modelImport;
+    }
+
+    public Capture capture() {
+        return capture;
     }
 
     public Wand wand() {

@@ -6,6 +6,7 @@ import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.YamlPaths;
@@ -68,8 +69,13 @@ public final class Dialogs {
     }
 
     public void open(Player player, String object) {
-        if (object == null) list(player, 0);
-        else show(player, new Page(object, "main", "", false, null));
+        if (object == null) {
+            list(player, 0);
+            return;
+        }
+        DisplayObject found = service.store().get(object);
+        String form = found != null && found.type() == ObjectType.MODEL ? "model" : "main";
+        show(player, new Page(object, form, "", false, null));
     }
 
     public void list(Player player, int page) {
@@ -319,7 +325,7 @@ public final class Dialogs {
             });
             case "delete" -> button(player, label, view -> confirmDelete(player, page));
             case "undo" -> button(player, label, view -> service.undo(player, result -> show(player, page)));
-            case "play" -> save(player, page, label, fields, () -> {
+            case "play", "trigger" -> save(player, page, label, fields, () -> {
                 engine.get().skip(name);
                 show(player, page);
             });

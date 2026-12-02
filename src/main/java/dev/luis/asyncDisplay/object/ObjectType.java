@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.object;
 
 public enum ObjectType {
-    HOLOGRAM
+    HOLOGRAM,
+    MODEL
 }

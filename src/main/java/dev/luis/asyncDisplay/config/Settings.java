@@ -1,7 +1,12 @@
 package dev.luis.asyncDisplay.config;
 
+import dev.luis.asyncDisplay.model.Lod;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public record Settings(FileConfiguration file) {
 
@@ -128,6 +133,72 @@ public record Settings(FileConfiguration file) {
 
     public int dialogMinutes() {
         return Math.max(1, file.getInt("dialog.callback-minutes", 30));
+    }
+
+    public int maxPartsPerModel() {
+        return Math.max(1, file.getInt("models.max-parts-per-model", 2000));
+    }
+
+    public int maxPartsPerPlayer() {
+        return Math.max(0, file.getInt("models.max-parts-per-player", 1500));
+    }
+
+    public List<Lod.Level> lodLevels() {
+        List<Lod.Level> levels = new ArrayList<>();
+        for (Map<?, ?> level : file.getMapList("models.lod-levels")) {
+            if (level.get("distance") instanceof Number distance && level.get("min-volume") instanceof Number volume) {
+                levels.add(new Lod.Level(distance.doubleValue(), volume.doubleValue()));
+            }
+        }
+        return levels;
+    }
+
+    public int bedrockMaxParts() {
+        return Math.max(0, file.getInt("models.bedrock.max-parts", 300));
+    }
+
+    public double bedrockMinVolume() {
+        return Math.max(0.0D, file.getDouble("models.bedrock.min-volume", 0.01D));
+    }
+
+    public double clickReach() {
+        return Math.max(1.0D, file.getDouble("models.click.reach", 6.0D));
+    }
+
+    public boolean clickCancel() {
+        return file.getBoolean("models.click.cancel-event", true);
+    }
+
+    public long clickCooldownMillis() {
+        return Math.max(0L, file.getLong("models.click.cooldown-millis", 300L));
+    }
+
+    public long captureCooldownMillis() {
+        return Math.max(0L, file.getLong("models.capture.cooldown-millis", 2000L));
+    }
+
+    public int defaultStepTicks() {
+        return Math.max(1, file.getInt("models.default-step-ticks", 2));
+    }
+
+    public String apiUrl() {
+        return file.getString("models.api.url", "https://www.block-display.com/server-api");
+    }
+
+    public int apiTimeoutSeconds() {
+        return Math.max(1, file.getInt("models.api.timeout-seconds", 20));
+    }
+
+    public int apiMaxBytes() {
+        return Math.max(1024, file.getInt("models.api.max-bytes", 8388608));
+    }
+
+    public double captureRadius() {
+        return Math.max(0.1D, file.getDouble("models.capture.radius", 3.0D));
+    }
+
+    public double captureMaxRadius() {
+        return Math.max(0.1D, file.getDouble("models.capture.max-radius", 16.0D));
     }
 
     private static int clamp(int value, int min, int max) {

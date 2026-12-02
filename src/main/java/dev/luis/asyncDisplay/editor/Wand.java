@@ -2,8 +2,8 @@ package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
-import dev.luis.asyncDisplay.hologram.HologramSpec;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.DisplayStyle;
 import dev.luis.asyncDisplay.render.HologramEngine;
@@ -21,11 +21,14 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.List;
@@ -53,6 +56,7 @@ public final class Wand implements Listener {
         private byte billboard;
         private final double center;
         private boolean rotated;
+        private boolean model;
         private Mode mode = Mode.MOVE;
         private int ticks;
         private ScheduledTask task;
@@ -78,6 +82,7 @@ public final class Wand implements Listener {
     private final NamespacedKey key;
     private final Map<UUID, Grab> grabs = new ConcurrentHashMap<>();
     private BiConsumer<Player, String> dialog;
+    private Capture capture;
 
     public Wand(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                 Supplier<HologramEngine> engine, ObjectService service) {
@@ -91,6 +96,10 @@ public final class Wand implements Listener {
 
     public void dialog(BiConsumer<Player, String> opener) {
         this.dialog = opener;
+    }
+
+    public void capture(Capture capture) {
+        this.capture = capture;
     }
 
     public void give(Player player) {
@@ -114,9 +123,9 @@ public final class Wand implements Listener {
 
     public void grab(Player player, String name) {
         DisplayObject object = service.store().get(name);
-        HologramSpec spec = engine.get().spec(name);
+        DisplayStyle style = engine.get().style(name);
         HologramEngine.Bounds bounds = engine.get().bounds(name);
-        if (object == null || spec == null || bounds == null) {
+        if (object == null || style == null || bounds == null) {
             messages.get().send(player, "object.unknown", "name", name);
             return;
         }
@@ -127,7 +136,8 @@ public final class Wand implements Listener {
         release(player, true, null);
 
         double center = (bounds.top() + bounds.bottom()) / 2.0D;
-        Grab grab = new Grab(object.name(), object.position(), spec.style(), center);
+        Grab grab = new Grab(object.name(), object.position(), style, center);
+        grab.model = object.type() == ObjectType.MODEL;
         Position at = object.position();
         Location eye = player.getEyeLocation();
         double distance = at.world().equals(player.getWorld().getName())
@@ -185,7 +195,7 @@ public final class Wand implements Listener {
         service.edit(player, grab.name, config -> {
             position.write(config);
             if (grab.scale != grab.startScale) config.set("style.scale", Math.round(grab.scale * 1000.0D) / 1000.0D);
-            if (grab.rotated) config.set("style.billboard", "FIXED");
+            if (grab.rotated && !grab.model) config.set("style.billboard", "FIXED");
         }, result -> {
             engine.get().preview(grab.name, null);
             messages.get().send(player, "wand.released", "name", grab.name);
@@ -215,10 +225,18 @@ public final class Wand implements Listener {
         for (DisplayObject object : service.store().all()) {
             Position at = object.position();
             if (!at.world().equals(player.getWorld().getName())) continue;
+            if (object.type() == ObjectType.MODEL) {
+                BoundingBox box = engine.get().box(object.name());
+                RayTraceResult hit = box == null ? null : box.rayTrace(origin, look, bestDistance);
+                if (hit == null) continue;
+                bestDistance = hit.getHitPosition().distance(origin);
+                best = object.name();
+                continue;
+            }
             HologramEngine.Bounds bounds = engine.get().bounds(object.name());
-            HologramSpec spec = engine.get().spec(object.name());
-            if (bounds == null || spec == null) continue;
-            double radius = settings.get().hitRadius() * Math.max(0.5D, spec.style().scale());
+            DisplayStyle style = engine.get().style(object.name());
+            if (bounds == null || style == null) continue;
+            double radius = settings.get().hitRadius() * Math.max(0.5D, style.scale());
 
             for (double y = bounds.bottom(); y <= bounds.top() + SAMPLE; y += SAMPLE) {
                 Vector point = new Vector(at.x(), at.y() + Math.min(y, bounds.top()), at.z());
@@ -254,6 +272,15 @@ public final class Wand implements Listener {
         } else if (player.isSneaking() && settings.get().sneakLeftUndo()) {
             service.undo(player, null);
         }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isSneaking() || !isWand(player.getInventory().getItemInMainHand())) return;
+        if (!player.hasPermission(ObjectService.PERMISSION)) return;
+        event.setCancelled(true);
+        if (grabbed(player) == null) capture.aimed(player);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
