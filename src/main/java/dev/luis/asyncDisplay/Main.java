@@ -1,9 +1,19 @@
 package dev.luis.asyncDisplay;
 
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import dev.luis.asyncDisplay.command.DisplayCommand;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.config.YamlMerge;
+import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.interact.ClickGate;
+import dev.luis.asyncDisplay.interact.ClickPackets;
+import dev.luis.asyncDisplay.npc.SkinService;
+import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
+import java.util.LinkedHashMap;
 import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.editor.Capture;
 import dev.luis.asyncDisplay.editor.ModelImport;
@@ -60,6 +70,11 @@ public final class Main extends JavaPlugin implements Listener {
     private BdeClient bde;
     private ModelImport modelImport;
     private Capture capture;
+    private Actions actions;
+    private SkinService skins;
+    private PacketListenerCommon packets;
+
+    private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml");
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -82,8 +97,11 @@ public final class Main extends JavaPlugin implements Listener {
         }
         service = new ObjectService(this, store, () -> messages, () -> check);
         service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
-        interactions = new InteractionManager(this, () -> settings.placeholderRefreshMillis());
-        wand = new Wand(this, () -> settings, () -> messages, () -> engine, service);
+        actions = new Actions(this, () -> settings);
+        skins = new SkinService(getDataFolder().toPath().resolve("skins"), () -> settings, service::warn);
+        interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis());
+        ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
+        wand = new Wand(this, () -> settings, () -> messages, () -> engine, service, gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);
         wand.dialog(dialogs::open);
         bde = new BdeClient();
@@ -93,7 +111,10 @@ public final class Main extends JavaPlugin implements Listener {
 
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(wand, this);
-        getServer().getPluginManager().registerEvents(new InteractListener(interactions, wand, () -> engine), this);
+        getServer().getPluginManager().registerEvents(
+                new InteractListener(interactions, wand, () -> engine, gate), this);
+        packets = PacketEvents.getAPI().getEventManager()
+                .registerListener(new ClickPackets(this, () -> engine, wand, gate));
 
         PluginCommand command = getCommand("display");
         if (command != null) {
@@ -108,7 +129,9 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         stop();
+        if (skins != null) skins.close();
         trackers.values().forEach(ScheduledTask::cancel);
         trackers.clear();
         if (wand != null) wand.clear();
@@ -121,17 +144,37 @@ public final class Main extends JavaPlugin implements Listener {
         wand.clear();
         load();
         library.clear();
+        skins.forgetFailures();
         start();
     }
 
     private void load() {
         saveDefaultConfig();
+        Map<String, Integer> merged = new LinkedHashMap<>();
+        for (String resource : MERGED) merge(resource, merged);
         reloadConfig();
         settings = new Settings(getConfig());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
+        merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
+                "name", resource, "count", String.valueOf(count))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
-                raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name));
+                raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
+                raw -> HologramEngine.entity(raw) != null, this::attachable, !settings.mineSkinKey().isBlank());
+    }
+
+    private void merge(String resource, Map<String, Integer> merged) {
+        try (Reader reader = new InputStreamReader(getResource(resource), StandardCharsets.UTF_8)) {
+            int added = YamlMerge.apply(getDataFolder().toPath().resolve(resource), reader);
+            if (added > 0) merged.put(resource, added);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private boolean attachable(String name) {
+        DisplayObject object = service.store().get(name);
+        return object != null && object.type() != ObjectType.HOLOGRAM;
     }
 
     private YamlConfiguration schema() {
@@ -154,7 +197,7 @@ public final class Main extends JavaPlugin implements Listener {
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions, library);
+        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;

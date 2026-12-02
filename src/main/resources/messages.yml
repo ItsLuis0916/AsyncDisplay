@@ -13,6 +13,11 @@ help:
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list|wand|undo|reload|debug"
 
+help-npc:
+  - "<#00B0FF>/display create <name> npc [entity]"
+  - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
+  - "<#00B0FF>/display emote <name> <wave|swing|sit|look-around> [player]"
+
 debug:
   - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
   - "{prefix}Viewers <#00B0FF>{viewers} <white>client entities <#00B0FF>{entities}"
@@ -21,6 +26,23 @@ debug:
 debug-models:
   - "{prefix}Models <#00B0FF>{models} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
   - "{prefix}Model packets <#00B0FF>{packets} <white>tick <#00B0FF>{micros} µs"
+
+debug-npcs:
+  - "{prefix}NPCs <#00B0FF>{npcs} <white>viewers <#00B0FF>{viewers}"
+
+npc:
+  not-npc: "{prefix}<#FF0000>{name} is not a loaded NPC."
+  other-world: "{prefix}<#FF0000>{name} is in another world."
+  point-added: "{prefix}<#00B0FF>{name} <white>has <#00B0FF>{count} <white>waypoints."
+  points-left: "{prefix}<#00B0FF>{name} <white>has <#00B0FF>{count} <white>waypoints left."
+  points-cleared: "{prefix}Waypoints of <#00B0FF>{name} <white>removed."
+  record-on: "{prefix}Left click with the wand adds a waypoint to <#00B0FF>{name}<white>."
+  record-off: "{prefix}Waypoint recording for <#00B0FF>{name} <white>stopped."
+  emote: "{prefix}<#00B0FF>{name} <white>plays <#00B0FF>{emote}<white>."
+  unknown-emote: "{prefix}<#FF0000>Use {allowed}."
+  no-player: "{prefix}<#FF0000>{name} is not online."
+  skin-no-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml: {name}"
+  skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
 
 model:
   fetching: "{prefix}Loading BDEngine export <#00B0FF>{id}<white>."
@@ -66,8 +88,14 @@ invalid:
   block: "{prefix}<#FF0000>{key}: {value} is not a block. Nothing saved."
   model: "{prefix}<#FF0000>{key}: there is no model file {value}. Nothing saved."
   color: "{prefix}<#FF0000>{key}: {value} is not a colour. Use transparent, default, #RRGGBB or #AARRGGBB."
+  entity: "{prefix}<#FF0000>{key}: {value} is not an entity type. Nothing saved."
+  skin: "{prefix}<#FF0000>{key}: use a player name, a http(s) URL, viewer or none. Nothing saved."
+  skin-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml. Nothing saved."
+  target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
+  waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
 
 log:
+  merged: "{count} missing keys added to {name}"
   broken: "{name}.yml is not readable. The file stays untouched."
   scan-failed: "Could not read the objects folder: {name}"
 
@@ -115,6 +143,7 @@ dialog:
     text: "Text"
     item: "Item"
     block: "Block"
+    npc: "NPC"
   button:
     create: "Create"
     wand: "Editor wand"
@@ -140,6 +169,46 @@ dialog:
     play: "Play transition"
     fromhand: "From hand"
     trigger: "Play animation"
+    copyequipment: "Copy my equipment"
+    addpoint: "Add waypoint here"
+    removepoint: "Remove last waypoint"
+    clearpoints: "Remove all waypoints"
+    recordpoints: "Wand records waypoints"
+    wave: "Wave"
+    swing: "Swing arm"
+    sit: "Sit down"
+    look-around: "Look around"
+
+npc-set-keys:
+  - entity
+  - skin
+  - name
+  - pose
+  - glow.enabled
+  - glow.color
+  - look.enabled
+  - look.radius
+  - look.mode
+  - equipment.main-hand
+  - equipment.off-hand
+  - equipment.helmet
+  - equipment.chestplate
+  - equipment.leggings
+  - equipment.boots
+  - actions.left
+  - actions.right
+  - actions.cooldown-millis
+  - path.points
+  - path.speed
+  - path.mode
+  - emote.idle
+  - emote.idle-seconds
+  - hitbox.width
+  - hitbox.height
+  - attach.to
+  - attach.offset.x
+  - attach.offset.y
+  - attach.offset.z
 
 set-keys:
   - text

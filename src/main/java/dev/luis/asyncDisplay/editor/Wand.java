@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.interact.ClickGate;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
@@ -83,9 +84,12 @@ public final class Wand implements Listener {
     private final Map<UUID, Grab> grabs = new ConcurrentHashMap<>();
     private BiConsumer<Player, String> dialog;
     private Capture capture;
+    private final ClickGate gate;
+    private final Map<UUID, String> recording = new ConcurrentHashMap<>();
 
     public Wand(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
-                Supplier<HologramEngine> engine, ObjectService service) {
+                Supplier<HologramEngine> engine, ObjectService service, ClickGate gate) {
+        this.gate = gate;
         this.plugin = plugin;
         this.settings = settings;
         this.messages = messages;
@@ -125,7 +129,8 @@ public final class Wand implements Listener {
         DisplayObject object = service.store().get(name);
         DisplayStyle style = engine.get().style(name);
         HologramEngine.Bounds bounds = engine.get().bounds(name);
-        if (object == null || style == null || bounds == null) {
+        Position at = engine.get().position(name);
+        if (object == null || style == null || bounds == null || at == null) {
             messages.get().send(player, "object.unknown", "name", name);
             return;
         }
@@ -136,9 +141,8 @@ public final class Wand implements Listener {
         release(player, true, null);
 
         double center = (bounds.top() + bounds.bottom()) / 2.0D;
-        Grab grab = new Grab(object.name(), object.position(), style, center);
-        grab.model = object.type() == ObjectType.MODEL;
-        Position at = object.position();
+        Grab grab = new Grab(object.name(), at, style, center);
+        grab.model = object.type() != ObjectType.HOLOGRAM;
         Location eye = player.getEyeLocation();
         double distance = at.world().equals(player.getWorld().getName())
                 ? eye.toVector().distance(new Vector(at.x(), at.y() + center, at.z()))
@@ -193,7 +197,7 @@ public final class Wand implements Listener {
         }
         Position position = grab.position;
         service.edit(player, grab.name, config -> {
-            position.write(config);
+            engine.get().place(config, position);
             if (grab.scale != grab.startScale) config.set("style.scale", Math.round(grab.scale * 1000.0D) / 1000.0D);
             if (grab.rotated && !grab.model) config.set("style.billboard", "FIXED");
         }, result -> {
@@ -223,9 +227,9 @@ public final class Wand implements Listener {
         double bestDistance = settings.get().grabRange();
 
         for (DisplayObject object : service.store().all()) {
-            Position at = object.position();
-            if (!at.world().equals(player.getWorld().getName())) continue;
-            if (object.type() == ObjectType.MODEL) {
+            Position at = engine.get().position(object.name());
+            if (at == null || !at.world().equals(player.getWorld().getName())) continue;
+            if (object.type() != ObjectType.HOLOGRAM) {
                 BoundingBox box = engine.get().box(object.name());
                 RayTraceResult hit = box == null ? null : box.rayTrace(origin, look, bestDistance);
                 if (hit == null) continue;
@@ -259,6 +263,21 @@ public final class Wand implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) return;
 
         boolean right = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK;
+        if (!gate.recent(player.getUniqueId(), !right)) use(player, right);
+    }
+
+    public void record(Player player, String name) {
+        UUID uuid = player.getUniqueId();
+        if (name.equals(recording.get(uuid))) {
+            recording.remove(uuid);
+            messages.get().send(player, "npc.record-off", "name", name);
+            return;
+        }
+        recording.put(uuid, name);
+        messages.get().send(player, "npc.record-on", "name", name);
+    }
+
+    public void use(Player player, boolean right) {
         if (right && player.isSneaking()) {
             String target = grabbed(player) != null ? grabbed(player) : aim(player);
             release(player, true, () -> dialog.accept(player, target));
@@ -269,8 +288,11 @@ public final class Wand implements Listener {
             else grab(player, target);
         } else if (grabbed(player) != null) {
             release(player, true, null);
-        } else if (player.isSneaking() && settings.get().sneakLeftUndo()) {
-            service.undo(player, null);
+        } else if (player.isSneaking()) {
+            if (settings.get().sneakLeftUndo()) service.undo(player, null);
+        } else {
+            String path = recording.get(player.getUniqueId());
+            if (path != null) service.addPoint(player, path, 0L, null);
         }
     }
 
@@ -331,6 +353,8 @@ public final class Wand implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        recording.remove(event.getPlayer().getUniqueId());
+        gate.forget(event.getPlayer().getUniqueId());
         discard(event.getPlayer().getUniqueId());
     }
 

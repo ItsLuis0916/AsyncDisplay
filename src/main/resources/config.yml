@@ -41,7 +41,78 @@ models:
 create:
   distance: 3.0
 
+interact:
+  dedupe-millis: 100
+  max-hitbox-width: 6.0
+
+npc:
+  name-gap: 0.2
+  eye-height: 0.9
+  sit-offset: 0.0
+  hitbox-padding: 0.1
+  look-every-ticks: 2
+  path-speed: 2.0
+  click-cooldown-millis: 500
+  skin:
+    cache-hours: 24
+    retry-minutes: 10
+    timeout-seconds: 30
+    profile-url: "https://api.mojang.com/users/profiles/minecraft/"
+    session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
+    mineskin-url: "https://api.mineskin.org/v2/generate"
+    mineskin-key: ""
+  pose-height:
+    sneaking: 0.83
+    sleeping: 0.15
+    swimming: 0.35
+    sitting: 0.7
+  sizes:
+    default: [ 0.8, 1.8 ]
+    player: [ 0.6, 1.8 ]
+    villager: [ 0.6, 1.95 ]
+    zombie: [ 0.6, 1.95 ]
+    skeleton: [ 0.6, 1.99 ]
+    creeper: [ 0.6, 1.7 ]
+    enderman: [ 0.6, 2.9 ]
+    iron_golem: [ 1.4, 2.7 ]
+    armor_stand: [ 0.5, 1.975 ]
+    pig: [ 0.9, 0.9 ]
+    cow: [ 0.9, 1.4 ]
+    sheep: [ 0.9, 1.3 ]
+    chicken: [ 0.4, 0.7 ]
+    wolf: [ 0.6, 0.85 ]
+    cat: [ 0.6, 0.7 ]
+    allay: [ 0.35, 0.6 ]
+  emotes:
+    wave:
+      duration-ticks: 40
+      interval-ticks: 7
+    swing:
+      duration-ticks: 8
+      interval-ticks: 8
+    sit:
+      duration-ticks: 100
+    look-around:
+      duration-ticks: 60
+      angle: 60
+  dialogs:
+    welcome:
+      title: "<#00B0FF>Welcome"
+      body:
+        - "<white>Hello %player%"
+
 limits:
+  hitbox:
+    width: [0.05, 32]
+    height: [0.05, 32]
+  look:
+    radius: [0.5, 128]
+  actions:
+    cooldown-millis: [0, 600000]
+  path:
+    speed: [0.05, 40]
+  emote:
+    idle-seconds: [1, 3600]
   style:
     scale: [0.01, 64]
     view-distance: [1, 512]
@@ -131,3 +202,19 @@ defaults:
       click-button: ANY
     bedrock:
       mode: SIMPLIFIED
+  npc:
+    entity: "minecraft:player"
+    skin: "viewer"
+    name:
+      - "<#00B0FF><b>New NPC"
+    pose: STANDING
+    style:
+      billboard: CENTER
+      scale: 1.0
+      view-distance: 48
+      background: transparent
+      shadow: true
+    look:
+      enabled: true
+      radius: 6.0
+      mode: HEAD

@@ -48,7 +48,8 @@ public record ModelSpec(String model,
                 root.getBoolean("animation.repeat", false),
                 Math.max(0.5D, root.getDouble("animation.near-radius", 6.0D)),
                 ClickButton.parse(root.getString("animation.click-button"), ClickButton.ANY),
-                parse(BedrockMode.class, root.getString("bedrock.mode"), BedrockMode.SIMPLIFIED),
+                Boolean.FALSE.equals(root.get("bedrock.mode")) ? BedrockMode.OFF
+                        : parse(BedrockMode.class, root.getString("bedrock.mode"), BedrockMode.SIMPLIFIED),
                 root.getStringList("bedrock.text"));
     }
 

@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.editor;
 
+import dev.luis.asyncDisplay.npc.SkinSource;
+import dev.luis.asyncDisplay.npc.WalkPath;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.math.BigDecimal;
@@ -28,8 +30,21 @@ public final class ValueCheck {
     private final Predicate<String> block;
     private final Predicate<String> model;
 
+    private final Predicate<String> entity;
+    private final Predicate<String> target;
+    private final boolean urlSkins;
+
     public ValueCheck(ConfigurationSection schema, ConfigurationSection limits,
                       Predicate<String> item, Predicate<String> block, Predicate<String> model) {
+        this(schema, limits, item, block, model, raw -> true, raw -> true, true);
+    }
+
+    public ValueCheck(ConfigurationSection schema, ConfigurationSection limits,
+                      Predicate<String> item, Predicate<String> block, Predicate<String> model,
+                      Predicate<String> entity, Predicate<String> target, boolean urlSkins) {
+        this.entity = entity;
+        this.target = target;
+        this.urlSkins = urlSkins;
         this.limits = limits;
         this.item = item;
         this.block = block;
@@ -76,8 +91,20 @@ public final class ValueCheck {
             case "color" -> COLOR.matcher(text.trim().toLowerCase(Locale.ROOT)).matches()
                     ? null : new Problem("invalid.color", path, text, "");
             case "option" -> option(rule, path, text);
+            case "entity" -> entity.test(text) ? null : new Problem("invalid.entity", path, text, "");
+            case "target" -> target.test(text.toLowerCase(Locale.ROOT))
+                    ? null : new Problem("invalid.target", path, text, "");
+            case "waypoint" -> WalkPath.parse(text) != null ? null : new Problem("invalid.waypoint", path, text, "");
+            case "skin" -> skin(path, text);
             default -> null;
         };
+    }
+
+    private Problem skin(String path, String text) {
+        SkinSource source = SkinSource.parse(text);
+        if (source == null) return new Problem("invalid.skin", path, text, "");
+        if (source.type() == SkinSource.Type.URL && !urlSkins) return new Problem("invalid.skin-key", path, text, "");
+        return null;
     }
 
     private Problem number(Rule rule, String path, Object value) {

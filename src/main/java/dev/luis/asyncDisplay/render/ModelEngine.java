@@ -94,6 +94,7 @@ final class ModelEngine {
         private long loopStarted;
         private long refreshed;
         private PacketBoard replacement;
+        private HitBox hit;
         private volatile Area area;
         private final List<PacketDisplay> parts = new ArrayList<>();
         private final Map<Matrix4f, Pose> poses = new IdentityHashMap<>();
@@ -119,7 +120,11 @@ final class ModelEngine {
     private int lastPackets;
     private long lastNanos;
 
-    ModelEngine(Plugin plugin, Settings settings, ObjectStore store, ModelLibrary library) {
+    private final Map<Integer, String> targets;
+
+    ModelEngine(Plugin plugin, Settings settings, ObjectStore store, ModelLibrary library,
+                Map<Integer, String> targets) {
+        this.targets = targets;
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
@@ -159,6 +164,7 @@ final class ModelEngine {
         for (Live entry : live.values()) {
             animate(entry, now);
             replacement(entry, online, rangeTick || changed, now);
+            if (rangeTick || changed) hitbox(entry);
         }
 
         int sent = outbox.flush();
@@ -172,6 +178,7 @@ final class ModelEngine {
                 Watch watch = entry.watches.remove(uuid);
                 if (watch != null) hide(entry, watch, 0);
                 if (entry.replacement != null) entry.replacement.forgetViewer(uuid);
+                if (entry.hit != null) entry.hit.forget(uuid, outbox);
             }
             entry.watches.keySet().removeIf(uuid -> !online.containsKey(uuid));
         }
@@ -232,7 +239,8 @@ final class ModelEngine {
         entry.loopStarted = now;
         for (ModelPart part : data.parts()) entry.parts.add(display(entry, part));
         entry.area = area(entry);
-        if (settings.bedrockEnabled() && spec.bedrock() == ModelSpec.BedrockMode.HOLOGRAM
+        if (spec.trigger() == ModelSpec.Trigger.CLICK) entry.hit = new HitBox(targets, object.name());
+        if (settings.bedrockEnabled()&& spec.bedrock() == ModelSpec.BedrockMode.HOLOGRAM
                 && !spec.bedrockText().isEmpty()) {
             entry.replacement = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
                     settings.bedrockSpacing());
@@ -528,6 +536,19 @@ final class ModelEngine {
         for (Watch watch : entry.watches.values()) hide(entry, watch, 0);
         entry.watches.clear();
         if (entry.replacement != null) entry.replacement.remove();
+        if (entry.hit != null) entry.hit.remove(outbox);
+    }
+
+    private void hitbox(Live entry) {
+        if (entry.hit == null) return;
+        Map<UUID, Player> players = new HashMap<>();
+        entry.watches.forEach((uuid, watch) -> {
+            if (watch.shown > 0) players.put(uuid, watch.player);
+        });
+        BoundingBox box = entry.area.box();
+        float width = (float) Math.min(settings.maxHitboxWidth(), Math.max(box.getWidthX(), box.getWidthZ()));
+        entry.hit.sync(players, box.getCenterX(), box.getMinY(), box.getCenterZ(), width,
+                (float) box.getHeight(), outbox);
     }
 
     boolean click(Player player, boolean leftClick) {
@@ -546,12 +567,22 @@ final class ModelEngine {
             nearest = hit.getHitPosition().distance(eye.toVector());
             best = candidate.getKey();
         }
-        if (best == null) return false;
+        return best != null && trigger(best, player);
+    }
+
+    boolean click(String name, Player player, boolean leftClick) {
+        Live entry = live.get(name);
+        if (entry == null || entry.spec.trigger() != ModelSpec.Trigger.CLICK
+                || !entry.spec.button().matches(leftClick)) return false;
+        return trigger(name, player);
+    }
+
+    private boolean trigger(String name, Player player) {
         long now = System.currentTimeMillis();
         Long last = clicked.get(player.getUniqueId());
         if (last != null && now - last < settings.clickCooldownMillis()) return settings.clickCancel();
         clicked.put(player.getUniqueId(), now);
-        clicks.add(new Click(best, player.getUniqueId()));
+        clicks.add(new Click(name, player.getUniqueId()));
         return settings.clickCancel();
     }
 

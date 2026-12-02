@@ -17,7 +17,11 @@ public final class InteractListener implements Listener {
     private final Wand wand;
     private final Supplier<HologramEngine> engine;
 
-    public InteractListener(InteractionManager interactions, Wand wand, Supplier<HologramEngine> engine) {
+    private final ClickGate gate;
+
+    public InteractListener(InteractionManager interactions, Wand wand, Supplier<HologramEngine> engine,
+                            ClickGate gate) {
+        this.gate = gate;
         this.engine = engine;
         this.interactions = interactions;
         this.wand = wand;
@@ -34,6 +38,10 @@ public final class InteractListener implements Listener {
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
         if (!left && !right) return;
 
+        if (gate.recent(event.getPlayer().getUniqueId(), left)) {
+            event.setCancelled(true);
+            return;
+        }
         if (interactions.click(event.getPlayer(), left) || engine.get().click(event.getPlayer(), left)) {
             event.setCancelled(true);
         }

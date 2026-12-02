@@ -1,12 +1,18 @@
 package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.config.Messages;
+import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -114,6 +120,83 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
+    public void createNpc(CommandSender sender, String name, String entity, Position position,
+                          Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.NPC.name());
+        position.write(config);
+        defaults(config, "npc");
+        if (entity != null) config.set("entity", entity);
+        ValueCheck.Problem problem = check.get().check(new YamlConfiguration(), only(config, "entity"));
+        if (problem != null) {
+            messages.get().send(sender, problem.message(),
+                    "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
+            return;
+        }
+        insert(sender, name, config.saveToString(), then);
+    }
+
+    private static YamlConfiguration only(YamlConfiguration config, String key) {
+        YamlConfiguration result = new YamlConfiguration();
+        result.set(key, config.get(key));
+        return result;
+    }
+
+    public void addPoint(Player player, String name, long pause, Consumer<ObjectStore.Result> then) {
+        DisplayObject object = store.get(name);
+        if (object == null || object.type() != ObjectType.NPC) {
+            messages.get().send(player, "npc.not-npc", "name", name);
+            return;
+        }
+        Location at = player.getLocation();
+        if (!at.getWorld().getName().equals(object.position().world())) {
+            messages.get().send(player, "npc.other-world", "name", name);
+            return;
+        }
+        String point = WalkPath.format(new WalkPath.Point(at.getX(), at.getY(), at.getZ(), Math.max(0L, pause)));
+        AtomicInteger count = new AtomicInteger();
+        edit(player, name, config -> {
+            List<String> points = new ArrayList<>(config.getStringList("path.points"));
+            points.add(point);
+            count.set(points.size());
+            config.set("path.points", points);
+        }, result -> {
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(player, "npc.point-added", "name", name, "count", String.valueOf(count.get()));
+            }
+            if (then != null) then.accept(result);
+        });
+    }
+
+    public void removePoint(CommandSender sender, String name, int index, Consumer<ObjectStore.Result> then) {
+        AtomicInteger count = new AtomicInteger();
+        edit(sender, name, config -> {
+            List<String> points = new ArrayList<>(config.getStringList("path.points"));
+            int at = index < 0 ? points.size() - 1 : index;
+            if (at >= 0 && at < points.size()) points.remove(at);
+            count.set(points.size());
+            config.set("path.points", points.isEmpty() ? null : points);
+        }, result -> {
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(sender, "npc.points-left", "name", name, "count", String.valueOf(count.get()));
+            }
+            if (then != null) then.accept(result);
+        });
+    }
+
+    public void clearPoints(CommandSender sender, String name, Consumer<ObjectStore.Result> then) {
+        edit(sender, name, config -> config.set("path.points", null), result -> {
+            if (result == ObjectStore.Result.OK) messages.get().send(sender, "npc.points-cleared", "name", name);
+            if (then != null) then.accept(result);
+        });
+    }
+
+    public void warn(String key, String name) {
+        log(plugin.getLogger(), TextFormat.plain(Messages.fill(messages.get().raw(key), "prefix", "")), name);
+        Bukkit.getGlobalRegionScheduler().run(plugin, task -> announce(key, name));
+    }
+
     public void createModel(CommandSender sender, String name, String model, Position position,
                             Consumer<ObjectStore.Result> then) {
         YamlConfiguration config = new YamlConfiguration();
@@ -163,7 +246,7 @@ public final class ObjectService {
         }
         YamlConfiguration config = object.config();
         config.set("id", UUID.randomUUID().toString());
-        if (position != null) position.write(config);
+        if (position != null) Placement.move(config, position);
         insert(sender, target, config.saveToString(), then);
     }
 

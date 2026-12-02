@@ -166,6 +166,28 @@ public final class PacketBoard {
         for (Viewer viewer : resolved) display.sendText(viewer.player());
     }
 
+    public void lines(List<String> lines, boolean dirty, float scale) {
+        if (flat) {
+            flatTop(Math.max(0, lines.size() - 1) * flatSpacing * scale);
+            ensureRows(lines.size());
+            trimTo(lines.size());
+            for (int i = 0; i < lines.size(); i++) line(i, lines.get(i), dirty);
+            return;
+        }
+        ensureRows(1);
+        trimTo(1);
+        if (dirty) {
+            setTransformAndOpacity(0, new Vector3f(0.0F, 0.0F, 0.0F), new Vector3f(scale, scale, scale),
+                    0, 0, style.textOpacity() & 0xFF);
+        }
+        line(0, String.join("\n", lines), dirty);
+    }
+
+    private void line(int index, String raw, boolean dirty) {
+        if (Placeholders.has(raw)) setPlaceholderText(index, raw);
+        else if (dirty) setText(index, TextFormat.parse(raw));
+    }
+
     public void setPlaceholderText(int index, String rawLine) {
         PacketDisplay display = row(index);
         perViewerText.put(index, rawLine);
