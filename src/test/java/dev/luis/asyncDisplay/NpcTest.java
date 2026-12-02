@@ -78,7 +78,7 @@ class NpcTest {
     void noOptionListTurnsIntoABoolean() throws Exception {
         try (Reader reader = new InputStreamReader(
                 NpcTest.class.getResourceAsStream("/gui/hologram.yml"), StandardCharsets.UTF_8)) {
-            ConfigurationSection forms = YamlConfiguration.loadConfiguration(reader).getConfigurationSection("forms");
+            ConfigurationSection forms = YamlConfiguration.loadConfiguration(reader).getConfigurationSection("screens");
             for (String name : forms.getKeys(false)) {
                 for (Map<?, ?> field : forms.getConfigurationSection(name).getMapList("fields")) {
                     if (!(field.get("options") instanceof List<?> options)) continue;

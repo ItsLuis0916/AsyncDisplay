@@ -30,7 +30,7 @@ class ResourcesTest {
 
     @Test
     void everyFormReferenceAndLabelExists() throws Exception {
-        ConfigurationSection forms = load("gui/hologram.yml").getConfigurationSection("forms");
+        ConfigurationSection forms = load("gui/hologram.yml").getConfigurationSection("screens");
         YamlConfiguration messages = load("messages.yml");
         for (String name : forms.getKeys(false)) {
             ConfigurationSection form = forms.getConfigurationSection(name);
@@ -51,14 +51,14 @@ class ResourcesTest {
     @Test
     void everyFormAndButtonHasAnIconThatParses() throws Exception {
         YamlConfiguration gui = load("gui/hologram.yml");
-        for (String form : gui.getConfigurationSection("forms").getKeys(false)) {
-            assertIcon(gui, "icons.form." + form);
+        for (String form : gui.getConfigurationSection("screens").getKeys(false)) {
+            assertIcon(gui, "symbols.form." + form);
         }
         for (String button : load("messages.yml").getConfigurationSection("dialog.button").getKeys(false)) {
-            if (!button.equals("name") && !button.equals("type")) assertIcon(gui, "icons.button." + button);
+            if (!button.equals("name") && !button.equals("type")) assertIcon(gui, "symbols.button." + button);
         }
         for (String type : List.of("text", "item", "block", "npc", "model")) {
-            assertIcon(gui, "icons.type." + type);
+            assertIcon(gui, "symbols.type." + type);
         }
     }
 

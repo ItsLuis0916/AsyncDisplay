@@ -179,6 +179,7 @@ dialog:
   text-max-length: 8000
   objects-per-page: 20
   callback-minutes: 30
+  max-inputs: 5
 
 defaults:
   text:
@@ -231,3 +232,15 @@ defaults:
       enabled: true
       radius: 6.0
       mode: HEAD
+
+import:
+  folders:
+    npcs: FancyNpcs
+    holograms: FancyHolograms
+    animations: AsyncHoloAnim
+  suffix: "-fancy"
+  look-radius: 5.0
+  linked-offset-y: 2.3
+  background-alpha: "c8"
+  skin-url: "https://skin.import/"
+  chat-lines: 15
