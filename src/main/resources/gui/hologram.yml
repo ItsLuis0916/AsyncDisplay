@@ -1,3 +1,134 @@
+icons:
+  form:
+    main: "<sprite:items:item/name_tag>"
+    attach: "<sprite:items:item/lead>"
+    npc: "<head:entity/player/wide/steve>"
+    npclook: "<head:entity/player/wide/steve>"
+    npcequipment: "<sprite:items:item/iron_chestplate>"
+    npcbehaviour: "<sprite:items:item/ender_eye>"
+    npcactions: "<sprite:blocks:block/lever>"
+    npcpath: "<sprite:blocks:block/rail>"
+    model: "<sprite:items:item/armor_stand>"
+    modelstyle: "<sprite:items:item/spyglass>"
+    modelanimation: "<sprite:items:item/clock_00>"
+    modelbedrock: "<sprite:blocks:block/stone>"
+    text: "<sprite:items:item/name_tag>"
+    item: "<sprite:items:item/diamond>"
+    block: "<sprite:blocks:block/stone>"
+    style: "<sprite:items:item/painting>"
+    position: "<sprite:items:item/compass_00>"
+    animation: "<sprite:items:item/clock_00>"
+    frames: "<sprite:items:item/filled_map>"
+    frame: "<sprite:items:item/map>"
+    transition: "<sprite:items:item/feather>"
+    bar: "<sprite:items:item/experience_bottle>"
+    sound: "<sprite:items:item/bell>"
+    interactive: "<sprite:blocks:block/lever>"
+    hover: "<sprite:items:item/spectral_arrow>"
+    switch: "<sprite:blocks:block/repeater>"
+    hoversound: "<sprite:items:item/goat_horn>"
+    clicksound: "<sprite:items:item/bell>"
+    pages: "<sprite:items:item/book>"
+    page: "<sprite:items:item/paper>"
+    line: "<sprite:items:item/writable_book>"
+  button:
+    create: "<sprite:items:item/nether_star>"
+    wand: "<sprite:items:item/blaze_rod>"
+    previous: "<sprite:items:item/arrow>"
+    next: "<sprite:items:item/spectral_arrow>"
+    back: "<sprite:items:item/arrow>"
+    close: "<sprite:items:item/barrier>"
+    save: "<sprite:items:item/writable_book>"
+    objects: "<sprite:items:item/book>"
+    refresh: "<sprite:items:item/clock_00>"
+    add: "<sprite:items:item/emerald>"
+    up: "<sprite:items:item/feather>"
+    down: "<sprite:items:item/string>"
+    remove: "<sprite:items:item/barrier>"
+    delete: "<sprite:items:item/barrier>"
+    grab: "<sprite:items:item/lead>"
+    movehere: "<sprite:items:item/compass_00>"
+    teleport: "<sprite:items:item/ender_pearl>"
+    duplicate: "<sprite:items:item/paper>"
+    undo: "<sprite:items:item/arrow>"
+    play: "<sprite:items:item/firework_rocket>"
+    fromhand: "<sprite:items:item/bundle>"
+    trigger: "<sprite:items:item/firework_rocket>"
+    copyequipment: "<sprite:items:item/iron_chestplate>"
+    addpoint: "<sprite:items:item/emerald>"
+    removepoint: "<sprite:items:item/barrier>"
+    clearpoints: "<sprite:items:item/lava_bucket>"
+    recordpoints: "<sprite:items:item/blaze_rod>"
+    wave: "<sprite:items:item/feather>"
+    swing: "<sprite:items:item/iron_sword>"
+    sit: "<sprite:items:item/saddle>"
+    look-around: "<sprite:items:item/spyglass>"
+    center: "<sprite:blocks:block/target_side>"
+    editor: "<sprite:items:item/comparator>"
+  type:
+    text: "<sprite:items:item/name_tag>"
+    item: "<sprite:items:item/diamond>"
+    block: "<sprite:blocks:block/stone>"
+    npc: "<head:entity/player/wide/steve>"
+    model: "<sprite:items:item/armor_stand>"
+
+bodies:
+  list:
+    - "<gray>All holograms, NPCs and models."
+    - "<#FFDF25>▶ <b><u>CLICK</u></b> <#FFDF25>an object to edit it"
+  create:
+    - "<gray>The object appears in front of you."
+  delete:
+    - "<gray>The file goes to the trash folder. Undo brings it back."
+  editor:
+    - "<gray>The grid snaps to world coordinates while you hold an object."
+    - "<white>While holding: <#FFDF25><key:key.swapOffhand> <white>turns it on or off"
+  main:
+    - "<white>World <#00B0FF>{world}"
+    - "<white>Position <#00B0FF>{x} {y} {z}"
+  npc:
+    - "<white>World <#00B0FF>{world}"
+    - "<white>Position <#00B0FF>{x} {y} {z}"
+  model:
+    - "<white>World <#00B0FF>{world}"
+    - "<white>Position <#00B0FF>{x} {y} {z}"
+  attach:
+    - "<gray>Follows an NPC or model with an offset."
+  npclook:
+    - "<gray>Skin, name and size of the NPC."
+  npcequipment:
+    - "<gray>Items the NPC holds and wears."
+  npcbehaviour:
+    - "<gray>Looking at players and idle emotes."
+  npcactions:
+    - "<gray>One action per row."
+  npcpath:
+    - "<gray>One waypoint per row."
+  modelstyle:
+    - "<gray>Model file, size and view distance."
+  modelanimation:
+    - "<gray>When and how the model moves."
+  modelbedrock:
+    - "<gray>What Bedrock players see."
+  text:
+    - "<gray>MiniMessage and placeholders work."
+  item:
+    - "<gray>Type an item or take it from your hand."
+  block:
+    - "<gray>Type a block state or take it from your hand."
+  style:
+    - "<gray>Size, background and visibility."
+  position:
+    - "<gray>World coordinates and rotation."
+
+preview:
+  object: [ main, item, block, npc, npclook, model, modelstyle ]
+  equipment: [ npcequipment ]
+  text: "minecraft:name_tag"
+  npc: "minecraft:player_head"
+  model: "minecraft:armor_stand"
+  fallback: "minecraft:barrier"
+
 forms:
   main:
     title: "<#00B0FF>{name}"
@@ -11,6 +142,7 @@ forms:
     extra-links:
       - { label: "Attach to NPC or model", form: attach }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+    object-actions: [ center, editor ]
 
   attach:
     title: "<#00B0FF>{name} <gray>▷ Attach"
@@ -30,6 +162,7 @@ forms:
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+    object-actions: [ center, editor ]
 
   npclook:
     title: "<#00B0FF>{name} <gray>▷ Look"
@@ -89,6 +222,7 @@ forms:
       - { label: "Animation", form: modelanimation }
       - { label: "Bedrock", form: modelbedrock }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+    object-actions: [ center, editor ]
 
   modelstyle:
     title: "<#00B0FF>{name} <gray>▷ Size and range"

@@ -29,9 +29,9 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "grab", "set", "play", "path", "emote", "import", "capture", "wand", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "import", "capture", "wand", "undo", "reload", "debug");
     private static final List<String> NAMED =
-            List.of("edit", "delete", "clone", "movehere", "tp", "grab", "set", "play", "path", "emote");
+            List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> LINE_KEYS =
@@ -112,6 +112,9 @@ public final class DisplayCommand implements TabExecutor {
                         result -> saved(result, sender, name));
             }
             case "tp" -> dialogs.teleport(player, name);
+            case "center" -> dialogs.center(sender, name, result -> {
+                if (result == ObjectStore.Result.OK) messages.send(sender, "object.centered", "name", name);
+            });
             case "grab" -> wand.grab(player, name);
             case "set" -> set(sender, name, args);
             case "play" -> {
@@ -146,6 +149,7 @@ public final class DisplayCommand implements TabExecutor {
 
     private void help(CommandSender sender) {
         plugin.messages().send(sender, "help");
+        plugin.messages().send(sender, "help-center");
         plugin.messages().send(sender, "help-npc");
     }
 

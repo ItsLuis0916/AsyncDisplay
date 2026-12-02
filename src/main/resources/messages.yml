@@ -13,6 +13,9 @@ help:
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list|wand|undo|reload|debug"
 
+help-center:
+  - "<#00B0FF>/display center <name> <white>- move to the block centre"
+
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
@@ -76,6 +79,7 @@ object:
   no-block: "{prefix}<#FF0000>Hold a block first."
   no-world: "{prefix}<#FF0000>World {world} is not loaded."
   not-animated: "{prefix}<#FF0000>{name} has no running animation."
+  centered: "{prefix}<#00B0FF>{name} <white>centred on its block."
 
 invalid:
   key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
@@ -122,6 +126,7 @@ wand:
     - "<white>Sneak + right click: dialog"
     - "<white>Sneak + left click: undo"
     - "<white>Sneak + swap hands: capture displays"
+    - "<white>Swap hands while holding: grid on or off"
   given: "{prefix}Editor wand added."
   grabbed: "{prefix}Holding <#00B0FF>{name}<white>."
   released: "{prefix}<#00B0FF>{name} <white>placed."
@@ -129,6 +134,8 @@ wand:
   nothing: "{prefix}<#FF0000>You are not looking at an object."
   busy: "{prefix}<#FF0000>Someone else is holding {name}."
   actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
+  grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <dark_gray>| <#FFDF25><key:key.swapOffhand>"
+  grid-off: " <dark_gray>| <white>Grid off <dark_gray>| <#FFDF25><key:key.swapOffhand>"
   mode:
     move: "Move"
     rotate: "Rotate"
@@ -139,6 +146,13 @@ dialog:
   create-title: "<#00B0FF>Create object"
   delete-title: "<#FF0000>Delete {name}?"
   entry: "{key}. {text}"
+  editor:
+    title: "<#00B0FF>Editor settings"
+    snap: "Grid snapping"
+    move: "Move step"
+    angle: "Turn step"
+    move-value: "{value} block"
+    angle-value: "{value}°"
   content:
     text: "Text"
     item: "Item"
@@ -178,6 +192,8 @@ dialog:
     swing: "Swing arm"
     sit: "Sit down"
     look-around: "Look around"
+    center: "Center on block"
+    editor: "Editor settings"
 
 npc-set-keys:
   - entity

@@ -105,6 +105,31 @@ public record Settings(FileConfiguration file) {
         return file.getBoolean("wand.sneak-left-undo", true);
     }
 
+    public boolean snapEnabled() {
+        return file.getBoolean("wand.snap.enabled", false);
+    }
+
+    public double snapMove() {
+        return file.getDouble("wand.snap.move-step", 0.5D);
+    }
+
+    public double snapAngle() {
+        return file.getDouble("wand.snap.rotate-step", 15.0D);
+    }
+
+    public List<Double> snapMoveSteps() {
+        return steps("wand.snap.move-steps", snapMove());
+    }
+
+    public List<Double> snapAngleSteps() {
+        return steps("wand.snap.rotate-steps", snapAngle());
+    }
+
+    private List<Double> steps(String path, double fallback) {
+        List<Double> steps = file.getDoubleList(path).stream().filter(step -> step > 0.0D).toList();
+        return steps.isEmpty() ? List.of(fallback) : steps;
+    }
+
     public double spawnDistance() {
         return file.getDouble("create.distance", 3.0D);
     }

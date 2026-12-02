@@ -1,6 +1,8 @@
 package dev.luis.asyncDisplay;
 
 import dev.luis.asyncDisplay.hologram.HologramSpec;
+import dev.luis.asyncDisplay.util.TextFormat;
+import net.kyori.adventure.text.ObjectComponent;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -39,10 +41,31 @@ class ResourcesTest {
                 assertTrue(forms.isConfigurationSection(form.getString("list.item")), name);
                 assertNotNull(form.get("list.new"), name);
             }
-            for (String action : form.getStringList("actions")) {
+            for (String action : java.util.stream.Stream.concat(form.getStringList("actions").stream(),
+                    form.getStringList("object-actions").stream()).toList()) {
                 assertTrue(messages.isString("dialog.button." + action), action);
             }
         }
+    }
+
+    @Test
+    void everyFormAndButtonHasAnIconThatParses() throws Exception {
+        YamlConfiguration gui = load("gui/hologram.yml");
+        for (String form : gui.getConfigurationSection("forms").getKeys(false)) {
+            assertIcon(gui, "icons.form." + form);
+        }
+        for (String button : load("messages.yml").getConfigurationSection("dialog.button").getKeys(false)) {
+            if (!button.equals("name") && !button.equals("type")) assertIcon(gui, "icons.button." + button);
+        }
+        for (String type : List.of("text", "item", "block", "npc", "model")) {
+            assertIcon(gui, "icons.type." + type);
+        }
+    }
+
+    private static void assertIcon(YamlConfiguration gui, String path) {
+        String icon = gui.getString(path);
+        assertNotNull(icon, path);
+        assertTrue(TextFormat.parse(icon) instanceof ObjectComponent, path + " " + icon);
     }
 
     @Test
