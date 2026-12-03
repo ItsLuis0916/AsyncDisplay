@@ -418,7 +418,7 @@ final class NpcEngine {
         entry.board.style(spec.style());
         entry.board.glowAlpha(glowAlpha);
         entry.board.counter(packets);
-        if (settings.bedrockEnabled()) {
+        if (settings.bedrockEnabled() && spec.bedrockVisible()) {
             entry.flat = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
                     settings.bedrockSpacing());
             entry.flat.style(spec.style());
@@ -455,7 +455,8 @@ final class NpcEngine {
         Location at = new Location(entry.world, entry.x, entry.y, entry.z);
         for (Map.Entry<UUID, Viewer> viewing : online.entrySet()) {
             Viewer viewer = viewing.getValue();
-            boolean should = viewer.eye().getWorld() == entry.world && viewer.eye().distanceSquared(at) <= limit;
+            boolean should = viewer.eye().getWorld() == entry.world && viewer.eye().distanceSquared(at) <= limit
+                    && (entry.spec.bedrockVisible() || !viewer.bedrock());
             Seen seen = entry.viewers.get(viewing.getKey());
             if (should && seen == null) {
                 seen = new Seen(viewer.player(), viewer.bedrock());
@@ -938,17 +939,18 @@ final class NpcEngine {
 
     private void names(Live entry, Map<UUID, Viewer> online, long now, boolean check, boolean dirty) {
         List<String> lines = entry.spec.name();
-        if (lines.isEmpty()) return;
+        List<String> replaced = entry.spec.bedrockText().isEmpty() ? lines : entry.spec.bedrockText();
+        if (lines.isEmpty() && replaced.isEmpty()) return;
         double top = entry.y + entry.height * entry.scale + nameGap;
         Location origin = new Location(entry.world, entry.x, top, entry.z);
         boolean refresh = dirty || now - entry.refreshed >= settings.placeholderRefreshMillis();
         if (refresh) entry.refreshed = now;
         DisplayStyle style = entry.spec.style().with(entry.spec.style().billboard(), entry.scale);
-        name(entry.board, style, origin, lines, refresh, dirty);
+        name(entry.board, style, origin, lines, refresh && !lines.isEmpty(), dirty);
         entry.board.sync(online, check);
         lift(entry, entry.board);
         if (entry.flat == null) return;
-        name(entry.flat, style, origin, lines, refresh, dirty);
+        name(entry.flat, style, origin, replaced, refresh, dirty);
         entry.flat.sync(online, check);
         lift(entry, entry.flat);
     }

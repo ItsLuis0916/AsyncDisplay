@@ -31,6 +31,7 @@ import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
+import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
@@ -164,6 +165,7 @@ public final class Main extends JavaPlugin implements Listener {
         for (String resource : MERGED) merge(resource, merged);
         reloadConfig();
         settings = new Settings(getConfig());
+        TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),

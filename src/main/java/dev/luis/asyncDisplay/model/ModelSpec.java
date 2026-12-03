@@ -17,7 +17,8 @@ public record ModelSpec(String model,
                         double nearRadius,
                         ClickButton button,
                         BedrockMode bedrock,
-                        List<String> bedrockText) {
+                        List<String> bedrockText,
+                        boolean bedrockVisible) {
 
     public enum Trigger {
         NONE,
@@ -33,6 +34,10 @@ public record ModelSpec(String model,
     }
 
     private static final Pattern FILE = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    public boolean hiddenOnBedrock() {
+        return !bedrockVisible || bedrock == BedrockMode.OFF;
+    }
 
     public static boolean validFile(String name) {
         return name != null && FILE.matcher(name).matches();
@@ -50,7 +55,8 @@ public record ModelSpec(String model,
                 ClickButton.parse(root.getString("animation.click-button"), ClickButton.ANY),
                 Boolean.FALSE.equals(root.get("bedrock.mode")) ? BedrockMode.OFF
                         : parse(BedrockMode.class, root.getString("bedrock.mode"), BedrockMode.SIMPLIFIED),
-                root.getStringList("bedrock.text"));
+                root.getStringList("bedrock.text"),
+                root.getBoolean("bedrock.visible", true));
     }
 
     private static <E extends Enum<E>> E parse(Class<E> type, String raw, E fallback) {

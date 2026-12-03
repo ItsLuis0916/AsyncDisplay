@@ -274,7 +274,7 @@ final class ModelEngine {
             if (watch.bedrock) hide(entry, watch, 0);
         }
         entry.standins.clear();
-        boolean enabled = settings.bedrockEnabled() && entry.spec.bedrock() != ModelSpec.BedrockMode.OFF;
+        boolean enabled = settings.bedrockEnabled() && !entry.spec.hiddenOnBedrock();
         entry.view = enabled && entry.spec.bedrock() == ModelSpec.BedrockMode.SIMPLIFIED
                 ? BedrockView.select(entry.data.parts(), entry.yaw, entry.pitch, entry.scale, settings.bedrockRules(),
                 ModelEngine::solid)
@@ -498,7 +498,7 @@ final class ModelEngine {
             List<Candidate> candidates = new ArrayList<>();
             for (Live entry : live.values()) {
                 if (viewer.eye().getWorld() != entry.origin.getWorld()) continue;
-                if (viewer.bedrock() && entry.spec.bedrock() == ModelSpec.BedrockMode.OFF) continue;
+                if (viewer.bedrock() && entry.spec.hiddenOnBedrock()) continue;
                 double distance = viewer.eye().distance(entry.origin);
                 if (distance <= entry.spec.style().viewDistance()) candidates.add(new Candidate(entry, distance));
             }

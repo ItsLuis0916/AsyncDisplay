@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.SoundSettings;
 import dev.luis.asyncDisplay.life.Overlay;
+import dev.luis.asyncDisplay.life.TextWidth;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
@@ -49,6 +50,8 @@ public final class PacketBoard {
     private Consumer<PacketDisplay> content = display -> {
     };
     private double flatTop;
+    private Map<Integer, Integer> glyphs = Map.of();
+    private double lineHeight;
     private int moveTicks;
     private Location origin;
     private DisplayStyle style = DisplayStyle.DEFAULT;
@@ -87,6 +90,19 @@ public final class PacketBoard {
 
     public List<Viewer> viewers() {
         return resolved;
+    }
+
+    public void metrics(Map<Integer, Integer> glyphWidths, double height) {
+        this.glyphs = glyphWidths;
+        this.lineHeight = height;
+    }
+
+    public double lineHeight() {
+        return lineHeight;
+    }
+
+    public int visualRows(String raw) {
+        return TextWidth.rows(TextFormat.parse(raw), glyphs, style.lineWidth());
     }
 
     public void moveTicks(int ticks) {

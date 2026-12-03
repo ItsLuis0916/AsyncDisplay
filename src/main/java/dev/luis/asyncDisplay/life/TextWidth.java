@@ -24,6 +24,13 @@ public final class TextWidth {
         return lines;
     }
 
+    public static int rows(Component text, Map<Integer, Integer> glyphs, int limit) {
+        int width = Math.max(1, limit);
+        int used = 0;
+        for (int pixels : lines(text, glyphs)) used += Math.max(1, (pixels + width - 1) / width);
+        return used;
+    }
+
     private static void walk(Component component, boolean inherited, Map<Integer, Integer> glyphs,
                              List<Integer> lines) {
         TextDecoration.State state = component.decoration(TextDecoration.BOLD);
