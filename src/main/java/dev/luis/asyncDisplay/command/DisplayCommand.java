@@ -9,6 +9,7 @@ import dev.luis.asyncDisplay.importer.FancyImport;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.EmoteSupport;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.Bukkit;
@@ -37,7 +38,7 @@ public final class DisplayCommand implements TabExecutor {
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
-    private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply");
+    private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
     private static final List<String> LINE_KEYS =
             List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points");
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
@@ -174,6 +175,10 @@ public final class DisplayCommand implements TabExecutor {
             }
             return;
         }
+        if (action.equals("delete") && args.length > 2) {
+            plugin.dialogs().deleteTemplate(sender, args[2].toLowerCase(Locale.ROOT), null);
+            return;
+        }
         if (args.length < 4 || !TEMPLATE_ACTIONS.contains(action)) {
             messages.send(sender, "help-template");
             return;
@@ -267,6 +272,16 @@ public final class DisplayCommand implements TabExecutor {
             plugin.messages().send(sender, "npc.no-player", "name", args[3]);
             return;
         }
+        DisplayObject object = plugin.service().store().get(name);
+        if (object != null && object.type() == ObjectType.NPC) {
+            String entity = EmoteSupport.entity(object.config());
+            List<Emote> supported = EmoteSupport.supported(entity, plugin.getConfig());
+            if (!supported.contains(emote)) {
+                plugin.messages().send(sender, "npc.emote-unsupported", "name", name, "emote", emote.key(),
+                        "entity", entity, "allowed", EmoteSupport.keys(supported));
+                return;
+            }
+        }
         boolean done = plugin.engine().emote(name, target == null ? null : target.getUniqueId(), emote);
         plugin.messages().send(sender, done ? "npc.emote" : "npc.not-npc", "name", name, "emote", emote.key());
     }
@@ -326,8 +341,11 @@ public final class DisplayCommand implements TabExecutor {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
             options.addAll(TEMPLATE_ACTIONS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {
-            plugin.templates().all().forEach(template -> options.add(template.name()));
-        } else if (args.length == 4 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {
+            boolean delete = args[1].equalsIgnoreCase("delete");
+            plugin.templates().all().stream().map(Templates.Template::name)
+                    .filter(name -> !delete || plugin.templates().removable(name)).forEach(options::add);
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")
+                && !args[1].equalsIgnoreCase("delete")) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("import")) {
             options.add("fancy");

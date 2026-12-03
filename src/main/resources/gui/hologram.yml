@@ -106,6 +106,8 @@ symbols:
     model: "<sprite:items:item/armor_stand>"
 
 intros:
+  deletetemplate:
+    - "<gray>Your own templates. Deleted ones go to the trash folder."
   list:
     - "<gray>All holograms, NPCs and models."
     - "<gray>Click an object to edit it."
@@ -132,6 +134,10 @@ preview:
 equipment-screens: [ npcequipment ]
 state-length: 32
 state-width: 250
+
+choices:
+  standard: "Standard"
+  secs: "{value} s"
 
 units:
   plain: { format: "%s: %s" }
@@ -237,7 +243,7 @@ screens:
       - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
       - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
-      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND ] }
+      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND ], emotes: true }
       - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
     actions: [ wave, swing, sit, look-around ]
 
@@ -679,6 +685,7 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Reaction"
     state:
       - "<sprite:items:item/glow_berries> <white>{trigger|LOOK} <gray>▷ <#00B0FF>{effect|POP}"
+      - "<gray>Pick both and save, then set the details"
     fields:
       - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE ] }
       - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
@@ -693,28 +700,29 @@ screens:
     state:
       - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|auto}"
     fields:
-      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks }
-      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs }
-      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ] }
+      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE ] }
+      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
+      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
 
   reactioneffect:
     title: "<#00B0FF>{name} <gray>▷ Content"
     state:
       - "<sprite:items:item/glowstone_dust> <white>{value|none}"
     fields:
-      - { key: value, type: text, label: "Emote, clip, sound, particle, command, message or dialog" }
-      - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80 }
-      - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ] }
+      - { key: value, type: option, emotes: true, label: "Emote", options: [ wave, swing, sit, look-around ], effects: [ EMOTE ] }
+      - { key: value, type: text, label: "Clip, sound, particle, command, message or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+      - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
+      - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ], effects: [ GLOW ] }
 
   reactionmotion:
     title: "<#00B0FF>{name} <gray>▷ Size and motion"
     state:
-      - "<sprite:items:item/rabbit_foot> <white>Size <#00B0FF>{scale|1.2}x"
+      - "<sprite:items:item/rabbit_foot> <white>For <#00B0FF>{effect|POP}"
     fields:
-      - { key: scale, type: number, label: "Pop size", default: 1.2, range: [ 10, 500, 5 ], unit: percent }
-      - { key: height, type: number, label: "Float height", default: 0.15, range: [ 0, 200, 1 ], unit: cm }
-      - { key: period-millis, type: int, label: "Float or turn period", default: 0, empty: 0, range: [ 0, 60, 1 ], unit: secs }
-      - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain }
+      - { key: scale, type: number, label: "Pop size", default: 1.2, range: [ 10, 500, 5 ], unit: percent, effects: [ POP ] }
+      - { key: height, type: number, label: "Float height", default: 0.15, range: [ 0, 200, 1 ], unit: cm, effects: [ BOB ] }
+      - { key: period-millis, type: choice, label: "Float or turn period", choices: [ 0, 1, 2, 3, 4, 6, 8, 12, 20, 30, 60 ], unit: secs, effects: [ BOB, SPIN ] }
+      - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain, effects: [ PARTICLE ] }
 
   reactiontiming:
     title: "<#00B0FF>{name} <gray>▷ Timing"
@@ -724,3 +732,4 @@ screens:
       - { key: delay-millis, type: int, label: "Delay", default: 0, empty: 0, range: [ 0, 10, 0.1 ], unit: secs }
       - { key: duration-millis, type: int, label: "Duration, 0 = automatic", default: 0, empty: 0, range: [ 0, 60, 0.5 ], unit: secs }
       - { key: cooldown-millis, type: int, label: "Cooldown", default: 0, empty: 0, range: [ 0, 600, 0.5 ], unit: secs }
+      - { key: cancel-on-end, type: bool, label: "Cancel delay when it ends early", default: true, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE ] }

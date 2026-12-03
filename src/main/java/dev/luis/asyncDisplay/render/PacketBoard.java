@@ -7,6 +7,8 @@ import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -39,6 +41,7 @@ public final class PacketBoard {
     private final Map<UUID, Overlay> overlays = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Integer, Base>> own = new ConcurrentHashMap<>();
     private int glowAlpha;
+    private boolean glowTint;
 
     private List<Viewer> resolved = new ArrayList<>();
     private Consumer<PacketDisplay> content = display -> {
@@ -92,6 +95,26 @@ public final class PacketBoard {
         this.glowAlpha = alpha;
     }
 
+    public void glowTint(boolean tint) {
+        this.glowTint = tint;
+    }
+
+    private String tint(UUID viewer) {
+        if (!glowTint || flat) return null;
+        Overlay overlay = overlays.get(viewer);
+        return overlay == null ? null : overlay.glow();
+    }
+
+    private void write(Player viewer, PacketDisplay row, Component text) {
+        String glow = tint(viewer.getUniqueId());
+        NamedTextColor color = glow == null ? null : NamedTextColor.NAMES.value(glow);
+        row.sendTextTo(viewer, color == null ? text : tinted(text, color));
+    }
+
+    private static Component tinted(Component text, TextColor color) {
+        return text.color(color).children(text.children().stream().map(child -> tinted(child, color)).toList());
+    }
+
     public boolean sees(UUID viewer) {
         return viewers.contains(viewer);
     }
@@ -109,7 +132,8 @@ public final class PacketBoard {
         if (!flat && !Objects.equals(old.glow(), next.glow())) {
             for (PacketDisplay row : rows) PacketDisplay.send(viewer, row.glowPacket(next.glow(), glowAlpha));
         }
-        if (!Objects.equals(old.text(), next.text())) text(viewer, next);
+        if (!Objects.equals(old.text(), next.text())
+                || glowTint && !flat && !Objects.equals(old.glow(), next.glow())) text(viewer, next);
     }
 
     private void placed(Player viewer, int index, Overlay overlay, int delay, int duration, Integer alpha) {
@@ -132,18 +156,18 @@ public final class PacketBoard {
             PacketDisplay row = rows.get(i);
             if (overlay.text() == null) {
                 String raw = sent == null ? null : sent.get(i);
-                row.sendTextTo(viewer, raw == null ? row.text() : TextFormat.parse(raw));
+                write(viewer, row, raw == null ? row.text() : TextFormat.parse(raw));
                 continue;
             }
             String line = overlay.line(i, rows.size());
             if (!Placeholders.has(line)) {
-                row.sendTextTo(viewer, TextFormat.parse(line));
+                write(viewer, row, TextFormat.parse(line));
                 continue;
             }
             viewer.getScheduler().run(plugin, task -> {
                 Overlay current = overlays.get(viewer.getUniqueId());
                 if (current != null && current.text() == overlay.text()) {
-                    row.sendTextTo(viewer, TextFormat.parse(Placeholders.apply(viewer, line)));
+                    write(viewer, row, TextFormat.parse(Placeholders.apply(viewer, line)));
                 }
             }, null);
         }
@@ -158,7 +182,7 @@ public final class PacketBoard {
         if (!flat && overlay.glow() != null) {
             for (PacketDisplay row : rows) PacketDisplay.send(viewer, row.glowPacket(overlay.glow(), glowAlpha));
         }
-        if (overlay.text() != null) text(viewer, overlay);
+        if (overlay.text() != null || tint(viewer.getUniqueId()) != null) text(viewer, overlay);
     }
 
     private boolean replaced(Player viewer) {
@@ -281,7 +305,9 @@ public final class PacketBoard {
         perViewerText.remove(index);
         forgetRow(index);
         for (Viewer viewer : resolved) {
-            if (!replaced(viewer.player())) display.sendText(viewer.player());
+            if (replaced(viewer.player())) continue;
+            if (tint(viewer.player().getUniqueId()) == null) display.sendText(viewer.player());
+            else write(viewer.player(), display, display.text());
         }
     }
 
@@ -330,7 +356,7 @@ public final class PacketBoard {
     private void deliver(Player viewer, int index, PacketDisplay display, String text) {
         Map<Integer, String> sent = sentText.computeIfAbsent(viewer.getUniqueId(), ignored -> new ConcurrentHashMap<>());
         if (text.equals(sent.put(index, text)) || replaced(viewer)) return;
-        display.sendTextTo(viewer, TextFormat.parse(text));
+        write(viewer, display, TextFormat.parse(text));
     }
 
     private void forgetRow(int index) {

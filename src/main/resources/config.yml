@@ -45,12 +45,20 @@ life:
   max-reactions-per-object: 32
   motion-step-ticks: 3
   command-cooldown-millis: 1000
-  glow-text-alpha: 96
+  glow-text:
+    background-alpha: 48
+    tint-text: false
   look:
     range: 8.0
     hold-padding: 0.15
     char-width: 0.15
     min-width: 0.5
+    glyph-widths:
+      "2": "i!.,:;|'"
+      "3": "l`"
+      "4": "It[] \""
+      "5": "fk*(){}<>"
+      "7": "@~"
   near:
     radius: 5.0
     hysteresis: 1.0
@@ -118,6 +126,8 @@ npc:
     cat: [ 0.6, 0.7 ]
     allay: [ 0.35, 0.6 ]
   emotes:
+    arm-entities: [ player, zombie, husk, drowned, zombie_villager, zombified_piglin, piglin, piglin_brute, skeleton,
+      stray, wither_skeleton, bogged, parched, giant ]
     wave:
       duration-ticks: 40
       interval-ticks: 7

@@ -10,6 +10,8 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,6 +24,15 @@ public final class Templates {
     public record Template(String name, String label, List<Map<String, Object>> reactions) {
     }
 
+    public enum Removal {
+        DELETED,
+        SHIPPED,
+        UNKNOWN,
+        FAILED
+    }
+
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
+    private static final String TRASH = "trash";
     private static final Pattern NAME = Pattern.compile("[a-z0-9_-]{1,48}");
     private static final String SHIPPED = "templates.yml";
     private static final String FOLDER = "templates";
@@ -29,12 +40,14 @@ public final class Templates {
 
     private final Path shipped;
     private final Path folder;
+    private final Path trash;
     private volatile Map<String, Template> templates = Map.of();
     private String stamp;
 
     public Templates(Path root) {
         this.shipped = root.resolve(SHIPPED);
         this.folder = root.resolve(FOLDER);
+        this.trash = root.resolve(TRASH);
     }
 
     public static boolean validName(String name) {
@@ -97,6 +110,25 @@ public final class Templates {
         Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
         reload();
         return true;
+    }
+
+    public boolean removable(String name) {
+        return validName(name) && Files.isRegularFile(folder.resolve(name + SUFFIX));
+    }
+
+    public synchronized Removal delete(String name) {
+        reload();
+        if (!removable(name)) return get(name) == null ? Removal.UNKNOWN : Removal.SHIPPED;
+        try {
+            Path target = trash.resolve(LocalDateTime.now().format(STAMP)).resolve(FOLDER);
+            Files.createDirectories(target);
+            Files.move(folder.resolve(name + SUFFIX), target.resolve(name + SUFFIX),
+                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException exception) {
+            return Removal.FAILED;
+        }
+        reload();
+        return Removal.DELETED;
     }
 
     public static void apply(ConfigurationSection object, Template template) {

@@ -14,6 +14,8 @@ import dev.luis.asyncDisplay.interact.PageLine;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Overlay;
+import dev.luis.asyncDisplay.life.Panel;
+import dev.luis.asyncDisplay.life.TextWidth;
 import dev.luis.asyncDisplay.life.PlayerEffects;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Stage;
@@ -469,19 +471,41 @@ public final class HologramEngine implements Stage {
         Bounds bounds = extent(spec);
         double scale = style.scale();
         double width = scale;
+        double bottom = bounds.bottom();
+        double top = bounds.top();
+        boolean flat = false;
         if (entry.area != null) {
-            width = entry.area.halfWidth() * 2.0D * scale * spec.animation().scale();
+            double paged = scale * spec.animation().scale();
+            width = entry.area.halfWidth() * 2.0D * paged;
+            bottom = entry.area.bottom() * paged;
+            top = entry.area.top() * paged;
+            flat = true;
         } else if (spec.content() == HologramSpec.Content.TEXT) {
-            Stream<String> lines = spec.framed()
-                    ? spec.animation().frames().stream().flatMap(frame -> frame.lines().stream())
-                    : spec.text().stream();
-            width = lines.mapToInt(line -> TextFormat.plain(line).length()).max().orElse(0)
-                    * lifeSettings.charWidth() * scale * (spec.framed() ? spec.animation().scale() : 1.0D);
+            double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
+            Stream<String> texts = spec.framed()
+                    ? spec.animation().frames().stream().map(frame -> String.join("\n", frame.lines()))
+                    : Stream.of(String.join("\n", spec.text()));
+            int limit = style.lineWidth();
+            int widest = 0;
+            int rows = 0;
+            for (String text : texts.toList()) {
+                int used = 0;
+                for (int pixels : TextWidth.lines(TextFormat.parse(text), lifeSettings.glyphWidths())) {
+                    widest = Math.max(widest, Math.min(limit, pixels));
+                    used += Math.max(1, (pixels + limit - 1) / limit);
+                }
+                rows = Math.max(rows, used);
+            }
+            width = widest * lifeSettings.charWidth() / TextWidth.GLYPH * zoom;
+            if (!spec.framed()) top = Math.max(top, rows * settings.rowHeight() * zoom);
+            flat = true;
         }
         double half = Math.max(lifeSettings.minWidth(), width) / 2.0D;
-        return new Target(world, new BoundingBox(position.x() - half, position.y() + bounds.bottom(),
-                position.z() - half, position.x() + half, position.y() + bounds.top(), position.z() + half),
-                style.viewDistance());
+        Panel panel = flat ? new Panel(position.x(), position.y(), position.z(),
+                position.toLocation(world).getYaw(), style.billboard(), half, bottom, top) : null;
+        return new Target(world, new BoundingBox(position.x() - half, position.y() + bottom,
+                position.z() - half, position.x() + half, position.y() + top, position.z() + half),
+                style.viewDistance(), panel);
     }
 
     private ClickArea area(HologramSpec spec) {
@@ -553,6 +577,7 @@ public final class HologramEngine implements Stage {
         PacketBoard board = new PacketBoard(plugin, name, origin, flat, settings.bedrockSpacing());
         board.moveTicks(settings.moveTicks());
         board.glowAlpha(lifeSettings.glowTextAlpha());
+        board.glowTint(lifeSettings.glowTextTint());
         return board;
     }
 

@@ -125,9 +125,9 @@ public final class PacketDisplay {
         NamedTextColor named = color == null ? null : NamedTextColor.NAMES.value(color);
         int rgb = named == null ? NamedTextColor.WHITE.value() : named.value();
         boolean lit = color != null;
-        List<EntityData<?>> data = new ArrayList<>(4);
+        List<EntityData<?>> data = new ArrayList<>(5);
         data.add(new EntityData<>(IDX_ENTITY_FLAGS, EntityDataTypes.BYTE,
-                lit || glowing ? ENTITY_GLOWING : (byte) 0));
+                lit && kind != Kind.TEXT || glowing ? ENTITY_GLOWING : (byte) 0));
         data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, lit ? rgb : glowColor));
         data.add(new EntityData<>(IDX_BRIGHTNESS, EntityDataTypes.INT, lit ? FULL_BRIGHT : brightness));
         if (kind == Kind.TEXT) {

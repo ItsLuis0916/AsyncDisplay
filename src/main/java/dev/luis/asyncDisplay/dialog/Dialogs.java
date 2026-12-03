@@ -30,6 +30,8 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
+import dev.luis.asyncDisplay.npc.EmoteSupport;
+import java.util.TreeSet;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -151,6 +153,7 @@ public final class Dialogs {
             case Page.EDITOR -> showEditor(player, page, status);
             case Page.TEMPLATES -> showTemplates(player, page, status);
             case Page.SAVE_TEMPLATE -> showSaveTemplate(player, page, status);
+            case Page.DELETE_TEMPLATE -> showDeleteTemplate(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -239,10 +242,42 @@ public final class Dialogs {
                     view -> change(player, page, config -> Templates.apply(config, template),
                             (result, outcome) -> render(player, page.parent(), outcome))));
         }
+        if (templates.all().stream().anyMatch(template -> templates.removable(template.name()))) {
+            buttons.add(button(player, iconed("button.delete", messages.get().text("dialog.deletetemplate")),
+                    view -> render(player, Page.push(page, Page.of(page.object(), Page.DELETE_TEMPLATE)))));
+        }
         if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> render(player, page)));
         send(player, page, iconed("form.templates",
                         messages.get().text("dialog.templates-title", "name", page.object())),
                 intro(status, "templates"), List.of(), buttons);
+    }
+
+    private void showDeleteTemplate(Player player, Page page, Component status) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Templates.Template template : templates.all()) {
+            if (!templates.removable(template.name())) continue;
+            buttons.add(button(player, iconed("button.delete", Component.text(template.label())), view -> {
+                Replies replies = new Replies(player);
+                deleteTemplate(replies.sender(), template.name(), deleted -> player.getScheduler().run(plugin,
+                        task -> render(player, page, deleted ? good(heard(replies)) : bad(heard(replies))), null));
+            }));
+        }
+        if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> render(player, page)));
+        send(player, page, iconed("form.templates", messages.get().text("dialog.deletetemplate-title")),
+                intro(status, "deletetemplate"), List.of(), buttons);
+    }
+
+    public void deleteTemplate(CommandSender sender, String template, Consumer<Boolean> then) {
+        service.run(() -> {
+            Templates.Removal removal = templates.delete(template);
+            messages.get().send(sender, switch (removal) {
+                case DELETED -> "template.deleted";
+                case SHIPPED -> "template.shipped";
+                case UNKNOWN -> "template.unknown";
+                case FAILED -> "template.delete-failed";
+            }, "name", template);
+            if (then != null) then.accept(removal == Templates.Removal.DELETED);
+        });
     }
 
     private void showSaveTemplate(Player player, Page page, Component status) {
@@ -332,8 +367,12 @@ public final class Dialogs {
 
         List<Field> fields = new ArrayList<>();
         List<DialogInput> inputs = new ArrayList<>();
+        String trigger = reaction(config, page, "trigger");
+        String effect = reaction(config, page, "effect");
         for (Map<?, ?> spec : form.getMapList("fields")) {
-            input(config, page, spec, "f" + fields.size(), fields, inputs);
+            if (!FieldFilter.fits(spec, trigger, effect)) continue;
+            if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
+            input(object, config, page, spec, "f" + fields.size(), fields, inputs);
         }
 
         List<ActionButton> buttons = new ArrayList<>();
@@ -346,6 +385,8 @@ public final class Dialogs {
         entries(player, page, form, config, fields, buttons);
         for (String key : List.of("actions", "object-actions")) {
             for (String action : form.getStringList(key)) {
+                Emote emote = Emote.parse(action);
+                if (emote != null && !emotes(object).contains(emote)) continue;
                 buttons.add(action(player, page, action, fields));
             }
         }
@@ -358,6 +399,17 @@ public final class Dialogs {
         Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
         send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
                 body(object, page, form, status), inputs, buttons);
+    }
+
+    private static String reaction(YamlConfiguration config, Page page, String key) {
+        Object value = YamlPaths.get(config, YamlPaths.join(page.path(), key));
+        return value == null ? "" : String.valueOf(value).toUpperCase(Locale.ROOT).replace('-', '_');
+    }
+
+    private List<Emote> emotes(DisplayObject object) {
+        return object.type() == ObjectType.NPC
+                ? EmoteSupport.supported(EmoteSupport.entity(object.config()), plugin.getConfig())
+                : List.of();
     }
 
     private List<DialogBody> intro(Component status, String form, String... replacements) {
@@ -458,7 +510,10 @@ public final class Dialogs {
         return material == null || material.isAir() || !material.isItem() ? ItemStack.empty() : new ItemStack(material);
     }
 
-    private void input(YamlConfiguration config, Page page, Map<?, ?> spec, String id,
+    private record Choice(String selected, double factor) {
+    }
+
+    private void input(DisplayObject object, YamlConfiguration config, Page page, Map<?, ?> spec, String id,
                        List<Field> fields, List<DialogInput> inputs) {
         String type = String.valueOf(spec.get("type"));
         String path = YamlPaths.join(page.path(), String.valueOf(spec.get("key")));
@@ -486,6 +541,11 @@ public final class Dialogs {
                 } else if (spec.get("options") instanceof List<?> list) {
                     for (Object option : list) values.add(option(option));
                 }
+                boolean emoting = spec.containsKey("emotes");
+                if (emoting) {
+                    List<Emote> supported = emotes(object);
+                    values.removeIf(value -> Emote.parse(value) != null && !supported.contains(Emote.parse(value)));
+                }
                 String selected = values.get(0);
                 for (String value : values) {
                     if (value.equalsIgnoreCase(option(current))) selected = value;
@@ -496,8 +556,10 @@ public final class Dialogs {
                             value.equals(selected)));
                 }
                 inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
-                fields.add(new Field(id, path, page.path(), type, selected));
+                Object initial = !emoting || selected.equalsIgnoreCase(option(current)) ? selected : current;
+                fields.add(new Field(id, path, page.path(), type, initial));
             }
+            case "choice" -> choice(spec, id, path, page.path(), label, current, fields, inputs);
             default -> {
                 String value = stringify(current);
                 int max = Math.max(settings.get().dialogTextLength(), value.length());
@@ -528,6 +590,29 @@ public final class Dialogs {
         if (unit != null) builder.labelFormat(unit.getString("format"));
         inputs.add(builder.build());
         fields.add(new Field(id, path, base, type, slider));
+    }
+
+    private void choice(Map<?, ?> spec, String id, String path, String base, Component label, Object current,
+                        List<Field> fields, List<DialogInput> inputs) {
+        double factor = forms.get().yaml().getDouble("units." + spec.get("unit") + ".factor", 1.0D);
+        Double stored = current == null ? null : number(String.valueOf(current));
+        String selected = Slider.shown(stored == null ? 0.0D : stored * factor);
+        TreeSet<Double> values = new TreeSet<>();
+        values.add(Double.parseDouble(selected));
+        if (spec.get("choices") instanceof List<?> list) {
+            for (Object entry : list) values.add(((Number) entry).doubleValue());
+        }
+        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
+        for (double value : values) {
+            String key = Slider.shown(value);
+            String text = value == 0.0D ? forms.get().yaml().getString("choices.standard", key)
+                    : Messages.fill(forms.get().yaml().getString("choices." + spec.get("unit"), "{value}"),
+                    "value", key);
+            entries.add(SingleOptionDialogInput.OptionEntry.create(key, TextFormat.parse(text),
+                    key.equals(selected)));
+        }
+        inputs.add(DialogInput.singleOption(id, label, entries).width(settings.get().dialogWidth()).build());
+        fields.add(new Field(id, path, base, "choice", new Choice(selected, factor)));
     }
 
     private void color(String id, String path, String base, Component label, String current,
@@ -570,8 +655,12 @@ public final class Dialogs {
         List<Map<?, ?>> all = new ArrayList<>(form.getMapList("links"));
         all.addAll(form.getMapList("extra-links"));
         all.addAll(form.getMapList("life-links"));
+        String trigger = reaction(config, page, "trigger");
+        String effect = reaction(config, page, "effect");
         for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
+            ConfigurationSection linked = forms.get().yaml().getConfigurationSection("screens." + link.get("form"));
+            if (linked != null && !FieldFilter.useful(linked, trigger, effect)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
             String target = String.valueOf(link.get("form"));
             Page next = Page.push(page, new Page(page.object(), target, path, false, 0, null));
@@ -743,7 +832,7 @@ public final class Dialogs {
                      BiConsumer<ObjectStore.Result, Component> then) {
         Replies replies = new Replies(player);
         job.accept(replies.sender(), result -> player.getScheduler().run(plugin, task -> then.accept(result,
-                result == ObjectStore.Result.OK ? messages.get().text("dialog.status.saved") : bad(heard(replies))),
+                result == ObjectStore.Result.OK ? good(heard(replies)) : bad(heard(replies))),
                 null));
     }
 
@@ -868,6 +957,13 @@ public final class Dialogs {
             Double value = slider.stored(shown);
             Object stored = value == null ? null
                     : field.type().equals("int") ? (Object) Math.round(value) : value;
+            return config -> YamlPaths.set(config, field.path(), stored);
+        }
+        if (field.initial() instanceof Choice choice) {
+            String picked = view.getText(field.id());
+            Double shown = picked == null || picked.equals(choice.selected()) ? null : number(picked);
+            if (shown == null) return null;
+            Object stored = shown == 0.0D ? null : (Object) Math.round(shown / choice.factor());
             return config -> YamlPaths.set(config, field.path(), stored);
         }
         if (field.initial() instanceof ColorChoice choice) {

@@ -1,6 +1,8 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.interact.Plane;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 
 public final class Sight {
 
@@ -46,6 +48,18 @@ public final class Sight {
             far = Math.min(far, Math.max(first, second));
         }
         return near <= far;
+    }
+
+    public static boolean looks(double x, double y, double z, float yaw, float pitch, Panel panel,
+                                double padding, double reach) {
+        double turn = Math.toRadians(yaw);
+        double tilt = Math.toRadians(pitch);
+        double flat = Math.cos(tilt);
+        Plane plane = Plane.hit(new Vector(-Math.sin(turn) * flat, -Math.sin(tilt), Math.cos(turn) * flat),
+                new Vector(panel.x() - x, panel.y() - y, panel.z() - z), panel.billboard(), panel.yaw());
+        return plane != null && plane.distance() > 0.0D && plane.distance() <= reach
+                && Math.abs(plane.x()) <= panel.halfWidth() + padding
+                && plane.y() >= panel.bottom() - padding && plane.y() <= panel.top() + padding;
     }
 
     public static double distanceSquared(double x, double y, double z, BoundingBox box) {

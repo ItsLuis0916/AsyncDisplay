@@ -330,8 +330,8 @@ public final class LifeEngine {
             if (look && (trigger == Trigger.LOOK || trigger == Trigger.LOOK_AWAY)) {
                 checks++;
                 boolean was = (presence.looking & bit) != 0L;
-                boolean is = sameWorld && Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
-                        eye.getPitch(), subject.target.box(), was ? settings.holdPadding() : 0.0D, reaction.range());
+                boolean is = sameWorld && looks(eye, subject.target, was ? settings.holdPadding() : 0.0D,
+                        reaction.range());
                 if (is == was) continue;
                 presence.looking ^= bit;
                 edge(subject, presence, slot, now, is, trigger == Trigger.LOOK);
@@ -348,13 +348,21 @@ public final class LifeEngine {
         }
     }
 
+    private static boolean looks(Location eye, Target target, double padding, double reach) {
+        return target.panel() == null
+                ? Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), target.box(),
+                padding, reach)
+                : Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), target.panel(),
+                padding, reach);
+    }
+
     private void edge(Subject subject, Presence presence, int slot, long now, boolean entered, boolean onEnter) {
-        if (onEnter) {
-            if (entered) start(subject, presence, slot, now);
-            else presence.timeline.release(slot, now);
-        } else if (!entered) {
+        if (entered == onEnter) {
             start(subject, presence, slot, now);
+            return;
         }
+        presence.timeline.end(slot, now, subject.reactions.get(slot).cancelOnEnd(), settings.durationMillis(),
+                onEnter);
     }
 
     private void start(Subject subject, Presence presence, int slot, long now) {

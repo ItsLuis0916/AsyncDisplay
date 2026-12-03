@@ -9,6 +9,10 @@ import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.TextFormat;
+import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.EmoteSupport;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.Location;
@@ -111,8 +115,24 @@ public final class ObjectService {
                         "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
                 return ObjectStore.Result.REJECTED;
             }
-            return store.put(object.name(), config.saveToString());
+            ObjectStore.Result result = store.put(object.name(), config.saveToString());
+            if (result == ObjectStore.Result.OK && object.type() == ObjectType.NPC) {
+                emoteHint(sender, object.name(), object.config(), config);
+            }
+            return result;
         }, name, then);
+    }
+
+    private void emoteHint(CommandSender sender, String name, YamlConfiguration before, YamlConfiguration after) {
+        Set<Emote> added = new LinkedHashSet<>(EmoteSupport.unsupported(after, plugin.getConfig()));
+        if (EmoteSupport.entity(before).equals(EmoteSupport.entity(after))) {
+            added.removeAll(EmoteSupport.unsupported(before, plugin.getConfig()));
+        }
+        if (added.isEmpty()) return;
+        String entity = EmoteSupport.entity(after);
+        messages.get().send(sender, "npc.emote-unsupported", "name", name,
+                "emote", EmoteSupport.keys(List.copyOf(added)), "entity", entity,
+                "allowed", EmoteSupport.keys(EmoteSupport.supported(entity, plugin.getConfig())));
     }
 
     public void create(CommandSender sender, String name, String content, Position position,

@@ -27,7 +27,10 @@ public final class Timeline {
     public boolean start(int slot, long now, long delay, long length, long cooldown) {
         long bit = 1L << slot;
         if ((running & bit) != 0L && endAt[slot] <= now) running &= ~bit;
-        if ((pending & bit) != 0L) return false;
+        if ((pending & bit) != 0L) {
+            if (length == HELD) duration[slot] = HELD;
+            return false;
+        }
         if ((running & bit) != 0L) {
             if (duration[slot] != HELD) endAt[slot] = now + duration[slot];
             return false;
@@ -45,6 +48,19 @@ public final class Timeline {
         long bit = 1L << slot;
         pending &= ~bit;
         if ((running & bit) != 0L) endAt[slot] = Math.min(endAt[slot], now);
+    }
+
+    public void end(int slot, long now, boolean cancel, long fallback, boolean release) {
+        long bit = 1L << slot;
+        if ((pending & bit) != 0L) {
+            if (cancel) {
+                pending &= ~bit;
+                readyAt[slot] = 0L;
+            } else if (release && duration[slot] == HELD) {
+                duration[slot] = fallback;
+            }
+        }
+        if (release) release(slot, now);
     }
 
     public long advance(long now) {

@@ -16,6 +16,7 @@ help:
 help-template:
   - "<#00B0FF>/display template list <white>- reaction templates"
   - "<#00B0FF>/display template save|apply <template> <object>"
+  - "<#00B0FF>/display template delete <template>"
 
 template:
   header: "{prefix}<#00B0FF>{count} <white>templates"
@@ -26,6 +27,9 @@ template:
   bad-name: "{prefix}<#FF0000>Template names use a-z, 0-9, _ and -, up to 48 characters."
   empty: "{prefix}<#FF0000>{name} has no reactions."
   failed: "{prefix}<#FF0000>Could not save template {name}."
+  deleted: "{prefix}<white>Template <#00B0FF>{name} <white>moved to the trash."
+  shipped: "{prefix}<#FF0000>{name} comes with the plugin and cannot be deleted."
+  delete-failed: "{prefix}<#FF0000>Could not delete template {name}."
 
 help-center:
   - "<#00B0FF>/display center <name> <white>- move to the block centre"
@@ -62,6 +66,7 @@ npc:
   emote: "{prefix}<#00B0FF>{name} <white>plays <#00B0FF>{emote}<white>."
   unknown-emote: "{prefix}<#FF0000>Use {allowed}."
   no-player: "{prefix}<#FF0000>{name} is not online."
+  emote-unsupported: "{prefix}<#FF0000>{name} ({entity}) cannot show {emote}. It can show: {allowed}."
   peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
 
@@ -171,6 +176,8 @@ dialog:
   reaction: "{key}. {trigger} ▷ {effect}"
   templates-title: "<#00B0FF>{name} <gray>▷ Templates"
   savetemplate-title: "<#00B0FF>{name} <gray>▷ Save as template"
+  deletetemplate: "Delete a template"
+  deletetemplate-title: "<#00B0FF>Delete templates"
   state-on: "on"
   state-off: "off"
   state-none: "-"

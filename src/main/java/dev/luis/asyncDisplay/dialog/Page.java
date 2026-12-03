@@ -10,6 +10,7 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String EDITOR = "@editor";
     public static final String TEMPLATES = "@templates";
     public static final String SAVE_TEMPLATE = "@savetemplate";
+    public static final String DELETE_TEMPLATE = "@deletetemplate";
 
     public static boolean pinsSave(int inputs, int buttons) {
         return inputs > 0 && buttons == 1;

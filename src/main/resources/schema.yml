@@ -76,6 +76,7 @@ types:
     - animation.interactive.click.cooldown-millis
     - animation.interactive.pages.*.lines.*.line
   bool:
+    - reactions.*.cancel-on-end
     - glow.enabled
     - look.enabled
     - style.shadow

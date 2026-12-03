@@ -2,6 +2,9 @@ package dev.luis.asyncDisplay.life;
 
 import org.bukkit.configuration.ConfigurationSection;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public record LifeSettings(int lookTicks,
                            int nearTicks,
                            int cellSize,
@@ -24,7 +27,9 @@ public record LifeSettings(int lookTicks,
                            int motionTicks,
                            long commandCooldownMillis,
                            String glowColor,
-                           int glowTextAlpha) {
+                           int glowTextAlpha,
+                           boolean glowTextTint,
+                           Map<Integer, Integer> glyphWidths) {
 
     public static LifeSettings read(ConfigurationSection file) {
         return new LifeSettings(
@@ -50,6 +55,18 @@ public record LifeSettings(int lookTicks,
                 Math.max(1, file.getInt("life.motion-step-ticks", 3)),
                 Math.max(0L, file.getLong("life.command-cooldown-millis", 1000L)),
                 file.getString("life.defaults.glow-color", "aqua"),
-                Math.max(0, Math.min(255, file.getInt("life.glow-text-alpha", 96))));
+                Math.max(0, Math.min(255, file.getInt("life.glow-text.background-alpha", 48))),
+                file.getBoolean("life.glow-text.tint-text", false),
+                glyphs(file.getConfigurationSection("life.look.glyph-widths")));
+    }
+
+    private static Map<Integer, Integer> glyphs(ConfigurationSection section) {
+        if (section == null) return Map.of();
+        Map<Integer, Integer> widths = new HashMap<>();
+        for (String width : section.getKeys(false)) {
+            if (!width.matches("\\d{1,3}")) continue;
+            section.getString(width, "").codePoints().forEach(code -> widths.put(code, Integer.parseInt(width)));
+        }
+        return Map.copyOf(widths);
     }
 }

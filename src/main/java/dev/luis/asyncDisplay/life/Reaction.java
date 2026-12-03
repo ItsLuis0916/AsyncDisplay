@@ -21,7 +21,8 @@ public record Reaction(Trigger trigger,
                        double scale,
                        double height,
                        int count,
-                       long periodMillis) {
+                       long periodMillis,
+                       boolean cancelOnEnd) {
 
     public static final String KEY = "reactions";
 
@@ -77,7 +78,8 @@ public record Reaction(Trigger trigger,
                 Math.max(0.01D, number(raw, "scale", settings.popScale())),
                 number(raw, "height", settings.bobHeight()),
                 (int) Math.max(1.0D, number(raw, "count", settings.particleCount())),
-                (long) Math.max(200.0D, number(raw, "period-millis", period)));
+                (long) Math.max(200.0D, number(raw, "period-millis", period)),
+                !String.valueOf(raw.get("cancel-on-end")).equalsIgnoreCase("false"));
     }
 
     private static double number(Map<?, ?> raw, String key, double fallback) {

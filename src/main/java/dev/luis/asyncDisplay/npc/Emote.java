@@ -30,6 +30,10 @@ public enum Emote {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
+    public boolean needsArm() {
+        return this == WAVE || this == SWING;
+    }
+
     public Frame frame(Timing timing, long previousTick, long tick) {
         if (tick >= timing.durationTicks()) return DONE;
         long interval = Math.max(1, timing.intervalTicks());
