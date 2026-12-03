@@ -66,6 +66,7 @@ public final class PacketDisplay {
     private final int entityId = EntityIds.next();
     private final UUID uuid = UUID.randomUUID();
 
+    private PacketCounter counter;
     private Location location;
     private Kind kind = Kind.TEXT;
     private Component text = Component.empty();
@@ -348,7 +349,12 @@ public final class PacketDisplay {
         send(player, new WrapperPlayServerDestroyEntities(entityId));
     }
 
-    static void send(Player player, PacketWrapper<?> packet) {
+    public void counter(PacketCounter counter) {
+        this.counter = counter;
+    }
+
+    void send(Player player, PacketWrapper<?> packet) {
+        if (counter != null) counter.add(1L);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
 

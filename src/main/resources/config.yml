@@ -15,6 +15,9 @@ bedrock:
   enabled: true
   line-spacing: 0.28
 
+commands:
+  console-wait-millis: 1500
+
 models:
   max-parts-per-model: 2000
   max-parts-per-player: 1500
@@ -30,8 +33,10 @@ models:
       structure_void ]
     text-gap: 0.35
     text-scale: 1.5
+    text-background: "#b0000000"
+    text-shadow: true
     fallback-text:
-      - "<#00B0FF>{name}"
+      - "<white><b>{name}"
   click:
     reach: 6.0
     cancel-event: true
@@ -47,6 +52,9 @@ models:
     cooldown-millis: 2000
 
 life:
+  bedrock:
+    pop: tint
+    pop-color: "#FFFF55"
   look-ticks: 2
   near-ticks: 5
   cell-size: 16

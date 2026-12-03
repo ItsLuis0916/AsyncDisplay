@@ -203,6 +203,14 @@ public record Settings(FileConfiguration file) {
         return (float) Math.max(0.1D, file.getDouble("models.bedrock.text-scale", 1.5D));
     }
 
+    public String bedrockTextBackground() {
+        return file.getString("models.bedrock.text-background", "#b0000000");
+    }
+
+    public boolean bedrockTextShadow() {
+        return file.getBoolean("models.bedrock.text-shadow", true);
+    }
+
     public List<String> bedrockFallbackText() {
         return file.isList("models.bedrock.fallback-text")
                 ? file.getStringList("models.bedrock.fallback-text")

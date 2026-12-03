@@ -134,7 +134,7 @@ final class ModelEngine {
     private final Outbox outbox = new Outbox();
 
     private boolean changed;
-    private int lastPackets;
+    private final PacketCounter packets = new PacketCounter();
     private long lastNanos;
 
     private final Map<Integer, String> targets;
@@ -185,8 +185,7 @@ final class ModelEngine {
             if (rangeTick || changed) hitbox(entry);
         }
 
-        int sent = outbox.flush();
-        if (sent > 0) lastPackets = sent;
+        packets.add(outbox.flush());
         lastNanos = System.nanoTime() - started;
     }
 
@@ -297,8 +296,11 @@ final class ModelEngine {
         } else if (text && entry.replacement == null) {
             entry.replacement = new PacketBoard(plugin, entry.source.name() + BEDROCK_SUFFIX, entry.origin, true,
                     settings.bedrockSpacing());
-            entry.replacement.style(entry.spec.style().with(DisplayStyle.billboard("CENTER"),
-                    settings.bedrockTextScale()));
+            entry.replacement.counter(packets);
+            entry.replacement.bedrockPop(BedrockPop.read(settings.file()));
+            entry.replacement.style(entry.spec.style()
+                    .backdrop(settings.bedrockTextBackground(), settings.bedrockTextShadow())
+                    .with(DisplayStyle.billboard("CENTER"), settings.bedrockTextScale()));
         }
         place(entry);
     }
@@ -426,9 +428,7 @@ final class ModelEngine {
                 outbox.add(watch.player, entry.parts.get(i).glowPacket(overlay.glow(), glowAlpha));
             }
         }
-        if (entry.replacement != null && !Objects.equals(old.text(), overlay.text())) {
-            entry.replacement.show(watch.player, overlay.textOnly());
-        }
+        if (entry.replacement != null) entry.replacement.show(watch.player, overlay);
     }
 
     private static Matrix4f current(Live entry, Watch watch, int index) {
@@ -448,7 +448,15 @@ final class ModelEngine {
     }
 
     void flush() {
-        outbox.flush();
+        packets.add(outbox.flush());
+    }
+
+    PacketCounter packets() {
+        return packets;
+    }
+
+    long queued() {
+        return packets.pending() + outbox.size();
     }
 
     void play(String name, UUID viewer, String reference) {
@@ -763,7 +771,7 @@ final class ModelEngine {
             viewers += entry.watches.size();
             for (Watch watch : entry.watches.values()) parts += watch.shown;
         }
-        return new Stats(live.size(), viewers, parts, lastPackets, lastNanos / 1000L);
+        return new Stats(live.size(), viewers, parts, packets.last(), lastNanos / 1000L);
     }
 
     void shutdown() {

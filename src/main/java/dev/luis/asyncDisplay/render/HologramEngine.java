@@ -67,6 +67,9 @@ public final class HologramEngine implements Stage {
     public record NpcStats(int npcs, int viewers) {
     }
 
+    public record PacketStats(int holograms, int npcs, int reactions) {
+    }
+
     private record ClickArea(double halfWidth, double bottom, double top) {
     }
 
@@ -102,6 +105,8 @@ public final class HologramEngine implements Stage {
     private final NpcEngine npcs;
     private final Map<Integer, String> targets = new ConcurrentHashMap<>();
     private final Outbox outbox = new Outbox();
+    private final PacketCounter packets = new PacketCounter();
+    private final PacketCounter reactions = new PacketCounter();
     private final LifeSettings lifeSettings;
     private final LifeEngine life;
 
@@ -202,6 +207,16 @@ public final class HologramEngine implements Stage {
 
     @Override
     public void show(String name, UUID viewer, Overlay overlay) {
+        long before = queued();
+        apply(name, viewer, overlay);
+        reactions.add(Math.max(0L, queued() - before));
+    }
+
+    private long queued() {
+        return packets.pending() + outbox.size() + models.queued() + npcs.queued();
+    }
+
+    private void apply(String name, UUID viewer, Overlay overlay) {
         Live entry = live.get(name);
         if (entry == null) {
             models.show(name, viewer, overlay);
@@ -227,7 +242,7 @@ public final class HologramEngine implements Stage {
 
     @Override
     public void flush() {
-        outbox.flush();
+        packets.add(outbox.flush());
         models.flush();
         npcs.flush();
     }
@@ -342,10 +357,18 @@ public final class HologramEngine implements Stage {
                 if (broken != null) drop(object.name(), broken);
             }
         }
-        outbox.flush();
+        packets.add(outbox.flush());
         lastTickNanos = System.nanoTime() - started;
         models.tick(snapshot, previews, reborn, now, rangeTick);
         life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod());
+        packets.roll();
+        reactions.roll();
+        models.packets().roll();
+        npcs.packets().roll();
+    }
+
+    public PacketStats packetStats() {
+        return new PacketStats(packets.last(), npcs.packets().last(), reactions.last());
     }
 
     private void tickOne(DisplayObject object, long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
@@ -576,6 +599,8 @@ public final class HologramEngine implements Stage {
     private PacketBoard board(String name, org.bukkit.Location origin, boolean flat) {
         PacketBoard board = new PacketBoard(plugin, name, origin, flat, settings.bedrockSpacing());
         board.moveTicks(settings.moveTicks());
+        board.counter(packets);
+        board.bedrockPop(BedrockPop.read(settings.file()));
         board.glowAlpha(lifeSettings.glowTextAlpha());
         board.glowTint(lifeSettings.glowTextTint());
         return board;

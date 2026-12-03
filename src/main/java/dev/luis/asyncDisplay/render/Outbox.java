@@ -21,6 +21,12 @@ final class Outbox {
         pending.computeIfAbsent(player, ignored -> new ArrayList<>()).add(packet);
     }
 
+    int size() {
+        int size = 0;
+        for (List<PacketWrapper<?>> packets : pending.values()) size += packets.size();
+        return size;
+    }
+
     int flush() {
         int sent = 0;
         for (Map.Entry<Player, List<PacketWrapper<?>>> entry : pending.entrySet()) {

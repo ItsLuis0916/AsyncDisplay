@@ -40,6 +40,8 @@ public final class PacketBoard {
 
     private final Map<UUID, Overlay> overlays = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Integer, Base>> own = new ConcurrentHashMap<>();
+    private PacketCounter counter;
+    private BedrockPop pop = BedrockPop.OFF;
     private int glowAlpha;
     private boolean glowTint;
 
@@ -91,6 +93,22 @@ public final class PacketBoard {
         this.moveTicks = ticks;
     }
 
+    public void counter(PacketCounter counter) {
+        this.counter = counter;
+    }
+
+    public void bedrockPop(BedrockPop pop) {
+        this.pop = pop;
+    }
+
+    private boolean popping(Overlay overlay) {
+        return flat && pop.mode() != BedrockPop.Mode.NONE && overlay != null && overlay.scale() != 1.0F;
+    }
+
+    private boolean restyled(UUID viewer) {
+        return tint(viewer) != null || popping(overlays.get(viewer));
+    }
+
     public void glowAlpha(int alpha) {
         this.glowAlpha = alpha;
     }
@@ -108,7 +126,8 @@ public final class PacketBoard {
     private void write(Player viewer, PacketDisplay row, Component text) {
         String glow = tint(viewer.getUniqueId());
         NamedTextColor color = glow == null ? null : NamedTextColor.NAMES.value(glow);
-        row.sendTextTo(viewer, color == null ? text : tinted(text, color));
+        Component shown = color == null ? text : tinted(text, color);
+        row.sendTextTo(viewer, popping(overlays.get(viewer.getUniqueId())) ? pop.apply(shown) : shown);
     }
 
     private static Component tinted(Component text, TextColor color) {
@@ -130,10 +149,11 @@ public final class PacketBoard {
             for (int i = 0; i < rows.size(); i++) placed(viewer, i, next, 0, next.ticks(), null);
         }
         if (!flat && !Objects.equals(old.glow(), next.glow())) {
-            for (PacketDisplay row : rows) PacketDisplay.send(viewer, row.glowPacket(next.glow(), glowAlpha));
+            for (PacketDisplay row : rows) row.send(viewer, row.glowPacket(next.glow(), glowAlpha));
         }
         if (!Objects.equals(old.text(), next.text())
-                || glowTint && !flat && !Objects.equals(old.glow(), next.glow())) text(viewer, next);
+                || glowTint && !flat && !Objects.equals(old.glow(), next.glow())
+                || popping(old) != popping(next)) text(viewer, next);
     }
 
     private void placed(Player viewer, int index, Overlay overlay, int delay, int duration, Integer alpha) {
@@ -144,7 +164,7 @@ public final class PacketBoard {
         Vector3f scale = base == null ? display.scale() : base.scale();
         float[] at = overlay.place(translation.getX(), translation.getY(), translation.getZ());
         float[] turn = overlay.rotation();
-        PacketDisplay.send(viewer, display.placedPacket(new Vector3f(at[0], at[1], at[2]),
+        display.send(viewer, display.placedPacket(new Vector3f(at[0], at[1], at[2]),
                 new Vector3f(scale.getX() * overlay.scale(), scale.getY() * overlay.scale(),
                         scale.getZ() * overlay.scale()),
                 new Quaternion4f(turn[0], turn[1], turn[2], turn[3]), delay, duration, alpha));
@@ -180,9 +200,9 @@ public final class PacketBoard {
             for (int i = 0; i < rows.size(); i++) placed(viewer, i, overlay, 0, 0, null);
         }
         if (!flat && overlay.glow() != null) {
-            for (PacketDisplay row : rows) PacketDisplay.send(viewer, row.glowPacket(overlay.glow(), glowAlpha));
+            for (PacketDisplay row : rows) row.send(viewer, row.glowPacket(overlay.glow(), glowAlpha));
         }
-        if (overlay.text() != null || tint(viewer.getUniqueId()) != null) text(viewer, overlay);
+        if (overlay.text() != null || restyled(viewer.getUniqueId())) text(viewer, overlay);
     }
 
     private boolean replaced(Player viewer) {
@@ -270,6 +290,7 @@ public final class PacketBoard {
     }
 
     private void prepare(PacketDisplay display) {
+        display.counter(counter);
         style.applyTo(display);
         display.moveDuration(moveTicks);
         if (flat) display.billboard((byte) 3);
@@ -306,7 +327,7 @@ public final class PacketBoard {
         forgetRow(index);
         for (Viewer viewer : resolved) {
             if (replaced(viewer.player())) continue;
-            if (tint(viewer.player().getUniqueId()) == null) display.sendText(viewer.player());
+            if (!restyled(viewer.player().getUniqueId())) display.sendText(viewer.player());
             else write(viewer.player(), display, display.text());
         }
     }

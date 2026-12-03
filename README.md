@@ -131,7 +131,15 @@ NPCs and models can carry another object: set `attach.to` to their name, and opt
 ```
 /display set welcome style.scale 1.5
 /display set welcome style.billboard FIXED
+/display set welcome animation.frames.0.text <white>First
+/display set welcome animation.frames.1.text <white>Second
 ```
+
+A number in a key is a list position, counted from 0. The next free position adds an entry, a gap is rejected. A whole list can also be written as `[first, second]`.
+
+Hologram frames play without a trigger (`animation.trigger` only applies to models). `animation.enabled` counts as `true` when it is missing. You get a hint when saved frames cannot play: `animation.enabled: false`, clickable pages switched on, an object that is not a text hologram, or `animation.frames` not being a list.
+
+From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
 ## Reactions and templates
 
@@ -214,15 +222,18 @@ Folder names and conversion settings are under `import` in `config.yml`.
 
 Bedrock players are detected through Floodgate. Without Floodgate, or with `bedrock.enabled: false`, they receive the same output as Java players.
 
-- Text holograms and NPC names are rendered in a separate flat layout (row spacing `bedrock.line-spacing`). Glow reactions are not applied to it.
+- Text holograms and NPC names are rendered in a separate flat layout (row spacing `bedrock.line-spacing`). Glow, bob and spin reactions are not applied to it.
+- `POP` does not scale that text on Bedrock. While a pop runs, the text changes instead: `life.bedrock.pop` is `tint` (colour `life.bedrock.pop-color`, default), `bold` or `none`. `bold` shows nothing on text that is already bold.
 - Item and block holograms show `bedrock.text` instead.
 - Models follow `bedrock.mode`:
 
 | Mode | Bedrock players see |
 |---|---|
-| `SIMPLIFIED` (default) | The model without small parts (`models.bedrock.min-volume`), at most `models.bedrock.max-parts` parts |
+| `SIMPLIFIED` (default) | The model without small parts (`models.bedrock.min-size`), at most `models.bedrock.max-parts` parts |
 | `OFF` | Nothing |
 | `HOLOGRAM` | The lines from `bedrock.text` instead of the model |
+
+When a model has no part Bedrock can show, `bedrock.text` of the object or `models.bedrock.fallback-text` (white and bold by default) appears above it, with `models.bedrock.text-background` and `models.bedrock.text-shadow`. Geyser may ignore text size and background: `models.bedrock.text-scale` sets the row spacing, so use bold or more lines for a larger label.
 
 ## Files
 
@@ -291,7 +302,7 @@ Viewing objects and using their click actions needs no permission.
 - The render tick runs asynchronously every `render.tick-period` ticks (default 1). Viewer range is checked every `render.viewer-check-ticks` ticks; placeholders refresh every `render.placeholder-refresh-millis`.
 - Models use level of detail: beyond the distances in `models.lod-levels`, small parts are not sent. `models.max-parts-per-player` (default 1500) caps the parts one player receives, `models.max-parts-per-model` (default 2000) the size of a model.
 - Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`).
-- `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions.
+- `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
 
 ## License
 

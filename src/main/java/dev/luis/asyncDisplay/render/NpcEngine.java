@@ -164,6 +164,7 @@ final class NpcEngine {
     private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
     private final Outbox outbox = new Outbox();
+    private final PacketCounter packets = new PacketCounter();
     private final Map<Emote, Emote.Timing> timings = new EnumMap<>(Emote.class);
     private final int lookTicks;
     private final double eyeHeight;
@@ -219,7 +220,7 @@ final class NpcEngine {
                 }
             }
         }
-        outbox.flush();
+        packets.add(outbox.flush());
     }
 
     private void forget(Map<UUID, Viewer> online, List<UUID> resets) {
@@ -355,10 +356,13 @@ final class NpcEngine {
         entry.board.moveTicks(settings.moveTicks());
         entry.board.style(spec.style());
         entry.board.glowAlpha(glowAlpha);
+        entry.board.counter(packets);
         if (settings.bedrockEnabled()) {
             entry.flat = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
                     settings.bedrockSpacing());
             entry.flat.style(spec.style());
+            entry.flat.counter(packets);
+            entry.flat.bedrockPop(BedrockPop.read(settings.file()));
         }
         boolean touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
         entry.hit = spec.clickable() || touch ? new HitBox(targets, object.name()) : null;
@@ -483,10 +487,8 @@ final class NpcEngine {
         if (old.scale() != overlay.scale()) {
             seen.step = Math.abs(overlay.scale() - seen.factor) / Math.max(1, overlay.ticks());
         }
-        if (!Objects.equals(old.text(), overlay.text())) {
-            entry.board.show(seen.player, overlay.textOnly());
-            if (entry.flat != null) entry.flat.show(seen.player, overlay.textOnly());
-        }
+        if (!Objects.equals(old.text(), overlay.text())) entry.board.show(seen.player, overlay.textOnly());
+        if (entry.flat != null) entry.flat.show(seen.player, overlay);
     }
 
     Object handle(String name, UUID viewer) {
@@ -500,7 +502,15 @@ final class NpcEngine {
     }
 
     void flush() {
-        outbox.flush();
+        packets.add(outbox.flush());
+    }
+
+    PacketCounter packets() {
+        return packets;
+    }
+
+    long queued() {
+        return packets.pending() + outbox.size();
     }
 
     private void raise(Live entry, Seen seen) {

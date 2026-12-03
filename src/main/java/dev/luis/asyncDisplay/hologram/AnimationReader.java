@@ -13,6 +13,7 @@ import dev.luis.asyncDisplay.interact.ClickButton;
 import dev.luis.asyncDisplay.interact.HoloPage;
 import dev.luis.asyncDisplay.interact.InteractSettings;
 import dev.luis.asyncDisplay.interact.PageLine;
+import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -22,6 +23,20 @@ import java.util.Map;
 public final class AnimationReader {
 
     private AnimationReader() {
+    }
+
+    public static String hint(ObjectType type, ConfigurationSection config) {
+        Object frames = config.get("animation.frames");
+        if (frames == null) return null;
+        if (!(frames instanceof List<?> list)) return "hint.frames-not-list";
+        if (list.isEmpty()) return null;
+        if (type != ObjectType.HOLOGRAM || !config.getString("content", "TEXT").equalsIgnoreCase("TEXT")) {
+            return "hint.frames-unused";
+        }
+        if (!config.getBoolean("animation.enabled", true)) return "hint.frames-disabled";
+        ConfigurationSection pages = config.getConfigurationSection("animation.interactive.pages");
+        return config.getBoolean("animation.interactive.enabled", false) && pages != null
+                && !pages.getKeys(false).isEmpty() ? "hint.frames-paged" : null;
     }
 
     public static AnimationSettings read(String name, ConfigurationSection section) {
