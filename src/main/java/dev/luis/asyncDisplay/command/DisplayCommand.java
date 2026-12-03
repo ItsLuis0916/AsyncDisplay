@@ -70,7 +70,7 @@ public final class DisplayCommand implements TabExecutor {
         Player player = sender instanceof Player self ? self : null;
 
         if (args.length == 0) {
-            if (player != null) dialogs.list(player, 0);
+            if (player != null) dialogs.open(player, null);
             else help(sender);
             return;
         }
@@ -221,7 +221,8 @@ public final class DisplayCommand implements TabExecutor {
                 viewer, 0.0D), view, viewer, name -> 0L);
         ObjectList.Slice slice = ObjectList.slice(arranged, view.page(),
                 plugin.getConfig().getInt("dialog.list.chat-per-page", 10));
-        plugin.messages().send(sender, "list.page", "count", String.valueOf(arranged.size()),
+        plugin.messages().send(sender, "list.header",
+                "filter", ObjectList.filter(view, plugin.messages()::raw), "count", String.valueOf(arranged.size()),
                 "page", String.valueOf(slice.page() + 1), "pages", String.valueOf(slice.pages()));
         for (DisplayObject object : slice.entries()) {
             Position at = object.position();

@@ -50,7 +50,7 @@ class DialogLayoutTest {
             Set.of("form.style", "form.modelstyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
             Set.of("form.animation", "form.modelanimation"), Set.of("form.npcactions", "form.interactive"),
             Set.of("form.hover", "form.linehover"), Set.of("form.timing", "form.reactiontiming"),
-            Set.of("trigger.LOOK", "button.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
+            Set.of("trigger.LOOK", "emote.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
             Set.of("button.wand", "button.recordpoints"), Set.of("button.remove", "button.removepoint"),
             Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
@@ -169,7 +169,7 @@ class DialogLayoutTest {
     void oneIconAlwaysMeansTheSameThing() throws Exception {
         ConfigurationSection symbols = load("gui/hologram.yml").getConfigurationSection("symbols");
         Map<String, Set<String>> uses = new LinkedHashMap<>();
-        for (String group : List.of("form", "trigger", "button", "type")) {
+        for (String group : List.of("form", "trigger", "button", "emote", "type")) {
             ConfigurationSection section = symbols.getConfigurationSection(group);
             for (String key : section.getKeys(false)) {
                 uses.computeIfAbsent(section.getString(key), icon -> new HashSet<>()).add(group + "." + key);
@@ -239,6 +239,11 @@ class DialogLayoutTest {
                 if (!screen.getMapList("fields").isEmpty()) shown.add("button.save");
                 for (String action : screen.getStringList("actions")) shown.add("button." + action);
                 for (String action : screen.getStringList("object-actions")) shown.add("button." + action);
+                if (screen.getBoolean("emote-buttons")) {
+                    for (String emote : gui.getConfigurationSection("symbols.emote").getKeys(false)) {
+                        shown.add("emote." + emote);
+                    }
+                }
                 if (screen.isConfigurationSection("list")) {
                     shown.add("form." + screen.getString("list.item"));
                     shown.add("button.add");
@@ -255,10 +260,10 @@ class DialogLayoutTest {
                 }
             }
         }
-        assertUnique(gui, "list", List.of("button.create", "button.wand", "button.editor", "button.previous",
-                "button.next", "button.back"));
-        assertUnique(gui, "list-root", List.of("button.create", "button.wand", "button.editor", "button.previous",
-                "button.next", "button.close"));
+        assertUnique(gui, "home", List.of("button.filterholograms", "button.filternpcs", "button.filtermodels",
+                "button.nearby", "button.search", "button.create", "button.wand", "button.editor", "button.close"));
+        assertUnique(gui, "list", List.of("button.previous", "button.next", "button.sort", "button.back"));
+        assertUnique(gui, "search", List.of("button.search", "button.back"));
         assertUnique(gui, "create", List.of("button.create", "button.objects", "button.close"));
         assertUnique(gui, "editor", List.of("button.editor", "button.save", "button.back"));
         assertUnique(gui, "delete", List.of("type.text", "button.delete", "button.back"));

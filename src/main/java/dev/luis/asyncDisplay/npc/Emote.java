@@ -84,6 +84,19 @@ public final class Emote {
         return name.toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
+    public String title() {
+        String words = key().replace('-', ' ');
+        return words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
+    }
+
+    public static List<String> choices(Object fallback, List<Emote> supported) {
+        boolean idle = Kind.NONE.name().equals(String.valueOf(fallback));
+        List<String> choices = new ArrayList<>();
+        if (idle) choices.add(Kind.NONE.name());
+        for (Emote emote : supported) choices.add(idle ? emote.name() : emote.key());
+        return choices;
+    }
+
     public boolean needsArm() {
         return kind != Kind.SIT && kind != Kind.LOOK_AROUND;
     }

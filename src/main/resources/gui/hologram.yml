@@ -90,23 +90,30 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     recordpoints: "<sprite:items:item/blaze_rod>"
-    wave: "<sprite:items:item/pink_dye>"
-    swing: "<sprite:items:item/golden_sword>"
-    sit: "<sprite:items:item/saddle>"
-    look-around: "<sprite:items:item/spyglass>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
     template: "<sprite:items:item/enchanted_book>"
-    filterall: "<sprite:items:item/map>"
     filterholograms: "<sprite:items:item/oak_sign>"
     filternpcs: "<head:entity/player/wide/ari>"
     filtermodels: "<sprite:items:item/brush>"
     search: "<sprite:items:item/echo_shard>"
     sort: "<sprite:items:item/hopper>"
-    world: "<sprite:items:item/filled_map>"
     nearby: "<sprite:items:item/recovery_compass_00>"
+  emote:
+    wave: "<sprite:items:item/pink_dye>"
+    swing: "<sprite:items:item/golden_sword>"
+    sit: "<sprite:items:item/saddle>"
+    look-around: "<sprite:items:item/spyglass>"
+    nod: "<sprite:items:item/slime_ball>"
+    point: "<sprite:items:item/stick>"
+    clap: "<sprite:items:item/rabbit_hide>"
+    cheer: "<sprite:items:item/cookie>"
+    bow: "<sprite:items:item/bow>"
+    breathe: "<sprite:items:item/wind_charge>"
+    sitting: "<sprite:blocks:block/oak_planks>"
+    other: "<sprite:items:item/music_disc_13>"
   type:
     text: "<sprite:items:item/name_tag>"
     item: "<sprite:items:item/diamond>"
@@ -259,9 +266,9 @@ screens:
       - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
       - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
-      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND, NOD, POINT, CLAP, CHEER, BOW ], emotes: true }
+      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true }
       - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
-    actions: [ wave, swing, sit, look-around ]
+    emote-buttons: true
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
@@ -725,7 +732,7 @@ screens:
     state:
       - "<sprite:items:item/glowstone_dust> <white>{value|none}"
     fields:
-      - { key: value, type: option, emotes: true, label: "Emote", options: [ wave, swing, sit, look-around, nod, point, clap, cheer, bow ], effects: [ EMOTE ] }
+      - { key: value, type: option, emotes: true, label: "Emote", effects: [ EMOTE ] }
       - { key: value, type: text, label: "Clip, sound, particle, command, message or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
       - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
       - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ], effects: [ GLOW ] }

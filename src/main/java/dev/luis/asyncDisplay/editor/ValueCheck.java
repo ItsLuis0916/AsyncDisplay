@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.editor;
 
+import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.npc.WalkPath;
 import org.bukkit.configuration.ConfigurationSection;
@@ -91,6 +92,7 @@ public final class ValueCheck {
             case "color" -> COLOR.matcher(text.trim().toLowerCase(Locale.ROOT)).matches()
                     ? null : new Problem("invalid.color", path, text, "");
             case "option" -> option(rule, path, text);
+            case "emote" -> emote(path, text);
             case "entity" -> entity.test(text) ? null : new Problem("invalid.entity", path, text, "");
             case "target" -> target.test(text.toLowerCase(Locale.ROOT))
                     ? null : new Problem("invalid.target", path, text, "");
@@ -98,6 +100,12 @@ public final class ValueCheck {
             case "skin" -> skin(path, text);
             default -> null;
         };
+    }
+
+    private static Problem emote(String path, String text) {
+        List<String> allowed = Emote.choices("NONE", List.of(Emote.values()));
+        return allowed.get(0).equalsIgnoreCase(text) || Emote.parse(text) != null
+                ? null : new Problem("invalid.option", path, text, String.join(", ", allowed));
     }
 
     private Problem skin(String path, String text) {

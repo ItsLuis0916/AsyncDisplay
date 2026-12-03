@@ -269,10 +269,15 @@ dialog:
   columns: 2
   multiline-height: 100
   text-max-length: 8000
+  browse:
+    home-width: 200
+    columns: 2
+    per-page: 12
+    button-width: 200
+    name-length: 22
+    world-length: 10
+    world-only: false
   list:
-    per-page: 16
-    columns: 4
-    button-width: 150
     nearby-radius: 48
     default-sort: distance
     chat-per-page: 10

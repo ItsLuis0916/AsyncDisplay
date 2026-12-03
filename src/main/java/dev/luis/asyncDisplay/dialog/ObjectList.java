@@ -1,10 +1,12 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import org.bukkit.configuration.ConfigurationSection;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.ToLongFunction;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 public final class ObjectList {
@@ -42,12 +45,12 @@ public final class ObjectList {
             return new View(next, world, nearby, search, sort, 0);
         }
 
-        public View toggleWorld() {
-            return new View(type, !world, nearby, search, sort, 0);
+        public View world(boolean next) {
+            return next == world ? this : new View(type, next, nearby, search, sort, 0);
         }
 
-        public View toggleNearby() {
-            return new View(type, world, !nearby, search, sort, 0);
+        public View browse(ObjectType nextType, boolean nextNearby, String nextSearch) {
+            return new View(nextType, world, nextNearby, nextSearch, sort, 0);
         }
 
         public View search(String next) {
@@ -68,6 +71,9 @@ public final class ObjectList {
 
     public record Query(ObjectType type, String search, int page) {
     }
+
+    public static final List<String> HOME =
+            List.of("holograms", "npcs", "models", "nearby", "search", "create", "wand", "editor");
 
     private static final Pattern MARKUP = Pattern.compile("<[^<>]*>|[&\u00a7](#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR])");
 
@@ -121,6 +127,45 @@ public final class ObjectList {
         int current = Math.max(0, Math.min(pages - 1, page));
         return new Slice(arranged.subList(Math.min(arranged.size(), current * step),
                 Math.min(arranged.size(), (current + 1) * step)), current, pages);
+    }
+
+    public static List<String> controls(int page, int pages) {
+        List<String> controls = new ArrayList<>();
+        if (page > 0) controls.add("previous");
+        if (page + 1 < pages) controls.add("next");
+        controls.add("sort");
+        return controls;
+    }
+
+    public static String filter(View view, UnaryOperator<String> raw) {
+        List<String> parts = new ArrayList<>();
+        if (view.type() != null) {
+            parts.add(raw.apply("dialog.button.filter" + view.type().name().toLowerCase(Locale.ROOT) + "s"));
+        }
+        if (view.nearby()) parts.add(raw.apply("dialog.button.nearby"));
+        if (!view.search().isEmpty()) {
+            parts.add(Messages.fill(raw.apply("dialog.browse.search"), "search", StateLine.escape(view.search())));
+        }
+        if (parts.isEmpty()) parts.add(raw.apply("dialog.browse.all"));
+        return String.join(raw.apply("dialog.browse.separator"), parts);
+    }
+
+    public static String header(View view, Slice slice, UnaryOperator<String> raw) {
+        List<String> parts = new ArrayList<>();
+        parts.add(filter(view, raw));
+        if (view.world()) parts.add(raw.apply("dialog.browse.world"));
+        parts.add(slice.entries().isEmpty() ? raw.apply("dialog.browse.empty")
+                : raw.apply("dialog.browse.order." + view.sort().name().toLowerCase(Locale.ROOT)));
+        parts.add(Messages.fill(raw.apply("dialog.browse.page"),
+                "page", String.valueOf(slice.page() + 1), "pages", String.valueOf(slice.pages())));
+        return String.join(raw.apply("dialog.browse.separator"), parts);
+    }
+
+    public static String shorten(String text, int max) {
+        if (text.length() <= max) return text;
+        int keep = Math.max(2, max - 1);
+        int tail = keep / 2;
+        return text.substring(0, keep - tail) + "\u2026" + text.substring(text.length() - tail);
     }
 
     public static ObjectType type(String raw) {

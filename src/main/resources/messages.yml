@@ -4,7 +4,7 @@ players-only: "{prefix}<#FF0000>Only players can use this."
 reloaded: "{prefix}Configuration reloaded."
 
 help:
-  - "{prefix}<#00B0FF>/display <white>- object list"
+  - "{prefix}<#00B0FF>/display <white>- menu"
   - "<#00B0FF>/display create [name] [text|item|block]"
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
@@ -99,7 +99,7 @@ capture:
   too-many: "{prefix}<#FF0000>{count} displays, the limit per model is {limit}."
 
 list:
-  page: "{prefix}<#00B0FF>{count} <white>objects <gray>· Page {page}/{pages}"
+  header: "{prefix}{filter} <gray>· {count} results · page {page}/{pages}"
   near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
   entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
 
@@ -182,18 +182,28 @@ wand:
     scale: "Size"
 
 dialog:
-  list:
-    title: "<#00B0FF>Objects <gray>({total})"
-    summary: "<white>{count} results <gray>· Page {page}/{pages}"
-    empty: "<gray>No objects match · Page {page}/{pages}"
-    search: "<white>Search name or text"
+  home:
+    title: "<#00B0FF>Display"
+    count: "<gray>{count} objects on this server"
+    count-world: "<gray>{count} objects in this world"
+    create: "New object"
+  browse:
+    input: "<white>Name or text"
+    all: "<white>All objects"
+    search: "<white>Search: <#00B0FF>{search}"
+    world: "<gray>this world"
+    empty: "<gray>no matches"
+    page: "<gray>page {page}/{pages}"
+    separator: " <dark_gray>· "
+    order:
+      distance: "<gray>nearest first"
+      name: "<gray>name A-Z"
+      changed: "<gray>last changed first"
     entry: "<white>{name} <gray>· {distance} m"
     entry-elsewhere: "<white>{name} <gray>· {world}"
-    selected: "<#00B0FF>{label} ({count})"
+  list:
     option: "<white>{label} <gray>({count})"
     sort: "<white>Sort: <gray>{sort}"
-    on: "<white>{label}: <#00B0FF>on"
-    off: "<white>{label}: <gray>off"
     sorts:
       distance: "Nearest"
       name: "Name A-Z"
@@ -221,6 +231,7 @@ dialog:
     snap: "Grid snapping"
     move: "Move step"
     angle: "Turn step"
+    world: "Only this world"
     move-value: "{value} block"
     angle-value: "{value}°"
   content:
@@ -228,6 +239,18 @@ dialog:
     item: "Item"
     block: "Block"
     npc: "NPC"
+  emote:
+    wave: "Wave"
+    swing: "Swing arm"
+    sit: "Sit down"
+    look-around: "Look around"
+    nod: "Nod"
+    point: "Point"
+    clap: "Clap"
+    cheer: "Cheer"
+    bow: "Bow"
+    breathe: "Breathe"
+    sitting: "Stay seated"
   button:
     create: "Create"
     wand: "Editor wand"
@@ -238,7 +261,7 @@ dialog:
     back: "Back"
     close: "Close"
     save: "Save"
-    objects: "All objects"
+    objects: "Main menu"
     refresh: "Refresh"
     add: "Add"
     up: "Move up"
@@ -258,21 +281,15 @@ dialog:
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
     recordpoints: "Wand records waypoints"
-    wave: "Wave"
-    swing: "Swing arm"
-    sit: "Sit down"
-    look-around: "Look around"
     center: "Center on block"
     editor: "Editor settings"
     templates: "Add from template"
     savetemplate: "Save as template"
-    filterall: "All"
     filterholograms: "Holograms"
     filternpcs: "NPCs"
     filtermodels: "Models"
     search: "Search"
     sort: "Sort"
-    world: "This world"
     nearby: "Nearby"
 
 npc-set-keys:
@@ -305,6 +322,9 @@ npc-set-keys:
   - attach.offset.x
   - attach.offset.y
   - attach.offset.z
+  - rig.enabled
+  - rig.model
+  - rig.idle
 
 set-keys:
   - text

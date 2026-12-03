@@ -56,8 +56,8 @@ class ObjectListTest {
     @Test
     void filtersByTypeWorldRadiusAndSearch() {
         assertEquals(List.of("d_frames", "c_far"), names(view().type(ObjectType.HOLOGRAM)));
-        assertEquals(List.of("b_near", "d_frames", "c_far"), names(view().toggleWorld()));
-        assertEquals(List.of("b_near", "d_frames"), names(view().toggleNearby()));
+        assertEquals(List.of("b_near", "d_frames", "c_far"), names(view().world(true)));
+        assertEquals(List.of("b_near", "d_frames"), names(view().browse(null, true, "")));
         assertEquals(List.of("c_far"), names(view().search("spawn shop")));
         assertEquals(List.of("a_other"), names(view().search("BANK")));
         assertEquals(List.of("d_frames"), names(view().search("goodbye")));
@@ -102,13 +102,14 @@ class ObjectListTest {
     @Test
     void defaultPageFitsAndIconsAreUnique() throws Exception {
         YamlConfiguration config = load("config.yml");
-        int columns = config.getInt("dialog.list.columns");
-        int rows = 8 / columns + config.getInt("dialog.list.per-page") / columns + (5 + columns - 1) / columns;
-        assertTrue(17 + 10 + 17 + 10 + 33 + 10 + rows * 22 <= 294);
+        int columns = config.getInt("dialog.browse.columns");
+        assertEquals(2, columns);
+        int rows = (config.getInt("dialog.browse.per-page") + columns - 1) / columns + (3 + columns - 1) / columns;
+        assertTrue(17 + 10 + rows * 22 + 33 <= 294);
         YamlConfiguration gui = load("gui/hologram.yml");
         Set<String> icons = new HashSet<>();
-        for (String id : List.of("button.filterall", "button.filterholograms", "button.filternpcs",
-                "button.filtermodels", "button.search", "button.sort", "button.world", "button.nearby",
+        for (String id : List.of("button.filterholograms", "button.filternpcs",
+                "button.filtermodels", "button.search", "button.sort", "button.nearby",
                 "button.previous", "button.next", "button.create", "button.wand", "button.editor")) {
             String icon = gui.getString("symbols." + id);
             assertNotNull(icon, id);

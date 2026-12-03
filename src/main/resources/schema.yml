@@ -99,6 +99,8 @@ types:
     - animation.interactive.click.cancel-event
     - animation.interactive.pages.*.lines.*.hoverable
     - animation.interactive.pages.*.lines.*.static
+  emote:
+    - emote.idle
   entity:
     - entity
   skin:
@@ -178,8 +180,6 @@ options:
     values: [HEAD, BODY]
   - keys: [path.mode]
     values: [LOOP, BOUNCE]
-  - keys: [emote.idle]
-    values: [NONE, WAVE, SWING, SIT, LOOK_AROUND, NOD, POINT, CLAP, CHEER, BOW, BREATHE]
   - keys: [rig.model]
     values: [AUTO, WIDE, SLIM]
   - keys: [content]

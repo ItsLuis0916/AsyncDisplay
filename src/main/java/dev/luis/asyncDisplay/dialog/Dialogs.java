@@ -100,13 +100,7 @@ public final class Dialogs implements Listener {
     }
 
     public void open(Player player, String object) {
-        if (object == null) list(player, 0);
-        else render(player, objectPage(object));
-    }
-
-    public void list(Player player, int page) {
-        if (page > 0) views.put(player.getUniqueId(), view(player).page(page));
-        render(player, Page.list(0));
+        render(player, object == null ? Page.home() : objectPage(object));
     }
 
     public void create(Player player) {
@@ -158,6 +152,8 @@ public final class Dialogs implements Listener {
 
     private void render(Player player, Page page, Component status) {
         switch (page.form()) {
+            case Page.HOME -> showHome(player, page, status);
+            case Page.SEARCH -> showSearch(player, page, status);
             case Page.LIST -> showList(player, page, status);
             case Page.CREATE -> showCreate(player, page, status);
             case Page.DELETE -> confirmDelete(player, page, status);
@@ -167,6 +163,65 @@ public final class Dialogs implements Listener {
             case Page.DELETE_TEMPLATE -> showDeleteTemplate(player, page, status);
             default -> show(player, page, status);
         }
+    }
+
+    private void showHome(Player player, Page page, Component status) {
+        ObjectList.View view = view(player).browse(null, false, "");
+        List<DisplayObject> scoped = ObjectList.scoped(service.store().all(), view,
+                Position.of(player.getLocation()), 0.0D);
+        Map<ObjectType, Integer> counts = ObjectList.counts(scoped);
+        int width = width("dialog.browse.home-width", 200);
+
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String id : ObjectList.HOME) {
+            buttons.add(switch (id) {
+                case "holograms" -> typed(player, page, width, ObjectType.HOLOGRAM, counts);
+                case "npcs" -> typed(player, page, width, ObjectType.NPC, counts);
+                case "models" -> typed(player, page, width, ObjectType.MODEL, counts);
+                case "nearby" -> button(player, label("nearby"), width,
+                        response -> browse(player, page, null, true, ""));
+                case "search" -> open(player, page, width, label("search"), Page.SEARCH);
+                case "create" -> open(player, page, width,
+                        iconed("button.create", messages.get().text("dialog.home.create")), Page.CREATE);
+                case "wand" -> button(player, label("wand"), width, response -> wand.give(player));
+                default -> open(player, page, width, label("editor"), Page.EDITOR);
+            });
+        }
+
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        body.add(DialogBody.plainMessage(messages.get().text(
+                view.world() ? "dialog.home.count-world" : "dialog.home.count",
+                "count", String.valueOf(scoped.size())), settings.get().dialogWidth()));
+        send(player, page, messages.get().text("dialog.home.title"), body, List.of(), buttons,
+                columns("dialog.browse.columns"));
+    }
+
+    private ActionButton typed(Player player, Page page, int width, ObjectType type, Map<ObjectType, Integer> counts) {
+        String id = "filter" + type.name().toLowerCase(Locale.ROOT) + "s";
+        Component label = messages.get().text("dialog.list.option",
+                "label", messages.get().raw("dialog.button." + id),
+                "count", String.valueOf(counts.getOrDefault(type, 0)));
+        return button(player, iconed("button." + id, label), width,
+                response -> browse(player, page, type, false, ""));
+    }
+
+    private ActionButton open(Player player, Page page, int width, Component label, String form) {
+        return button(player, label, width, response -> render(player, Page.push(page, Page.of(null, form))));
+    }
+
+    private void browse(Player player, Page page, ObjectType type, boolean nearby, String search) {
+        views.put(player.getUniqueId(), view(player).browse(type, nearby, search));
+        render(player, Page.push(page, Page.list(0)));
+    }
+
+    private void showSearch(Player player, Page page, Component status) {
+        List<DialogInput> inputs = List.of(DialogInput.text("search", messages.get().text("dialog.browse.input"))
+                .initial(view(player).search()).maxLength(64).width(settings.get().dialogWidth()).build());
+        List<ActionButton> buttons = List.of(button(player, label("search"),
+                response -> browse(player, page, null, false, text(response, "search").trim())));
+        send(player, page, iconed("button.search", messages.get().text("dialog.button.search")),
+                intro(status, "search"), inputs, buttons);
     }
 
     private void showList(Player player, Page page, Component status) {
@@ -192,97 +247,63 @@ public final class Dialogs implements Listener {
         FileConfiguration config = plugin.getConfig();
         List<DisplayObject> scoped = ObjectList.scoped(all, view, viewer,
                 config.getDouble("dialog.list.nearby-radius", 48.0D));
-        Map<ObjectType, Integer> counts = ObjectList.counts(scoped);
         List<DisplayObject> arranged = ObjectList.arrange(scoped, view, viewer,
                 name -> changed.getOrDefault(name, 0L));
-        ObjectList.Slice slice = ObjectList.slice(arranged, view.page(), config.getInt("dialog.list.per-page", 16));
+        ObjectList.Slice slice = ObjectList.slice(arranged, view.page(), config.getInt("dialog.browse.per-page", 12));
         views.put(player.getUniqueId(), view.page(slice.page()));
-        int width = Math.max(1, Math.min(1024, config.getInt("dialog.list.button-width", 150)));
+        int width = width("dialog.browse.button-width", 200);
+        int nameLength = config.getInt("dialog.browse.name-length", 22);
 
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(filter(player, page, width, "filterall", option(view.type() == null, "filterall", scoped.size()),
-                current -> current.type(null)));
-        for (ObjectType type : List.of(ObjectType.HOLOGRAM, ObjectType.NPC, ObjectType.MODEL)) {
-            String id = "filter" + type.name().toLowerCase(Locale.ROOT) + "s";
-            buttons.add(filter(player, page, width, id,
-                    option(view.type() == type, id, counts.getOrDefault(type, 0)), current -> current.type(type)));
-        }
-        buttons.add(filter(player, page, width, "search", messages.get().text("dialog.button.search"),
-                current -> current));
-        buttons.add(filter(player, page, width, "sort", messages.get().text("dialog.list.sort",
-                "sort", messages.get().raw("dialog.list.sorts." + view.sort().name().toLowerCase(Locale.ROOT))),
-                ObjectList.View::nextSort));
-        buttons.add(filter(player, page, width, "world", toggle(view.world(), "world"), ObjectList.View::toggleWorld));
-        buttons.add(filter(player, page, width, "nearby", toggle(view.nearby(), "nearby"),
-                ObjectList.View::toggleNearby));
         for (DisplayObject object : slice.entries()) {
             String name = object.name();
+            String shown = ObjectList.shorten(name, nameLength);
             double distance = ObjectList.distance(object, viewer);
             Component label = Double.isFinite(distance)
-                    ? messages.get().text("dialog.list.entry", "name", name,
+                    ? messages.get().text("dialog.browse.entry", "name", shown,
                     "distance", String.valueOf(Math.round(distance)))
-                    : messages.get().text("dialog.list.entry-elsewhere", "name", name,
-                    "world", StateLine.escape(object.position().world()));
-            buttons.add(button(player, iconed("type." + kind(object), label), width, response -> {
-                keep(player, response);
-                render(player, Page.push(page, objectPage(name)));
+                    : messages.get().text("dialog.browse.entry-elsewhere", "name", shown,
+                    "world", StateLine.escape(ObjectList.shorten(object.position().world(),
+                            config.getInt("dialog.browse.world-length", 10))));
+            buttons.add(button(player, iconed("type." + kind(object), label), width,
+                    response -> render(player, Page.push(page, objectPage(name)))));
+        }
+        for (String id : ObjectList.controls(slice.page(), slice.pages())) {
+            Component label = id.equals("sort")
+                    ? iconed("button.sort", messages.get().text("dialog.list.sort",
+                    "sort", messages.get().raw("dialog.list.sorts." + view.sort().name().toLowerCase(Locale.ROOT))))
+                    : label(id);
+            buttons.add(button(player, label, width, response -> {
+                ObjectList.View current = view(player);
+                views.put(player.getUniqueId(), switch (id) {
+                    case "previous" -> current.page(current.page() - 1);
+                    case "next" -> current.page(current.page() + 1);
+                    default -> current.nextSort();
+                });
+                render(player, page);
             }));
         }
-        for (int filler = slice.entries().size(); filler % columns() != 0; filler++) {
-            buttons.add(button(player, Component.empty(), width, response -> render(player, page)));
-        }
-        buttons.add(filter(player, page, width, "previous", messages.get().text("dialog.button.previous"),
-                current -> current.page(current.page() - 1)));
-        buttons.add(filter(player, page, width, "next", messages.get().text("dialog.button.next"),
-                current -> current.page(current.page() + 1)));
-        buttons.add(button(player, label("create"), width,
-                response -> render(player, Page.push(page, Page.of(null, Page.CREATE)))));
-        buttons.add(button(player, label("wand"), width, response -> wand.give(player)));
-        buttons.add(button(player, label("editor"), width,
-                response -> render(player, Page.push(page, Page.of(null, Page.EDITOR)))));
 
-        String[] numbers = {"count", String.valueOf(arranged.size()), "total", String.valueOf(all.size()),
-                "page", String.valueOf(slice.page() + 1), "pages", String.valueOf(slice.pages())};
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
-        body.add(DialogBody.plainMessage(messages.get().text(
-                arranged.isEmpty() ? "dialog.list.empty" : "dialog.list.summary", numbers),
+        body.add(DialogBody.plainMessage(TextFormat.parse(ObjectList.header(view, slice, messages.get()::raw)),
                 settings.get().dialogWidth()));
-        List<DialogInput> inputs = List.of(DialogInput.text("search", messages.get().text("dialog.list.search"))
-                .initial(view.search()).maxLength(64).width(settings.get().dialogWidth()).build());
-        send(player, page, messages.get().text("dialog.list.title", numbers), body, inputs, buttons, columns());
+        send(player, page, messages.get().text("dialog.home.title"), body, List.of(), buttons,
+                columns("dialog.browse.columns"));
     }
 
     private ObjectList.View view(Player player) {
         return views.computeIfAbsent(player.getUniqueId(), id -> ObjectList.View.start(
-                ObjectList.Sort.parse(plugin.getConfig().getString("dialog.list.default-sort", "distance"))));
+                        ObjectList.Sort.parse(plugin.getConfig().getString("dialog.list.default-sort", "distance")))
+                .world(plugin.getConfig().getBoolean("dialog.browse.world-only", false)));
     }
 
-    private int columns() {
-        return Math.max(1, plugin.getConfig().getInt("dialog.list.columns", 4));
+    private int columns(String path) {
+        return Math.max(1, plugin.getConfig().getInt(path, 2));
     }
 
-    private void keep(Player player, DialogResponseView response) {
-        views.put(player.getUniqueId(), view(player).search(text(response, "search").trim()));
-    }
-
-    private ActionButton filter(Player player, Page page, int width, String id, Component label,
-                                UnaryOperator<ObjectList.View> change) {
-        return button(player, iconed("button." + id, label), width, response -> {
-            keep(player, response);
-            views.put(player.getUniqueId(), change.apply(view(player)));
-            render(player, page);
-        });
-    }
-
-    private Component option(boolean selected, String id, int count) {
-        return messages.get().text(selected ? "dialog.list.selected" : "dialog.list.option",
-                "label", messages.get().raw("dialog.button." + id), "count", String.valueOf(count));
-    }
-
-    private Component toggle(boolean on, String id) {
-        return messages.get().text(on ? "dialog.list.on" : "dialog.list.off",
-                "label", messages.get().raw("dialog.button." + id));
+    private int width(String path, int fallback) {
+        return Math.max(1, Math.min(1024, plugin.getConfig().getInt(path, fallback)));
     }
 
     @EventHandler
@@ -326,11 +347,15 @@ public final class Dialogs implements Listener {
         List<DialogInput> inputs = List.of(
                 DialogInput.bool("snap", messages.get().text("dialog.editor.snap")).initial(snap.on()).build(),
                 steps("move", settings.get().snapMoveSteps(), snap.move()),
-                steps("angle", settings.get().snapAngleSteps(), snap.angle()));
+                steps("angle", settings.get().snapAngleSteps(), snap.angle()),
+                DialogInput.bool("world", messages.get().text("dialog.editor.world"))
+                        .initial(view(player).world()).build());
         List<ActionButton> buttons = List.of(button(player, label("save"), view -> {
             Boolean on = view.getBoolean("snap");
             Double move = number(text(view, "move"));
             Double angle = number(text(view, "angle"));
+            Boolean world = view.getBoolean("world");
+            if (world != null) views.put(player.getUniqueId(), view(player).world(world));
             wand.snap(player, new Snap(on == null ? snap.on() : on,
                     move == null ? snap.move() : move, angle == null ? snap.angle() : angle));
             render(player, page, messages.get().text("dialog.status.saved"));
@@ -443,7 +468,7 @@ public final class Dialogs implements Listener {
     }
 
     private ActionButton objectsButton(Player player, Page page) {
-        return button(player, label("objects"), view -> render(player, Page.push(page, Page.list(0))));
+        return button(player, label("objects"), view -> render(player, Page.push(page, Page.home())));
     }
 
     public Position inFront(Player player) {
@@ -487,12 +512,15 @@ public final class Dialogs implements Listener {
         }
         links(player, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
+        boolean emoting = form.getBoolean("emote-buttons");
         for (String key : List.of("actions", "object-actions")) {
             for (String action : form.getStringList(key)) {
-                Emote emote = Emote.parse(action);
-                if (emote != null && !emotes(object).contains(emote)) continue;
+                if (emoting && Emote.parse(action) != null) continue;
                 buttons.add(action(player, page, action, fields));
             }
+        }
+        if (emoting) {
+            for (Emote emote : emotes(object)) buttons.add(emoteButton(player, page, emote, fields));
         }
         if (page.item()) itemButtons(player, page, fields, buttons);
 
@@ -639,16 +667,14 @@ public final class Dialogs implements Listener {
             case "color" -> color(id, path, page.path(), label, stringify(current), fields, inputs);
             case "option", "preset" -> {
                 List<String> values = new ArrayList<>();
-                if (type.equals("preset")) {
+                boolean emoting = spec.containsKey("emotes");
+                if (emoting) {
+                    values.addAll(Emote.choices(spec.get("default"), emotes(object)));
+                } else if (type.equals("preset")) {
                     values.add(KEEP);
                     for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
                 } else if (spec.get("options") instanceof List<?> list) {
                     for (Object option : list) values.add(option(option));
-                }
-                boolean emoting = spec.containsKey("emotes");
-                if (emoting) {
-                    List<Emote> supported = emotes(object);
-                    values.removeIf(value -> Emote.parse(value) != null && !supported.contains(Emote.parse(value)));
                 }
                 String selected = values.get(0);
                 for (String value : values) {
@@ -889,10 +915,6 @@ public final class Dialogs implements Listener {
                     (sender, then) -> service.clearPoints(sender, name, then),
                     (result, status) -> show(player, page, status)));
             case "recordpoints" -> save(player, page, label, fields, saved -> wand.record(player, name));
-            case "wave", "swing", "sit", "look-around" -> save(player, page, label, fields, saved -> {
-                engine.get().emote(name, player.getUniqueId(), Emote.parse(action));
-                show(player, page, saved);
-            });
             case "teleport" -> button(player, label, view -> teleport(player, name));
             case "duplicate" -> save(player, page, label, fields, saved -> {
                 String copy = service.freeName(name);
@@ -920,6 +942,17 @@ public final class Dialogs implements Listener {
         };
     }
 
+    private ActionButton emoteButton(Player player, Page page, Emote emote, List<Field> fields) {
+        String key = emote.key();
+        String icon = forms.get().yaml().isString("symbols.emote." + key) ? "emote." + key : "emote.other";
+        Component label = messages.get().yaml().isString("dialog.emote." + key)
+                ? messages.get().text("dialog.emote." + key) : Component.text(emote.title());
+        return save(player, page, iconed(icon, label), fields, saved -> {
+            engine.get().emote(page.object(), player.getUniqueId(), emote);
+            show(player, page, saved);
+        });
+    }
+
     private void undo(Player player, Page page) {
         Replies replies = new Replies(player);
         service.undo(replies.sender(), result -> player.getScheduler().run(plugin, task -> {
@@ -927,7 +960,7 @@ public final class Dialogs implements Listener {
             boolean empty = reason.equals(TextFormat.plain(Messages.fill(messages.get().raw("undo.empty"),
                     "prefix", "")));
             Component status = empty ? bad(reason) : good(reason);
-            if (service.store().get(page.object()) == null) render(player, Page.list(0), status);
+            if (service.store().get(page.object()) == null) render(player, Page.home(), status);
             else show(player, page, status);
         }, null));
     }
@@ -1027,7 +1060,7 @@ public final class Dialogs implements Listener {
                             }
                             Page rest = page.without(page.object());
                             render(player, rest != null && rest.form().equals(Page.LIST)
-                                    ? rest : Page.push(rest, Page.list(0)), outcome);
+                                    ? rest : Page.push(rest, Page.home()), outcome);
                         }))));
     }
 
