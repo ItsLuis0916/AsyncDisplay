@@ -81,7 +81,7 @@ public final class HologramEngine implements Stage {
     private static final String EDITOR_SUFFIX = "~e";
     private static final String NAMESPACE = "minecraft:";
     private static final int ATTACH_DEPTH = 8;
-    private static final String ATTACH_KEY = "attach:";
+    private static final String ATTACH_KEY = Attach.KEY;
     private static final List<String> ITEM_TRANSFORMS = List.of("NONE", "THIRDPERSON_LEFTHAND",
             "THIRDPERSON_RIGHTHAND", "FIRSTPERSON_LEFTHAND", "FIRSTPERSON_RIGHTHAND", "HEAD", "GUI", "GROUND", "FIXED");
 
@@ -89,6 +89,7 @@ public final class HologramEngine implements Stage {
         private DisplayObject source;
         private volatile HologramSpec spec;
         private volatile Attach attach;
+        private boolean link;
         private PacketBoard java;
         private PacketBoard flat;
         private AnimationState state;
@@ -248,11 +249,40 @@ public final class HologramEngine implements Stage {
         DisplayObject object = store.get(name);
         if (object == null) return false;
         boolean handled = switch (object.type()) {
-            case HOLOGRAM -> interactions.click(player, leftClick);
+            case HOLOGRAM -> interactions.click(player, leftClick) | carried(name, player, leftClick);
             case MODEL -> models.click(name, player, leftClick);
             case NPC -> npcs.click(name, player, leftClick);
         };
         return life.click(name, player.getUniqueId(), leftClick) || handled;
+    }
+
+    private boolean carried(String name, Player player, boolean leftClick) {
+        String carrier = carrier(name);
+        if (carrier == null) return false;
+        DisplayObject root = store.get(carrier);
+        if (root == null) return false;
+        return switch (root.type()) {
+            case NPC -> npcs.click(carrier, player, leftClick);
+            case MODEL -> models.click(carrier, player, leftClick);
+            case HOLOGRAM -> false;
+        };
+    }
+
+    String carrier(String name) {
+        String current = name;
+        for (int depth = 0; depth < ATTACH_DEPTH; depth++) {
+            Live entry = live.get(current);
+            if (entry == null) break;
+            Attach attach = entry.attach;
+            if (attach == null || !entry.link || attach.to().equals(name)) break;
+            current = attach.to();
+        }
+        return current.equals(name) || live.containsKey(current) ? null : current;
+    }
+
+    private boolean carrierClicks(String name) {
+        String carrier = carrier(name);
+        return carrier != null && (npcs.clickable(carrier) || models.clickable(carrier));
     }
 
     @Override
@@ -608,7 +638,7 @@ public final class HologramEngine implements Stage {
             entry.placed = position;
             entry.target = target(entry, position, world, style);
         }
-        boolean linked = life.clicks(name);
+        boolean linked = life.clicks(name) || carrierClicks(name);
         if (linked != entry.linked) {
             entry.linked = linked;
             touch(entry, name);
@@ -669,8 +699,10 @@ public final class HologramEngine implements Stage {
         }
         if (entry.area == null) {
             BoundingBox box = entry.target.box();
-            entry.hit.sync(players, position.x(), box.getMinY(), position.z(),
-                    (float) Math.min(settings.maxHitboxWidth(), box.getWidthX()), (float) box.getHeight(), outbox);
+            double bottom = joined(box.getMinY(), entry);
+            entry.hit.sync(players, position.x(), bottom, position.z(),
+                    (float) Math.min(settings.maxHitboxWidth(), box.getWidthX()), (float) (box.getMaxY() - bottom),
+                    outbox);
             return;
         }
         double scale = style.scale() * entry.spec.animation().scale();
@@ -679,6 +711,20 @@ public final class HologramEngine implements Stage {
         entry.hit.sync(players, position.x(), position.y() + entry.area.bottom() * scale, position.z(),
                 width, height, outbox);
     }
+
+    private double joined(double bottom, Live entry) {
+        if (entry.attach == null || !entry.link) return bottom;
+        String carrier = carrier(entry.source.name());
+        Target below = carrier == null ? null : target(carrier);
+        if (below == null || below.world() != entry.target.world()) return bottom;
+        return unionBottom(bottom, below.box().getMinY(), below.box().getMaxY());
+    }
+
+    static double unionBottom(double bottom, double carrierBottom, double carrierTop) {
+        if (carrierTop < carrierBottom) return bottom;
+        return carrierTop < bottom ? carrierTop : bottom;
+    }
+
 
     private Target target(Live entry, Position position, World world, DisplayStyle style) {
         HologramSpec spec = entry.spec;
@@ -772,6 +818,8 @@ public final class HologramEngine implements Stage {
         entry.source = object;
         entry.spec = spec;
         entry.attach = attach;
+        entry.link = attach != null && Attach.linked(object.config());
+
         entry.area = area(spec);
         entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
         touch(entry, name);

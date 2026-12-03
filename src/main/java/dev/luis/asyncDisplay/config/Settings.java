@@ -222,6 +222,11 @@ public record Settings(FileConfiguration file) {
         return Math.max(0, file.getInt("models.max-parts-per-player", 1500));
     }
 
+    public double animateDistance() {
+        return Math.max(0.0D, file.getDouble("models.animate-distance", 48.0D));
+    }
+
+
     public List<Lod.Level> lodLevels() {
         List<Lod.Level> levels = new ArrayList<>();
         for (Map<?, ?> level : file.getMapList("models.lod-levels")) {

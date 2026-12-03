@@ -144,6 +144,8 @@ NPCs and models can carry another object: set `attach.to` to their name, and opt
 
 An attached hologram is linked to its carrier (`attach.link: true`, the default): both react as one. Looking at, walking up to or clicking either one starts the reactions of both, and pop, glow and bob run on the same tick with the same curve. The label's own reactions join the group: a `TEXT` reaction still changes the object it belongs to, an `EMOTE` plays on the carrier. Set `attach.link: false` to let the hologram react on its own. Editing stays per object.
 
+A linked label is part of the carrier's hitbox: its interaction box reaches down to the top of the carrier, and a left or right click on it runs the carrier's `actions` (NPC) or click animation (model), the same as a click on the carrier. `attach` is read from YAML and JSON object files alike.
+
 ### Setting values by command
 
 `/display set <name> <key> [value]` changes one key. Leaving out the value removes the key. Values are checked, and ranges can be tightened under `limits` in `config.yml`.
@@ -160,6 +162,8 @@ A number in a key is a list position, counted from 0. The next free position add
 Hologram frames play without a trigger (`animation.trigger` only applies to models). `animation.enabled` counts as `true` when it is missing. You get a hint when saved frames cannot play: `animation.enabled: false`, clickable pages switched on, an object that is not a text hologram, or `animation.frames` not being a list.
 
 Looping hologram frames run on the shared server clock: objects with the same frame durations and transition length switch together, also after a reload; `/display play` runs one transition early and then locks back on, while `random-order: true` and `loop: false` keep their own timing.
+
+With `transition.fade: true` the old text slides out and fades out completely before the new text comes in (`transition.fade-full: true`, the default). Text opacity is a signed byte on the client, so the fade crosses 50 % with one snap and the exit phase is 250 ms longer; `fade-full: false` restores the old half fade. `lines.keep-unchanged: true` keeps rows whose text is the same in both frames in place. The time bar (`bar.mode: BAR`) grows from the middle to both edges (`bar.grow: BOTH`, the default); `RIGHT` and `LEFT` grow from one edge.
 
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
@@ -232,6 +236,8 @@ reactions:
 Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown. Defaults are under `life` in `config.yml`.
 
 `POP` on a player or mob NPC without a rig changes the scale attribute, which the client does not interpolate. It grows in small eased steps over `life.defaults.attribute-scale-ticks` (default 8); rigged NPCs, models and holograms interpolate on the client over `life.defaults.transition-ticks`.
+
+`BOB` and `SPIN` send one keyframe per `life.bob-segments` (default 12) or `life.spin-segments` (default 24) of their period, never more often than `life.motion-step-ticks`; the client interpolates in between.
 
 ### Templates
 
@@ -356,6 +362,8 @@ Viewing objects and using their click actions needs no permission.
 - Packets only: objects are client-side and cost no server entities.
 - The render tick runs asynchronously every `render.tick-period` ticks (default 1). Viewer range is checked every `render.viewer-check-ticks` ticks; placeholders refresh every `render.placeholder-refresh-millis`.
 - Models use level of detail: beyond the distances in `models.lod-levels`, small parts are not sent. `models.max-parts-per-player` (default 1500) caps the parts one player receives, `models.max-parts-per-model` (default 2000) the size of a model.
+- Model animations are only sent to players within `models.animate-distance` blocks (default 48, 0 = always). A player who comes closer gets the current pose first, then the animation continues.
+
 - Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`).
 - Holograms, NPCs and models of one render tick go out as one packet bundle per player, so linked objects start their client interpolation on the same client tick.
 - `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.

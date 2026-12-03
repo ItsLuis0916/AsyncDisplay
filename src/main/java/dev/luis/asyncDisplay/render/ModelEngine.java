@@ -81,6 +81,7 @@ final class ModelEngine {
         private final Map<Integer, State> states = new HashMap<>();
         private int shown;
         private boolean inside;
+        private boolean near = true;
         private Playback playback;
         private Overlay overlay = Overlay.NONE;
 
@@ -181,7 +182,7 @@ final class ModelEngine {
         }
         requests(now);
         for (Live entry : live.values()) {
-            animate(entry, now);
+            animate(entry, online, now);
             replacement(entry, online, rangeTick || changed, now);
             if (rangeTick || changed) hitbox(entry);
         }
@@ -450,6 +451,12 @@ final class ModelEngine {
         return entry == null ? null : entry.area;
     }
 
+    boolean clickable(String name) {
+        Live entry = live.get(name);
+        return entry != null && entry.hit != null;
+    }
+
+
     void flush() {
         packets.add(outbox.flush());
     }
@@ -618,11 +625,38 @@ final class ModelEngine {
         }
     }
 
-    private void animate(Live entry, long now) {
-        for (Watch watch : entry.watches.values()) {
-            if (watch.playback != null) advance(entry, watch, now, true);
+    private void animate(Live entry, Map<UUID, Viewer> online, long now) {
+        double limit = settings.animateDistance();
+        for (Map.Entry<UUID, Watch> watching : entry.watches.entrySet()) {
+            Watch watch = watching.getValue();
+            if (watch.playback == null) continue;
+            Viewer viewer = online.get(watching.getKey());
+            boolean near = viewer == null || near(viewer.eye(), entry.origin, limit);
+            if (near && !watch.near) {
+                advance(entry, watch, now, false);
+                resync(entry, watch);
+            } else {
+                advance(entry, watch, now, near);
+            }
+            watch.near = near;
         }
     }
+
+    static boolean near(Location eye, Location origin, double limit) {
+        if (limit <= 0.0D) return true;
+        if (eye.getWorld() != origin.getWorld()) return false;
+        return eye.distanceSquared(origin) <= limit * limit;
+    }
+
+    private void resync(Live entry, Watch watch) {
+        if (watch.bedrock) return;
+        for (Map.Entry<Integer, State> state : watch.states.entrySet()) {
+            int index = state.getKey();
+            if (index >= watch.shown || state.getValue().matrix() == null) continue;
+            outbox.add(watch.player, posePacket(entry, watch, index, state.getValue().matrix(), 0, 0));
+        }
+    }
+
 
     private void advance(Live entry, Watch watch, long now, boolean audible) {
         Playback playback = watch.playback;

@@ -113,7 +113,8 @@ public final class BoardRenderer {
         Vector3f rowScale = new Vector3f(scale, scale, scale);
 
         boolean owned = false;
-        if (state.phase() != AnimationState.Phase.HOLDING || tweens.has(key)) {
+        boolean steady = steady(settings, state, index, line);
+        if (!steady && (state.phase() != AnimationState.Phase.HOLDING || tweens.has(key))) {
             Vector3f away = offsetBy(rest, settings.transitionDirection(),
                     settings.transitionDistance() * scale);
             Vector3f from = offsetBy(rest, settings.enterDirection(),
@@ -122,7 +123,7 @@ public final class BoardRenderer {
                     (position, alpha, duration) ->
                             board.setTransformAndOpacity(index, position, rowScale, 0, duration, alpha));
         }
-        if (!owned && freshPhase) {
+        if (!owned && freshPhase && !steady) {
             board.setTransformAndOpacity(index, rest, rowScale, 0, 0, opacity);
         }
 
@@ -140,7 +141,7 @@ public final class BoardRenderer {
             board.setPlaceholderText(index, line);
         }
 
-        if (state.phase() == AnimationState.Phase.EXITING
+        if (!steady && state.phase() == AnimationState.Phase.EXITING
                 && state.millisInPhase(now) > settings.rowDelayMillis() * index) {
             String soundKey = key + "!snd";
             Integer played = sounded.get(soundKey);
@@ -151,7 +152,14 @@ public final class BoardRenderer {
         }
     }
 
+    static boolean steady(AnimationSettings settings, AnimationState state, int index, String line) {
+        if (!settings.keepUnchanged() || !settings.isPerLine()) return false;
+        Frame other = state.otherFrame();
+        return other != null && index < other.lines().size() && other.lines().get(index).equals(line);
+    }
+
     private static float rowScale(PacketBoard board, AnimationSettings settings) {
+
         return (float) (board.style().scale() * settings.scale());
     }
 
@@ -215,7 +223,7 @@ public final class BoardRenderer {
             int staggerIndex = staggerIndex(settings, slot, lineCount);
             tweens.run(motionKey, settings, state, settings.rowDelayMillis() * staggerIndex, 255, rest, away, from,
                     now, (position, alpha, duration) -> {
-                        board.setTransformAndOpacity(trackIndex, position,
+                        board.setTransformAndOpacity(trackIndex, centered(position, length),
                                 new Vector3f(length, thickness, 1.0F), 0, duration, alpha);
                         board.setTransformAndOpacity(fillIndex, anchored(position, 0.0F, bar, boardScale),
                                 scaleX(0.0F, thickness, length), 0, duration, alpha);
@@ -227,7 +235,7 @@ public final class BoardRenderer {
         Integer seen = barSerial.get(armKey);
         if (seen == null || seen != state.phaseSerial()) {
             barSerial.put(armKey, state.phaseSerial());
-            board.setTransform(trackIndex, rest, new Vector3f(length, thickness, 1.0F), 0, 0);
+            board.setTransform(trackIndex, centered(rest, length), new Vector3f(length, thickness, 1.0F), 0, 0);
             board.setTransform(fillIndex, anchored(rest, 0.0F, bar, boardScale),
                     scaleX(0.0F, thickness, length), 0, 0);
             armed.put(armKey, now);
@@ -301,10 +309,19 @@ public final class BoardRenderer {
 
     private static final double ROW_HEIGHT = 0.25D;
 
-    private static Vector3f anchored(Vector3f rest, float fraction, BarSettings bar, float scale) {
-        double half = bar.halfWidth() * bar.length() * scale;
-        return new Vector3f(rest.x + bar.grow().shift(fraction, half), rest.y, rest.z + FILL_DEPTH);
+    static final float STRIKE_LEAD = 0.0125F;
+
+    static Vector3f centered(Vector3f rest, float width) {
+        return new Vector3f(rest.x - STRIKE_LEAD * width, rest.y, rest.z);
     }
+
+    static Vector3f anchored(Vector3f rest, float fraction, BarSettings bar, float scale) {
+        double half = bar.halfWidth() * bar.length() * scale;
+        float width = (float) (fraction * bar.length() * scale);
+        return new Vector3f(rest.x + bar.grow().shift(fraction, half) - STRIKE_LEAD * width, rest.y,
+                rest.z + FILL_DEPTH);
+    }
+
 
     private static Vector3f scaleX(float fraction, float thickness, float length) {
         return new Vector3f(Math.max(0.0001F, fraction * length), thickness, 1.0F);

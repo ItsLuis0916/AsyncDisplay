@@ -54,11 +54,15 @@ public final class AnimationReader {
         entry.setEnterDistance(section.getDouble("transition.enter-distance", -1.0D));
         entry.setFade(section.getBoolean("transition.fade", true));
         entry.setFadePortion(section.getDouble("transition.fade-portion", 1.0D));
+        entry.setFadeFull(section.getBoolean("transition.fade-full", true));
+
         entry.setFadeMillis(section.getLong("transition.fade-millis", 0L));
         entry.setFadeEasing(Easing.parse(section.getString("transition.fade-easing"), Easing.LINEAR));
 
         entry.setScale(section.getDouble("scale", 1.0D));
         entry.setPerLine(section.getBoolean("lines.per-line", true));
+        entry.setKeepUnchanged(section.getBoolean("lines.keep-unchanged", false));
+
         entry.setRowSpacing(section.getDouble("lines.row-spacing", 0.28D));
         entry.setRowStartOffset(section.getDouble("lines.row-start-offset", 0.0D));
         entry.setRowDelayMillis(section.getLong("lines.row-delay-millis", 60L));
@@ -67,7 +71,8 @@ public final class AnimationReader {
         bar.setMode(BarMode.parse(section.getString("bar.mode"), BarMode.NONE));
         bar.setOffsetY(section.getDouble("bar.offset-y", -0.35D));
         bar.setHalfWidth(section.getDouble("bar.half-width", 0.5D));
-        bar.setGrow(BarGrow.parse(section.getString("bar.grow"), BarGrow.RIGHT));
+        bar.setGrow(BarGrow.parse(section.getString("bar.grow"), BarGrow.BOTH));
+
         bar.setOffsetX(section.getDouble("bar.offset-x", 0.0D));
         bar.setThickness(section.getDouble("bar.thickness", 1.0D));
         bar.setRow(section.getInt("bar.row", -1));
