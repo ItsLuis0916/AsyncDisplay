@@ -378,7 +378,7 @@ public final class HologramEngine {
                 width, height, outbox);
     }
 
-    private static ClickArea area(HologramSpec spec) {
+    private ClickArea area(HologramSpec spec) {
         if (!spec.paged()) return null;
         AnimationSettings animation = spec.animation();
         InteractSettings interact = animation.interactive();
@@ -388,14 +388,11 @@ public final class HologramEngine {
         for (HoloPage page : interact.pages()) {
             for (PageLine line : page.lines()) {
                 if (!line.hasClick()) continue;
-                double own = line.ownScale();
-                half = Math.max(half, Math.abs(line.offsetX()) + interact.halfWidthOf(line) * own);
-                double center = animation.rowStartOffset() - line.line() * animation.rowSpacing() + line.offsetY()
-                        + line.hitOffsetY() * own;
-                double tall = (line.hitHalfHeight() > 0.0D ? line.hitHalfHeight()
-                        : animation.rowSpacing() * interact.hoverHalfHeight()) * own;
-                bottom = Math.min(bottom, center - tall);
-                top = Math.max(top, center + tall);
+                half = Math.max(half, Math.abs(line.offsetX()) + interact.halfWidthOf(line) * line.ownScale());
+                InteractSettings.Zone zone = interact.zone(line, animation.rowStartOffset(), animation.rowSpacing(),
+                        settings.textCenter());
+                bottom = Math.min(bottom, zone.center() - zone.halfHeight());
+                top = Math.max(top, zone.center() + zone.halfHeight());
             }
         }
         return top < bottom ? null : new ClickArea(half, bottom, top);

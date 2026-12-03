@@ -9,8 +9,13 @@ import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
 import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
+import java.util.Locale;
+import java.util.function.BiConsumer;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.configuration.ConfigurationSection;
@@ -125,7 +130,6 @@ public final class ObjectService {
         YamlConfiguration config = new YamlConfiguration();
         config.set("id", UUID.randomUUID().toString());
         config.set("type", ObjectType.NPC.name());
-        position.write(config);
         defaults(config, "npc");
         if (entity != null) config.set("entity", entity);
         ValueCheck.Problem problem = check.get().check(new YamlConfiguration(), only(config, "entity"));
@@ -134,7 +138,36 @@ public final class ObjectService {
                     "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
             return;
         }
-        insert(sender, name, config.saveToString(), then);
+        grounded(position, (world, landed) -> {
+            landed.write(config);
+            String type = config.getString("entity", "minecraft:player").toLowerCase(Locale.ROOT);
+            String plain = type.substring(type.indexOf(':') + 1);
+            boolean hidden = world != null && world.getDifficulty() == Difficulty.PEACEFUL
+                    && plugin.getConfig().getStringList("npc.hidden-in-peaceful").contains(plain);
+            insert(sender, name, config.saveToString(), result -> {
+                if (hidden && result == ObjectStore.Result.OK) {
+                    messages.get().send(sender, "npc.peaceful", "name", name, "entity", plain);
+                }
+                if (then != null) then.accept(result);
+            });
+        });
+    }
+
+    public void grounded(Position position, BiConsumer<World, Position> then) {
+        World world = Bukkit.getWorld(position.world());
+        if (world == null) {
+            then.accept(null, position);
+            return;
+        }
+        Location at = new Location(world, position.x(), position.y(), position.z());
+        Bukkit.getRegionScheduler().run(plugin, at, task -> {
+            double y = Placement.ground(position.y(), plugin.getConfig().getInt("create.ground-range", 64), height -> {
+                Block block = world.getBlockAt(at.getBlockX(), height, at.getBlockZ());
+                return block.isPassable() ? Double.NaN : block.getBoundingBox().getMaxY();
+            });
+            then.accept(world, new Position(position.world(), position.x(), y, position.z(),
+                    position.yaw(), position.pitch()));
+        });
     }
 
     private static YamlConfiguration only(YamlConfiguration config, String key) {

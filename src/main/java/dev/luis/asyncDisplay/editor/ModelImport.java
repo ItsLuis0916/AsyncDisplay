@@ -116,6 +116,14 @@ public final class ModelImport {
     }
 
     private void create(Player player, String name, String file, Position position, ModelData data) {
+        if (Math.abs(data.min().y()) > plugin.getConfig().getDouble("create.ground-tolerance", 0.1D)) {
+            insert(player, name, file, position, data);
+            return;
+        }
+        service.grounded(position, (world, landed) -> insert(player, name, file, landed, data));
+    }
+
+    private void insert(Player player, String name, String file, Position position, ModelData data) {
         service.createModel(player, name, file, position, result -> {
             if (result != ObjectStore.Result.OK) return;
             messages.get().send(player, "model.imported", "name", name,

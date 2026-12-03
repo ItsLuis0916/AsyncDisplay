@@ -13,6 +13,9 @@ help:
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list|wand|undo|reload|debug"
 
+help-center:
+  - "<#00B0FF>/display center <name> <white>- move to the block centre"
+
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
@@ -42,6 +45,7 @@ npc:
   unknown-emote: "{prefix}<#FF0000>Use {allowed}."
   no-player: "{prefix}<#FF0000>{name} is not online."
   skin-no-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml: {name}"
+  peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
 
 model:
@@ -76,6 +80,7 @@ object:
   no-block: "{prefix}<#FF0000>Hold a block first."
   no-world: "{prefix}<#FF0000>World {world} is not loaded."
   not-animated: "{prefix}<#FF0000>{name} has no running animation."
+  centered: "{prefix}<#00B0FF>{name} <white>centred on its block."
 
 invalid:
   key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
@@ -122,6 +127,7 @@ wand:
     - "<white>Sneak + right click: dialog"
     - "<white>Sneak + left click: undo"
     - "<white>Sneak + swap hands: capture displays"
+    - "<white>Swap hands while holding: grid on or off"
   given: "{prefix}Editor wand added."
   grabbed: "{prefix}Holding <#00B0FF>{name}<white>."
   released: "{prefix}<#00B0FF>{name} <white>placed."
@@ -129,6 +135,8 @@ wand:
   nothing: "{prefix}<#FF0000>You are not looking at an object."
   busy: "{prefix}<#FF0000>Someone else is holding {name}."
   actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
+  grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <dark_gray>| <white><key:key.swapOffhand>"
+  grid-off: " <dark_gray>| <white>Grid off <dark_gray>| <white><key:key.swapOffhand>"
   mode:
     move: "Move"
     rotate: "Rotate"
@@ -139,6 +147,23 @@ dialog:
   create-title: "<#00B0FF>Create object"
   delete-title: "<#FF0000>Delete {name}?"
   entry: "{key}. {text}"
+  entry-named: "{key}"
+  state-on: "on"
+  state-off: "off"
+  state-none: "-"
+  status:
+    saved: "<#55FF55>Saved."
+    done: "<#55FF55>{reason}"
+    unchanged: "<gray>Nothing changed."
+    failed: "<#FF0000>{reason}"
+    failed-unknown: "<#FF0000>Nothing saved."
+  editor:
+    title: "<#00B0FF>Editor settings"
+    snap: "Grid snapping"
+    move: "Move step"
+    angle: "Turn step"
+    move-value: "{value} block"
+    angle-value: "{value}°"
   content:
     text: "Text"
     item: "Item"
@@ -178,6 +203,8 @@ dialog:
     swing: "Swing arm"
     sit: "Sit down"
     look-around: "Look around"
+    center: "Center on block"
+    editor: "Editor settings"
 
 npc-set-keys:
   - entity
@@ -233,3 +260,37 @@ set-keys:
   - animation.near-radius
   - animation.click-button
   - bedrock.mode
+
+import:
+  dry: "{prefix}Dry run: <#00B0FF>{npcs} <white>NPCs, <#00B0FF>{holograms} <white>holograms, <#00B0FF>{animations} <white>animations, <#00B0FF>{notes} <white>notes. Nothing written."
+  done: "{prefix}Imported <#00B0FF>{npcs} <white>NPCs, <#00B0FF>{holograms} <white>holograms, <#00B0FF>{animations} <white>animations, <#00B0FF>{notes} <white>notes."
+  note: "<gray>{source} ▷ <white>{reason}"
+  more: "<gray>{count} more notes in the console."
+  none: "{prefix}<#FF0000>No FancyNpcs, FancyHolograms or AsyncHoloAnim files found in the plugins folder."
+  failed: "{prefix}<#FF0000>Import failed: {reason}"
+  remove-fancy: "{prefix}<#FF0000>Remove FancyNpcs, FancyHolograms and AsyncHoloAnim, or everything shows twice."
+  undone: "{prefix}Import undone, <#00B0FF>{count} <white>objects moved to the trash folder."
+  kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
+  reason:
+    unreadable: "skipped, not readable"
+    not-spawned: "skipped, spawnEntity is false"
+    no-hologram: "animation skipped, there is no hologram {value}"
+    version: "skipped, only version 2 is supported (found {value})"
+    skin-key: "skin left out, URL needs npc.skin.mineskin-key: {value}"
+    skin: "skin left out, no cached texture: {value}"
+    attribute: "attribute left out: {value}"
+    trigger: "action trigger left out: {value}"
+    action: "action left out: {value}"
+    guard: "all actions of one trigger left out, cannot keep: {value}"
+    link-empty: "NPC link has no click command: {value}"
+    link-frames: "NPC link left out, commands differ per frame: {value}"
+    scale: "uneven scale, height used: {value}"
+    linked-npc: "linked NPC {value} was not imported, hologram keeps its own place"
+    empty: "skipped, no {value}"
+    brightness: "brightness left out"
+    animation-content: "animation left out, hologram is {value}"
+    item-data: "item components left out: {value}"
+    visibility: "visibility {value} left out, everyone sees it"
+    value: "invalid value left out: {value}"
+    object: "skipped, invalid value: {value}"
+    renamed: "saved as {value}"

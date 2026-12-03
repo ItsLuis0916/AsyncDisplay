@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.DoubleSupplier;
 import java.util.function.LongSupplier;
 
 public final class InteractionManager {
@@ -29,13 +30,15 @@ public final class InteractionManager {
 
     private final Actions actions;
     private final LongSupplier refreshMillis;
+    private final DoubleSupplier textCenter;
 
     private final Map<String, Map<UUID, ViewerSession>> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, HoverTarget> hovered = new ConcurrentHashMap<>();
 
-    public InteractionManager(Actions actions, LongSupplier refreshMillis) {
+    public InteractionManager(Actions actions, LongSupplier refreshMillis, DoubleSupplier textCenter) {
         this.actions = actions;
         this.refreshMillis = refreshMillis;
+        this.textCenter = textCenter;
     }
 
     public void render(PacketBoard board, AnimationSettings settings, long now) {
@@ -305,14 +308,12 @@ public final class InteractionManager {
             if (!interact.isHoverable(line)) continue;
             if (switching && !line.fixed()) continue;
 
-            double lineScale = line.ownScale();
+            InteractSettings.Zone zone = interact.zone(line, settings.rowStartOffset(), settings.rowSpacing(),
+                    textCenter.getAsDouble());
             double centerX = localX - line.offsetX() * boardScale;
-            double centerY = localY
-                    - (settings.rowStartOffset() - line.line() * settings.rowSpacing() + line.offsetY()) * boardScale
-                    - line.hitOffsetY() * boardScale * lineScale;
-            double halfWidth = interact.halfWidthOf(line) * boardScale * lineScale;
-            double halfHeight = (line.hitHalfHeight() > 0.0D ? line.hitHalfHeight() : settings.rowSpacing() * interact.hoverHalfHeight())
-                    * boardScale * lineScale;
+            double centerY = localY - zone.center() * boardScale;
+            double halfWidth = interact.halfWidthOf(line) * boardScale * line.ownScale();
+            double halfHeight = zone.halfHeight() * boardScale;
 
             if (Math.abs(centerX) > halfWidth || Math.abs(centerY) > halfHeight) continue;
 

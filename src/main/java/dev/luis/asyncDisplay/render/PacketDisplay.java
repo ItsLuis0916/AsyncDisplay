@@ -276,6 +276,12 @@ public final class PacketDisplay {
         send(player, teleportPacket());
     }
 
+    public void sendTeleport(Player player, double lift) {
+        send(player, new WrapperPlayServerEntityTeleport(entityId,
+                new Vector3d(location.getX(), location.getY() + lift, location.getZ()),
+                location.getYaw(), location.getPitch(), false));
+    }
+
     public PacketWrapper<?> teleportPacket() {
         return new WrapperPlayServerEntityTeleport(entityId,
                 new Vector3d(location.getX(), location.getY(), location.getZ()),
