@@ -9,7 +9,9 @@ public enum ClickAction {
     PAGE,
     COMMAND,
     CONSOLE,
-    MESSAGE;
+    MESSAGE,
+    SOUND,
+    DIALOG;
 
     public static ClickAction parse(String raw) {
         if (raw == null) return null;

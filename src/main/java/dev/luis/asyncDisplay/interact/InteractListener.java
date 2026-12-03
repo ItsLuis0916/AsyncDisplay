@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.interact;
 
 import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.render.HologramEngine;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -8,12 +9,20 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
+import java.util.function.Supplier;
+
 public final class InteractListener implements Listener {
 
     private final InteractionManager interactions;
     private final Wand wand;
+    private final Supplier<HologramEngine> engine;
 
-    public InteractListener(InteractionManager interactions, Wand wand) {
+    private final ClickGate gate;
+
+    public InteractListener(InteractionManager interactions, Wand wand, Supplier<HologramEngine> engine,
+                            ClickGate gate) {
+        this.gate = gate;
+        this.engine = engine;
         this.interactions = interactions;
         this.wand = wand;
     }
@@ -29,6 +38,12 @@ public final class InteractListener implements Listener {
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
         if (!left && !right) return;
 
-        if (interactions.click(event.getPlayer(), left)) event.setCancelled(true);
+        if (gate.recent(event.getPlayer().getUniqueId(), left)) {
+            event.setCancelled(true);
+            return;
+        }
+        if (interactions.click(event.getPlayer(), left) || engine.get().click(event.getPlayer(), left)) {
+            event.setCancelled(true);
+        }
     }
 }

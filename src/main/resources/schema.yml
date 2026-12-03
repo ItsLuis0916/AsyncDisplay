@@ -1,0 +1,183 @@
+types:
+  number:
+    - position.x
+    - position.y
+    - position.z
+    - position.yaw
+    - position.pitch
+    - style.scale
+    - style.view-distance
+    - style.shadow-radius
+    - style.shadow-strength
+    - animation.near-radius
+    - animation.scale
+    - animation.lines.row-spacing
+    - animation.lines.row-start-offset
+    - animation.transition.distance
+    - animation.transition.enter-distance
+    - animation.transition.fade-portion
+    - animation.bar.offset-x
+    - animation.bar.offset-y
+    - animation.bar.length
+    - animation.bar.thickness
+    - animation.bar.half-width
+    - animation.sound.volume
+    - animation.sound.pitch-min
+    - animation.sound.pitch-max
+    - animation.sound.radius
+    - animation.interactive.hover.scale
+    - animation.interactive.hover.half-width
+    - animation.interactive.hover.half-height
+    - animation.interactive.hover.max-distance
+    - animation.interactive.hover.sound.volume
+    - animation.interactive.hover.sound.pitch
+    - animation.interactive.click.sound.volume
+    - animation.interactive.click.sound.pitch
+    - animation.interactive.switch.distance
+    - animation.interactive.pages.*.lines.*.offset-x
+    - animation.interactive.pages.*.lines.*.offset-y
+    - animation.interactive.pages.*.lines.*.offset-z
+    - animation.interactive.pages.*.lines.*.scale
+    - animation.interactive.pages.*.lines.*.half-width
+    - animation.interactive.pages.*.lines.*.hover-scale
+    - animation.interactive.pages.*.lines.*.hit-offset-y
+    - animation.interactive.pages.*.lines.*.hit-half-height
+    - attach.offset.x
+    - attach.offset.y
+    - attach.offset.z
+    - look.radius
+    - path.speed
+    - hitbox.width
+    - hitbox.height
+  int:
+    - actions.cooldown-millis
+    - emote.idle-seconds
+    - style.line-width
+    - style.opacity
+    - animation.transition.duration-millis
+    - animation.transition.fade-millis
+    - animation.lines.row-delay-millis
+    - animation.bar.row
+    - animation.bar.dot-count
+    - animation.frame-duration-millis
+    - animation.frames.*.duration-millis
+    - animation.interactive.hover.duration-millis
+    - animation.interactive.switch.millis
+    - animation.interactive.switch.row-delay-millis
+    - animation.interactive.click.cooldown-millis
+    - animation.interactive.pages.*.lines.*.line
+  bool:
+    - glow.enabled
+    - look.enabled
+    - style.shadow
+    - style.see-through
+    - animation.enabled
+    - animation.loop
+    - animation.random-order
+    - animation.repeat
+    - animation.transition.fade
+    - animation.lines.per-line
+    - animation.bar.follow-frame-color
+    - animation.bar.text-shadow
+    - animation.bar.animate
+    - animation.sound.enabled
+    - animation.interactive.enabled
+    - animation.interactive.hover.only-clickable
+    - animation.interactive.hover.sound.enabled
+    - animation.interactive.click.sound.enabled
+    - animation.interactive.click.cancel-event
+    - animation.interactive.pages.*.lines.*.hoverable
+    - animation.interactive.pages.*.lines.*.static
+  entity:
+    - entity
+  skin:
+    - skin
+  target:
+    - attach.to
+  waypoint:
+    - path.points
+    - path.points.*
+  text:
+    - name
+    - name.*
+    - actions.left
+    - actions.left.*
+    - actions.right
+    - actions.right.*
+    - position.world
+    - text
+    - text.*
+    - bedrock.text
+    - bedrock.text.*
+    - animation.clip
+    - animation.sound
+    - animation.sound.key
+    - animation.frames.*
+    - animation.frames.*.*
+    - animation.frames.*.text
+    - animation.frames.*.text.*
+    - animation.frames.*.click-command
+    - animation.bar.background
+    - animation.bar.foreground
+    - animation.bar.dot-symbol
+    - animation.bar.dot-separator
+    - animation.bar.dot-shown-color
+    - animation.bar.dot-pending-color
+    - animation.interactive.hover.sound.key
+    - animation.interactive.click.sound.key
+    - animation.interactive.pages.*.lines.*
+    - animation.interactive.pages.*.lines.*.text
+    - animation.interactive.pages.*.lines.*.hover-text
+    - animation.interactive.pages.*.lines.*.click
+    - animation.interactive.pages.*.lines.*.hover-group
+  item:
+    - item
+    - equipment.main-hand
+    - equipment.off-hand
+    - equipment.helmet
+    - equipment.chestplate
+    - equipment.leggings
+    - equipment.boots
+  block:
+    - block
+  model:
+    - model
+  color:
+    - style.background
+    - animation.bar.backdrop
+
+options:
+  - keys: [pose]
+    values: [STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING]
+  - keys: [glow.color]
+    values: [black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white]
+  - keys: [look.mode]
+    values: [HEAD, BODY]
+  - keys: [path.mode]
+    values: [LOOP, BOUNCE]
+  - keys: [emote.idle]
+    values: [NONE, WAVE, SWING, SIT, LOOK_AROUND]
+  - keys: [content]
+    values: [TEXT, ITEM, BLOCK]
+  - keys: [item-transform]
+    values: [NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND]
+  - keys: [style.billboard]
+    values: [CENTER, FIXED, VERTICAL, HORIZONTAL]
+  - keys: [style.alignment]
+    values: [CENTER, LEFT, RIGHT]
+  - keys: [animation.trigger]
+    values: [NONE, LOOP, CLICK, NEAR]
+  - keys: [animation.click-button, animation.interactive.click.button]
+    values: [ANY, LEFT, RIGHT]
+  - keys: [bedrock.mode]
+    values: [SIMPLIFIED, "OFF", HOLOGRAM]
+  - keys: [animation.transition.type]
+    values: [NONE, SLIDE]
+  - keys: [animation.transition.direction, animation.transition.enter-direction, animation.interactive.switch.out-direction, animation.interactive.switch.in-direction]
+    values: [UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD]
+  - keys: [animation.transition.easing, animation.transition.fade-easing, animation.interactive.switch.easing, animation.interactive.switch.out-easing, animation.interactive.switch.in-easing]
+    values: [LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE]
+  - keys: [animation.bar.mode]
+    values: [NONE, BAR, DOTS]
+  - keys: [animation.bar.grow]
+    values: [RIGHT, LEFT, BOTH]

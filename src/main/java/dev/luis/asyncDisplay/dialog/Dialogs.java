@@ -5,10 +5,13 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.HologramEngine;
+import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
+import org.bukkit.inventory.PlayerInventory;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
@@ -47,6 +50,7 @@ public final class Dialogs {
     }
 
     private static final String KEEP = "-";
+    private static final String NPC = "NPC";
 
     private final JavaPlugin plugin;
     private final Supplier<Settings> settings;
@@ -68,8 +72,17 @@ public final class Dialogs {
     }
 
     public void open(Player player, String object) {
-        if (object == null) list(player, 0);
-        else show(player, new Page(object, "main", "", false, null));
+        if (object == null) {
+            list(player, 0);
+            return;
+        }
+        DisplayObject found = service.store().get(object);
+        String form = found == null ? "main" : switch (found.type()) {
+            case HOLOGRAM -> "main";
+            case MODEL -> "model";
+            case NPC -> "npc";
+        };
+        show(player, new Page(object, form, "", false, null));
     }
 
     public void list(Player player, int page) {
@@ -91,12 +104,12 @@ public final class Dialogs {
         Component title = messages.get().text("dialog.list-title",
                 "count", String.valueOf(names.size()), "page", String.valueOf(current + 1),
                 "pages", String.valueOf(pages));
-        send(player, title, List.of(), buttons, null);
+        send(player, title, List.of(), buttons);
     }
 
     public void create(Player player) {
         List<SingleOptionDialogInput.OptionEntry> options = new ArrayList<>();
-        for (String content : List.of("TEXT", "ITEM", "BLOCK")) {
+        for (String content : List.of("TEXT", "ITEM", "BLOCK", NPC)) {
             options.add(SingleOptionDialogInput.OptionEntry.create(content,
                     messages.get().text("dialog.content." + content.toLowerCase(Locale.ROOT)), options.isEmpty()));
         }
@@ -105,14 +118,18 @@ public final class Dialogs {
                 DialogInput.singleOption("content", label("type"), options)
                         .width(settings.get().dialogWidth()).build());
 
-        List<ActionButton> buttons = List.of(button(player, label("create"), view -> {
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(player, label("create"), view -> {
             String name = text(view, "name").trim().toLowerCase(Locale.ROOT);
-            service.create(player, name, text(view, "content"), inFront(player), result -> {
-                if (result == dev.luis.asyncDisplay.store.ObjectStore.Result.OK) open(player, name);
-            });
+            Consumer<ObjectStore.Result> then = result -> {
+                if (result == ObjectStore.Result.OK) open(player, name);
+            };
+            String content = text(view, "content");
+            if (content.equals(NPC)) service.createNpc(player, name, null, inFront(player), then);
+            else service.create(player, name, content, inFront(player), then);
         }));
-        send(player, messages.get().text("dialog.create-title"), inputs, buttons,
-                button(player, label("back"), view -> list(player, 0)));
+        buttons.add(button(player, label("back"), view -> list(player, 0)));
+        send(player, messages.get().text("dialog.create-title"), inputs, buttons);
     }
 
     public Position inFront(Player player) {
@@ -153,13 +170,13 @@ public final class Dialogs {
         }
         if (page.item()) itemButtons(player, page, fields, buttons);
 
-        ActionButton exit = page.parent() == null
-                ? button(player, label("objects"), view -> list(player, 0))
-                : button(player, label("back"), view -> show(player, page.parent()));
         if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> show(player, page)));
+        buttons.add(page.parent() == null
+                ? button(player, label("objects"), view -> list(player, 0))
+                : button(player, label("back"), view -> show(player, page.parent())));
 
         send(player, TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name())),
-                inputs, buttons, exit);
+                inputs, buttons);
     }
 
     private void input(YamlConfiguration config, Page page, Map<?, ?> spec, String id,
@@ -183,11 +200,11 @@ public final class Dialogs {
                     values.add(KEEP);
                     for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
                 } else if (spec.get("options") instanceof List<?> list) {
-                    for (Object option : list) values.add(String.valueOf(option));
+                    for (Object option : list) values.add(option(option));
                 }
                 String selected = values.get(0);
                 for (String value : values) {
-                    if (value.equalsIgnoreCase(String.valueOf(current))) selected = value;
+                    if (value.equalsIgnoreCase(option(current))) selected = value;
                 }
                 List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
                 for (String value : values) {
@@ -211,6 +228,11 @@ public final class Dialogs {
         }
     }
 
+    public static String option(Object value) {
+        if (value instanceof Boolean flag) return flag ? "ON" : "OFF";
+        return String.valueOf(value);
+    }
+
     private static String stringify(Object value) {
         if (value == null) return "";
         if (value instanceof List<?> list) {
@@ -225,7 +247,9 @@ public final class Dialogs {
     private void links(Player player, Page page, ConfigurationSection form, YamlConfiguration config,
                        List<Field> fields, List<ActionButton> buttons) {
         String content = config.getString("content", "TEXT").toUpperCase(Locale.ROOT);
-        for (Map<?, ?> link : form.getMapList("links")) {
+        List<Map<?, ?>> all = new ArrayList<>(form.getMapList("links"));
+        all.addAll(form.getMapList("extra-links"));
+        for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
             Page next = new Page(page.object(), String.valueOf(link.get("form")), path, false, page);
@@ -310,8 +334,22 @@ public final class Dialogs {
         Component label = label(action);
         return switch (action) {
             case "grab" -> save(player, page, label, fields, () -> wand.grab(player, name));
-            case "movehere" -> button(player, label, view -> service.edit(player, name,
-                    config -> inFront(player).write(config), result -> show(player, page)));
+            case "movehere" -> button(player, label, view -> {
+                Position target = inFront(player);
+                service.edit(player, name, config -> engine.get().place(config, target), result -> show(player, page));
+            });
+            case "copyequipment" -> button(player, label, view -> copyEquipment(player, page));
+            case "addpoint" -> save(player, page, label, fields,
+                    () -> service.addPoint(player, name, 0L, result -> show(player, page)));
+            case "removepoint" -> button(player, label,
+                    view -> service.removePoint(player, name, -1, result -> show(player, page)));
+            case "clearpoints" -> button(player, label,
+                    view -> service.clearPoints(player, name, result -> show(player, page)));
+            case "recordpoints" -> save(player, page, label, fields, () -> wand.record(player, name));
+            case "wave", "swing", "sit", "look-around" -> save(player, page, label, fields, () -> {
+                engine.get().emote(name, player.getUniqueId(), Emote.parse(action));
+                show(player, page);
+            });
             case "teleport" -> button(player, label, view -> teleport(player, name));
             case "duplicate" -> save(player, page, label, fields, () -> {
                 String copy = service.freeName(name);
@@ -319,7 +357,7 @@ public final class Dialogs {
             });
             case "delete" -> button(player, label, view -> confirmDelete(player, page));
             case "undo" -> button(player, label, view -> service.undo(player, result -> show(player, page)));
-            case "play" -> save(player, page, label, fields, () -> {
+            case "play", "trigger" -> save(player, page, label, fields, () -> {
                 engine.get().skip(name);
                 show(player, page);
             });
@@ -344,31 +382,45 @@ public final class Dialogs {
                 result -> show(player, page));
     }
 
+    private void copyEquipment(Player player, Page page) {
+        PlayerInventory inventory = player.getInventory();
+        Map<String, ItemStack> worn = new LinkedHashMap<>();
+        worn.put("main-hand", inventory.getItemInMainHand());
+        worn.put("off-hand", inventory.getItemInOffHand());
+        worn.put("helmet", inventory.getHelmet());
+        worn.put("chestplate", inventory.getChestplate());
+        worn.put("leggings", inventory.getLeggings());
+        worn.put("boots", inventory.getBoots());
+        Map<String, String> values = new LinkedHashMap<>();
+        worn.forEach((slot, item) -> values.put(slot, item == null || item.isEmpty() || wand.isWand(item) ? null
+                : item.getType().getKey() + item.getItemMeta().getAsComponentString()));
+        service.edit(player, page.object(),
+                config -> values.forEach((slot, value) -> config.set("equipment." + slot, value)),
+                result -> show(player, page));
+    }
+
     public void teleport(Player player, String name) {
-        DisplayObject object = service.store().get(name);
-        if (object == null) {
+        Position position = engine.get().position(name);
+        if (position == null) {
             messages.get().send(player, "object.unknown", "name", name);
             return;
         }
-        org.bukkit.World world = org.bukkit.Bukkit.getWorld(object.position().world());
+        org.bukkit.World world = org.bukkit.Bukkit.getWorld(position.world());
         if (world == null) {
-            messages.get().send(player, "object.no-world", "world", object.position().world());
+            messages.get().send(player, "object.no-world", "world", position.world());
             return;
         }
-        Location target = object.position().toLocation(world);
+        Location target = position.toLocation(world);
         target.setPitch(player.getPitch());
         target.setYaw(player.getYaw());
         player.teleportAsync(target);
     }
 
     private void confirmDelete(Player player, Page page) {
-        Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(messages.get().text("dialog.delete-title", "name", page.object())).build())
-                .type(DialogType.confirmation(
-                        button(player, label("delete"), view -> service.delete(player, page.object(),
-                                result -> list(player, 0))),
-                        button(player, label("back"), view -> show(player, page)))));
-        player.showDialog(dialog);
+        send(player, messages.get().text("dialog.delete-title", "name", page.object()), List.of(), List.of(
+                button(player, label("delete"), view -> service.delete(player, page.object(),
+                        result -> list(player, 0))),
+                button(player, label("back"), view -> show(player, page))));
     }
 
     private ActionButton save(Player player, Page page, Component label, List<Field> fields, Runnable then) {
@@ -388,7 +440,10 @@ public final class Dialogs {
             return;
         }
         service.edit(player, page.object(), config -> changes.forEach(change -> change.accept(config)),
-                result -> then.run());
+                result -> {
+                    if (result == dev.luis.asyncDisplay.store.ObjectStore.Result.OK) then.run();
+                    else show(player, page);
+                });
     }
 
     private Consumer<YamlConfiguration> change(Player player, Field field, DialogResponseView view, String id) {
@@ -414,11 +469,8 @@ public final class Dialogs {
             case "number", "int" -> {
                 if (value.isBlank()) yield config -> YamlPaths.set(config, field.path(), null);
                 Double number = number(value);
-                if (number == null) {
-                    messages.get().send(player, "object.bad-number", "value", value);
-                    yield null;
-                }
-                Object stored = field.type().equals("int") ? (Object) Math.round(number) : number;
+                Object stored = number == null ? value
+                        : field.type().equals("int") && number == Math.rint(number) ? (Object) Math.round(number) : number;
                 yield config -> YamlPaths.set(config, field.path(), stored);
             }
             case "lines" -> {
@@ -460,11 +512,11 @@ public final class Dialogs {
         return value == null ? "" : value;
     }
 
-    private void send(Player player, Component title, List<DialogInput> inputs, List<ActionButton> buttons,
-                      ActionButton exit) {
+    private void send(Player player, Component title, List<DialogInput> inputs, List<ActionButton> buttons) {
+        ActionButton close = ActionButton.builder(label("close")).width(settings.get().dialogButtonWidth()).build();
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(title).inputs(inputs).build())
-                .type(DialogType.multiAction(buttons, exit, settings.get().dialogColumns())));
+                .base(DialogBase.builder(title).canCloseWithEscape(true).inputs(inputs).build())
+                .type(DialogType.multiAction(buttons, close, settings.get().dialogColumns())));
         player.showDialog(dialog);
     }
 }

@@ -1,14 +1,29 @@
 package dev.luis.asyncDisplay;
 
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import dev.luis.asyncDisplay.command.DisplayCommand;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.config.YamlMerge;
+import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.interact.ClickGate;
+import dev.luis.asyncDisplay.interact.ClickPackets;
+import dev.luis.asyncDisplay.npc.SkinService;
+import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
+import java.util.LinkedHashMap;
 import dev.luis.asyncDisplay.dialog.Dialogs;
+import dev.luis.asyncDisplay.editor.Capture;
+import dev.luis.asyncDisplay.editor.ModelImport;
 import dev.luis.asyncDisplay.editor.ObjectService;
+import dev.luis.asyncDisplay.editor.ValueCheck;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.model.BdeClient;
+import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.EntityIds;
 import dev.luis.asyncDisplay.render.HologramEngine;
@@ -16,7 +31,9 @@ import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -26,6 +43,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.UUID;
@@ -38,12 +59,22 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile Settings settings;
     private volatile Messages messages;
     private volatile Messages forms;
+    private volatile ValueCheck check;
     private volatile HologramEngine engine;
     private InteractionManager interactions;
     private ObjectService service;
     private Wand wand;
     private Dialogs dialogs;
     private Bedrock bedrock;
+    private ModelLibrary library;
+    private BdeClient bde;
+    private ModelImport modelImport;
+    private Capture capture;
+    private Actions actions;
+    private SkinService skins;
+    private PacketListenerCommon packets;
+
+    private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml");
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -55,21 +86,35 @@ public final class Main extends JavaPlugin implements Listener {
         load();
         Placeholders.detect();
         ObjectStore store;
+        List<ObjectStore.Change> found;
         try {
             store = new ObjectStore(getDataFolder().toPath(), settings.undoLimit());
-            store.scan();
+            found = store.scan();
+            library = new ModelLibrary(getDataFolder().toPath(),
+                    () -> settings.defaultStepTicks(), () -> settings.maxPartsPerModel());
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        service = new ObjectService(this, store, () -> messages);
-        interactions = new InteractionManager(this, () -> settings.placeholderRefreshMillis());
-        wand = new Wand(this, () -> settings, () -> messages, () -> engine, service);
+        service = new ObjectService(this, store, () -> messages, () -> check);
+        service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
+        actions = new Actions(this, () -> settings);
+        skins = new SkinService(getDataFolder().toPath().resolve("skins"), () -> settings, service::warn);
+        interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis());
+        ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
+        wand = new Wand(this, () -> settings, () -> messages, () -> engine, service, gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);
         wand.dialog(dialogs::open);
+        bde = new BdeClient();
+        modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
+        capture = new Capture(this, () -> settings, () -> messages, service, library);
+        wand.capture(capture);
 
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(wand, this);
-        getServer().getPluginManager().registerEvents(new InteractListener(interactions, wand), this);
+        getServer().getPluginManager().registerEvents(
+                new InteractListener(interactions, wand, () -> engine, gate), this);
+        packets = PacketEvents.getAPI().getEventManager()
+                .registerListener(new ClickPackets(this, () -> engine, wand, gate));
 
         PluginCommand command = getCommand("display");
         if (command != null) {
@@ -84,32 +129,75 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         stop();
+        if (skins != null) skins.close();
         trackers.values().forEach(ScheduledTask::cancel);
         trackers.clear();
         if (wand != null) wand.clear();
         if (service != null) service.shutdown();
+        if (bde != null) bde.close();
     }
 
     public void reload() {
         stop();
         wand.clear();
         load();
+        library.clear();
+        skins.forgetFailures();
         start();
     }
 
     private void load() {
         saveDefaultConfig();
+        Map<String, Integer> merged = new LinkedHashMap<>();
+        for (String resource : MERGED) merge(resource, merged);
         reloadConfig();
         settings = new Settings(getConfig());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
+        merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
+                "name", resource, "count", String.valueOf(count))));
+        check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
+                raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
+                raw -> HologramEngine.entity(raw) != null, this::attachable, !settings.mineSkinKey().isBlank());
+    }
+
+    private void merge(String resource, Map<String, Integer> merged) {
+        try (Reader reader = new InputStreamReader(getResource(resource), StandardCharsets.UTF_8)) {
+            int added = YamlMerge.apply(getDataFolder().toPath().resolve(resource), reader);
+            if (added > 0) merged.put(resource, added);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private boolean attachable(String name) {
+        DisplayObject object = service.store().get(name);
+        return object != null && object.type() != ObjectType.HOLOGRAM;
+    }
+
+    private YamlConfiguration schema() {
+        try (Reader reader = new InputStreamReader(getResource("schema.yml"), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(reader);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private static boolean blockData(String raw) {
+        try {
+            Bukkit.createBlockData(raw);
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions);
+        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;
@@ -122,7 +210,10 @@ public final class Main extends JavaPlugin implements Listener {
                 }
             });
         }, 1L, period);
-        watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> service.poll(),
+        watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> {
+            service.poll();
+            library.refresh();
+        },
                 settings.watchMillis(), settings.watchMillis(), TimeUnit.MILLISECONDS);
     }
 
@@ -175,6 +266,14 @@ public final class Main extends JavaPlugin implements Listener {
 
     public Dialogs dialogs() {
         return dialogs;
+    }
+
+    public ModelImport modelImport() {
+        return modelImport;
+    }
+
+    public Capture capture() {
+        return capture;
     }
 
     public Wand wand() {

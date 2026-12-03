@@ -8,7 +8,111 @@ forms:
       - { label: "Style", form: style }
       - { label: "Position", form: position }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
+    extra-links:
+      - { label: "Attach to NPC or model", form: attach }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+
+  attach:
+    title: "<#00B0FF>{name} <gray>▷ Attach"
+    fields:
+      - { key: attach.to, type: text, label: "NPC or model name, empty = free" }
+      - { key: attach.offset.x, type: number, label: "Offset X", default: 0 }
+      - { key: attach.offset.y, type: number, label: "Offset Y", default: 0 }
+      - { key: attach.offset.z, type: number, label: "Offset Z", default: 0 }
+
+  npc:
+    title: "<#00B0FF>{name}"
+    links:
+      - { label: "Look", form: npclook }
+      - { label: "Equipment", form: npcequipment }
+      - { label: "Behaviour", form: npcbehaviour }
+      - { label: "Click actions", form: npcactions }
+      - { label: "Walk path", form: npcpath }
+      - { label: "Position", form: position }
+    actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+
+  npclook:
+    title: "<#00B0FF>{name} <gray>▷ Look"
+    fields:
+      - { key: entity, type: text, label: "Entity type", default: "minecraft:player" }
+      - { key: skin, type: text, label: "Skin: name, URL, viewer, none, %placeholder%", default: "none" }
+      - { key: name, type: lines, label: "Name above the head" }
+      - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
+      - { key: glow.enabled, type: bool, label: "Glowing", default: false }
+      - { key: glow.color, type: option, label: "Glow colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
+      - { key: style.scale, type: number, label: "Size", default: 1 }
+      - { key: style.view-distance, type: number, label: "View distance", default: 48 }
+      - { key: hitbox.width, type: number, label: "Click box width, empty = automatic" }
+      - { key: hitbox.height, type: number, label: "Click box height, empty = automatic" }
+
+  npcequipment:
+    title: "<#00B0FF>{name} <gray>▷ Equipment"
+    fields:
+      - { key: equipment.main-hand, type: text, label: "Main hand" }
+      - { key: equipment.off-hand, type: text, label: "Off hand" }
+      - { key: equipment.helmet, type: text, label: "Helmet" }
+      - { key: equipment.chestplate, type: text, label: "Chestplate" }
+      - { key: equipment.leggings, type: text, label: "Leggings" }
+      - { key: equipment.boots, type: text, label: "Boots" }
+    actions: [ copyequipment ]
+
+  npcbehaviour:
+    title: "<#00B0FF>{name} <gray>▷ Behaviour"
+    fields:
+      - { key: look.enabled, type: bool, label: "Look at players", default: false }
+      - { key: look.radius, type: number, label: "Look radius", default: 6 }
+      - { key: look.mode, type: option, label: "Turns", default: HEAD, options: [ HEAD, BODY ] }
+      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND ] }
+      - { key: emote.idle-seconds, type: int, label: "Idle every seconds", default: 10 }
+    actions: [ wave, swing, sit, look-around ]
+
+  npcactions:
+    title: "<#00B0FF>{name} <gray>▷ Click actions"
+    fields:
+      - { key: actions.right, type: lines, label: "Right click: command:, console:, message:, sound:, dialog:" }
+      - { key: actions.left, type: lines, label: "Left click" }
+      - { key: actions.cooldown-millis, type: int, label: "Cooldown ms", default: 500 }
+
+  npcpath:
+    title: "<#00B0FF>{name} <gray>▷ Walk path"
+    fields:
+      - { key: path.points, type: lines, label: "Waypoints: x y z pause-ms" }
+      - { key: path.speed, type: number, label: "Blocks per second", default: 2 }
+      - { key: path.mode, type: option, label: "Mode", default: LOOP, options: [ LOOP, BOUNCE ] }
+    actions: [ addpoint, removepoint, clearpoints, recordpoints ]
+
+  model:
+    title: "<#00B0FF>{name}"
+    links:
+      - { label: "Size and range", form: modelstyle }
+      - { label: "Position", form: position }
+      - { label: "Animation", form: modelanimation }
+      - { label: "Bedrock", form: modelbedrock }
+    actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+
+  modelstyle:
+    title: "<#00B0FF>{name} <gray>▷ Size and range"
+    fields:
+      - { key: model, type: text, label: "Model file in models/" }
+      - { key: style.scale, type: number, label: "Size", default: 1 }
+      - { key: style.view-distance, type: number, label: "View distance", default: 48 }
+
+  modelanimation:
+    title: "<#00B0FF>{name} <gray>▷ Animation"
+    fields:
+      - { key: animation.trigger, type: option, label: "Trigger", default: NONE, options: [ NONE, LOOP, CLICK, NEAR ] }
+      - { key: animation.clip, type: text, label: "Animation name, empty = first" }
+      - { key: animation.sound, type: text, label: "Sound track, empty = matching" }
+      - { key: animation.repeat, type: bool, label: "Repeat for click and near", default: false }
+      - { key: animation.near-radius, type: number, label: "Near radius", default: 6 }
+      - { key: animation.click-button, type: option, label: "Mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
+    actions: [ trigger ]
+
+  modelbedrock:
+    title: "<#00B0FF>{name} <gray>▷ Bedrock"
+    fields:
+      - { key: bedrock.mode, type: option, label: "Bedrock players see", default: SIMPLIFIED, options: [ SIMPLIFIED, "OFF", HOLOGRAM ] }
+      - { key: bedrock.text, type: lines, label: "Replacement hologram" }
 
   text:
     title: "<#00B0FF>{name} <gray>▷ Text"
@@ -119,6 +223,7 @@ forms:
       - { key: text-shadow, type: bool, label: "Shadow", default: false }
       - { key: animate, type: bool, label: "Move with the rows", default: true }
       - { key: background, type: text, label: "Track", default: "<#4D4D4D><st>                    </st>" }
+      - { key: backdrop, type: text, label: "Box behind the bar: transparent, default, #AARRGGBB", default: transparent }
       - { key: foreground, type: text, label: "Fill", default: "<#B716FA><st>                    </st>" }
       - { key: dot-count, type: int, label: "Dots", default: 10 }
       - { key: dot-symbol, type: text, label: "Dot symbol", default: "⏺" }

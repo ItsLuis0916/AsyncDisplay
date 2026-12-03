@@ -43,7 +43,8 @@ public final class Messages {
     }
 
     public String raw(String key) {
-        return yaml.getString(key, key);
+        String value = yaml.getString(key);
+        return value == null ? key : value;
     }
 
     public Component text(String key, String... replacements) {

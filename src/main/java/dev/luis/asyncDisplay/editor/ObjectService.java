@@ -1,18 +1,25 @@
 package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.config.Messages;
+import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -20,6 +27,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.logging.Logger;
 
 public final class ObjectService {
 
@@ -28,13 +36,16 @@ public final class ObjectService {
     private final JavaPlugin plugin;
     private final ObjectStore store;
     private final Supplier<Messages> messages;
+    private final Supplier<ValueCheck> check;
     private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "AsyncDisplay-IO");
         thread.setDaemon(true);
         return thread;
     });
 
-    public ObjectService(JavaPlugin plugin, ObjectStore store, Supplier<Messages> messages) {
+    public ObjectService(JavaPlugin plugin, ObjectStore store, Supplier<Messages> messages,
+                         Supplier<ValueCheck> check) {
+        this.check = check;
         this.plugin = plugin;
         this.store = store;
         this.messages = messages;
@@ -50,12 +61,27 @@ public final class ObjectService {
 
     private void scan() {
         try {
-            for (ObjectStore.Change change : store.scan()) {
-                announce(change.broken() ? "store.broken" : "store.reloaded", change.name());
-            }
+            announce(store.scan());
         } catch (IOException exception) {
-            announce("store.scan-failed", String.valueOf(exception.getMessage()));
+            String reason = String.valueOf(exception.getMessage());
+            log(plugin.getLogger(), messages.get().raw("log.scan-failed"), reason);
+            announce("store.scan-failed", reason);
         }
+    }
+
+    public void announce(List<ObjectStore.Change> changes) {
+        for (ObjectStore.Change change : changes) {
+            if (change.broken()) log(plugin.getLogger(), messages.get().raw("log.broken"), change.name());
+            announce(change.broken() ? "store.broken" : "store.reloaded", change.name());
+        }
+    }
+
+    public static void log(Logger logger, String template, String name) {
+        logger.warning(Messages.fill(template, "name", name));
+    }
+
+    public static String conflictKey(boolean broken) {
+        return broken ? "store.damaged" : "store.conflict";
     }
 
     private void announce(String key, String name) {
@@ -68,10 +94,17 @@ public final class ObjectService {
                      Consumer<ObjectStore.Result> then) {
         submit(sender, () -> {
             scan();
+            if (store.broken(name)) return ObjectStore.Result.CONFLICT;
             DisplayObject object = store.get(name);
             if (object == null) return ObjectStore.Result.MISSING;
             YamlConfiguration config = object.config();
             change.accept(config);
+            ValueCheck.Problem problem = check.get().check(object.config(), config);
+            if (problem != null) {
+                messages.get().send(sender, problem.message(),
+                        "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
+                return ObjectStore.Result.REJECTED;
+            }
             return store.put(object.name(), config.saveToString());
         }, name, then);
     }
@@ -83,13 +116,108 @@ public final class ObjectService {
         config.set("type", ObjectType.HOLOGRAM.name());
         config.set("content", content);
         position.write(config);
-        ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults." + content.toLowerCase(java.util.Locale.ROOT));
-        if (defaults != null) {
-            for (Map.Entry<String, Object> entry : defaults.getValues(true).entrySet()) {
-                if (!(entry.getValue() instanceof ConfigurationSection)) config.set(entry.getKey(), entry.getValue());
-            }
+        defaults(config, content.toLowerCase(java.util.Locale.ROOT));
+        insert(sender, name, config.saveToString(), then);
+    }
+
+    public void createNpc(CommandSender sender, String name, String entity, Position position,
+                          Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.NPC.name());
+        position.write(config);
+        defaults(config, "npc");
+        if (entity != null) config.set("entity", entity);
+        ValueCheck.Problem problem = check.get().check(new YamlConfiguration(), only(config, "entity"));
+        if (problem != null) {
+            messages.get().send(sender, problem.message(),
+                    "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
+            return;
         }
         insert(sender, name, config.saveToString(), then);
+    }
+
+    private static YamlConfiguration only(YamlConfiguration config, String key) {
+        YamlConfiguration result = new YamlConfiguration();
+        result.set(key, config.get(key));
+        return result;
+    }
+
+    public void addPoint(Player player, String name, long pause, Consumer<ObjectStore.Result> then) {
+        DisplayObject object = store.get(name);
+        if (object == null || object.type() != ObjectType.NPC) {
+            messages.get().send(player, "npc.not-npc", "name", name);
+            return;
+        }
+        Location at = player.getLocation();
+        if (!at.getWorld().getName().equals(object.position().world())) {
+            messages.get().send(player, "npc.other-world", "name", name);
+            return;
+        }
+        String point = WalkPath.format(new WalkPath.Point(at.getX(), at.getY(), at.getZ(), Math.max(0L, pause)));
+        AtomicInteger count = new AtomicInteger();
+        edit(player, name, config -> {
+            List<String> points = new ArrayList<>(config.getStringList("path.points"));
+            points.add(point);
+            count.set(points.size());
+            config.set("path.points", points);
+        }, result -> {
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(player, "npc.point-added", "name", name, "count", String.valueOf(count.get()));
+            }
+            if (then != null) then.accept(result);
+        });
+    }
+
+    public void removePoint(CommandSender sender, String name, int index, Consumer<ObjectStore.Result> then) {
+        AtomicInteger count = new AtomicInteger();
+        edit(sender, name, config -> {
+            List<String> points = new ArrayList<>(config.getStringList("path.points"));
+            int at = index < 0 ? points.size() - 1 : index;
+            if (at >= 0 && at < points.size()) points.remove(at);
+            count.set(points.size());
+            config.set("path.points", points.isEmpty() ? null : points);
+        }, result -> {
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(sender, "npc.points-left", "name", name, "count", String.valueOf(count.get()));
+            }
+            if (then != null) then.accept(result);
+        });
+    }
+
+    public void clearPoints(CommandSender sender, String name, Consumer<ObjectStore.Result> then) {
+        edit(sender, name, config -> config.set("path.points", null), result -> {
+            if (result == ObjectStore.Result.OK) messages.get().send(sender, "npc.points-cleared", "name", name);
+            if (then != null) then.accept(result);
+        });
+    }
+
+    public void warn(String key, String name) {
+        log(plugin.getLogger(), TextFormat.plain(Messages.fill(messages.get().raw(key), "prefix", "")), name);
+        Bukkit.getGlobalRegionScheduler().run(plugin, task -> announce(key, name));
+    }
+
+    public void createModel(CommandSender sender, String name, String model, Position position,
+                            Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.MODEL.name());
+        config.set("model", model);
+        position.write(config);
+        defaults(config, "model");
+        insert(sender, name, config.saveToString(), then);
+    }
+
+    private void defaults(YamlConfiguration config, String key) {
+        ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults." + key);
+        if (defaults == null) return;
+        for (Map.Entry<String, Object> entry : defaults.getValues(true).entrySet()) {
+            if (!(entry.getValue() instanceof ConfigurationSection)) config.set(entry.getKey(), entry.getValue());
+        }
+    }
+
+    public void run(Runnable task) {
+        if (!io.isShutdown()) io.execute(task);
     }
 
     private void insert(CommandSender sender, String name, String yaml, Consumer<ObjectStore.Result> then) {
@@ -118,7 +246,7 @@ public final class ObjectService {
         }
         YamlConfiguration config = object.config();
         config.set("id", UUID.randomUUID().toString());
-        if (position != null) position.write(config);
+        if (position != null) Placement.move(config, position);
         insert(sender, target, config.saveToString(), then);
     }
 
@@ -176,7 +304,9 @@ public final class ObjectService {
     private void report(CommandSender sender, ObjectStore.Result result, String name) {
         switch (result) {
             case CONFLICT -> {
-                if (store.get(name) != null) messages.get().send(sender, "store.conflict", "name", name);
+                if (store.broken(name) || store.get(name) != null) {
+                    messages.get().send(sender, conflictKey(store.broken(name)), "name", name);
+                }
             }
             case MISSING -> messages.get().send(sender, "object.unknown", "name", name);
             case FAILED -> messages.get().send(sender, "store.failed", "name", name);

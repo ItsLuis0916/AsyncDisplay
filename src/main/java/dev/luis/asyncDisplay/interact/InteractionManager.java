@@ -6,11 +6,8 @@ import dev.luis.asyncDisplay.animation.SoundSettings;
 import dev.luis.asyncDisplay.render.PacketBoard;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.util.Placeholders;
-import dev.luis.asyncDisplay.util.TextFormat;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
@@ -28,17 +25,16 @@ public final class InteractionManager {
     private static final double MILLIS_PER_TICK = 50.0D;
     private static final int FULL_ALPHA = 255;
     private static final int STEP_TICKS = 1;
-    private static final String PLAYER_TOKEN = "%player%";
     private static final String BEDROCK_SUFFIX = "~b";
 
-    private final Plugin plugin;
+    private final Actions actions;
     private final LongSupplier refreshMillis;
 
     private final Map<String, Map<UUID, ViewerSession>> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, HoverTarget> hovered = new ConcurrentHashMap<>();
 
-    public InteractionManager(Plugin plugin, LongSupplier refreshMillis) {
-        this.plugin = plugin;
+    public InteractionManager(Actions actions, LongSupplier refreshMillis) {
+        this.actions = actions;
         this.refreshMillis = refreshMillis;
     }
 
@@ -353,7 +349,6 @@ public final class InteractionManager {
 
     private void run(Player player, HoverTarget target, InteractSettings interact, ClickCommand command) {
         ViewerSession session = target.session();
-        String value = fill(player, command.value());
 
         long now = System.currentTimeMillis();
 
@@ -364,15 +359,8 @@ public final class InteractionManager {
                 int index = interact.indexOf(command.value());
                 if (index >= 0) beginSwitch(session, interact, index, now);
             }
-            case COMMAND -> player.getScheduler().run(plugin, task -> player.performCommand(value), null);
-            case CONSOLE -> Bukkit.getGlobalRegionScheduler().run(plugin,
-                    task -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value));
-            case MESSAGE -> player.sendMessage(TextFormat.parse(Placeholders.apply(player, value)));
+            case COMMAND, CONSOLE, MESSAGE, SOUND, DIALOG -> actions.run(player, command);
         }
-    }
-
-    private static String fill(Player player, String raw) {
-        return raw == null ? "" : raw.replace(PLAYER_TOKEN, player.getName());
     }
 
     private void play(Player player, SoundSettings sound, Location origin) {

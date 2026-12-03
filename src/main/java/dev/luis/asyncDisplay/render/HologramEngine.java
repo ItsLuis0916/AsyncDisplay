@@ -1,23 +1,35 @@
 package dev.luis.asyncDisplay.render;
 
 import com.github.retrooper.packetevents.util.Vector3f;
+import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.AnimationState;
 import dev.luis.asyncDisplay.animation.BoardRenderer;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.hologram.HologramSpec;
+import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.interact.HoloPage;
+import dev.luis.asyncDisplay.interact.InteractSettings;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.interact.PageLine;
+import dev.luis.asyncDisplay.model.ModelLibrary;
+import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.SkinService;
+import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
-import dev.luis.asyncDisplay.util.Placeholders;
-import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.BoundingBox;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -38,16 +50,31 @@ public final class HologramEngine {
     public record Stats(int objects, int rendered, int viewers, int entities, long tickMicros) {
     }
 
+    public record ModelStats(int models, int viewers, int parts, int packets, long tickMicros) {
+    }
+
+    public record NpcStats(int npcs, int viewers) {
+    }
+
+    private record ClickArea(double halfWidth, double bottom, double top) {
+    }
+
     private static final String BEDROCK_SUFFIX = "~b";
+    private static final String NAMESPACE = "minecraft:";
+    private static final int ATTACH_DEPTH = 8;
+    private static final String ATTACH_KEY = "attach:";
     private static final List<String> ITEM_TRANSFORMS = List.of("NONE", "THIRDPERSON_LEFTHAND",
             "THIRDPERSON_RIGHTHAND", "FIRSTPERSON_LEFTHAND", "FIRSTPERSON_RIGHTHAND", "HEAD", "GUI", "GROUND", "FIXED");
 
     private static final class Live {
         private DisplayObject source;
         private volatile HologramSpec spec;
+        private volatile Attach attach;
         private PacketBoard java;
         private PacketBoard flat;
         private AnimationState state;
+        private ClickArea area;
+        private HitBox hit;
         private boolean dirty;
         private long refreshed;
     }
@@ -57,6 +84,10 @@ public final class HologramEngine {
     private final ObjectStore store;
     private final InteractionManager interactions;
     private final BoardRenderer renderer;
+    private final ModelEngine models;
+    private final NpcEngine npcs;
+    private final Map<Integer, String> targets = new ConcurrentHashMap<>();
+    private final Outbox outbox = new Outbox();
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -67,12 +98,15 @@ public final class HologramEngine {
     private volatile long lastTickNanos;
     private boolean stopped;
 
-    public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions) {
+    public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
+                          ModelLibrary library, SkinService skins, Actions actions) {
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
         this.interactions = interactions;
         this.renderer = new BoardRenderer(settings::placeholderRefreshMillis);
+        this.models = new ModelEngine(plugin, settings, store, library, targets);
+        this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets);
     }
 
     public void viewer(Viewer viewer) {
@@ -98,7 +132,82 @@ public final class HologramEngine {
         return entry == null ? null : entry.spec;
     }
 
+    public DisplayStyle style(String name) {
+        HologramSpec spec = spec(name);
+        if (spec != null) return spec.style();
+        DisplayStyle style = models.style(name);
+        return style == null ? npcs.style(name) : style;
+    }
+
+    public BoundingBox box(String name) {
+        BoundingBox box = models.box(name);
+        return box == null ? npcs.box(name) : box;
+    }
+
+    public boolean click(Player player, boolean leftClick) {
+        return models.click(player, leftClick);
+    }
+
+    public String target(int entityId) {
+        return targets.get(entityId);
+    }
+
+    public boolean clickTarget(Player player, String name, boolean leftClick) {
+        DisplayObject object = store.get(name);
+        if (object == null) return false;
+        return switch (object.type()) {
+            case HOLOGRAM -> interactions.click(player, leftClick);
+            case MODEL -> models.click(name, player, leftClick);
+            case NPC -> npcs.click(name, player, leftClick);
+        };
+    }
+
+    public boolean emote(String name, UUID viewer, Emote emote) {
+        return npcs.emote(name, viewer, emote);
+    }
+
+    public Position position(String name) {
+        Preview preview = previews.get(name);
+        if (preview != null) return preview.position();
+        DisplayObject object = store.get(name);
+        if (object == null) return null;
+        Live entry = live.get(name);
+        return anchored(object, entry == null ? null : entry.attach, ATTACH_DEPTH);
+    }
+
+    private Position anchored(DisplayObject object, Attach attach, int depth) {
+        if (object.type() == ObjectType.NPC) {
+            Position current = npcs.position(object.name());
+            return current == null ? object.position() : current;
+        }
+        if (attach == null || depth <= 0) return object.position();
+        DisplayObject other = store.get(attach.to());
+        if (other == null) return object.position();
+        Preview preview = previews.get(other.name());
+        Live entry = live.get(other.name());
+        Position target = preview != null ? preview.position()
+                : anchored(other, entry == null ? null : entry.attach, depth - 1);
+        return attach.at(target, object.position());
+    }
+
+    public void place(ConfigurationSection config, Position wanted) {
+        Attach attach = Attach.read(config);
+        Position target = attach == null ? null : position(attach.to());
+        if (target != null && target.world().equals(wanted.world())) Attach.offset(config, target, wanted);
+        else Placement.move(config, wanted);
+    }
+
+    public synchronized ModelStats modelStats() {
+        ModelEngine.Stats stats = models.stats();
+        return new ModelStats(stats.models(), stats.viewers(), stats.parts(), stats.packets(), stats.micros());
+    }
+
     public Bounds bounds(String name) {
+        BoundingBox box = box(name);
+        Position at = position(name);
+        if (box != null && at != null) {
+            return new Bounds(box.getMinY() - at.y(), box.getMaxY() - at.y());
+        }
         HologramSpec spec = spec(name);
         if (spec == null) return null;
         double row = settings.rowHeight();
@@ -124,23 +233,29 @@ public final class HologramEngine {
         ticks += settings.tickPeriod();
         Map<UUID, Viewer> snapshot = new HashMap<>(online);
 
+        List<UUID> reborn = new ArrayList<>();
         UUID reset;
         while ((reset = resets.poll()) != null) {
+            reborn.add(reset);
             for (Live entry : live.values()) {
                 entry.java.forgetViewer(reset);
                 if (entry.flat != null) entry.flat.forgetViewer(reset);
+                if (entry.hit != null) entry.hit.forget(reset, outbox);
             }
             interactions.forget(reset);
         }
 
+        boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod();
+        npcs.tick(snapshot, previews, reborn, now, rangeTick);
+
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            if (store.get(entry.getKey()) != null) continue;
+            DisplayObject kept = store.get(entry.getKey());
+            if (kept != null && kept.type() == ObjectType.HOLOGRAM) continue;
             drop(entry.getKey(), entry.getValue());
             iterator.remove();
         }
 
-        boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod();
         for (DisplayObject object : store.all()) {
             if (object.type() != ObjectType.HOLOGRAM) continue;
             try {
@@ -150,14 +265,17 @@ public final class HologramEngine {
                 if (broken != null) drop(object.name(), broken);
             }
         }
+        outbox.flush();
         lastTickNanos = System.nanoTime() - started;
+        models.tick(snapshot, previews, reborn, now, rangeTick);
     }
 
     private void tickOne(DisplayObject object, long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
         String name = object.name();
         Live entry = live.get(name);
         Preview preview = previews.get(name);
-        Position position = preview == null ? object.position() : preview.position();
+        Attach attach = entry != null && entry.source == object ? entry.attach : attach(object);
+        Position position = preview == null ? anchored(object, attach, ATTACH_DEPTH) : preview.position();
         World world = Bukkit.getWorld(position.world());
         if (world == null) {
             if (entry != null) {
@@ -167,7 +285,9 @@ public final class HologramEngine {
             return;
         }
 
-        if (entry == null || entry.source != object) entry = apply(object, entry, position.toLocation(world), now);
+        if (entry == null || entry.source != object) {
+            entry = apply(object, entry, attach, position.toLocation(world), now);
+        }
         HologramSpec spec = entry.spec;
 
         DisplayStyle style = preview == null ? spec.style() : spec.style().with(preview.billboard(), preview.scale());
@@ -199,7 +319,12 @@ public final class HologramEngine {
             entry.java.sync(snapshot, check);
             if (entry.flat != null) entry.flat.sync(snapshot, check);
         }
+        if (entry.hit != null && (check || preview != null || attach != null)) hitbox(entry, position, style);
         entry.dirty = false;
+    }
+
+    private static Attach attach(DisplayObject object) {
+        return object.yaml().contains(ATTACH_KEY) ? Attach.read(object.config()) : null;
     }
 
     private void restyle(PacketBoard board, DisplayStyle style, Position position, World world, boolean restyle) {
@@ -226,12 +351,8 @@ public final class HologramEngine {
 
     private void renderStatic(PacketBoard board, HologramSpec spec, DisplayStyle style, boolean dirty) {
         float scale = style.scale();
-        if (board.flat()) {
-            List<String> lines = spec.content() == HologramSpec.Content.TEXT ? spec.text() : spec.bedrockText();
-            board.flatTop(Math.max(0, lines.size() - 1) * settings.bedrockSpacing() * scale);
-            board.ensureRows(lines.size());
-            board.trimTo(lines.size());
-            for (int i = 0; i < lines.size(); i++) push(board, i, lines.get(i), dirty);
+        if (board.flat() || spec.content() == HologramSpec.Content.TEXT) {
+            board.lines(spec.content() == HologramSpec.Content.TEXT ? spec.text() : spec.bedrockText(), dirty, scale);
             return;
         }
 
@@ -242,15 +363,45 @@ public final class HologramEngine {
             board.setTransformAndOpacity(0, new Vector3f(shift, 0.0F, shift), new Vector3f(scale, scale, scale),
                     0, 0, style.textOpacity() & 0xFF);
         }
-        if (spec.content() == HologramSpec.Content.TEXT) push(board, 0, String.join("\n", spec.text()), dirty);
     }
 
-    private void push(PacketBoard board, int index, String line, boolean dirty) {
-        if (Placeholders.has(line)) board.setPlaceholderText(index, line);
-        else if (dirty) board.setText(index, TextFormat.parse(line));
+    private void hitbox(Live entry, Position position, DisplayStyle style) {
+        double scale = style.scale() * entry.spec.animation().scale();
+        Map<UUID, Player> players = new HashMap<>();
+        entry.java.viewers().forEach(viewer -> players.put(viewer.player().getUniqueId(), viewer.player()));
+        if (entry.flat != null) {
+            entry.flat.viewers().forEach(viewer -> players.put(viewer.player().getUniqueId(), viewer.player()));
+        }
+        float width = (float) Math.min(settings.maxHitboxWidth(), entry.area.halfWidth() * 2.0D * scale);
+        float height = (float) ((entry.area.top() - entry.area.bottom()) * scale);
+        entry.hit.sync(players, position.x(), position.y() + entry.area.bottom() * scale, position.z(),
+                width, height, outbox);
     }
 
-    private Live apply(DisplayObject object, Live entry, org.bukkit.Location origin, long now) {
+    private static ClickArea area(HologramSpec spec) {
+        if (!spec.paged()) return null;
+        AnimationSettings animation = spec.animation();
+        InteractSettings interact = animation.interactive();
+        double half = 0.0D;
+        double bottom = Double.MAX_VALUE;
+        double top = -Double.MAX_VALUE;
+        for (HoloPage page : interact.pages()) {
+            for (PageLine line : page.lines()) {
+                if (!line.hasClick()) continue;
+                double own = line.ownScale();
+                half = Math.max(half, Math.abs(line.offsetX()) + interact.halfWidthOf(line) * own);
+                double center = animation.rowStartOffset() - line.line() * animation.rowSpacing() + line.offsetY()
+                        + line.hitOffsetY() * own;
+                double tall = (line.hitHalfHeight() > 0.0D ? line.hitHalfHeight()
+                        : animation.rowSpacing() * interact.hoverHalfHeight()) * own;
+                bottom = Math.min(bottom, center - tall);
+                top = Math.max(top, center + tall);
+            }
+        }
+        return top < bottom ? null : new ClickArea(half, bottom, top);
+    }
+
+    private Live apply(DisplayObject object, Live entry, Attach attach, org.bukkit.Location origin, long now) {
         String name = object.name();
         HologramSpec spec = HologramSpec.read(name, object.config(), settings.defaultViewDistance());
 
@@ -268,7 +419,15 @@ public final class HologramEngine {
 
         entry.source = object;
         entry.spec = spec;
-        entry.state = spec.animation() == null ? null : new AnimationState(spec.animation(), now);
+        entry.attach = attach;
+        entry.area = area(spec);
+        if (entry.area == null && entry.hit != null) {
+            entry.hit.remove(outbox);
+            entry.hit = null;
+        } else if (entry.area != null && entry.hit == null) {
+            entry.hit = new HitBox(targets, name);
+        }
+        entry.state =spec.animation() == null ? null : new AnimationState(spec.animation(), now);
         entry.dirty = true;
         renderer.forget(name);
         renderer.forget(name + BEDROCK_SUFFIX);
@@ -298,8 +457,7 @@ public final class HologramEngine {
             case ITEM -> {
                 com.github.retrooper.packetevents.protocol.item.ItemStack item =
                         SpigotConversionUtil.fromBukkitItemStack(item(spec.item()));
-                byte transform = (byte) Math.max(0,
-                        ITEM_TRANSFORMS.indexOf(spec.itemTransform().toUpperCase(Locale.ROOT)));
+                byte transform = itemTransform(spec.itemTransform());
                 board.content(display -> display.item(item, transform));
             }
             case BLOCK -> {
@@ -317,7 +475,7 @@ public final class HologramEngine {
         }
     }
 
-    private static int blockState(String raw) {
+    static int blockState(String raw) {
         try {
             return SpigotConversionUtil.fromBukkitBlockData(Bukkit.createBlockData(raw)).getGlobalId();
         } catch (IllegalArgumentException exception) {
@@ -325,9 +483,26 @@ public final class HologramEngine {
         }
     }
 
+    static byte itemTransform(String name) {
+        return (byte) Math.max(0, ITEM_TRANSFORMS.indexOf(name.toUpperCase(Locale.ROOT)));
+    }
+
+    public static org.bukkit.entity.EntityType entity(String raw) {
+        if (raw == null) return null;
+        String key = raw.trim().toLowerCase(Locale.ROOT);
+        if (key.startsWith(NAMESPACE)) key = key.substring(NAMESPACE.length());
+        for (org.bukkit.entity.EntityType type : org.bukkit.entity.EntityType.values()) {
+            if (type == org.bukkit.entity.EntityType.UNKNOWN || !type.getKey().getKey().equals(key)) continue;
+            return type == org.bukkit.entity.EntityType.PLAYER || type.isSpawnable() ? type : null;
+        }
+        return null;
+    }
+
     private void drop(String name, Live entry) {
         entry.java.remove();
         if (entry.flat != null) entry.flat.remove();
+        if (entry.hit != null) entry.hit.remove(outbox);
+        entry.hit = null;
         renderer.forget(name);
         renderer.forget(name + BEDROCK_SUFFIX);
         interactions.forgetBoard(name);
@@ -348,15 +523,23 @@ public final class HologramEngine {
 
     public synchronized boolean skip(String name) {
         Live entry = live.get(name);
-        if (entry == null || entry.state == null) return false;
+        if (entry == null || entry.state == null) return models.play(name);
         entry.state.skipToTransition(System.currentTimeMillis());
         return true;
+    }
+
+    public synchronized NpcStats npcStats() {
+        NpcEngine.Stats stats = npcs.stats();
+        return new NpcStats(stats.npcs(), stats.viewers());
     }
 
     public synchronized void shutdown() {
         stopped = true;
         live.forEach(this::drop);
         live.clear();
+        outbox.flush();
         interactions.clear();
+        npcs.shutdown();
+        models.shutdown();
     }
 }

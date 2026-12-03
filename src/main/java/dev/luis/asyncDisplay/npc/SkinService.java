@@ -1,0 +1,181 @@
+package dev.luis.asyncDisplay.npc;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import dev.luis.asyncDisplay.config.Settings;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+
+public final class SkinService implements AutoCloseable {
+
+    private record Entry(Texture texture, long refreshAt, boolean loading) {
+    }
+
+    private static final String AGENT = "AsyncDisplay";
+    private static final long HOUR = 3_600_000L;
+    private static final long MINUTE = 60_000L;
+    private static final int OK = 200;
+
+    private final Path folder;
+    private final Supplier<Settings> settings;
+    private final BiConsumer<String, String> failure;
+    private final Map<String, Entry> cache = new ConcurrentHashMap<>();
+    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+    private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "AsyncDisplay-Skins");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    public SkinService(Path folder, Supplier<Settings> settings, BiConsumer<String, String> failure) {
+        this.folder = folder;
+        this.settings = settings;
+        this.failure = failure;
+    }
+
+    public Texture get(SkinSource source) {
+        if (source.type() != SkinSource.Type.NAME && source.type() != SkinSource.Type.URL) return null;
+        String key = source.key();
+        Entry entry = cache.get(key);
+        if (entry != null && (entry.loading() || System.currentTimeMillis() < entry.refreshAt())) return entry.texture();
+        Texture old = entry == null ? null : entry.texture();
+        cache.put(key, new Entry(old, 0L, true));
+        if (!io.isShutdown()) io.execute(() -> load(source, old));
+        return old;
+    }
+
+    public void forgetFailures() {
+        cache.values().removeIf(entry -> !entry.loading() && entry.texture() == null);
+    }
+
+    private void load(SkinSource source, Texture old) {
+        String key = source.key();
+        long ttl = settings.get().skinCacheHours() * HOUR;
+        Texture stale = old;
+        try {
+            Path file = folder.resolve(hash(key) + ".yml");
+            if (Files.exists(file)) {
+                YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
+                String value = yaml.getString("value");
+                long fetched = yaml.getLong("fetched");
+                if (value != null) {
+                    stale = new Texture(value, yaml.getString("signature"));
+                    if (System.currentTimeMillis() - fetched < ttl) {
+                        cache.put(key, new Entry(stale, fetched + ttl, false));
+                        return;
+                    }
+                }
+            }
+            if (source.type() == SkinSource.Type.URL && settings.get().mineSkinKey().isBlank()) {
+                failed(key, stale, "npc.skin-no-key", source.value());
+                return;
+            }
+            Texture texture = source.type() == SkinSource.Type.URL ? url(source.value()) : name(source.value());
+            if (texture == null) {
+                failed(key, stale, "npc.skin-failed", source.value());
+                return;
+            }
+            long now = System.currentTimeMillis();
+            YamlConfiguration yaml = new YamlConfiguration();
+            yaml.set("source", source.value());
+            yaml.set("value", texture.value());
+            yaml.set("signature", texture.signature());
+            yaml.set("fetched", now);
+            Files.createDirectories(folder);
+            Files.writeString(file, yaml.saveToString());
+            cache.put(key, new Entry(texture, now + ttl, false));
+        } catch (IOException | RuntimeException exception) {
+            failed(key, stale, "npc.skin-failed", source.value());
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void failed(String key, Texture stale, String message, String source) {
+        cache.put(key, new Entry(stale, System.currentTimeMillis() + settings.get().skinRetryMinutes() * MINUTE, false));
+        if (stale == null) failure.accept(message, source);
+    }
+
+    private Texture name(String name) throws IOException, InterruptedException {
+        JsonObject profile = json(request(settings.get().skinProfileUrl() + name).GET().build());
+        if (profile == null || !profile.has("id")) return null;
+        JsonObject session = json(request(settings.get().skinSessionUrl() + profile.get("id").getAsString()
+                + "?unsigned=false").GET().build());
+        if (session == null || !session.has("properties")) return null;
+        for (JsonElement element : session.getAsJsonArray("properties")) {
+            JsonObject property = element.getAsJsonObject();
+            if (property.get("name").getAsString().equals("textures")) return texture(property);
+        }
+        return null;
+    }
+
+    private Texture url(String url) throws IOException, InterruptedException {
+        JsonObject body = new JsonObject();
+        body.addProperty("url", url);
+        body.addProperty("visibility", "unlisted");
+        JsonObject reply = json(request(settings.get().mineSkinUrl())
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + settings.get().mineSkinKey())
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                .build());
+        if (reply == null || !reply.has("skin")) return null;
+        return texture(reply.getAsJsonObject("skin").getAsJsonObject("texture").getAsJsonObject("data"));
+    }
+
+    private static Texture texture(JsonObject data) {
+        return new Texture(data.get("value").getAsString(),
+                data.has("signature") ? data.get("signature").getAsString() : null);
+    }
+
+    private HttpRequest.Builder request(String url) {
+        return HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(settings.get().skinTimeoutSeconds()))
+                .header("User-Agent", AGENT);
+    }
+
+    private JsonObject json(HttpRequest request) throws IOException, InterruptedException {
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() != OK) return null;
+        try {
+            JsonElement element = JsonParser.parseString(response.body());
+            return element.isJsonObject() ? element.getAsJsonObject() : null;
+        } catch (JsonParseException exception) {
+            return null;
+        }
+    }
+
+    private static String hash(String key) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(key.getBytes(StandardCharsets.UTF_8)), 0, 16);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    @Override
+    public void close() {
+        io.shutdownNow();
+        http.shutdownNow();
+    }
+}
