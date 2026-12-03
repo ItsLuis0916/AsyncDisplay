@@ -32,6 +32,8 @@ public final class CollisionBoxes {
     private static final double LARGEST = 3.0D;
     private static final double EPSILON = 1.0E-4D;
     private static final double GROWTH = 1.15D;
+    private static final int MOST_CELLS = 4096;
+    private static final int BODY_LAYERS = 2;
 
     private CollisionBoxes() {
     }
@@ -174,13 +176,25 @@ public final class CollisionBoxes {
             for (int y : ys) {
                 for (int x : xs) {
                     for (int z : zs) {
-                        if (cells.size() >= limit) return List.copyOf(cells);
-                        cells.add(new Cell(x, y, z));
+                        if (cells.size() < MOST_CELLS) cells.add(new Cell(x, y, z));
                     }
                 }
             }
         }
-        return List.copyOf(cells);
+        if (cells.size() <= limit) return List.copyOf(cells);
+        int floor = cells.stream().mapToInt(Cell::y).min().orElse(0);
+        return cells.stream().sorted(Comparator.comparingInt((Cell cell) -> rank(cells, cell, floor)))
+                .limit(limit).toList();
+    }
+
+    private static int rank(Set<Cell> all, Cell cell, int floor) {
+        boolean wall = !all.contains(new Cell(cell.x() - 1, cell.y(), cell.z()))
+                || !all.contains(new Cell(cell.x() + 1, cell.y(), cell.z()))
+                || !all.contains(new Cell(cell.x(), cell.y(), cell.z() - 1))
+                || !all.contains(new Cell(cell.x(), cell.y(), cell.z() + 1));
+        if (wall && cell.y() - floor < BODY_LAYERS) return 0;
+        if (!all.contains(new Cell(cell.x(), cell.y() + 1, cell.z()))) return 1;
+        return wall ? 2 : 3;
     }
 
     private static List<Integer> axis(double min, double max, double minOverlap) {

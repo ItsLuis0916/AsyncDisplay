@@ -114,6 +114,18 @@ class CollisionBoxesTest {
     }
 
     @Test
+    void bigThingsKeepTheirOuterWallsWhenTheBlockLimitHits() {
+        BoundingBox hall = new BoundingBox(0.0D, 0.0D, 0.0D, 6.0D, 6.0D, 6.0D);
+        List<CollisionBoxes.Cell> cells = CollisionBoxes.cells(List.of(hall), 0.3D, 64);
+        assertEquals(64, cells.size());
+        long walls = cells.stream().filter(cell -> cell.y() < 2
+                && (cell.x() == 0 || cell.x() == 5 || cell.z() == 0 || cell.z() == 5)).count();
+        assertEquals(40L, walls);
+        assertTrue(cells.stream().noneMatch(cell -> cell.y() > 0 && cell.y() < 5
+                && cell.x() > 0 && cell.x() < 5 && cell.z() > 0 && cell.z() < 5));
+    }
+
+    @Test
     void modeReadsYamlOffAsFalse() {
         assertEquals(CollisionMode.OFF, CollisionMode.parse(Boolean.FALSE, CollisionMode.BOX));
         assertEquals(CollisionMode.PARTS, CollisionMode.parse("parts", CollisionMode.BOX));

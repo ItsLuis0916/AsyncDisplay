@@ -6,14 +6,19 @@ import dev.luis.asyncDisplay.collision.CollisionBoxes.Cube;
 import dev.luis.asyncDisplay.collision.CollisionMode;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.model.ModelData;
-import dev.luis.asyncDisplay.model.ModelSpec;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
@@ -27,8 +32,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
-final class CollisionEngine {
+final class CollisionEngine implements Listener {
 
     record Shape(World world, BoundingBox body, Vector origin, float yaw, float pitch, float scale, ModelData data) {
 
@@ -37,16 +43,20 @@ final class CollisionEngine {
         }
     }
 
-    private record Rule(DisplayObject source, CollisionMode mode, double padding, boolean bedrock) {
+    private record Rule(DisplayObject source, CollisionMode mode, double padding) {
+    }
+
+    private record Arrival(Player player, long until) {
     }
 
     private static final class Live {
         private final CollisionShell shell;
         private final BarrierShell barriers;
+        private final Map<UUID, Arrival> arrivals = new ConcurrentHashMap<>();
         private Rule rule;
-        private Shape shape;
-        private BoundingBox bounds;
-        private List<Cell> cells = List.of();
+        private volatile Shape shape;
+        private volatile BoundingBox bounds;
+        private volatile List<Cell> cells = List.of();
         private volatile List<BoundingBox> solid = List.of();
 
         private Live(CollisionShell shell, BarrierShell barriers) {
@@ -67,13 +77,72 @@ final class CollisionEngine {
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, String> ghosts = new ConcurrentHashMap<>();
     private final Outbox outbox = new Outbox();
+    private final BarrierShell.Link link;
+    private Predicate<UUID> bedrockPlayer;
     private Integer barrier;
+    private boolean listening;
 
     CollisionEngine(Plugin plugin, Settings settings, ObjectStore store, Map<Integer, String> targets) {
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
         this.targets = targets;
+        this.link = BarrierShell.Link.server(plugin);
+    }
+
+    CollisionEngine(Settings settings, ObjectStore store, BarrierShell.Link link, Predicate<UUID> bedrockPlayer,
+                    int barrier) {
+        this.plugin = null;
+        this.settings = settings;
+        this.store = store;
+        this.targets = new HashMap<>();
+        this.link = link;
+        this.bedrockPlayer = bedrockPlayer;
+        this.barrier = barrier;
+    }
+
+    private void listen() {
+        if (listening || plugin == null || !plugin.isEnabled()) return;
+        Bedrock detected = Bedrock.detect(settings.bedrockEnabled());
+        bedrockPlayer = detected::is;
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        listening = true;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChunk(PlayerChunkLoadEvent event) {
+        int x = event.getChunk().getX();
+        int z = event.getChunk().getZ();
+        Player player = event.getPlayer();
+        arrive(player, player.getEyeLocation(), cell -> cell.x() >> 4 == x && cell.z() >> 4 == z);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        Location to = event.getTo();
+        if (to.getWorld() != event.getFrom().getWorld()) return;
+        Player player = event.getPlayer();
+        arrive(player, to.clone().add(0.0D, player.getEyeHeight(), 0.0D), cell -> true);
+    }
+
+    void arrive(Player player, Location eye, Predicate<Cell> which) {
+        UUID uuid = player.getUniqueId();
+        if (!settings.collisionBedrock() || bedrockPlayer == null || !bedrockPlayer.test(uuid)
+                || !link.connected(player)) return;
+        double range = settings.collisionRange();
+        long until = System.currentTimeMillis() + settings.collisionBedrockRefreshMillis();
+        for (Map.Entry<String, Live> found : live.entrySet()) {
+            Live entry = found.getValue();
+            Shape shape = entry.shape;
+            BoundingBox bounds = entry.bounds;
+            if (shape == null || bounds == null || eye.getWorld() != shape.world()
+                    || distanceSquared(bounds, eye) > range * range
+                    || found.getKey().equals(ghosts.get(uuid))) continue;
+            List<Cell> cells = entry.cells.stream().filter(which).toList();
+            if (cells.isEmpty()) continue;
+            entry.arrivals.put(uuid, new Arrival(player, until));
+            entry.barriers.push(player, shape.world(), cells);
+        }
     }
 
     void ghost(UUID viewer, String name) {
@@ -86,6 +155,7 @@ final class CollisionEngine {
 
     int tick(Map<UUID, Viewer> online, List<UUID> resets, Function<DisplayObject, Shape> shapes, long now,
              boolean rangeTick) {
+        listen();
         for (UUID uuid : resets) {
             for (Live entry : live.values()) {
                 ViewerReset.guard(() -> {
@@ -131,7 +201,7 @@ final class CollisionEngine {
         }
         if (entry == null) {
             if (barrier == null) barrier = HologramEngine.blockState(settings.collisionBedrockBlock());
-            entry = new Live(new CollisionShell(targets, name), new BarrierShell(plugin, barrier));
+            entry = new Live(new CollisionShell(targets, name), new BarrierShell(link, barrier, this::held));
             live.put(name, entry);
         }
         boolean changed = entry.rule != rule || !shape.equals(entry.shape);
@@ -150,10 +220,16 @@ final class CollisionEngine {
             if (entry.bounds == null || viewer.eye().getWorld() != shape.world()
                     || distanceSquared(entry.bounds, viewer.eye()) > range * range
                     || name.equals(ghosts.get(viewing.getKey()))
-                    || !PacketDisplay.reachable(viewer.player())) continue;
+                    || !link.connected(viewer.player())) continue;
             if (!viewer.bedrock()) java.put(viewing.getKey(), viewer.player());
-            else if (entry.rule.bedrock()) bedrock.put(viewing.getKey(), viewer.player());
+            else if (settings.collisionBedrock()) bedrock.put(viewing.getKey(), viewer.player());
         }
+        Map<UUID, Arrival> arrivals = entry.arrivals;
+        arrivals.forEach((uuid, arrival) -> {
+            if (arrival.until() <= now || !arrival.player().isOnline() || !link.connected(arrival.player())
+                    || name.equals(ghosts.get(uuid))) arrivals.remove(uuid);
+            else bedrock.putIfAbsent(uuid, arrival.player());
+        });
         entry.shell.view(java, outbox);
         entry.barriers.sync(shape.world(), entry.cells, bedrock, now, settings.collisionBedrockRefreshMillis());
     }
@@ -162,10 +238,7 @@ final class CollisionEngine {
         ConfigurationSection config = object.config();
         CollisionMode mode = CollisionMode.parse(config.get("collision.mode"),
                 CollisionMode.parse(settings.collisionDefault(object.type()), CollisionMode.OFF));
-        boolean bedrock = settings.collisionBedrock() && config.getBoolean("bedrock.visible", true)
-                && (object.type() != ObjectType.MODEL
-                || !ModelSpec.read(config, settings.defaultViewDistance()).hiddenOnBedrock());
-        return new Rule(object, mode, config.getDouble("collision.padding", 0.0D), bedrock);
+        return new Rule(object, mode, config.getDouble("collision.padding", 0.0D));
     }
 
     private void reshape(Live entry) {
@@ -192,6 +265,13 @@ final class CollisionEngine {
         entry.solid = solid;
         List<BoundingBox> all = CollisionBoxes.whole(solid);
         entry.bounds = all.isEmpty() ? null : all.getFirst();
+    }
+
+    private boolean held(BarrierShell asking, UUID viewer, World world, Cell cell) {
+        for (Live entry : live.values()) {
+            if (entry.barriers != asking && entry.barriers.seen(viewer, world).contains(cell)) return true;
+        }
+        return false;
     }
 
     private static double distanceSquared(BoundingBox box, Location eye) {
@@ -248,6 +328,8 @@ final class CollisionEngine {
     }
 
     void shutdown() {
+        if (listening) HandlerList.unregisterAll(this);
+        listening = false;
         live.values().forEach(this::drop);
         live.clear();
         rules.clear();
