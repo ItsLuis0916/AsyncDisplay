@@ -1,0 +1,622 @@
+package dev.luis.asyncDisplay.render;
+
+import com.github.retrooper.packetevents.util.Quaternion4f;
+import com.github.retrooper.packetevents.util.Vector3f;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
+import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.model.Clip;
+import dev.luis.asyncDisplay.model.Lod;
+import dev.luis.asyncDisplay.model.Matrices;
+import dev.luis.asyncDisplay.model.ModelData;
+import dev.luis.asyncDisplay.model.ModelLibrary;
+import dev.luis.asyncDisplay.model.ModelPart;
+import dev.luis.asyncDisplay.model.ModelSpec;
+import dev.luis.asyncDisplay.model.Pose;
+import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.object.Position;
+import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.Placeholders;
+import dev.luis.asyncDisplay.util.TextFormat;
+import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+final class ModelEngine {
+
+    record Stats(int models, int viewers, int parts, int packets, long micros) {
+    }
+
+    private record Area(String world, BoundingBox box) {
+    }
+
+    private record Click(String name, UUID viewer) {
+    }
+
+    private record Candidate(Live live, double distance) {
+    }
+
+    private record State(Matrix4f matrix, int duration) {
+    }
+
+    private static final class Playback {
+        private final long started;
+        private final boolean loop;
+        private long cursor = -1L;
+
+        private Playback(long started, boolean loop) {
+            this.started = started;
+            this.loop = loop;
+        }
+    }
+
+    private static final class Watch {
+        private final Player player;
+        private final Map<Integer, State> states = new HashMap<>();
+        private int shown;
+        private boolean inside;
+        private Playback playback;
+
+        private Watch(Player player) {
+            this.player = player;
+        }
+    }
+
+    private static final class Live {
+        private DisplayObject source;
+        private ModelSpec spec;
+        private ModelData data;
+        private Clip clip;
+        private Clip sound;
+        private Location origin;
+        private float yaw;
+        private float pitch;
+        private float scale;
+        private long loopStarted;
+        private long refreshed;
+        private PacketBoard replacement;
+        private HitBox hit;
+        private volatile Area area;
+        private final List<PacketDisplay> parts = new ArrayList<>();
+        private final Map<Matrix4f, Pose> poses = new IdentityHashMap<>();
+        private final Map<UUID, Watch> watches = new HashMap<>();
+    }
+
+    private static final long MILLIS_PER_TICK = 50L;
+    private static final String BEDROCK_SUFFIX = "~b";
+
+    private final Plugin plugin;
+    private final Settings settings;
+    private final ObjectStore store;
+    private final ModelLibrary library;
+    private final List<Lod.Level> levels;
+
+    private final Map<String, Live> live = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedQueue<Click> clicks = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<String> plays = new ConcurrentLinkedQueue<>();
+    private final Outbox outbox = new Outbox();
+
+    private boolean changed;
+    private int lastPackets;
+    private long lastNanos;
+
+    private final Map<Integer, String> targets;
+
+    ModelEngine(Plugin plugin, Settings settings, ObjectStore store, ModelLibrary library,
+                Map<Integer, String> targets) {
+        this.targets = targets;
+        this.plugin = plugin;
+        this.settings = settings;
+        this.store = store;
+        this.library = library;
+        this.levels = settings.lodLevels();
+    }
+
+    void tick(Map<UUID, Viewer> online, Map<String, HologramEngine.Preview> previews, List<UUID> resets,
+              long now, boolean rangeTick) {
+        long started = System.nanoTime();
+        changed = false;
+        forget(online, resets);
+
+        for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<String, Live> entry = iterator.next();
+            DisplayObject object = store.get(entry.getKey());
+            if (object != null && object.type() == ObjectType.MODEL) continue;
+            drop(entry.getValue());
+            iterator.remove();
+        }
+
+        for (DisplayObject object : store.all()) {
+            if (object.type() != ObjectType.MODEL) continue;
+            try {
+                update(object, previews.get(object.name()), now);
+            } catch (RuntimeException exception) {
+                Live broken = live.remove(object.name());
+                if (broken != null) drop(broken);
+            }
+        }
+
+        if (rangeTick || changed) {
+            select(online, now);
+            triggers(online, now);
+        }
+        requests(now);
+        for (Live entry : live.values()) {
+            animate(entry, now);
+            replacement(entry, online, rangeTick || changed, now);
+            if (rangeTick || changed) hitbox(entry);
+        }
+
+        int sent = outbox.flush();
+        if (sent > 0) lastPackets = sent;
+        lastNanos = System.nanoTime() - started;
+    }
+
+    private void forget(Map<UUID, Viewer> online, List<UUID> resets) {
+        for (Live entry : live.values()) {
+            for (UUID uuid : resets) {
+                Watch watch = entry.watches.remove(uuid);
+                if (watch != null) hide(entry, watch, 0);
+                if (entry.replacement != null) entry.replacement.forgetViewer(uuid);
+                if (entry.hit != null) entry.hit.forget(uuid, outbox);
+            }
+            entry.watches.keySet().removeIf(uuid -> !online.containsKey(uuid));
+        }
+        clicked.keySet().removeIf(uuid -> !online.containsKey(uuid));
+    }
+
+    private void update(DisplayObject object, HologramEngine.Preview preview, long now) {
+        String name = object.name();
+        Live entry = live.get(name);
+        Position position = preview == null ? object.position() : preview.position();
+        World world = Bukkit.getWorld(position.world());
+        ModelSpec spec = entry != null && entry.source == object
+                ? entry.spec : ModelSpec.read(object.config(), settings.defaultViewDistance());
+        ModelData data = library.get(spec.model());
+
+        if (entry != null && (world == null || data == null || entry.source != object || entry.data != data
+                || entry.origin.getWorld() != world)) {
+            live.remove(name);
+            drop(entry);
+            entry = null;
+        }
+        if (world == null || data == null) return;
+
+        Location origin = new Location(world, position.x(), position.y(), position.z());
+        float scale = preview == null ? spec.style().scale() : preview.scale();
+        if (entry == null) {
+            live.put(name, create(object, spec, data, origin, position, scale, now));
+            changed = true;
+            return;
+        }
+
+        boolean moved = !entry.origin.equals(origin);
+        boolean turned = entry.yaw != position.yaw() || entry.pitch != position.pitch() || entry.scale != scale;
+        if (!moved && !turned) return;
+
+        entry.origin = origin;
+        entry.yaw = position.yaw();
+        entry.pitch = position.pitch();
+        entry.scale = scale;
+        if (moved) move(entry);
+        if (turned) turn(entry);
+        if (entry.replacement != null) entry.replacement.origin(origin);
+        entry.area = area(entry);
+    }
+
+    private Live create(DisplayObject object, ModelSpec spec, ModelData data, Location origin, Position position,
+                        float scale, long now) {
+        Live entry = new Live();
+        entry.source = object;
+        entry.spec = spec;
+        entry.data = data;
+        entry.origin = origin;
+        entry.yaw = position.yaw();
+        entry.pitch = position.pitch();
+        entry.scale = scale;
+        entry.clip = data.clip(spec.clip());
+        entry.sound = data.sound(spec.sound(), entry.clip);
+        entry.loopStarted = now;
+        for (ModelPart part : data.parts()) entry.parts.add(display(entry, part));
+        entry.area = area(entry);
+        if (spec.trigger() == ModelSpec.Trigger.CLICK) entry.hit = new HitBox(targets, object.name());
+        if (settings.bedrockEnabled()&& spec.bedrock() == ModelSpec.BedrockMode.HOLOGRAM
+                && !spec.bedrockText().isEmpty()) {
+            entry.replacement = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
+                    settings.bedrockSpacing());
+            entry.replacement.style(spec.style());
+        }
+        return entry;
+    }
+
+    private PacketDisplay display(Live entry, ModelPart part) {
+        PacketDisplay display = new PacketDisplay(entry.origin);
+        switch (part.kind()) {
+            case BLOCK -> display.block(HologramEngine.blockState(part.content()));
+            case ITEM -> display.item(SpigotConversionUtil.fromBukkitItemStack(HologramEngine.item(part.content())),
+                    HologramEngine.itemTransform(part.itemTransform()));
+            case TEXT -> {
+                display.text(part.text());
+                display.backgroundArgb(part.background());
+                display.textFlags(part.textFlags());
+                display.lineWidth(part.lineWidth());
+                display.textOpacity(part.textOpacity());
+            }
+        }
+        display.billboard(DisplayStyle.billboard(part.billboard()));
+        display.viewRange(Math.max(4.0F, entry.spec.style().viewDistance() / 32.0F));
+        display.shadow(entry.spec.style().shadowRadius(), entry.spec.style().shadowStrength());
+        display.brightness(part.brightness());
+        display.glow(part.glowing(), part.glowColor());
+        display.moveDuration(settings.moveTicks());
+        base(entry, display, part);
+        return display;
+    }
+
+    private void base(Live entry, PacketDisplay display, ModelPart part) {
+        Pose pose = pose(entry, part.matrix());
+        display.translation(vector(pose.translation()));
+        display.scale(vector(pose.scale()));
+        display.rotation(quaternion(pose.left()), quaternion(pose.right()));
+    }
+
+    private Pose pose(Live entry, Matrix4f matrix) {
+        return entry.poses.computeIfAbsent(matrix,
+                part -> Matrices.decompose(Matrices.placed(entry.yaw, entry.pitch, entry.scale, part)));
+    }
+
+    private PacketWrapper<?> posePacket(Live entry, int index, Matrix4f matrix, Integer delay, Integer duration) {
+        if (matrix == null) {
+            return entry.parts.get(index).posePacket(null, null, null, null, delay, duration);
+        }
+        Pose pose = pose(entry, matrix);
+        return entry.parts.get(index).posePacket(vector(pose.translation()), vector(pose.scale()),
+                quaternion(pose.left()), quaternion(pose.right()), delay, duration);
+    }
+
+    private static Vector3f vector(org.joml.Vector3f value) {
+        return new Vector3f(value.x, value.y, value.z);
+    }
+
+    private static Quaternion4f quaternion(org.joml.Quaternionf value) {
+        return new Quaternion4f(value.x, value.y, value.z, value.w);
+    }
+
+    private void move(Live entry) {
+        for (PacketDisplay part : entry.parts) part.location(entry.origin);
+        for (Watch watch : entry.watches.values()) {
+            for (int i = 0; i < watch.shown; i++) outbox.add(watch.player, entry.parts.get(i).teleportPacket());
+        }
+    }
+
+    private void turn(Live entry) {
+        entry.poses.clear();
+        List<ModelPart> parts = entry.data.parts();
+        for (int i = 0; i < parts.size(); i++) base(entry, entry.parts.get(i), parts.get(i));
+        for (Watch watch : entry.watches.values()) {
+            for (int i = 0; i < watch.shown; i++) {
+                State state = watch.states.get(i);
+                Matrix4f matrix = state == null || state.matrix() == null ? parts.get(i).matrix() : state.matrix();
+                outbox.add(watch.player, posePacket(entry, i, matrix, 0, settings.moveTicks()));
+            }
+        }
+    }
+
+    private static Area area(Live entry) {
+        Matrix4f placed = Matrices.placed(entry.yaw, entry.pitch, entry.scale, new Matrix4f());
+        org.joml.Vector3f min = entry.data.min();
+        org.joml.Vector3f max = entry.data.max();
+        org.joml.Vector3f low = new org.joml.Vector3f(Float.MAX_VALUE);
+        org.joml.Vector3f high = new org.joml.Vector3f(-Float.MAX_VALUE);
+        for (int corner = 0; corner < 8; corner++) {
+            org.joml.Vector3f point = placed.transformPosition(new org.joml.Vector3f(
+                    (corner & 1) == 0 ? min.x : max.x,
+                    (corner & 2) == 0 ? min.y : max.y,
+                    (corner & 4) == 0 ? min.z : max.z));
+            low.min(point);
+            high.max(point);
+        }
+        Vector origin = entry.origin.toVector();
+        return new Area(entry.origin.getWorld().getName(), BoundingBox.of(
+                origin.clone().add(new Vector(low.x, low.y, low.z)),
+                origin.clone().add(new Vector(high.x, high.y, high.z))));
+    }
+
+    private void select(Map<UUID, Viewer> online, long now) {
+        Map<Live, Map<UUID, Integer>> desired = new IdentityHashMap<>();
+        for (Map.Entry<UUID, Viewer> viewing : online.entrySet()) {
+            Viewer viewer = viewing.getValue();
+            List<Candidate> candidates = new ArrayList<>();
+            for (Live entry : live.values()) {
+                if (viewer.eye().getWorld() != entry.origin.getWorld()) continue;
+                if (viewer.bedrock() && entry.spec.bedrock() != ModelSpec.BedrockMode.SIMPLIFIED) continue;
+                double distance = viewer.eye().distance(entry.origin);
+                if (distance <= entry.spec.style().viewDistance()) candidates.add(new Candidate(entry, distance));
+            }
+            candidates.sort(Comparator.comparingDouble(Candidate::distance));
+
+            int budget = viewer.bedrock() ? settings.bedrockMaxParts() : settings.maxPartsPerPlayer();
+            double floor = viewer.bedrock() ? settings.bedrockMinVolume() : 0.0D;
+            for (Candidate candidate : candidates) {
+                Live entry = candidate.live();
+                int count = Lod.visible(entry.data.volumes(), candidate.distance(),
+                        entry.spec.style().viewDistance(), levels, floor, budget);
+                budget -= count;
+                if (count > 0) desired.computeIfAbsent(entry, ignored -> new HashMap<>()).put(viewing.getKey(), count);
+            }
+        }
+
+        for (Live entry : live.values()) {
+            Map<UUID, Integer> counts = desired.getOrDefault(entry, Map.of());
+            for (Iterator<Map.Entry<UUID, Watch>> iterator = entry.watches.entrySet().iterator(); iterator.hasNext(); ) {
+                Map.Entry<UUID, Watch> watching = iterator.next();
+                if (counts.containsKey(watching.getKey())) continue;
+                hide(entry, watching.getValue(), 0);
+                iterator.remove();
+            }
+            for (Map.Entry<UUID, Integer> count : counts.entrySet()) {
+                Watch watch = entry.watches.get(count.getKey());
+                if (watch == null) {
+                    watch = new Watch(online.get(count.getKey()).player());
+                    entry.watches.put(count.getKey(), watch);
+                    if (entry.clip != null && entry.spec.trigger() == ModelSpec.Trigger.LOOP) {
+                        watch.playback = new Playback(entry.loopStarted, true);
+                        watch.playback.cursor = Math.max(-1L,
+                                (now - entry.loopStarted) / MILLIS_PER_TICK - entry.clip.length());
+                        advance(entry, watch, now, false);
+                    }
+                }
+                if (count.getValue() < watch.shown) hide(entry, watch, count.getValue());
+                else show(entry, watch, count.getValue());
+            }
+        }
+    }
+
+    private void show(Live entry, Watch watch, int count) {
+        for (int i = watch.shown; i < count; i++) {
+            PacketDisplay part = entry.parts.get(i);
+            outbox.add(watch.player, part.spawnPacket());
+            outbox.add(watch.player, part.metadataPacket());
+            State state = watch.states.get(i);
+            if (state != null && state.matrix() != null) {
+                outbox.add(watch.player, posePacket(entry, i, state.matrix(), 0, 0));
+            }
+        }
+        watch.shown = count;
+    }
+
+    private void hide(Live entry, Watch watch, int keep) {
+        if (watch.shown <= keep) return;
+        int[] ids = new int[watch.shown - keep];
+        for (int i = keep; i < watch.shown; i++) ids[i - keep] = entry.parts.get(i).entityId();
+        outbox.add(watch.player, new WrapperPlayServerDestroyEntities(ids));
+        watch.shown = keep;
+    }
+
+    private void triggers(Map<UUID, Viewer> online, long now) {
+        for (Live entry : live.values()) {
+            if (entry.clip == null || entry.spec.trigger() != ModelSpec.Trigger.NEAR) continue;
+            double radius = entry.spec.nearRadius() * entry.spec.nearRadius();
+            for (Map.Entry<UUID, Watch> watching : entry.watches.entrySet()) {
+                Viewer viewer = online.get(watching.getKey());
+                Watch watch = watching.getValue();
+                if (viewer == null || viewer.eye().getWorld() != entry.origin.getWorld()) continue;
+                boolean inside = viewer.eye().distanceSquared(entry.origin) <= radius;
+                if (inside == watch.inside) continue;
+                watch.inside = inside;
+                if (inside) watch.playback = new Playback(now, entry.spec.repeat());
+                else rest(entry, watch);
+            }
+        }
+    }
+
+    private void rest(Live entry, Watch watch) {
+        watch.playback = null;
+        for (Integer index : watch.states.keySet()) {
+            if (index >= watch.shown) continue;
+            outbox.add(watch.player, posePacket(entry, index, entry.data.parts().get(index).matrix(),
+                    0, settings.moveTicks()));
+        }
+        watch.states.clear();
+    }
+
+    private void requests(long now) {
+        Click click;
+        while ((click = clicks.poll()) != null) {
+            Live entry = live.get(click.name());
+            if (entry == null || entry.clip == null) continue;
+            Watch watch = entry.watches.get(click.viewer());
+            if (watch == null) continue;
+            if (entry.spec.repeat() && watch.playback != null) rest(entry, watch);
+            else watch.playback = new Playback(now, entry.spec.repeat());
+        }
+
+        String name;
+        while ((name = plays.poll()) != null) {
+            Live entry = live.get(name);
+            if (entry == null || entry.clip == null) continue;
+            boolean loop = entry.spec.trigger() == ModelSpec.Trigger.LOOP;
+            if (loop) entry.loopStarted = now;
+            for (Watch watch : entry.watches.values()) watch.playback = new Playback(now, loop);
+        }
+    }
+
+    private void animate(Live entry, long now) {
+        if (entry.clip == null) return;
+        for (Watch watch : entry.watches.values()) {
+            if (watch.playback != null) advance(entry, watch, now, true);
+        }
+    }
+
+    private void advance(Live entry, Watch watch, long now, boolean audible) {
+        Playback playback = watch.playback;
+        int length = entry.clip.length();
+        long elapsed = Math.max(0L, now - playback.started) / MILLIS_PER_TICK;
+        long target = playback.loop ? elapsed : Math.min(elapsed, length - 1L);
+        long from = Math.max(playback.cursor, target - length);
+
+        for (long tick = from + 1L; tick <= target; tick++) {
+            int at = (int) (tick % length);
+            Clip.Step step = entry.clip.steps().get(at);
+            if (step != null) {
+                for (Clip.Change change : step.changes()) apply(entry, watch, change, audible);
+                if (audible) play(entry, watch.player, step.sounds());
+            }
+            Clip.Step noise = entry.sound == null ? null : entry.sound.steps().get(at);
+            if (noise != null && audible) play(entry, watch.player, noise.sounds());
+        }
+
+        playback.cursor = Math.max(playback.cursor, target);
+        if (!playback.loop && playback.cursor >= length - 1L) watch.playback = null;
+    }
+
+    private void apply(Live entry, Watch watch, Clip.Change change, boolean send) {
+        for (int index : entry.data.tagged(change.tag())) {
+            State old = watch.states.get(index);
+            Matrix4f matrix = change.matrix() != null ? change.matrix() : old == null ? null : old.matrix();
+            int duration = change.duration() != null ? change.duration() : old == null ? 0 : old.duration();
+            watch.states.put(index, new State(matrix, duration));
+            if (!send || index >= watch.shown) continue;
+            if (change.matrix() != null) {
+                int delay = change.delay() == null ? 0 : change.delay();
+                outbox.add(watch.player, posePacket(entry, index, change.matrix(), delay, duration));
+            } else {
+                outbox.add(watch.player, posePacket(entry, index, null, change.delay(), change.duration()));
+            }
+        }
+    }
+
+    private void play(Live entry, Player player, List<Clip.Sound> sounds) {
+        if (sounds.isEmpty()) return;
+        Location at = entry.origin.clone();
+        player.getScheduler().run(plugin, task -> {
+            for (Clip.Sound sound : sounds) player.playSound(at, sound.key(), sound.volume(), sound.pitch());
+        }, null);
+    }
+
+    private void replacement(Live entry, Map<UUID, Viewer> online, boolean check, long now) {
+        PacketBoard board = entry.replacement;
+        if (board == null) return;
+        List<String> lines = entry.spec.bedrockText();
+        boolean first = board.rowCount() == 0;
+        if (first || now - entry.refreshed >= settings.placeholderRefreshMillis()) {
+            board.flatTop(Math.max(0, lines.size() - 1) * settings.bedrockSpacing() * entry.scale);
+            board.ensureRows(lines.size());
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (Placeholders.has(line)) board.setPlaceholderText(i, line);
+                else if (first) board.setText(i, TextFormat.parse(line));
+            }
+            entry.refreshed = now;
+        }
+        board.sync(online, check);
+    }
+
+    private void drop(Live entry) {
+        for (Watch watch : entry.watches.values()) hide(entry, watch, 0);
+        entry.watches.clear();
+        if (entry.replacement != null) entry.replacement.remove();
+        if (entry.hit != null) entry.hit.remove(outbox);
+    }
+
+    private void hitbox(Live entry) {
+        if (entry.hit == null) return;
+        Map<UUID, Player> players = new HashMap<>();
+        entry.watches.forEach((uuid, watch) -> {
+            if (watch.shown > 0) players.put(uuid, watch.player);
+        });
+        BoundingBox box = entry.area.box();
+        float width = (float) Math.min(settings.maxHitboxWidth(), Math.max(box.getWidthX(), box.getWidthZ()));
+        entry.hit.sync(players, box.getCenterX(), box.getMinY(), box.getCenterZ(), width,
+                (float) box.getHeight(), outbox);
+    }
+
+    boolean click(Player player, boolean leftClick) {
+        Location eye = player.getEyeLocation();
+        String world = player.getWorld().getName();
+        String best = null;
+        double nearest = settings.clickReach();
+        for (Map.Entry<String, Live> candidate : live.entrySet()) {
+            Live entry = candidate.getValue();
+            ModelSpec spec = entry.spec;
+            Area area = entry.area;
+            if (spec == null || area == null || spec.trigger() != ModelSpec.Trigger.CLICK
+                    || !spec.button().matches(leftClick) || !area.world().equals(world)) continue;
+            RayTraceResult hit = area.box().rayTrace(eye.toVector(), eye.getDirection(), nearest);
+            if (hit == null) continue;
+            nearest = hit.getHitPosition().distance(eye.toVector());
+            best = candidate.getKey();
+        }
+        return best != null && trigger(best, player);
+    }
+
+    boolean click(String name, Player player, boolean leftClick) {
+        Live entry = live.get(name);
+        if (entry == null || entry.spec.trigger() != ModelSpec.Trigger.CLICK
+                || !entry.spec.button().matches(leftClick)) return false;
+        return trigger(name, player);
+    }
+
+    private boolean trigger(String name, Player player) {
+        long now = System.currentTimeMillis();
+        Long last = clicked.get(player.getUniqueId());
+        if (last != null && now - last < settings.clickCooldownMillis()) return settings.clickCancel();
+        clicked.put(player.getUniqueId(), now);
+        clicks.add(new Click(name, player.getUniqueId()));
+        return settings.clickCancel();
+    }
+
+    boolean play(String name) {
+        Live entry = live.get(name);
+        if (entry == null || entry.clip == null) return false;
+        plays.add(name);
+        return true;
+    }
+
+    BoundingBox box(String name) {
+        Live entry = live.get(name);
+        Area area = entry == null ? null : entry.area;
+        return area == null ? null : area.box().clone();
+    }
+
+    DisplayStyle style(String name) {
+        Live entry = live.get(name);
+        return entry == null ? null : entry.spec.style();
+    }
+
+    Stats stats() {
+        int viewers = 0;
+        int parts = 0;
+        for (Live entry : live.values()) {
+            viewers += entry.watches.size();
+            for (Watch watch : entry.watches.values()) parts += watch.shown;
+        }
+        return new Stats(live.size(), viewers, parts, lastPackets, lastNanos / 1000L);
+    }
+
+    void shutdown() {
+        live.values().forEach(this::drop);
+        live.clear();
+        outbox.flush();
+    }
+}

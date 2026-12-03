@@ -9,12 +9,56 @@ help:
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
   - "<#00B0FF>/display set <name> <key> [value]"
+  - "<#00B0FF>/display import <id|file> [name]"
+  - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list|wand|undo|reload|debug"
+
+help-npc:
+  - "<#00B0FF>/display create <name> npc [entity]"
+  - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
+  - "<#00B0FF>/display emote <name> <wave|swing|sit|look-around> [player]"
 
 debug:
   - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
   - "{prefix}Viewers <#00B0FF>{viewers} <white>client entities <#00B0FF>{entities}"
   - "{prefix}Last tick <#00B0FF>{micros} µs <white>undo steps <#00B0FF>{undo}"
+
+debug-models:
+  - "{prefix}Models <#00B0FF>{models} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
+  - "{prefix}Model packets <#00B0FF>{packets} <white>tick <#00B0FF>{micros} µs"
+
+debug-npcs:
+  - "{prefix}NPCs <#00B0FF>{npcs} <white>viewers <#00B0FF>{viewers}"
+
+npc:
+  not-npc: "{prefix}<#FF0000>{name} is not a loaded NPC."
+  other-world: "{prefix}<#FF0000>{name} is in another world."
+  point-added: "{prefix}<#00B0FF>{name} <white>has <#00B0FF>{count} <white>waypoints."
+  points-left: "{prefix}<#00B0FF>{name} <white>has <#00B0FF>{count} <white>waypoints left."
+  points-cleared: "{prefix}Waypoints of <#00B0FF>{name} <white>removed."
+  record-on: "{prefix}Left click with the wand adds a waypoint to <#00B0FF>{name}<white>."
+  record-off: "{prefix}Waypoint recording for <#00B0FF>{name} <white>stopped."
+  emote: "{prefix}<#00B0FF>{name} <white>plays <#00B0FF>{emote}<white>."
+  unknown-emote: "{prefix}<#FF0000>Use {allowed}."
+  no-player: "{prefix}<#FF0000>{name} is not online."
+  skin-no-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml: {name}"
+  skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
+
+model:
+  fetching: "{prefix}Loading BDEngine export <#00B0FF>{id}<white>."
+  imported: "{prefix}<#00B0FF>{name} <white>imported, <#00B0FF>{parts} <white>parts, <#00B0FF>{animations} <white>animations."
+  not-found: "{prefix}<#FF0000>Export {id} does not exist or is older than 10 minutes."
+  rate-limited: "{prefix}<#FF0000>BDEngine rate limit. Try again in {seconds} seconds."
+  failed: "{prefix}<#FF0000>BDEngine request failed: {reason}"
+  no-file: "{prefix}<#FF0000>There is no models/{file}.json."
+  bad-file: "{prefix}<#FF0000>{file} has no readable display parts or is too large."
+  bad-source: "{prefix}<#FF0000>Use a 6 digit export id or a file name from models/ (a-z, 0-9, _ and -)."
+  save-failed: "{prefix}<#FF0000>Could not write the model file."
+
+capture:
+  done: "{prefix}Captured <#00B0FF>{count} <white>displays into <#00B0FF>{name}<white>."
+  nothing: "{prefix}<#FF0000>No display entities found."
+  too-many: "{prefix}<#FF0000>{count} displays, the limit per model is {limit}."
 
 list:
   header: "{prefix}<#00B0FF>{count} <white>objects"
@@ -33,7 +77,30 @@ object:
   no-world: "{prefix}<#FF0000>World {world} is not loaded."
   not-animated: "{prefix}<#FF0000>{name} has no running animation."
 
+invalid:
+  key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
+  number: "{prefix}<#FF0000>{key}: {value} is not a number. Nothing saved."
+  int: "{prefix}<#FF0000>{key}: {value} is not a whole number. Nothing saved."
+  range: "{prefix}<#FF0000>{key}: {value} is out of range ({allowed}). Nothing saved."
+  bool: "{prefix}<#FF0000>{key}: {value} is not valid. Use {allowed}. Nothing saved."
+  option: "{prefix}<#FF0000>{key}: {value} is not valid. Use {allowed}. Nothing saved."
+  item: "{prefix}<#FF0000>{key}: {value} is not an item. Nothing saved."
+  block: "{prefix}<#FF0000>{key}: {value} is not a block. Nothing saved."
+  model: "{prefix}<#FF0000>{key}: there is no model file {value}. Nothing saved."
+  color: "{prefix}<#FF0000>{key}: {value} is not a colour. Use transparent, default, #RRGGBB or #AARRGGBB."
+  entity: "{prefix}<#FF0000>{key}: {value} is not an entity type. Nothing saved."
+  skin: "{prefix}<#FF0000>{key}: use a player name, a http(s) URL, viewer or none. Nothing saved."
+  skin-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml. Nothing saved."
+  target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
+  waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
+
+log:
+  merged: "{count} missing keys added to {name}"
+  broken: "{name}.yml is not readable. The file stays untouched."
+  scan-failed: "Could not read the objects folder: {name}"
+
 store:
+  damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."
   reloaded: "{prefix}<#00B0FF>{name} <white>reloaded from disk."
   broken: "{prefix}<#FF0000>{name}.yml is not readable. The file stays untouched."
   conflict: "{prefix}<#FF0000>{name}.yml was changed by hand. Reloaded, nothing overwritten."
@@ -54,6 +121,7 @@ wand:
     - "<white>Left click: place"
     - "<white>Sneak + right click: dialog"
     - "<white>Sneak + left click: undo"
+    - "<white>Sneak + swap hands: capture displays"
   given: "{prefix}Editor wand added."
   grabbed: "{prefix}Holding <#00B0FF>{name}<white>."
   released: "{prefix}<#00B0FF>{name} <white>placed."
@@ -75,6 +143,7 @@ dialog:
     text: "Text"
     item: "Item"
     block: "Block"
+    npc: "NPC"
   button:
     create: "Create"
     wand: "Editor wand"
@@ -83,6 +152,7 @@ dialog:
     name: "Name"
     type: "Type"
     back: "Back"
+    close: "Close"
     save: "Save"
     objects: "All objects"
     refresh: "Refresh"
@@ -98,6 +168,47 @@ dialog:
     undo: "Undo"
     play: "Play transition"
     fromhand: "From hand"
+    trigger: "Play animation"
+    copyequipment: "Copy my equipment"
+    addpoint: "Add waypoint here"
+    removepoint: "Remove last waypoint"
+    clearpoints: "Remove all waypoints"
+    recordpoints: "Wand records waypoints"
+    wave: "Wave"
+    swing: "Swing arm"
+    sit: "Sit down"
+    look-around: "Look around"
+
+npc-set-keys:
+  - entity
+  - skin
+  - name
+  - pose
+  - glow.enabled
+  - glow.color
+  - look.enabled
+  - look.radius
+  - look.mode
+  - equipment.main-hand
+  - equipment.off-hand
+  - equipment.helmet
+  - equipment.chestplate
+  - equipment.leggings
+  - equipment.boots
+  - actions.left
+  - actions.right
+  - actions.cooldown-millis
+  - path.points
+  - path.speed
+  - path.mode
+  - emote.idle
+  - emote.idle-seconds
+  - hitbox.width
+  - hitbox.height
+  - attach.to
+  - attach.offset.x
+  - attach.offset.y
+  - attach.offset.z
 
 set-keys:
   - text
@@ -112,4 +223,13 @@ set-keys:
   - animation.frames
   - animation.transition.type
   - animation.bar.mode
+  - animation.bar.backdrop
   - animation.interactive.enabled
+  - model
+  - animation.clip
+  - animation.sound
+  - animation.trigger
+  - animation.repeat
+  - animation.near-radius
+  - animation.click-button
+  - bedrock.mode

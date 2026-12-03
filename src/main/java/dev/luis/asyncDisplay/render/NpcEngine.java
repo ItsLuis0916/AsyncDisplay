@@ -1,0 +1,670 @@
+package dev.luis.asyncDisplay.render;
+
+import com.github.retrooper.packetevents.protocol.attribute.Attributes;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.pose.EntityPose;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.protocol.player.Equipment;
+import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
+import com.github.retrooper.packetevents.protocol.player.GameMode;
+import com.github.retrooper.packetevents.protocol.player.TextureProperty;
+import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityAnimation;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityHeadLook;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRelativeMoveAndRotation;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRotation;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfoRemove;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfoUpdate;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
+import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.interact.ClickCommand;
+import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.NpcPose;
+import dev.luis.asyncDisplay.npc.NpcSpec;
+import dev.luis.asyncDisplay.npc.SkinService;
+import dev.luis.asyncDisplay.npc.SkinSource;
+import dev.luis.asyncDisplay.npc.Texture;
+import dev.luis.asyncDisplay.npc.WalkPath;
+import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.object.Position;
+import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.Placeholders;
+import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.util.BoundingBox;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+final class NpcEngine {
+
+    record Stats(int npcs, int viewers) {
+    }
+
+    private record Request(String name, UUID viewer, Emote emote) {
+    }
+
+    private static final class Seen {
+        private final Player player;
+        private volatile Texture own;
+        private volatile SkinSource resolved;
+        private long resolvedAt;
+        private Texture applied;
+        private boolean seated;
+        private byte body;
+        private byte head;
+        private byte pitch;
+        private Emote emote;
+        private long emoteStarted;
+        private long emoteTick;
+
+        private Seen(Player player) {
+            this.player = player;
+        }
+    }
+
+    private static final class Live {
+        private final int id = EntityIds.next();
+        private final int seatId = EntityIds.next();
+        private final UUID uuid = UUID.randomUUID();
+        private final UUID seatUuid = UUID.randomUUID();
+        private final String profile = "ad" + Integer.toHexString(id);
+        private final Map<UUID, Seen> viewers = new ConcurrentHashMap<>();
+        private DisplayObject source;
+        private volatile NpcSpec spec;
+        private volatile World world;
+        private EntityType type;
+        private boolean human;
+        private boolean living;
+        private List<Equipment> equipment;
+        private WalkPath path;
+        private long started;
+        private long idled;
+        private long refreshed;
+        private PacketBoard board;
+        private PacketBoard flat;
+        private HitBox hit;
+        private double width;
+        private double height;
+        private float scale;
+        private float yaw;
+        private float pitch;
+        private boolean held;
+        private double x;
+        private double y;
+        private double z;
+        private volatile Position current;
+        private volatile BoundingBox box;
+    }
+
+    private static final String BEDROCK_SUFFIX = "~b";
+    private static final double MOVE_UNIT = 4096.0D;
+    private static final double MAX_STEP = 7.5D;
+    private static final long MILLIS_PER_TICK = 50L;
+    private static final int IDX_FLAGS = 0;
+    private static final int IDX_SILENT = 4;
+    private static final int IDX_NO_GRAVITY = 5;
+    private static final int IDX_POSE = 6;
+    private static final int IDX_SKIN_PARTS = 16;
+    private static final byte ALL_SKIN_PARTS = 0x7F;
+    private static final byte FLAG_SNEAK = 0x02;
+    private static final byte FLAG_SWIM = 0x10;
+    private static final byte FLAG_GLOW = 0x40;
+
+    private final Plugin plugin;
+    private final Settings settings;
+    private final ObjectStore store;
+    private final SkinService skins;
+    private final Actions actions;
+    private final Map<Integer, String> targets;
+
+    private final Map<String, Live> live = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
+    private final Outbox outbox = new Outbox();
+    private final Map<Emote, Emote.Timing> timings = new EnumMap<>(Emote.class);
+    private final int lookTicks;
+    private final double eyeHeight;
+    private final double nameGap;
+    private long ticks;
+
+    NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Actions actions,
+              Map<Integer, String> targets) {
+        this.plugin = plugin;
+        this.settings = settings;
+        this.store = store;
+        this.skins = skins;
+        this.actions = actions;
+        this.targets = targets;
+        this.lookTicks = settings.lookTicks();
+        this.eyeHeight = settings.eyeHeight();
+        this.nameGap = settings.nameGap();
+        for (Emote emote : Emote.values()) timings.put(emote, settings.emoteTiming(emote));
+    }
+
+    void tick(Map<UUID, Viewer> online, Map<String, HologramEngine.Preview> previews, List<UUID> resets,
+              long now, boolean rangeTick) {
+        ticks += settings.tickPeriod();
+        forget(online, resets);
+
+        for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<String, Live> entry = iterator.next();
+            DisplayObject object = store.get(entry.getKey());
+            if (object != null && object.type() == ObjectType.NPC) continue;
+            drop(entry.getValue());
+            iterator.remove();
+        }
+
+        for (DisplayObject object : store.all()) {
+            if (object.type() != ObjectType.NPC) continue;
+            try {
+                update(object, previews.get(object.name()), online, now, rangeTick);
+            } catch (RuntimeException exception) {
+                Live broken = live.remove(object.name());
+                if (broken != null) drop(broken);
+            }
+        }
+
+        Request request;
+        while ((request = requests.poll()) != null) {
+            Live entry = live.get(request.name());
+            if (entry == null) continue;
+            for (Map.Entry<UUID, Seen> seen : entry.viewers.entrySet()) {
+                if (request.viewer() == null || request.viewer().equals(seen.getKey())) {
+                    start(seen.getValue(), request.emote(), now);
+                }
+            }
+        }
+        outbox.flush();
+    }
+
+    private void forget(Map<UUID, Viewer> online, List<UUID> resets) {
+        for (Live entry : live.values()) {
+            for (UUID uuid : resets) {
+                Seen seen = entry.viewers.remove(uuid);
+                if (seen != null) despawn(entry, seen);
+                entry.board.forgetViewer(uuid);
+                if (entry.flat != null) entry.flat.forgetViewer(uuid);
+                if (entry.hit != null) entry.hit.forget(uuid, outbox);
+            }
+            entry.viewers.keySet().removeIf(uuid -> !online.containsKey(uuid));
+        }
+        clicked.keySet().removeIf(uuid -> !online.containsKey(uuid));
+    }
+
+    private void update(DisplayObject object, HologramEngine.Preview preview, Map<UUID, Viewer> online,
+                        long now, boolean rangeTick) {
+        String name = object.name();
+        Live entry = live.get(name);
+        String worldName = preview == null ? object.position().world() : preview.position().world();
+        World world = Bukkit.getWorld(worldName);
+        if (entry != null && (entry.source != object || entry.world != world)) {
+            live.remove(name);
+            drop(entry);
+            entry = null;
+        }
+        if (world == null) return;
+        boolean fresh = entry == null;
+        if (fresh) {
+            entry = create(object, world, now);
+            if (entry == null) return;
+        }
+
+        NpcSpec spec = entry.spec;
+        Position position = object.position();
+        if (preview != null) {
+            position = preview.position();
+        } else if (entry.path != null) {
+            WalkPath.Sample sample = entry.path.at(now - entry.started);
+            position = new Position(worldName, sample.x(), sample.y(), sample.z(), sample.yaw(), 0.0F);
+        }
+        float scale = preview == null ? spec.style().scale() : preview.scale();
+
+        double dx = 0.0D;
+        double dy = 0.0D;
+        double dz = 0.0D;
+        boolean jump = false;
+        if (fresh) {
+            entry.x = position.x();
+            entry.y = position.y();
+            entry.z = position.z();
+        } else {
+            dx = Math.round((position.x() - entry.x) * MOVE_UNIT) / MOVE_UNIT;
+            dy = Math.round((position.y() - entry.y) * MOVE_UNIT) / MOVE_UNIT;
+            dz = Math.round((position.z() - entry.z) * MOVE_UNIT) / MOVE_UNIT;
+            jump = Math.abs(dx) > MAX_STEP || Math.abs(dy) > MAX_STEP || Math.abs(dz) > MAX_STEP;
+            entry.x = jump ? position.x() : entry.x + dx;
+            entry.y = jump ? position.y() : entry.y + dy;
+            entry.z = jump ? position.z() : entry.z + dz;
+        }
+        entry.yaw = position.yaw();
+        entry.pitch = position.pitch();
+        entry.held = preview != null;
+        boolean moved = dx != 0.0D || dy != 0.0D || dz != 0.0D;
+        boolean resized = !fresh && entry.scale != scale;
+        entry.scale = scale;
+
+        if (moved || resized || fresh) {
+            double tall = entry.height * scale;
+            double half = entry.width * scale / 2.0D;
+            entry.current = new Position(worldName, entry.x, entry.y, entry.z, entry.yaw, entry.pitch);
+            entry.box = new BoundingBox(entry.x - half, entry.y, entry.z - half,
+                    entry.x + half, entry.y + tall, entry.z + half);
+        }
+
+        for (Seen seen : entry.viewers.values()) {
+            if (resized && entry.living) outbox.add(seen.player, scale(entry));
+            if (moved) move(entry, seen, dx, dy, dz, jump);
+        }
+
+        boolean check = rangeTick || fresh;
+        if (check) range(entry, online, now);
+        if (spec.idle() != null && now - entry.idled >= spec.idleMillis()) {
+            entry.idled = now;
+            for (Seen seen : entry.viewers.values()) {
+                if (seen.emote == null) start(seen, spec.idle(), now);
+            }
+        }
+        for (Map.Entry<UUID, Seen> viewing : entry.viewers.entrySet()) {
+            Viewer viewer = online.get(viewing.getKey());
+            if (viewer != null) animate(entry, viewing.getValue(), viewer, now, check);
+        }
+
+        names(entry, online, now, check, fresh || resized);
+
+        if (entry.hit != null && (check || moved || resized)) {
+            Map<UUID, Player> players = new HashMap<>();
+            entry.viewers.forEach((uuid, seen) -> players.put(uuid, seen.player));
+            float padding = settings.hitboxPadding();
+            entry.hit.sync(players, entry.x, entry.y, entry.z,
+                    (float) (entry.width * scale) + padding, (float) (entry.height * scale) + padding, outbox);
+        }
+    }
+
+    private Live create(DisplayObject object, World world, long now) {
+        NpcSpec spec = NpcSpec.read(object.config(), settings.defaultViewDistance(), settings.pathSpeed(),
+                settings.npcCooldownMillis());
+        org.bukkit.entity.EntityType type = HologramEngine.entity(spec.entity());
+        if (type == null) return null;
+        Live entry = new Live();
+        entry.source = object;
+        entry.spec = spec;
+        entry.world = world;
+        entry.human = type == org.bukkit.entity.EntityType.PLAYER;
+        entry.living = entry.human
+                || type.getEntityClass() != null && LivingEntity.class.isAssignableFrom(type.getEntityClass());
+        entry.type = entry.human ? EntityTypes.PLAYER : SpigotConversionUtil.fromBukkitEntityType(type);
+        entry.equipment = equipment(spec);
+        entry.started = now;
+        entry.idled = now;
+        entry.scale = spec.style().scale();
+        double[] size = settings.npcSize(type.name());
+        entry.width = spec.width() > 0.0D ? spec.width() : size[0];
+        entry.height = spec.height() > 0.0D ? spec.height() : size[1] * settings.poseHeight(spec.pose().name());
+        if (spec.points().size() > 1) {
+            entry.path = new WalkPath(spec.points(), spec.speed(), spec.mode(), object.position().yaw());
+        }
+        Location origin = object.position().toLocation(world);
+        entry.board = new PacketBoard(plugin, object.name(), origin, false, settings.bedrockSpacing());
+        entry.board.moveTicks(settings.moveTicks());
+        entry.board.style(spec.style());
+        if (settings.bedrockEnabled()) {
+            entry.flat = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
+                    settings.bedrockSpacing());
+            entry.flat.style(spec.style());
+        }
+        entry.hit = spec.clickable() ? new HitBox(targets, object.name()) : null;
+        targets.put(entry.id, object.name());
+        live.put(object.name(), entry);
+        return entry;
+    }
+
+    private static List<Equipment> equipment(NpcSpec spec) {
+        List<Equipment> result = new ArrayList<>();
+        spec.equipment().forEach((slot, raw) -> result.add(new Equipment(slot(slot),
+                SpigotConversionUtil.fromBukkitItemStack(HologramEngine.item(raw)))));
+        return result;
+    }
+
+    private static EquipmentSlot slot(String name) {
+        return switch (name) {
+            case "off-hand" -> EquipmentSlot.OFF_HAND;
+            case "helmet" -> EquipmentSlot.HELMET;
+            case "chestplate" -> EquipmentSlot.CHEST_PLATE;
+            case "leggings" -> EquipmentSlot.LEGGINGS;
+            case "boots" -> EquipmentSlot.BOOTS;
+            default -> EquipmentSlot.MAIN_HAND;
+        };
+    }
+
+    private void range(Live entry, Map<UUID, Viewer> online, long now) {
+        double limit = (double) entry.spec.style().viewDistance() * entry.spec.style().viewDistance();
+        Location at = new Location(entry.world, entry.x, entry.y, entry.z);
+        for (Map.Entry<UUID, Viewer> viewing : online.entrySet()) {
+            Viewer viewer = viewing.getValue();
+            boolean should = viewer.eye().getWorld() == entry.world && viewer.eye().distanceSquared(at) <= limit;
+            Seen seen = entry.viewers.get(viewing.getKey());
+            if (should && seen == null) {
+                seen = new Seen(viewer.player());
+                entry.viewers.put(viewing.getKey(), seen);
+                resolve(entry, seen, now);
+                spawn(entry, seen, texture(entry, seen));
+            } else if (!should && seen != null) {
+                entry.viewers.remove(viewing.getKey());
+                despawn(entry, seen);
+            }
+        }
+    }
+
+    private void resolve(Live entry, Seen seen, long now) {
+        SkinSource source = entry.spec.skin();
+        if (!entry.human) return;
+        if (source.type() == SkinSource.Type.VIEWER) {
+            if (seen.resolvedAt != 0L) return;
+            seen.resolvedAt = now;
+            seen.player.getScheduler().run(plugin, task -> seen.player.getPlayerProfile().getProperties().stream()
+                    .filter(property -> property.getName().equals("textures"))
+                    .findFirst()
+                    .ifPresent(property -> seen.own = new Texture(property.getValue(), property.getSignature())), null);
+        } else if (source.type() == SkinSource.Type.TEMPLATE
+                && now - seen.resolvedAt >= settings.placeholderRefreshMillis()) {
+            seen.resolvedAt = now;
+            seen.player.getScheduler().run(plugin,
+                    task -> seen.resolved = SkinSource.parse(Placeholders.apply(seen.player, source.value())), null);
+        }
+    }
+
+    private Texture texture(Live entry, Seen seen) {
+        if (!entry.human) return null;
+        SkinSource source = entry.spec.skin();
+        return switch (source.type()) {
+            case VIEWER -> seen.own;
+            case TEMPLATE -> {
+                SkinSource resolved = seen.resolved;
+                yield resolved == null ? null : skins.get(resolved);
+            }
+            case NAME, URL -> skins.get(source);
+            case NONE -> null;
+        };
+    }
+
+    private void spawn(Live entry, Seen seen, Texture texture) {
+        Player player = seen.player;
+        NpcSpec spec = entry.spec;
+        seen.applied = texture;
+        seen.seated = false;
+        if (entry.human) {
+            List<TextureProperty> properties = texture == null ? List.of()
+                    : List.of(new TextureProperty("textures", texture.value(), texture.signature()));
+            outbox.add(player, new WrapperPlayServerPlayerInfoUpdate(
+                    EnumSet.of(WrapperPlayServerPlayerInfoUpdate.Action.ADD_PLAYER,
+                            WrapperPlayServerPlayerInfoUpdate.Action.UPDATE_LISTED),
+                    new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(
+                            new UserProfile(entry.uuid, entry.profile, properties), false, 0,
+                            GameMode.SURVIVAL, null, null)));
+        }
+        NamedTextColor color = NamedTextColor.NAMES.value(spec.glowColor());
+        outbox.add(player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.CREATE,
+                new WrapperPlayServerTeams.ScoreBoardTeamInfo(Component.empty(), Component.empty(), Component.empty(),
+                        WrapperPlayServerTeams.NameTagVisibility.NEVER, WrapperPlayServerTeams.CollisionRule.NEVER,
+                        color == null ? NamedTextColor.WHITE : color, WrapperPlayServerTeams.OptionData.NONE),
+                entry.human ? entry.profile : entry.uuid.toString()));
+        seen.body = angle(entry.yaw);
+        seen.head = seen.body;
+        seen.pitch = angle(entry.pitch);
+        outbox.add(player, new WrapperPlayServerSpawnEntity(entry.id, Optional.of(entry.uuid), entry.type,
+                new Vector3d(entry.x, entry.y, entry.z), entry.pitch, entry.yaw, entry.yaw, 0, Optional.empty()));
+        outbox.add(player, new WrapperPlayServerEntityMetadata(entry.id, metadata(entry)));
+        outbox.add(player, new WrapperPlayServerEntityHeadLook(entry.id, entry.yaw));
+        if (!entry.equipment.isEmpty()) {
+            outbox.add(player, new WrapperPlayServerEntityEquipment(entry.id, entry.equipment));
+        }
+        if (entry.living && entry.scale != 1.0F) outbox.add(player, scale(entry));
+        if (spec.pose() == NpcPose.SITTING) seat(entry, seen, true);
+    }
+
+    private static List<EntityData<?>> metadata(Live entry) {
+        NpcSpec spec = entry.spec;
+        byte flags = 0;
+        if (spec.glowing()) flags |= FLAG_GLOW;
+        if (spec.pose() == NpcPose.SNEAKING) flags |= FLAG_SNEAK;
+        if (spec.pose() == NpcPose.SWIMMING) flags |= FLAG_SWIM;
+        EntityPose pose = switch (spec.pose()) {
+            case SNEAKING -> EntityPose.CROUCHING;
+            case SLEEPING -> EntityPose.SLEEPING;
+            case SWIMMING -> EntityPose.SWIMMING;
+            case STANDING, SITTING -> EntityPose.STANDING;
+        };
+        List<EntityData<?>> data = new ArrayList<>(5);
+        data.add(new EntityData<>(IDX_FLAGS, EntityDataTypes.BYTE, flags));
+        data.add(new EntityData<>(IDX_SILENT, EntityDataTypes.BOOLEAN, true));
+        data.add(new EntityData<>(IDX_NO_GRAVITY, EntityDataTypes.BOOLEAN, true));
+        data.add(new EntityData<>(IDX_POSE, EntityDataTypes.ENTITY_POSE, pose));
+        if (entry.human) data.add(new EntityData<>(IDX_SKIN_PARTS, EntityDataTypes.BYTE, ALL_SKIN_PARTS));
+        return data;
+    }
+
+    private static WrapperPlayServerUpdateAttributes scale(Live entry) {
+        return new WrapperPlayServerUpdateAttributes(entry.id, List.of(
+                new WrapperPlayServerUpdateAttributes.Property(Attributes.SCALE, entry.scale, new ArrayList<>())));
+    }
+
+    private void seat(Live entry, Seen seen, boolean sit) {
+        if (seen.seated == sit) return;
+        seen.seated = sit;
+        Player player = seen.player;
+        if (sit) {
+            outbox.add(player, new WrapperPlayServerSpawnEntity(entry.seatId, Optional.of(entry.seatUuid),
+                    EntityTypes.ITEM_DISPLAY, new Vector3d(entry.x, entry.y + settings.sitOffset(), entry.z),
+                    0.0F, entry.yaw, entry.yaw, 0, Optional.empty()));
+            outbox.add(player, new WrapperPlayServerSetPassengers(entry.seatId, new int[]{entry.id}));
+        } else {
+            outbox.add(player, new WrapperPlayServerSetPassengers(entry.seatId, new int[0]));
+            outbox.add(player, new WrapperPlayServerDestroyEntities(entry.seatId));
+            outbox.add(player, teleport(entry.id, entry.x, entry.y, entry.z, entry.yaw, entry.pitch));
+        }
+    }
+
+    private static WrapperPlayServerEntityTeleport teleport(int id, double x, double y, double z, float yaw,
+                                                            float pitch) {
+        return new WrapperPlayServerEntityTeleport(id, new Vector3d(x, y, z), yaw, pitch, true);
+    }
+
+    private void move(Live entry, Seen seen, double dx, double dy, double dz, boolean jump) {
+        int id = seen.seated ? entry.seatId : entry.id;
+        float yaw = seen.body * 360.0F / 256.0F;
+        float pitch = seen.pitch * 360.0F / 256.0F;
+        if (jump) {
+            double height = seen.seated ? entry.y + settings.sitOffset() : entry.y;
+            outbox.add(seen.player, teleport(id, entry.x, height, entry.z, yaw, pitch));
+        } else {
+            outbox.add(seen.player,
+                    new WrapperPlayServerEntityRelativeMoveAndRotation(id, dx, dy, dz, yaw, pitch, true));
+        }
+    }
+
+    private void despawn(Live entry, Seen seen) {
+        Player player = seen.player;
+        outbox.add(player, seen.seated
+                ? new WrapperPlayServerDestroyEntities(entry.id, entry.seatId)
+                : new WrapperPlayServerDestroyEntities(entry.id));
+        seen.seated = false;
+        outbox.add(player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.REMOVE,
+                Optional.empty()));
+        if (entry.human) outbox.add(player, new WrapperPlayServerPlayerInfoRemove(entry.uuid));
+    }
+
+    private void animate(Live entry, Seen seen, Viewer viewer, long now, boolean check) {
+        NpcSpec spec = entry.spec;
+        if (check) {
+            resolve(entry, seen, now);
+            Texture wanted = texture(entry, seen);
+            if (wanted != null && !wanted.equals(seen.applied)) {
+                despawn(entry, seen);
+                spawn(entry, seen, wanted);
+            }
+        }
+
+        boolean sit = spec.pose() == NpcPose.SITTING;
+        float offset = 0.0F;
+        if (seen.emote != null) {
+            long tick = Math.max(0L, now - seen.emoteStarted) / MILLIS_PER_TICK;
+            Emote.Frame frame = seen.emote.frame(timings.get(seen.emote), seen.emoteTick, tick);
+            seen.emoteTick = tick;
+            if (frame.done()) {
+                seen.emote = null;
+            } else {
+                sit |= frame.sit();
+                offset = frame.yawOffset();
+                if (frame.swing() && entry.living) {
+                    outbox.add(seen.player, new WrapperPlayServerEntityAnimation(entry.id,
+                            WrapperPlayServerEntityAnimation.EntityAnimationType.SWING_MAIN_ARM));
+                }
+            }
+        }
+        seat(entry, seen, sit);
+
+        if (ticks % lookTicks >= settings.tickPeriod()) return;
+        float body = entry.yaw;
+        float head = entry.yaw + offset;
+        float pitch = entry.pitch;
+        if (spec.look() && !entry.held && viewer.eye().getWorld() == entry.world) {
+            double dx = viewer.eye().getX() - entry.x;
+            double dy = viewer.eye().getY() - (entry.y + entry.height * entry.scale * eyeHeight);
+            double dz = viewer.eye().getZ() - entry.z;
+            if (dx * dx + dy * dy + dz * dz <= spec.lookRadius() * spec.lookRadius()) {
+                head = (float) Math.toDegrees(Math.atan2(-dx, dz)) + offset;
+                pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+                if (spec.lookBody()) body = head;
+            }
+        }
+        if (angle(body) != seen.body || angle(pitch) != seen.pitch) {
+            seen.body = angle(body);
+            seen.pitch = angle(pitch);
+            outbox.add(seen.player, new WrapperPlayServerEntityRotation(entry.id, body, pitch, true));
+        }
+        if (angle(head) != seen.head) {
+            seen.head = angle(head);
+            outbox.add(seen.player, new WrapperPlayServerEntityHeadLook(entry.id, head));
+        }
+    }
+
+    private static byte angle(float degrees) {
+        return (byte) Math.round(degrees * 256.0F / 360.0F);
+    }
+
+    private static void start(Seen seen, Emote emote, long now) {
+        seen.emote = emote;
+        seen.emoteStarted = now;
+        seen.emoteTick = -1L;
+    }
+
+    private void names(Live entry, Map<UUID, Viewer> online, long now, boolean check, boolean dirty) {
+        List<String> lines = entry.spec.name();
+        if (lines.isEmpty()) return;
+        double top = entry.y + entry.height * entry.scale + nameGap;
+        Location origin = new Location(entry.world, entry.x, top, entry.z);
+        boolean refresh = dirty || now - entry.refreshed >= settings.placeholderRefreshMillis();
+        if (refresh) entry.refreshed = now;
+        DisplayStyle style = entry.spec.style().with(entry.spec.style().billboard(), entry.scale);
+        name(entry.board, style, origin, lines, refresh, dirty);
+        entry.board.sync(online, check);
+        if (entry.flat == null) return;
+        name(entry.flat, style, origin, lines, refresh, dirty);
+        entry.flat.sync(online, check);
+    }
+
+    private void name(PacketBoard board, DisplayStyle style, Location origin, List<String> lines, boolean refresh,
+                      boolean dirty) {
+        if (!style.equals(board.style())) {
+            board.style(style);
+            board.refreshRows();
+        }
+        board.origin(origin);
+        if (refresh) board.lines(lines, dirty, style.scale());
+    }
+
+    private void drop(Live entry) {
+        entry.viewers.values().forEach(seen -> despawn(entry, seen));
+        entry.viewers.clear();
+        entry.board.remove();
+        if (entry.flat != null) entry.flat.remove();
+        if (entry.hit != null) entry.hit.remove(outbox);
+        targets.remove(entry.id);
+    }
+
+    boolean click(String name, Player player, boolean leftClick) {
+        Live entry = live.get(name);
+        if (entry == null) return false;
+        List<ClickCommand> commands = leftClick ? entry.spec.left() : entry.spec.right();
+        if (commands.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        Long last = clicked.get(player.getUniqueId());
+        if (last != null && now - last < entry.spec.cooldownMillis()) return true;
+        clicked.put(player.getUniqueId(), now);
+        commands.forEach(command -> actions.run(player, command));
+        return true;
+    }
+
+    boolean emote(String name, UUID viewer, Emote emote) {
+        if (!live.containsKey(name)) return false;
+        requests.add(new Request(name, viewer, emote));
+        return true;
+    }
+
+    Position position(String name) {
+        Live entry = live.get(name);
+        return entry == null ? null : entry.current;
+    }
+
+    BoundingBox box(String name) {
+        Live entry = live.get(name);
+        BoundingBox box = entry == null ? null : entry.box;
+        return box == null ? null : box.clone();
+    }
+
+    DisplayStyle style(String name) {
+        Live entry = live.get(name);
+        return entry == null ? null : entry.spec.style();
+    }
+
+    Stats stats() {
+        int viewers = 0;
+        for (Live entry : live.values()) viewers += entry.viewers.size();
+        return new Stats(live.size(), viewers);
+    }
+
+    void shutdown() {
+        live.values().forEach(this::drop);
+        live.clear();
+        outbox.flush();
+    }
+}

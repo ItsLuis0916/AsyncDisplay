@@ -1,7 +1,14 @@
 package dev.luis.asyncDisplay.config;
 
+import dev.luis.asyncDisplay.model.Lod;
+import dev.luis.asyncDisplay.npc.Emote;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public record Settings(FileConfiguration file) {
 
@@ -128,6 +135,153 @@ public record Settings(FileConfiguration file) {
 
     public int dialogMinutes() {
         return Math.max(1, file.getInt("dialog.callback-minutes", 30));
+    }
+
+    public int maxPartsPerModel() {
+        return Math.max(1, file.getInt("models.max-parts-per-model", 2000));
+    }
+
+    public int maxPartsPerPlayer() {
+        return Math.max(0, file.getInt("models.max-parts-per-player", 1500));
+    }
+
+    public List<Lod.Level> lodLevels() {
+        List<Lod.Level> levels = new ArrayList<>();
+        for (Map<?, ?> level : file.getMapList("models.lod-levels")) {
+            if (level.get("distance") instanceof Number distance && level.get("min-volume") instanceof Number volume) {
+                levels.add(new Lod.Level(distance.doubleValue(), volume.doubleValue()));
+            }
+        }
+        return levels;
+    }
+
+    public int bedrockMaxParts() {
+        return Math.max(0, file.getInt("models.bedrock.max-parts", 300));
+    }
+
+    public double bedrockMinVolume() {
+        return Math.max(0.0D, file.getDouble("models.bedrock.min-volume", 0.01D));
+    }
+
+    public double clickReach() {
+        return Math.max(1.0D, file.getDouble("models.click.reach", 6.0D));
+    }
+
+    public boolean clickCancel() {
+        return file.getBoolean("models.click.cancel-event", true);
+    }
+
+    public long clickCooldownMillis() {
+        return Math.max(0L, file.getLong("models.click.cooldown-millis", 300L));
+    }
+
+    public long captureCooldownMillis() {
+        return Math.max(0L, file.getLong("models.capture.cooldown-millis", 2000L));
+    }
+
+    public int defaultStepTicks() {
+        return Math.max(1, file.getInt("models.default-step-ticks", 2));
+    }
+
+    public String apiUrl() {
+        return file.getString("models.api.url", "https://www.block-display.com/server-api");
+    }
+
+    public int apiTimeoutSeconds() {
+        return Math.max(1, file.getInt("models.api.timeout-seconds", 20));
+    }
+
+    public int apiMaxBytes() {
+        return Math.max(1024, file.getInt("models.api.max-bytes", 8388608));
+    }
+
+    public double captureRadius() {
+        return Math.max(0.1D, file.getDouble("models.capture.radius", 3.0D));
+    }
+
+    public double captureMaxRadius() {
+        return Math.max(0.1D, file.getDouble("models.capture.max-radius", 16.0D));
+    }
+
+    public long clickDedupeMillis() {
+        return Math.max(0L, file.getLong("interact.dedupe-millis", 100L));
+    }
+
+    public double maxHitboxWidth() {
+        return Math.max(0.1D, file.getDouble("interact.max-hitbox-width", 6.0D));
+    }
+
+    public int skinCacheHours() {
+        return Math.max(1, file.getInt("npc.skin.cache-hours", 24));
+    }
+
+    public int skinRetryMinutes() {
+        return Math.max(1, file.getInt("npc.skin.retry-minutes", 10));
+    }
+
+    public int skinTimeoutSeconds() {
+        return Math.max(1, file.getInt("npc.skin.timeout-seconds", 30));
+    }
+
+    public String skinProfileUrl() {
+        return file.getString("npc.skin.profile-url", "https://api.mojang.com/users/profiles/minecraft/");
+    }
+
+    public String skinSessionUrl() {
+        return file.getString("npc.skin.session-url", "https://sessionserver.mojang.com/session/minecraft/profile/");
+    }
+
+    public String mineSkinUrl() {
+        return file.getString("npc.skin.mineskin-url", "https://api.mineskin.org/v2/generate");
+    }
+
+    public String mineSkinKey() {
+        return file.getString("npc.skin.mineskin-key", "");
+    }
+
+    public double nameGap() {
+        return file.getDouble("npc.name-gap", 0.2D);
+    }
+
+    public double eyeHeight() {
+        return file.getDouble("npc.eye-height", 0.9D);
+    }
+
+    public double sitOffset() {
+        return file.getDouble("npc.sit-offset", 0.0D);
+    }
+
+    public float hitboxPadding() {
+        return (float) Math.max(0.0D, file.getDouble("npc.hitbox-padding", 0.1D));
+    }
+
+    public int lookTicks() {
+        return Math.max(1, file.getInt("npc.look-every-ticks", 2));
+    }
+
+    public double pathSpeed() {
+        return file.getDouble("npc.path-speed", 2.0D);
+    }
+
+    public long npcCooldownMillis() {
+        return Math.max(0L, file.getLong("npc.click-cooldown-millis", 500L));
+    }
+
+    public double[] npcSize(String type) {
+        List<Double> size = file.getDoubleList("npc.sizes." + type.toLowerCase(Locale.ROOT));
+        if (size.size() != 2) size = file.getDoubleList("npc.sizes.default");
+        return size.size() == 2 ? new double[]{size.get(0), size.get(1)} : new double[]{0.8D, 1.8D};
+    }
+
+    public double poseHeight(String pose) {
+        return file.getDouble("npc.pose-height." + pose.toLowerCase(Locale.ROOT), 1.0D);
+    }
+
+    public Emote.Timing emoteTiming(Emote emote) {
+        String path = "npc.emotes." + emote.key() + ".";
+        return new Emote.Timing(Math.max(1, file.getInt(path + "duration-ticks", 40)),
+                Math.max(1, file.getInt(path + "interval-ticks", 6)),
+                (float) file.getDouble(path + "angle", 60.0D));
     }
 
     private static int clamp(int value, int min, int max) {
