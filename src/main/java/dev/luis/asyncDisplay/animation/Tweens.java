@@ -6,10 +6,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.IntStream;
 
-final class Tweens {
+public final class Tweens {
 
-    interface Sink {
+    public interface Sink {
         void send(Vector3f position, int alpha, int duration);
+    }
+
+    public record Motion(long millis, boolean fade, long fadeMillis, Easing move, Easing shade) {
     }
 
     private static final long TICK_MILLIS = 50L;
@@ -39,7 +42,7 @@ final class Tweens {
         return running.containsKey(key);
     }
 
-    boolean moving(String key, long now) {
+    public boolean moving(String key, long now) {
         Tween tween = running.get(key);
         return tween != null && now < tween.landed;
     }
@@ -50,13 +53,23 @@ final class Tweens {
 
     boolean run(String key, AnimationSettings settings, AnimationState state, long delay, int restAlpha,
                 Vector3f rest, Vector3f away, Vector3f from, long now, Sink sink) {
-        boolean holding = state.phase() == AnimationState.Phase.HOLDING;
+        boolean fade = settings.isFade();
+        long half = settings.transitionMillis() / 2L;
+        long window = Math.round(Math.min(settings.fadeMillis(), half) * settings.fadePortion());
+        return run(key, state.phaseSerial(), state.phase() == AnimationState.Phase.HOLDING,
+                state.phase() == AnimationState.Phase.ENTERING, state.millisInPhase(now),
+                new Motion(half, fade, window, settings.transitionEasing(), settings.fadeEasing()),
+                delay, restAlpha, rest, away, from, now, sink);
+    }
+
+    public boolean run(String key, int serial, boolean holding, boolean entering, long millisInPhase, Motion motion,
+                       long delay, int restAlpha, Vector3f rest, Vector3f away, Vector3f from, long now, Sink sink) {
         Tween tween = running.get(key);
-        if (!holding && (tween == null || tween.serial != state.phaseSerial())) {
-            tween = new Tween(state.phaseSerial(), state.phase() == AnimationState.Phase.ENTERING, now);
+        if (!holding && (tween == null || tween.serial != serial)) {
+            tween = new Tween(serial, entering, now);
             running.put(key, tween);
             if (tween.entering) {
-                sink.send(from, settings.isFade() ? Fade.hidden(restAlpha) : restAlpha, 0);
+                sink.send(from, motion.fade() ? Fade.hidden(restAlpha) : restAlpha, 0);
                 return true;
             }
         }
@@ -67,12 +80,12 @@ final class Tweens {
         }
 
         if (!tween.entering) {
-            segments(tween, settings, state.millisInPhase(now) - delay, restAlpha, rest, away, now, sink);
+            segments(tween, motion, millisInPhase - delay, restAlpha, rest, away, now, sink);
             return true;
         }
 
         if (tween.ready < 0L) {
-            if (!settings.isFade()) {
+            if (!motion.fade()) {
                 tween.ready = tween.swapped + Math.max(delay, ARM_MILLIS);
             } else {
                 if (now - tween.swapped < Math.max(delay, EARLY_MILLIS)) return true;
@@ -83,21 +96,15 @@ final class Tweens {
         }
         if (now < tween.ready) return true;
         if (tween.started < 0L) tween.started = now;
-        segments(tween, settings, now - tween.started, restAlpha, from, rest, now, sink);
+        segments(tween, motion, now - tween.started, restAlpha, from, rest, now, sink);
         return true;
     }
 
-    private static void segments(Tween tween, AnimationSettings settings, long elapsed, int restAlpha,
+    private static void segments(Tween tween, Motion motion, long elapsed, int restAlpha,
                                  Vector3f start, Vector3f target, long now, Sink sink) {
-        long half = Math.max(1L, settings.transitionMillis() / 2L);
-        int leg = ticks(half);
-        int fade = leg;
-        if (settings.isFade()) {
-            long window = Math.round(Math.min(settings.fadeMillis(), half) * settings.fadePortion());
-            fade = Math.min(leg, ticks(window));
-        }
-        int window = fade;
-        boolean curved = settings.transitionEasing().overshoots();
+        int leg = ticks(Math.max(1L, motion.millis()));
+        int window = motion.fade() ? Math.min(leg, ticks(motion.fadeMillis())) : leg;
+        boolean curved = motion.move().overshoots();
         int[] ends = IntStream.rangeClosed(1, leg)
                 .filter(tick -> tick == leg || tick == window || curved && tick % CURVE_TICKS == 0)
                 .toArray();
@@ -112,11 +119,11 @@ final class Tweens {
         int end = ends[tween.segment++];
         int at = Math.max(begin, (int) ((elapsed + EARLY_MILLIS) / TICK_MILLIS));
         int duration = Math.max(1, end - at);
-        float eased = (float) settings.transitionEasing().clamped((double) end / leg);
+        float eased = (float) motion.move().clamped((double) end / leg);
 
         int alpha = restAlpha;
-        if (settings.isFade()) {
-            double faded = settings.fadeEasing().clamped((double) end / window);
+        if (motion.fade()) {
+            double faded = motion.shade().clamped((double) end / window);
             alpha = Fade.alpha(restAlpha, tween.entering ? faded : 1.0D - faded);
         }
 

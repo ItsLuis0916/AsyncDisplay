@@ -10,6 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -17,12 +18,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.DoubleSupplier;
 import java.util.function.LongSupplier;
+import java.util.stream.IntStream;
 
 public final class InteractionManager {
 
     private static final double MILLIS_PER_TICK = 50.0D;
-    private static final int FULL_ALPHA = 255;
-    private static final int STEP_TICKS = 1;
     private static final String BEDROCK_SUFFIX = "~b";
 
     private final Actions actions;
@@ -65,6 +65,8 @@ public final class InteractionManager {
 
         for (Map.Entry<UUID, ViewerSession> entry : viewerSessions.entrySet()) {
             if (present.contains(entry.getKey())) continue;
+            entry.getValue().page(targetPage(entry.getValue()));
+            entry.getValue().phase(ViewerSession.Switch.NONE);
             entry.getValue().renderedPage(-1);
             entry.getValue().hoveredRow(-1);
         }
@@ -80,7 +82,7 @@ public final class InteractionManager {
 
         Player viewer = snapshot.player();
 
-        advanceSwitch(session, interact, now, settings.block(board.flat()) ? 0 : interact.lastAnimatedLine());
+        PageSwitch.advance(session, animatedRows(settings, interact, board, session), now);
 
         HoloPage page = interact.page(session.page());
         if (page == null) return;
@@ -93,6 +95,23 @@ public final class InteractionManager {
         int rows = interact.rowCount();
         boolean pageChanged = session.renderedPage() != session.page();
         boolean refreshDue = now - session.lastRefresh() >= refreshMillis.getAsLong();
+        boolean switching = session.phase() != ViewerSession.Switch.NONE;
+        int opacity = board.style().textOpacity() & 0xFF;
+
+        for (int index = 0; index < rows; index++) {
+            PageLine line = index < page.rowCount() ? page.lines().get(index) : null;
+            if (switching && (line == null || !line.fixed())) {
+                int row = index;
+                Row base = row(settings, interact, line, boardScale, false);
+                PageSwitch.run(session, interact, row, interact.switchRowDelayMillis() * (line == null ? 0 : line.line()),
+                        opacity, base.position(), (float) (interact.switchDistance() * boardScale), now,
+                        (position, alpha, duration, unseen) -> board.sendViewerTransform(viewer, row, position,
+                                unseen ? new Vector3f(0.0F, 0.0F, 0.0F) : base.scale(), 0, duration, alpha));
+            } else if (pageChanged) {
+                sendRow(board, settings, interact, page, viewer, index, boardScale,
+                        index == session.hoveredRow(), 0, opacity);
+            }
+        }
 
         if (pageChanged || refreshDue) {
             for (int index = 0; index < rows; index++) {
@@ -104,38 +123,7 @@ public final class InteractionManager {
             session.lastRefresh(now);
         }
 
-        boolean switching = session.phase() != ViewerSession.Switch.NONE;
-
-        if (switching) {
-            boolean leaving = session.phase() == ViewerSession.Switch.OUT;
-            double sign = leaving ? interact.switchOutSign() : interact.switchInSign();
-
-            for (int index = 0; index < rows; index++) {
-                PageLine line = index < page.rowCount() ? page.lines().get(index) : null;
-                if (line != null && line.fixed()) continue;
-
-                double progress = switchProgress(session, interact, now, line == null ? 0 : line.line());
-                double eased = leaving
-                        ? interact.switchOutEasing().clamped(progress)
-                        : interact.switchInEasing().clamped(progress);
-
-                double travel = leaving ? eased : 1.0D - eased;
-                double visible = leaving ? 1.0D - progress : progress;
-
-                double shift = sign * interact.switchDistance() * travel * boardScale;
-                int alpha = (int) Math.round(1.0D + visible * (FULL_ALPHA - 1.0D));
-
-                sendRow(board, settings, interact, page, viewer, index, boardScale, false, STEP_TICKS, shift, alpha);
-            }
-
-            session.renderedPage(session.page());
-        } else if (pageChanged) {
-            for (int index = 0; index < rows; index++) {
-                boolean hovering = index == session.hoveredRow();
-                sendRow(board, settings, interact, page, viewer, index, boardScale, hovering, 0, 0.0D, FULL_ALPHA);
-            }
-            session.renderedPage(session.page());
-        }
+        session.renderedPage(session.page());
 
         int hit = hitTest(snapshot.eye(), board, settings, interact, page, boardScale, session);
         if (hit == session.hoveredRow()) return;
@@ -144,9 +132,9 @@ public final class InteractionManager {
         int ticks = (int) Math.max(0L, Math.round(interact.hoverMillis() / MILLIS_PER_TICK));
         session.hoveredRow(hit);
 
-        if (previous >= 0) {
-            sendRow(board, settings, interact, page, viewer, previous, boardScale, false, ticks, 0.0D, FULL_ALPHA);
-            sendGroupText(board, page, viewer, previous, false);
+        if (previous >= 0 && !(switching && moves(page, previous))) {
+            sendRow(board, settings, interact, page, viewer, previous, boardScale, false, ticks, opacity);
+            sendGroupText(board, page, viewer, previous, false, switching);
         }
 
         if (hit < 0) {
@@ -154,8 +142,8 @@ public final class InteractionManager {
             return;
         }
 
-        sendRow(board, settings, interact, page, viewer, hit, boardScale, true, ticks, 0.0D, FULL_ALPHA);
-        sendGroupText(board, page, viewer, hit, true);
+        sendRow(board, settings, interact, page, viewer, hit, boardScale, true, ticks, opacity);
+        sendGroupText(board, page, viewer, hit, true, switching);
         play(viewer, interact.hoverSound(), board.origin());
         hovered.put(viewer.getUniqueId(),
                 new HoverTarget(key(board.name()), settings, page.lines().get(hit), session, board.origin()));
@@ -176,36 +164,29 @@ public final class InteractionManager {
         boolean switching = session.phase() != ViewerSession.Switch.NONE;
         BlockLayout layout = BlockLayout.of(page, session.hoveredRow(), board::visualRows);
 
-        if (pageChanged || refreshDue && Placeholders.has(layout.text())) {
-            board.sendViewerText(viewer, 0, layout.text());
-        }
-        if (pageChanged || refreshDue) session.lastRefresh(now);
-
         int opacity = board.style().textOpacity() & 0xFF;
         float y = (float) (settings.blockOffset(layout.rows(), board.lineHeight()) * boardScale);
         Vector3f scale = new Vector3f(boardScale, boardScale, boardScale);
 
         if (switching) {
-            boolean leaving = session.phase() == ViewerSession.Switch.OUT;
-            double progress = switchProgress(session, interact, now, 0);
-            double eased = leaving
-                    ? interact.switchOutEasing().clamped(progress)
-                    : interact.switchInEasing().clamped(progress);
-            double travel = leaving ? eased : 1.0D - eased;
-            double visible = leaving ? 1.0D - progress : progress;
-            double sign = leaving ? interact.switchOutSign() : interact.switchInSign();
-            float shift = (float) (sign * interact.switchDistance() * travel * boardScale);
-            int alpha = (int) Math.round(1.0D + visible * (opacity - 1.0D));
-            board.sendViewerTransform(viewer, 0, new Vector3f(shift, y, 0.0F), scale, 0, STEP_TICKS, alpha);
+            PageSwitch.run(session, interact, 0, 0L, opacity, new Vector3f(0.0F, y, 0.0F),
+                    (float) (interact.switchDistance() * boardScale), now,
+                    (position, alpha, duration, unseen) -> board.sendViewerTransform(viewer, 0, position,
+                            unseen ? new Vector3f(0.0F, 0.0F, 0.0F) : scale, 0, duration, alpha));
         } else if (pageChanged) {
             board.sendViewerTransform(viewer, 0, new Vector3f(0.0F, y, 0.0F), scale, 0, 0, opacity);
         }
+
+        if (pageChanged || refreshDue && Placeholders.has(layout.text())) {
+            board.sendViewerText(viewer, 0, layout.text());
+        }
+        if (pageChanged || refreshDue) session.lastRefresh(now);
         session.renderedPage(session.page());
 
         int hit = hitTest(snapshot.eye(), board, settings, interact, page, boardScale, session);
         if (hit == session.hoveredRow()) return;
         session.hoveredRow(hit);
-        board.sendViewerText(viewer, 0, BlockLayout.of(page, hit, board::visualRows).text());
+        if (!switching) board.sendViewerText(viewer, 0, BlockLayout.of(page, hit, board::visualRows).text());
 
         if (hit < 0) {
             hovered.remove(viewer.getUniqueId());
@@ -217,10 +198,12 @@ public final class InteractionManager {
                 new HoverTarget(key(board.name()), settings, page.lines().get(hit), session, board.origin()));
     }
 
-    private void sendGroupText(PacketBoard board, HoloPage page, Player viewer, int index, boolean hover) {
+    private void sendGroupText(PacketBoard board, HoloPage page, Player viewer, int index, boolean hover,
+                               boolean switching) {
         if (index >= page.rowCount()) return;
         for (int row = 0; row < page.rowCount(); row++) {
-            if (row == index || page.hot(row, index)) sendHoverText(board, page, viewer, row, hover);
+            boolean frozen = switching && moves(page, row);
+            if (!frozen && (row == index || page.hot(row, index))) sendHoverText(board, page, viewer, row, hover);
         }
     }
 
@@ -233,6 +216,22 @@ public final class InteractionManager {
         board.sendViewerText(viewer, index, line.textFor(hover));
     }
 
+    private record Row(Vector3f position, Vector3f scale) {
+    }
+
+    private static Row row(AnimationSettings settings, InteractSettings interact, PageLine line,
+                           float boardScale, boolean hover) {
+        double offsetX = line == null ? 0.0D : line.offsetX() * boardScale;
+        double offsetY = line == null
+                ? 0.0D
+                : (settings.rowStartOffset() - line.line() * settings.rowSpacing() + line.offsetY()) * boardScale;
+        double lineScale = line == null ? 1.0D : line.ownScale();
+        float scale = (float) (boardScale * lineScale * (hover ? interact.hoverScaleOf(line) : 1.0D));
+        return new Row(
+                new Vector3f((float) offsetX, (float) offsetY, line == null ? 0.0F : (float) (line.offsetZ() * boardScale)),
+                new Vector3f(scale, scale, scale));
+    }
+
     private void sendRow(PacketBoard board,
                          AnimationSettings settings,
                          InteractSettings interact,
@@ -242,64 +241,23 @@ public final class InteractionManager {
                          float boardScale,
                          boolean hover,
                          int durationTicks,
-                         double shiftX,
                          int alpha) {
 
         PageLine line = index < page.rowCount() ? page.lines().get(index) : null;
-
-        double offsetX = (line == null ? 0.0D : line.offsetX() * boardScale) + shiftX;
-        double offsetY = line == null
-                ? 0.0D
-                : (settings.rowStartOffset() - line.line() * settings.rowSpacing() + line.offsetY()) * boardScale;
-
-        double lineScale = line == null ? 1.0D : line.ownScale();
-        float scale = (float) (boardScale * lineScale * (hover ? interact.hoverScaleOf(line) : 1.0D));
-
-        board.sendViewerTransform(viewer, index,
-                new Vector3f((float) offsetX, (float) offsetY, line == null ? 0.0F : (float) (line.offsetZ() * boardScale)),
-                new Vector3f(scale, scale, scale),
-                0, durationTicks, alpha);
+        Row row = row(settings, interact, line, boardScale, hover);
+        board.sendViewerTransform(viewer, index, row.position(), row.scale(), 0, durationTicks, alpha);
     }
 
-    private static void advanceSwitch(ViewerSession session, InteractSettings interact, long now, int lastLine) {
-        if (session.phase() == ViewerSession.Switch.NONE) return;
-
-        long half = Math.max(1L, interact.switchMillis())
-                + interact.switchRowDelayMillis() * lastLine;
-        if (now - session.switchStart() < half) return;
-
-        if (session.phase() == ViewerSession.Switch.OUT) {
-            session.page(session.pendingPage());
-            session.phase(ViewerSession.Switch.IN);
-            session.switchStart(now);
-        } else {
-            session.phase(ViewerSession.Switch.NONE);
-        }
-
-        session.renderedPage(-1);
+    private static boolean moves(HoloPage page, int index) {
+        return index >= page.rowCount() || !page.lines().get(index).fixed();
     }
 
-    private static double switchProgress(ViewerSession session, InteractSettings interact, long now, int line) {
-        long delay = interact.switchRowDelayMillis() * line;
-        double raw = (now - session.switchStart() - delay) / (double) Math.max(1L, interact.switchMillis());
-        return Math.max(0.0D, Math.min(1.0D, raw));
-    }
-
-    private static void beginSwitch(ViewerSession session, InteractSettings interact, int page, long now) {
-        if (interact.switchMillis() <= 0L) {
-            session.page(page);
-            session.phase(ViewerSession.Switch.NONE);
-            return;
-        }
-
-        if (session.phase() == ViewerSession.Switch.OUT) {
-            session.pendingPage(page);
-            return;
-        }
-
-        session.pendingPage(page);
-        session.phase(ViewerSession.Switch.OUT);
-        session.switchStart(now);
+    private static List<Integer> animatedRows(AnimationSettings settings, InteractSettings interact,
+                                              PacketBoard board, ViewerSession session) {
+        if (settings.block(board.flat())) return List.of(0);
+        HoloPage page = interact.page(session.page());
+        if (page == null) return List.of();
+        return IntStream.range(0, interact.rowCount()).filter(index -> moves(page, index)).boxed().toList();
     }
 
     private static int targetPage(ViewerSession session) {
@@ -387,11 +345,11 @@ public final class InteractionManager {
         long now = System.currentTimeMillis();
 
         switch (command.action()) {
-            case PAGE_NEXT -> beginSwitch(session, interact, interact.nextPage(targetPage(session)), now);
-            case PAGE_PREV -> beginSwitch(session, interact, interact.previousPage(targetPage(session)), now);
+            case PAGE_NEXT -> PageSwitch.begin(session, interact, interact.nextPage(targetPage(session)), now);
+            case PAGE_PREV -> PageSwitch.begin(session, interact, interact.previousPage(targetPage(session)), now);
             case PAGE -> {
                 int index = interact.indexOf(command.value());
-                if (index >= 0) beginSwitch(session, interact, index, now);
+                if (index >= 0) PageSwitch.begin(session, interact, index, now);
             }
             case COMMAND, CONSOLE, MESSAGE, SOUND, DIALOG -> actions.run(player, command);
         }

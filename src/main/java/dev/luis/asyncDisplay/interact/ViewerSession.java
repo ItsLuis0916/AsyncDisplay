@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.interact;
 
+import dev.luis.asyncDisplay.animation.Tweens;
+
 public final class ViewerSession {
 
     public enum Switch {
@@ -11,6 +13,8 @@ public final class ViewerSession {
     private volatile Switch phase = Switch.NONE;
     private volatile int pendingPage;
     private volatile long switchStart;
+    private volatile int switchSerial;
+    private final Tweens tweens = new Tweens();
 
     private volatile int page;
     private volatile int renderedPage = -1;
@@ -61,6 +65,20 @@ public final class ViewerSession {
 
     public void switchStart(long switchStart) {
         this.switchStart = switchStart;
+    }
+
+    public int switchSerial() {
+        return switchSerial;
+    }
+
+    public void begin(Switch phase) {
+        this.phase = phase;
+        switchStart = -1L;
+        switchSerial++;
+    }
+
+    Tweens tweens() {
+        return tweens;
     }
 
     public int page() {

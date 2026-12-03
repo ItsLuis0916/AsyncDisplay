@@ -21,6 +21,12 @@ public final class Fade {
         return (int) Math.round(low + (rest - low) * Math.max(0.0D, Math.min(1.0D, visible)));
     }
 
+    public static int unstream(int alpha, int rest) {
+        int low = low(rest);
+        if (alpha >= rest || rest <= low) return alpha;
+        return (int) Math.round(1.0D + (alpha - low) * (rest - 1.0D) / (rest - low));
+    }
+
     public static int stream(int alpha, int rest) {
         if (alpha >= rest || rest <= 1) return alpha;
         return alpha(rest, (alpha - 1.0D) / (rest - 1.0D));
