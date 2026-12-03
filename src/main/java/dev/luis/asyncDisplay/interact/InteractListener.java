@@ -1,0 +1,34 @@
+package dev.luis.asyncDisplay.interact;
+
+import dev.luis.asyncDisplay.editor.Wand;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+
+public final class InteractListener implements Listener {
+
+    private final InteractionManager interactions;
+    private final Wand wand;
+
+    public InteractListener(InteractionManager interactions, Wand wand) {
+        this.interactions = interactions;
+        this.wand = wand;
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getHand() == EquipmentSlot.OFF_HAND
+                && !event.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
+        if (wand.isWand(event.getPlayer().getInventory().getItemInMainHand())) return;
+
+        Action action = event.getAction();
+        boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;
+        boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
+        if (!left && !right) return;
+
+        if (interactions.click(event.getPlayer(), left)) event.setCancelled(true);
+    }
+}
