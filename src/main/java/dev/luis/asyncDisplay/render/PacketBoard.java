@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.render;
 
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
+import dev.luis.asyncDisplay.animation.Fade;
 import dev.luis.asyncDisplay.animation.SoundSettings;
 import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.life.TextWidth;
@@ -28,6 +29,8 @@ public final class PacketBoard {
 
     private record Base(Vector3f translation, Vector3f scale) {
     }
+
+    private static final int STREAM_TICKS = 2;
 
     private final Plugin plugin;
     private final String name;
@@ -410,10 +413,12 @@ public final class PacketBoard {
         UUID uuid = viewer.getUniqueId();
         own.computeIfAbsent(uuid, ignored -> new ConcurrentHashMap<>()).put(index, new Base(translation, scale));
         Overlay overlay = overlays.get(uuid);
+        int span = duration == 1 ? STREAM_TICKS : duration;
+        int shade = Fade.stream(alpha, display.textOpacityValue() & 0xFF);
         if (overlay == null || !overlay.transforms()) {
-            display.sendTransformTo(viewer, translation, scale, delay, duration, alpha);
+            display.sendTransformTo(viewer, translation, scale, delay, span, shade);
         } else {
-            placed(viewer, index, overlay, delay, duration, alpha);
+            placed(viewer, index, overlay, delay, span, shade);
         }
     }
 

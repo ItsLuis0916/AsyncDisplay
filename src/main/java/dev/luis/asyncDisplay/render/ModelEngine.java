@@ -626,7 +626,7 @@ final class ModelEngine {
     private void advance(Live entry, Watch watch, long now, boolean audible) {
         Playback playback = watch.playback;
         int length = playback.clip.length();
-        long elapsed = Math.max(0L, now - playback.started) / MILLIS_PER_TICK;
+        long elapsed = Math.max(0L, now - playback.started + MILLIS_PER_TICK / 2L) / MILLIS_PER_TICK;
         long target = playback.loop ? elapsed : Math.min(elapsed, length - 1L);
         long from = Math.max(playback.cursor, target - length);
 

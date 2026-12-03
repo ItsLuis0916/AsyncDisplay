@@ -170,7 +170,7 @@ final class NpcEngine {
     }
 
     private static final Piece[] PIECES = Piece.values();
-    private static final float MIN_STEP = 0.001F;
+    private static final long EARLY_MILLIS = 25L;
 
     private static final String BEDROCK_SUFFIX = "~b";
     private static final double MOVE_UNIT = 4096.0D;
@@ -837,18 +837,17 @@ final class NpcEngine {
                 force = true;
             }
         }
+        int duration = rigs.settings().stepTicks() + 1;
         float wanted = seen.overlay.scale();
         if (seen.factor != wanted) {
-            float step = Math.max(seen.step, MIN_STEP) * settings.tickPeriod();
-            seen.factor = seen.factor < wanted ? Math.min(wanted, seen.factor + step)
-                    : Math.max(wanted, seen.factor - step);
+            seen.factor = wanted;
+            duration = Math.max(duration, seen.overlay.ticks());
             force = true;
         }
-        if (!force && now - seen.rigSent < rigs.stepMillis()) return;
-        seen.rigSent = now;
+        if (!force && now - seen.rigSent < rigs.stepMillis() - EARLY_MILLIS) return;
+        seen.rigSent = now + (duration - rigs.settings().stepTicks() - 1) * MILLIS_PER_TICK;
         aim(entry, seen, viewer);
         RigMath.Placement[] placements = rigPlacements(entry, seen);
-        int duration = rigs.settings().stepTicks();
         float epsilon = rigs.settings().epsilon();
         for (int slot : slots(seen, seen.rigShown)) {
             if (placements[slot].near(seen.placed[slot], epsilon)) continue;

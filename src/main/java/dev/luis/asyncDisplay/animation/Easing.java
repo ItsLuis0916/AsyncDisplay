@@ -84,6 +84,10 @@ public enum Easing {
 
     public abstract double apply(double t);
 
+    public boolean overshoots() {
+        return this == EASE_OUT_BACK || this == EASE_OUT_ELASTIC || this == EASE_OUT_BOUNCE;
+    }
+
     public double clamped(double t) {
         if (t <= 0.0D) return 0.0D;
         if (t >= 1.0D) return 1.0D;
