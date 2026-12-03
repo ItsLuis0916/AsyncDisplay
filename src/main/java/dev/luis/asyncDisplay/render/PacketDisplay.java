@@ -198,6 +198,14 @@ public final class PacketDisplay {
         return bedrock ? TextFormat.bedrock(safe) : safe;
     }
 
+    int shownBackground(Component content) {
+        return bedrock && content.equals(Component.empty()) ? 0 : backgroundArgb;
+    }
+
+    byte shownFlags(Component content) {
+        return bedrock && content.equals(Component.empty()) ? (byte) (textFlags & ~FLAG_DEFAULT_BACKGROUND) : textFlags;
+    }
+
     public void billboard(byte billboard) {
         this.billboard = billboard;
     }
@@ -316,7 +324,12 @@ public final class PacketDisplay {
     public void sendTextTo(Player player, Component value) {
         if (kind != Kind.TEXT) return;
         List<EntityData<?>> data = new ArrayList<>(1);
-        data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, shown(value)));
+        Component content = shown(value);
+        data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, content));
+        if (bedrock) {
+            data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, shownBackground(content)));
+            data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(content)));
+        }
         send(player, new WrapperPlayServerEntityMetadata(entityId, data));
     }
 
@@ -389,11 +402,12 @@ public final class PacketDisplay {
         if (glowColor != -1) data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, glowColor));
         switch (kind) {
             case TEXT -> {
-                data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, shown(text)));
+                Component content = shown(text);
+                data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, content));
                 data.add(new EntityData<>(IDX_LINE_WIDTH, EntityDataTypes.INT, lineWidth));
-                data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, backgroundArgb));
+                data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, shownBackground(content)));
                 data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
-                data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, textFlags));
+                data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(content)));
             }
             case ITEM -> {
                 data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ITEMSTACK, item));

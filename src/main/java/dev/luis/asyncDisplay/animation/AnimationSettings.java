@@ -55,6 +55,14 @@ public final class AnimationSettings {
         this.scale = Math.max(0.01D, scale);
     }
 
+    public boolean block(boolean flat) {
+        return !perLine && !flat;
+    }
+
+    public double blockOffset(int rows, double lineHeight) {
+        return rowStartOffset - (rows - 1) * lineHeight;
+    }
+
     public boolean isPerLine() {
         return perLine;
     }

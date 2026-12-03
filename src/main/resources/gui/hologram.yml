@@ -14,6 +14,7 @@ symbols:
     modelstyle: "<sprite:items:item/painting>"
     modelanimation: "<sprite:items:item/clock_00>"
     modelbedrock: "<sprite:blocks:block/amethyst_block>"
+    bedrockview: "<sprite:blocks:block/bedrock>"
     text: "<sprite:items:item/writable_book>"
     item: "<sprite:items:item/golden_apple>"
     block: "<sprite:blocks:block/bricks>"
@@ -187,6 +188,7 @@ screens:
       - { label: "Style", form: style }
       - { label: "Position", form: position }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
+      - { label: "Bedrock", form: bedrockview }
     extra-links:
       - { label: "Attach", form: attach }
     life-links:
@@ -218,6 +220,7 @@ screens:
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
+      - { label: "Bedrock", form: bedrockview }
     life-links:
       - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, copyequipment, undo, delete ]
@@ -341,7 +344,16 @@ screens:
       - "<sprite:blocks:block/amethyst_block> <white>{bedrock.mode^|SIMPLIFIED}"
     fields:
       - { key: bedrock.mode, type: option, label: "Bedrock players see", default: SIMPLIFIED, options: [ SIMPLIFIED, "OFF", HOLOGRAM ] }
+      - { key: bedrock.visible, type: bool, label: "Bedrock players see this model", default: true }
       - { key: bedrock.text, type: lines, label: "Replacement hologram", height: 70 }
+
+  bedrockview:
+    title: "<#00B0FF>{name} <gray>▷ Bedrock"
+    state:
+      - "<sprite:blocks:block/bedrock> <white>Visible {bedrock.visible|true}  <white>Own rows <#00B0FF>{bedrock.text#}"
+    fields:
+      - { key: bedrock.visible, type: bool, label: "Bedrock players see this", default: true }
+      - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 70 }
 
   text:
     title: "<#00B0FF>{name} <gray>▷ Text"
@@ -357,7 +369,6 @@ screens:
     fields:
       - { key: item, type: text, label: "Item", format: id }
       - { key: item-transform, type: option, label: "Transform", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
-      - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 60 }
     actions: [ fromhand ]
 
   block:
@@ -366,7 +377,6 @@ screens:
       - "<sprite:blocks:block/bricks> <white>{block^}"
     fields:
       - { key: block, type: text, label: "Block state", format: id }
-      - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 60 }
     actions: [ fromhand ]
 
   style:
@@ -426,9 +436,9 @@ screens:
   rows:
     title: "<#00B0FF>{name} <gray>▷ Rows"
     state:
-      - "<sprite:blocks:block/ladder> <white>One by one {lines.per-line|true}"
+      - "<sprite:blocks:block/ladder> <white>One display per row {lines.per-line|true}"
     fields:
-      - { key: lines.per-line, type: bool, label: "Rows move one by one", default: true }
+      - { key: lines.per-line, type: bool, label: "One display per row (off: one block)", default: true }
       - { key: lines.row-spacing, type: number, label: "Row spacing", default: 0.28, range: [ 0, 200, 1 ], unit: cm }
       - { key: lines.row-start-offset, type: number, label: "First row offset", default: 0, range: [ -300, 300, 1 ], unit: cm }
       - { key: lines.row-delay-millis, type: int, label: "Row delay", default: 60, range: [ 0, 2000, 10 ], unit: ms }

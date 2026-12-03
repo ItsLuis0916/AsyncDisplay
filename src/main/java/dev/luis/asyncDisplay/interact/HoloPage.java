@@ -11,4 +11,10 @@ public record HoloPage(String name, List<PageLine> lines) {
     public int rowCount() {
         return lines.size();
     }
+
+    public boolean hot(int index, int hovered) {
+        if (index == hovered) return true;
+        if (hovered < 0 || hovered >= lines.size() || index >= lines.size()) return false;
+        return lines.get(index).sharesHover(lines.get(hovered));
+    }
 }

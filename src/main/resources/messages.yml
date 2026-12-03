@@ -468,6 +468,8 @@ npc-set-keys:
   - rig.enabled
   - rig.model
   - rig.idle
+  - bedrock.visible
+  - bedrock.text
 
 set-keys:
   - text
@@ -478,7 +480,9 @@ set-keys:
   - style.view-distance
   - style.background
   - bedrock.text
+  - bedrock.visible
   - animation.enabled
+  - animation.lines.per-line
   - animation.frames
   - animation.transition.type
   - animation.bar.mode

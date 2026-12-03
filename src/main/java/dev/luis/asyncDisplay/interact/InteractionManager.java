@@ -80,10 +80,15 @@ public final class InteractionManager {
 
         Player viewer = snapshot.player();
 
-        advanceSwitch(session, interact, now);
+        advanceSwitch(session, interact, now, settings.block(board.flat()) ? 0 : interact.lastAnimatedLine());
 
         HoloPage page = interact.page(session.page());
         if (page == null) return;
+
+        if (settings.block(board.flat())) {
+            renderBlock(board, settings, interact, page, snapshot, session, boardScale, now);
+            return;
+        }
 
         int rows = interact.rowCount();
         boolean pageChanged = session.renderedPage() != session.page();
@@ -92,7 +97,7 @@ public final class InteractionManager {
         if (pageChanged || refreshDue) {
             for (int index = 0; index < rows; index++) {
                 PageLine line = index < page.rowCount() ? page.lines().get(index) : null;
-                String raw = line == null ? "" : line.textFor(hot(page, index, session.hoveredRow()));
+                String raw = line == null ? "" : line.textFor(page.hot(index, session.hoveredRow()));
                 if (!pageChanged && !Placeholders.has(raw)) continue;
                 board.sendViewerText(viewer, index, raw);
             }
@@ -156,16 +161,66 @@ public final class InteractionManager {
                 new HoverTarget(key(board.name()), settings, page.lines().get(hit), session, board.origin()));
     }
 
-    private static boolean hot(HoloPage page, int index, int hovered) {
-        if (index == hovered) return true;
-        if (hovered < 0 || hovered >= page.rowCount() || index >= page.rowCount()) return false;
-        return page.lines().get(index).sharesHover(page.lines().get(hovered));
+    private void renderBlock(PacketBoard board,
+                             AnimationSettings settings,
+                             InteractSettings interact,
+                             HoloPage page,
+                             Viewer snapshot,
+                             ViewerSession session,
+                             float boardScale,
+                             long now) {
+
+        Player viewer = snapshot.player();
+        boolean pageChanged = session.renderedPage() != session.page();
+        boolean refreshDue = now - session.lastRefresh() >= refreshMillis.getAsLong();
+        boolean switching = session.phase() != ViewerSession.Switch.NONE;
+        BlockLayout layout = BlockLayout.of(page, session.hoveredRow(), board::visualRows);
+
+        if (pageChanged || refreshDue && Placeholders.has(layout.text())) {
+            board.sendViewerText(viewer, 0, layout.text());
+        }
+        if (pageChanged || refreshDue) session.lastRefresh(now);
+
+        int opacity = board.style().textOpacity() & 0xFF;
+        float y = (float) (settings.blockOffset(layout.rows(), board.lineHeight()) * boardScale);
+        Vector3f scale = new Vector3f(boardScale, boardScale, boardScale);
+
+        if (switching) {
+            boolean leaving = session.phase() == ViewerSession.Switch.OUT;
+            double progress = switchProgress(session, interact, now, 0);
+            double eased = leaving
+                    ? interact.switchOutEasing().clamped(progress)
+                    : interact.switchInEasing().clamped(progress);
+            double travel = leaving ? eased : 1.0D - eased;
+            double visible = leaving ? 1.0D - progress : progress;
+            double sign = leaving ? interact.switchOutSign() : interact.switchInSign();
+            float shift = (float) (sign * interact.switchDistance() * travel * boardScale);
+            int alpha = (int) Math.round(1.0D + visible * (opacity - 1.0D));
+            board.sendViewerTransform(viewer, 0, new Vector3f(shift, y, 0.0F), scale, 0, STEP_TICKS, alpha);
+        } else if (pageChanged) {
+            board.sendViewerTransform(viewer, 0, new Vector3f(0.0F, y, 0.0F), scale, 0, 0, opacity);
+        }
+        session.renderedPage(session.page());
+
+        int hit = hitTest(snapshot.eye(), board, settings, interact, page, boardScale, session);
+        if (hit == session.hoveredRow()) return;
+        session.hoveredRow(hit);
+        board.sendViewerText(viewer, 0, BlockLayout.of(page, hit, board::visualRows).text());
+
+        if (hit < 0) {
+            hovered.remove(viewer.getUniqueId());
+            return;
+        }
+
+        play(viewer, interact.hoverSound(), board.origin());
+        hovered.put(viewer.getUniqueId(),
+                new HoverTarget(key(board.name()), settings, page.lines().get(hit), session, board.origin()));
     }
 
     private void sendGroupText(PacketBoard board, HoloPage page, Player viewer, int index, boolean hover) {
         if (index >= page.rowCount()) return;
         for (int row = 0; row < page.rowCount(); row++) {
-            if (row == index || hot(page, row, index)) sendHoverText(board, page, viewer, row, hover);
+            if (row == index || page.hot(row, index)) sendHoverText(board, page, viewer, row, hover);
         }
     }
 
@@ -206,11 +261,11 @@ public final class InteractionManager {
                 0, durationTicks, alpha);
     }
 
-    private static void advanceSwitch(ViewerSession session, InteractSettings interact, long now) {
+    private static void advanceSwitch(ViewerSession session, InteractSettings interact, long now, int lastLine) {
         if (session.phase() == ViewerSession.Switch.NONE) return;
 
         long half = Math.max(1L, interact.switchMillis())
-                + interact.switchRowDelayMillis() * interact.lastAnimatedLine();
+                + interact.switchRowDelayMillis() * lastLine;
         if (now - session.switchStart() < half) return;
 
         if (session.phase() == ViewerSession.Switch.OUT) {
@@ -274,19 +329,23 @@ public final class InteractionManager {
 
         boolean switching = session.phase() != ViewerSession.Switch.NONE;
 
+        boolean block = settings.block(board.flat());
+        BlockLayout layout = block ? BlockLayout.of(page, session.hoveredRow(), board::visualRows) : null;
+
         int best = -1;
         double bestDistance = Double.MAX_VALUE;
 
         for (int index = 0; index < page.rowCount(); index++) {
             PageLine line = page.lines().get(index);
             if (!interact.isHoverable(line)) continue;
-            if (switching && !line.fixed()) continue;
+            if (switching && (block || !line.fixed())) continue;
 
-            InteractSettings.Zone zone = interact.zone(line, settings.rowStartOffset(), settings.rowSpacing(),
-                    textCenter.getAsDouble());
+            InteractSettings.Zone zone = block
+                    ? interact.blockZone(line, layout, settings.rowStartOffset(), board.lineHeight())
+                    : interact.zone(line, settings.rowStartOffset(), settings.rowSpacing(), textCenter.getAsDouble());
             double centerX = localX - line.offsetX() * boardScale;
             double centerY = localY - zone.center() * boardScale;
-            double halfWidth = interact.halfWidthOf(line) * boardScale * line.ownScale();
+            double halfWidth = interact.halfWidthOf(line) * boardScale * (block ? 1.0D : line.ownScale());
             double halfHeight = zone.halfHeight() * boardScale;
 
             if (Math.abs(centerX) > halfWidth || Math.abs(centerY) > halfHeight) continue;

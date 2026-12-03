@@ -14,6 +14,7 @@ public record HologramSpec(Content content,
                            String block,
                            DisplayStyle style,
                            List<String> bedrockText,
+                           boolean bedrockVisible,
                            AnimationSettings animation) {
 
     public enum Content {
@@ -40,6 +41,7 @@ public record HologramSpec(Content content,
                 root.getString("block", ""),
                 DisplayStyle.read(root, defaultViewDistance),
                 root.getStringList("bedrock.text"),
+                root.getBoolean("bedrock.visible", true),
                 animation);
     }
 
@@ -54,5 +56,9 @@ public record HologramSpec(Content content,
 
     public boolean animated() {
         return framed() || paged();
+    }
+
+    public boolean singleDisplay() {
+        return animated() && animation.block(false);
     }
 }

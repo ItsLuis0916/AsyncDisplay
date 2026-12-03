@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.util;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ObjectComponent;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
@@ -23,6 +24,8 @@ public final class TextFormat {
     private static final int PARSED_MAX = 4096;
     private static final Map<String, Component> PARSED = new ConcurrentHashMap<>();
     private static final Map<Component, Component> BEDROCK = new ConcurrentHashMap<>();
+
+    private static volatile Component objectSymbol = Component.empty();
 
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
             .character('&')
@@ -60,19 +63,39 @@ public final class TextFormat {
         return open >= 0 && raw.indexOf('>', open) > open;
     }
 
+    public static void objectSymbol(String raw) {
+        objectSymbol = parse(raw);
+        BEDROCK.clear();
+    }
+
     public static Component bedrock(Component component) {
         if (component == null) return Component.empty();
         Component cached = BEDROCK.get(component);
         if (cached != null) return cached;
+        Component bare = strip(component);
         List<Component> runs = new ArrayList<>();
         StringBuilder text = new StringBuilder();
         Style[] current = new Style[1];
-        if (!flatten(component, Style.empty(), runs, text, current)) return component;
-        close(runs, text, current[0]);
-        Component flat = runs.size() == 1 ? runs.getFirst() : Component.text().append(runs).build();
+        Component flat = bare;
+        if (flatten(bare, Style.empty(), runs, text, current)) {
+            close(runs, text, current[0]);
+            flat = runs.size() == 1 ? runs.getFirst() : Component.text().append(runs).build();
+        }
+        if (blank(flat)) flat = Component.empty();
         if (BEDROCK.size() >= PARSED_MAX) BEDROCK.clear();
         BEDROCK.put(component, flat);
         return flat;
+    }
+
+    private static Component strip(Component node) {
+        List<Component> children = node.children().stream().map(TextFormat::strip).toList();
+        if (!(node instanceof ObjectComponent)) return node.children(children);
+        return Component.text().style(node.style()).append(objectSymbol).append(children).build();
+    }
+
+    private static boolean blank(Component component) {
+        return PlainTextComponentSerializer.plainText().serialize(component).codePoints()
+                .allMatch(code -> Character.isWhitespace(code) || Character.isSpaceChar(code));
     }
 
     private static boolean flatten(Component node, Style inherited, List<Component> runs, StringBuilder text,

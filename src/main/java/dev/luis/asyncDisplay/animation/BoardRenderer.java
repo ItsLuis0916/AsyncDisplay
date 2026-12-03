@@ -39,7 +39,8 @@ public final class BoardRenderer {
 
         boolean refreshDue = now - lastRefresh.getOrDefault(board.name(), 0L) >= refreshMillis.getAsLong();
 
-        List<String> lines = frame.lines();
+        boolean block = settings.block(board.flat());
+        List<String> lines = block ? List.of(String.join("\n", frame.lines())) : frame.lines();
         BarMode barMode = board.flat() ? BarMode.NONE : settings.bar().mode();
 
         int barRows = switch (barMode) {
@@ -61,14 +62,23 @@ public final class BoardRenderer {
 
         int barRow = barMode == BarMode.NONE ? -1 : resolveBarRow(settings, lines.size());
 
+        int textRows = block ? board.visualRows(lines.getFirst()) : lines.size();
+        boolean above = block && barRow == 0;
+
         for (int index = 0; index < lines.size(); index++) {
             double slot = barRow >= 0 && index >= barRow ? index + 1 : index;
-            renderRow(board, settings, state, index, lines.get(index), slot, now, freshPhase, refreshDue);
+            double offset = block
+                    ? settings.blockOffset(textRows, board.lineHeight()) - (above ? settings.rowSpacing() : 0.0D)
+                    : settings.rowStartOffset() - slot * settings.rowSpacing();
+            int opacity = block ? board.style().textOpacity() & 0xFF : 255;
+            renderRow(board, settings, state, index, lines.get(index), offset, opacity, now, freshPhase, refreshDue);
         }
 
         if (barMode != BarMode.NONE) {
             double slot = barRow >= 0 ? barRow : lines.size();
-            renderBar(board, settings, state, lines.size(), slot, now, freshPhase);
+            double drop = slot * settings.rowSpacing();
+            if (block) drop = above ? 0.0D : (textRows - 1) * board.lineHeight() + settings.rowSpacing();
+            renderBar(board, settings, state, lines.size(), slot, drop, now, freshPhase);
         }
 
         if (refreshDue) lastRefresh.put(board.name(), now);
@@ -85,7 +95,8 @@ public final class BoardRenderer {
                            AnimationState state,
                            int index,
                            String line,
-                           double slot,
+                           double offset,
+                           int opacity,
                            long now,
                            boolean freshPhase,
                            boolean refreshDue) {
@@ -93,7 +104,7 @@ public final class BoardRenderer {
         String key = board.name() + "#" + index;
 
         float scale = rowScale(board, settings);
-        double offsetY = (settings.rowStartOffset() - slot * settings.rowSpacing()) * scale;
+        double offsetY = offset * scale;
 
         board.setRowLook(index, board.style());
 
@@ -116,7 +127,7 @@ public final class BoardRenderer {
 
         if (state.phase() == AnimationState.Phase.HOLDING) {
             if (freshPhase) {
-                board.setTransformAndOpacity(index, rest, rowScale, 0, 0, 255);
+                board.setTransformAndOpacity(index, rest, rowScale, 0, 0, opacity);
             }
             return;
         }
@@ -143,7 +154,7 @@ public final class BoardRenderer {
         }
 
         int alpha = settings.isFade() ? fadeAlpha(settings, state, index, now) : 255;
-        board.setTransformAndOpacity(index, position, rowScale, 0, STEP_TICKS, alpha);
+        board.setTransformAndOpacity(index, position, rowScale, 0, STEP_TICKS, alpha * opacity / 255);
     }
 
     private static float rowScale(PacketBoard board, AnimationSettings settings) {
@@ -191,6 +202,7 @@ public final class BoardRenderer {
                            AnimationState state,
                            int lineCount,
                            double slot,
+                           double drop,
                            long now,
                            boolean freshPhase) {
 
@@ -200,7 +212,7 @@ public final class BoardRenderer {
         double thicknessDrift = (bar.thickness() - 1.0D) * ROW_HEIGHT * 0.5D;
 
         double offsetY = (settings.rowStartOffset() + bar.offsetY()
-                - thicknessDrift - slot * settings.rowSpacing()) * boardScale;
+                - thicknessDrift - drop) * boardScale;
         Vector3f rest = new Vector3f((float) (bar.offsetX() * boardScale), (float) offsetY, 0.0F);
 
         if (bar.mode() == BarMode.DOTS) {

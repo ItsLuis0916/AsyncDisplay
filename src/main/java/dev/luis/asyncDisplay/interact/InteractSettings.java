@@ -289,4 +289,12 @@ public final class InteractSettings {
         double half = (line.hitHalfHeight() > 0.0D ? line.hitHalfHeight() : rowSpacing * hoverHalfHeight) * own;
         return new Zone(center, half);
     }
+
+    public Zone blockZone(PageLine line, BlockLayout layout, double rowStartOffset, double lineHeight) {
+        int span = layout.span(line.line());
+        double center = rowStartOffset + lineHeight - (layout.top(line.line()) + span / 2.0D) * lineHeight
+                + line.hitOffsetY();
+        double half = line.hitHalfHeight() > 0.0D ? line.hitHalfHeight() : span * lineHeight / 2.0D;
+        return new Zone(center, half);
+    }
 }

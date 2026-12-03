@@ -30,7 +30,9 @@ public record NpcSpec(String entity,
                       Emote idle,
                       long idleMillis,
                       double width,
-                      double height) {
+                      double height,
+                      boolean bedrockVisible,
+                      List<String> bedrockText) {
 
     public static final List<String> SLOTS =
             List.of("main-hand", "off-hand", "helmet", "chestplate", "leggings", "boots");
@@ -64,7 +66,9 @@ public record NpcSpec(String entity,
                 Emote.parse(root.getString("emote.idle")),
                 Math.max(1L, root.getLong("emote.idle-seconds", 10L)) * 1000L,
                 root.getDouble("hitbox.width", 0.0D),
-                root.getDouble("hitbox.height", 0.0D));
+                root.getDouble("hitbox.height", 0.0D),
+                root.getBoolean("bedrock.visible", true),
+                lines(root, "bedrock.text"));
     }
 
     public double bodyHeight(double typeHeight, double poseFactor) {
