@@ -384,8 +384,6 @@ public final class PacketDisplay {
     }
 
     static boolean reachable(Player player) {
-        java.net.InetSocketAddress address = player.getAddress();
-        if (address == null || address.getPort() == 0) return false;
         Object channel = PacketEvents.getAPI().getPlayerManager().getChannel(player);
         if (channel == null) return false;
         for (Class<?> type = channel.getClass(); type != null; type = type.getSuperclass()) {
