@@ -376,9 +376,19 @@ public final class PacketDisplay {
         this.counter = counter;
     }
 
-    void send(Player player, PacketWrapper<?> packet) {
+    static boolean reachable(Player player) {
+        java.net.InetSocketAddress address = player.getAddress();
+        if (address == null || address.getPort() == 0) return false;
         Object channel = PacketEvents.getAPI().getPlayerManager().getChannel(player);
-        if (channel == null || channel.getClass().getName().endsWith("EmbeddedChannel")) return;
+        if (channel == null) return false;
+        for (Class<?> type = channel.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().endsWith("EmbeddedChannel")) return false;
+        }
+        return true;
+    }
+
+    void send(Player player, PacketWrapper<?> packet) {
+        if (!reachable(player)) return;
         if (counter != null) counter.add(1L);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
