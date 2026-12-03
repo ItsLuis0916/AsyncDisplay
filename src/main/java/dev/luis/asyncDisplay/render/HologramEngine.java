@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.render;
 
+import java.util.function.BiConsumer;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.AnimationState;
@@ -76,6 +78,7 @@ public final class HologramEngine implements Stage {
     }
 
     private static final String BEDROCK_SUFFIX = "~b";
+    private static final String EDITOR_SUFFIX = "~e";
     private static final String NAMESPACE = "minecraft:";
     private static final int ATTACH_DEPTH = 8;
     private static final String ATTACH_KEY = "attach:";
@@ -111,6 +114,8 @@ public final class HologramEngine implements Stage {
     private final PacketCounter reactions = new PacketCounter();
     private final LifeSettings lifeSettings;
     private final LifeEngine life;
+    private final EditorMarks marks = new EditorMarks();
+    private final CollisionEngine collisions;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -133,6 +138,30 @@ public final class HologramEngine implements Stage {
         this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets);
         this.lifeSettings = LifeSettings.read(settings.file());
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
+        this.collisions = new CollisionEngine(plugin, settings, store, targets);
+        npcs.followers(this::followAttached);
+    }
+
+    private void followAttached(String npc, Player viewer, double raise, float factor, int span,
+                                BiConsumer<Player, PacketWrapper<?>> sink) {
+        for (Live entry : live.values()) {
+            if (entry.attach == null || !entry.attach.to().equals(npc)) continue;
+            double offset = entry.attach.lift(factor, raise);
+            entry.java.follow(viewer, offset, factor, span, sink);
+            if (entry.flat != null) entry.flat.follow(viewer, offset, factor, span, sink);
+        }
+    }
+
+    private double crown(String name, double row, int depth) {
+        Bounds bounds = bounds(name);
+        double top = Math.max(bounds == null ? 0.0D : bounds.top(), npcs.nameTop(name));
+        if (depth <= 0) return top;
+        for (Map.Entry<String, Live> other : live.entrySet()) {
+            Attach attach = other.getValue().attach;
+            if (attach == null || !attach.to().equals(name)) continue;
+            top = EditorMarks.stacked(top, attach.y() + crown(other.getKey(), row, depth - 1), row);
+        }
+        return top;
     }
 
     public void viewer(Viewer viewer) {
@@ -155,6 +184,38 @@ public final class HologramEngine implements Stage {
         else previews.put(name, preview);
     }
 
+    public void editor(UUID uuid, String highlight) {
+        marks.editor(uuid, highlight);
+    }
+
+    public void editorOff(UUID uuid) {
+        marks.off(uuid);
+    }
+
+    public void ghost(UUID uuid, String name) {
+        collisions.ghost(uuid, name);
+    }
+
+    public void unghost(UUID uuid, String name) {
+        collisions.unghost(uuid, name);
+    }
+
+    public boolean supports(Player player) {
+        return collisions.supports(player);
+    }
+
+    private CollisionEngine.Shape shape(DisplayObject object) {
+        String name = object.name();
+        if (object.type() == ObjectType.MODEL) return models.shape(name);
+        if (object.type() == ObjectType.NPC) {
+            Target npc = npcs.target(name);
+            return npc == null ? null : CollisionEngine.Shape.body(npc.world(), npcs.box(name));
+        }
+        Live entry = live.get(name);
+        return entry == null || entry.target == null ? null
+                : CollisionEngine.Shape.body(entry.target.world(), entry.target.box());
+    }
+
     public HologramSpec spec(String name) {
         Live entry = live.get(name);
         return entry == null ? null : entry.spec;
@@ -173,7 +234,8 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean click(Player player, boolean leftClick) {
-        return models.click(player, leftClick);
+        String barrier = collisions.aimed(player, settings.clickReach());
+        return barrier != null ? clickTarget(player, barrier, leftClick) : models.click(player, leftClick);
     }
 
     public String target(int entityId) {
@@ -370,11 +432,85 @@ public final class HologramEngine implements Stage {
         ViewerReset.guard(() -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
         ViewerReset.guard(() -> holograms(now, snapshot, rangeTick));
         ViewerReset.guard(() -> models.tick(snapshot, previews, reborn, now, rangeTick));
+        ViewerReset.guard(() -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
         ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        ViewerReset.guard(() -> marks(snapshot, reborn, rangeTick));
         packets.roll();
         reactions.roll();
         models.packets().roll();
         npcs.packets().roll();
+    }
+
+    private void marks(Map<UUID, Viewer> snapshot, List<UUID> reborn, boolean rangeTick) {
+        if (marks.idle()) return;
+        List<UUID> gone = marks.drainLeft();
+        for (UUID uuid : gone) {
+            String old = marks.lit.remove(uuid);
+            if (old != null) apply(old, uuid, Overlay.NONE);
+        }
+        for (PacketBoard label : marks.labels.values()) {
+            gone.forEach(label::forgetViewer);
+            reborn.forEach(label::forgetViewer);
+        }
+        highlight();
+        labels(marks.viewers(snapshot), rangeTick);
+        flush();
+    }
+
+    private void highlight() {
+        Overlay glow = new Overlay(1.0F, 0.0F, 0.0F, settings.highlightColor(), null, 0);
+        marks.highlights().forEach((uuid, name) -> {
+            String old = marks.lit.get(uuid);
+            if (old != null && !old.equals(name)) apply(old, uuid, Overlay.NONE);
+            if (name.equals(EditorMarks.NOTHING)) {
+                marks.lit.remove(uuid);
+                return;
+            }
+            marks.lit.put(uuid, name);
+            apply(name, uuid, glow);
+        });
+    }
+
+    private void labels(Map<UUID, Viewer> viewers, boolean rangeTick) {
+        if (viewers.isEmpty() || !settings.editorLabels()) {
+            marks.labels.values().forEach(PacketBoard::remove);
+            marks.labels.clear();
+            return;
+        }
+        marks.labels.entrySet().removeIf(entry -> {
+            if (store.get(entry.getKey()) != null) return false;
+            entry.getValue().remove();
+            return true;
+        });
+        DisplayStyle style = settings.editorLabelStyle();
+        for (DisplayObject object : store.all()) {
+            String name = object.name();
+            PacketBoard label = marks.labels.get(name);
+            if (label != null && !rangeTick && !previews.containsKey(name)) continue;
+            Position at = position(name);
+            World world = at == null ? null : Bukkit.getWorld(at.world());
+            if (world == null) {
+                if (label != null) {
+                    label.remove();
+                    marks.labels.remove(name);
+                }
+                continue;
+            }
+            double row = settings.rowHeight() * style.scale() + settings.editorLabelOffset();
+            double lift = crown(name, row, ATTACH_DEPTH) + settings.editorLabelOffset();
+            org.bukkit.Location origin = new org.bukkit.Location(world, at.x(), at.y() + lift, at.z());
+            boolean created = label == null;
+            if (created) {
+                label = board(name + EDITOR_SUFFIX, origin, false);
+                label.style(style);
+                label.content(display -> {
+                });
+                marks.labels.put(name, label);
+            }
+            label.origin(origin);
+            label.lines(List.of(settings.editorLabelFormat().replace("{name}", name)), created, style.scale());
+            label.sync(viewers, rangeTick || created);
+        }
     }
 
     private void holograms(long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
@@ -742,6 +878,8 @@ public final class HologramEngine implements Stage {
 
     public synchronized void shutdown() {
         stopped = true;
+        marks.clear();
+        collisions.shutdown();
         live.forEach(this::drop);
         live.clear();
         outbox.flush();

@@ -12,7 +12,7 @@ help:
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list [all|holograms|npcs|models] [search] [page]"
-  - "<#00B0FF>/display wand|undo|reload|debug"
+  - "<#00B0FF>/display editor|undo|reload|debug"
 
 help-template:
   - "<#00B0FF>/display template list <white>- reaction templates"
@@ -75,7 +75,7 @@ npc:
   point-added: "{prefix}<#00B0FF>{name} <white>has <#00B0FF>{count} <white>waypoints."
   points-left: "{prefix}<#00B0FF>{name} <white>has <#00B0FF>{count} <white>waypoints left."
   points-cleared: "{prefix}Waypoints of <#00B0FF>{name} <white>removed."
-  record-on: "{prefix}Left click with the wand adds a waypoint to <#00B0FF>{name}<white>."
+  record-on: "{prefix}Left click with an editor tool adds a waypoint to <#00B0FF>{name}<white>."
   record-off: "{prefix}Waypoint recording for <#00B0FF>{name} <white>stopped."
   emote: "{prefix}<#00B0FF>{name} <white>plays <#00B0FF>{emote}<white>."
   unknown-emote: "{prefix}<#FF0000>Use {allowed}."
@@ -145,6 +145,8 @@ log:
   merged: "{count} missing keys added to {name}"
   broken: "{name}.yml is not readable. The file stays untouched."
   scan-failed: "Could not read the objects folder: {name}"
+  editor-save-failed: "Could not save the editor inventory backup of {name}"
+  editor-restore-failed: "Could not restore the editor inventory of {name}. The file in the editor folder stays."
 
 store:
   damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."
@@ -163,18 +165,12 @@ undo:
   kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   empty: "{prefix}<#FF0000>Nothing to undo."
 
-wand:
-  item-name: "<#00B0FF><b>Editor Wand"
-  item-lore:
-    - "<white>Right click: grab"
-    - "<white>Scroll: distance, angle or size"
-    - "<white>Sneak + scroll: switch mode"
-    - "<white>Left click: place"
-    - "<white>Sneak + right click: dialog"
-    - "<white>Sneak + left click: undo"
-    - "<white>Sneak + swap hands: capture displays"
-    - "<white>Swap hands while holding: grid on or off"
-  given: "{prefix}Editor wand added."
+editor:
+  entered: "{prefix}Editor mode on. Your inventory is saved."
+  left: "{prefix}Editor mode off. Your inventory is back."
+  recovered: "{prefix}Your inventory from the editor is back."
+  save-failed: "{prefix}<#FF0000>Could not save your inventory. Editor mode stays off."
+  restore-failed: "{prefix}<#FF0000>Could not restore your inventory. The backup file stays, ask an admin."
   grabbed: "{prefix}Holding <#00B0FF>{name}<white>."
   released: "{prefix}<#00B0FF>{name} <white>placed."
   cancelled: "{prefix}<#FF0000>Grab cancelled."
@@ -183,10 +179,20 @@ wand:
   actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
   grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <dark_gray>| <white><key:key.swapOffhand>"
   grid-off: " <dark_gray>| <white>Grid off <dark_gray>| <white><key:key.swapOffhand>"
+  snap-on: "<white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}°"
+  snap-off: "<white>Grid <#00B0FF>off"
   mode:
     move: "Move"
     rotate: "Rotate"
     scale: "Size"
+
+redo:
+  change: "{prefix}Change on <#00B0FF>{name} <white>redone."
+  create: "{prefix}Creating <#00B0FF>{name} <white>redone."
+  delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again."
+  import: "{prefix}Import redone, <#00B0FF>{count} <white>objects."
+  kept: "{prefix}<#FF0000>{name} was changed in the meantime and stays."
+  empty: "{prefix}<#FF0000>Nothing to redo."
 
 dialog:
   home:
@@ -347,6 +353,10 @@ dialog:
       simplified: "Simplified model"
       "off": "Nothing"
       hologram: "Replacement hologram"
+    collision-mode:
+      "off": "No collision"
+      box: "One box"
+      parts: "Box per part"
     transition-type:
       slide: "Slide"
     preset:
@@ -396,7 +406,7 @@ dialog:
       alone: "When alone"
   button:
     create: "Create"
-    wand: "Editor wand"
+    mode: "Editor mode"
     previous: "Previous page"
     next: "Next page"
     name: "Name"
@@ -423,7 +433,7 @@ dialog:
     addpoint: "Add waypoint here"
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
-    recordpoints: "Wand records waypoints"
+    recordpoints: "Record waypoints"
     center: "Center on block"
     editor: "Editor settings"
     templates: "Add from template"
@@ -470,6 +480,8 @@ npc-set-keys:
   - rig.idle
   - bedrock.visible
   - bedrock.text
+  - collision.mode
+  - collision.padding
 
 set-keys:
   - text
@@ -496,6 +508,8 @@ set-keys:
   - animation.near-radius
   - animation.click-button
   - bedrock.mode
+  - collision.mode
+  - collision.padding
 
 import:
   dry: "{prefix}Dry run: <#00B0FF>{npcs} <white>NPCs, <#00B0FF>{holograms} <white>holograms, <#00B0FF>{animations} <white>animations, <#00B0FF>{notes} <white>notes. Nothing written."

@@ -5,8 +5,13 @@ import dev.luis.asyncDisplay.object.Position;
 public record Snap(boolean on, double move, double angle) {
 
     public Position apply(Position raw, boolean rotated) {
+        return apply(raw, true, rotated);
+    }
+
+    public Position apply(Position raw, boolean moved, boolean rotated) {
         if (!on) return raw;
-        return new Position(raw.world(), nearest(raw.x(), move), nearest(raw.y(), move), nearest(raw.z(), move),
+        return new Position(raw.world(), moved ? nearest(raw.x(), move) : raw.x(),
+                moved ? nearest(raw.y(), move) : raw.y(), moved ? nearest(raw.z(), move) : raw.z(),
                 rotated ? (float) (nearest(raw.yaw(), angle) % 360.0D) : raw.yaw(), raw.pitch());
     }
 

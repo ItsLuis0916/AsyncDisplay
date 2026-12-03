@@ -1,6 +1,6 @@
 package dev.luis.asyncDisplay.interact;
 
-import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -14,24 +14,24 @@ import java.util.function.Supplier;
 public final class InteractListener implements Listener {
 
     private final InteractionManager interactions;
-    private final Wand wand;
+    private final EditorMode editor;
     private final Supplier<HologramEngine> engine;
 
     private final ClickGate gate;
 
-    public InteractListener(InteractionManager interactions, Wand wand, Supplier<HologramEngine> engine,
+    public InteractListener(InteractionManager interactions, EditorMode editor, Supplier<HologramEngine> engine,
                             ClickGate gate) {
         this.gate = gate;
         this.engine = engine;
         this.interactions = interactions;
-        this.wand = wand;
+        this.editor = editor;
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() == EquipmentSlot.OFF_HAND
                 && !event.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
-        if (wand.isWand(event.getPlayer().getInventory().getItemInMainHand())) return;
+        if (editor.active(event.getPlayer().getUniqueId())) return;
 
         Action action = event.getAction();
         boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;

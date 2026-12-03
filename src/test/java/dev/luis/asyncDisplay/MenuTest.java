@@ -64,7 +64,7 @@ class MenuTest {
 
     @Test
     void startPageHoldsFewButtonsInAFixedOrder() throws Exception {
-        assertEquals(List.of("holograms", "npcs", "models", "nearby", "search", "create", "wand", "editor"),
+        assertEquals(List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor"),
                 ObjectList.HOME);
         YamlConfiguration messages = load("messages.yml");
         assertEquals("36 objects on this server",

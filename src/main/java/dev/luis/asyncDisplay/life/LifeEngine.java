@@ -453,7 +453,7 @@ public final class LifeEngine {
         if (old.scale() == scale && old.lift() == lift && old.spin() == turn
                 && (color == null ? old.glow() == null : color.equals(old.glow()))
                 && (lines == null ? old.text() == null : lines.equals(old.text()))) return;
-        int ticks = bob >= 0 || spin >= 0 ? settings.motionTicks() : settings.transitionTicks();
+        int ticks = bob >= 0 || spin >= 0 ? settings.motionTicks() + 1 : settings.transitionTicks();
         Overlay next = new Overlay(scale, lift, turn, color, lines, ticks);
         presence.applied = next;
         changes++;

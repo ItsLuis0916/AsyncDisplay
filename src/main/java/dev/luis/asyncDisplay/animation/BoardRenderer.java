@@ -23,9 +23,9 @@ public final class BoardRenderer {
 
     private final Map<String, Integer> sounded = new HashMap<>();
 
-    private static final int STEP_TICKS = 1;
+    private final Map<String, Integer> barSerial = new HashMap<>();
 
-    private static final long ARM_MILLIS = 100L;
+    private final Tweens tweens = new Tweens();
 
     private final Map<String, Long> lastRefresh = new HashMap<>();
 
@@ -52,6 +52,7 @@ public final class BoardRenderer {
 
         if (board.rowCount() != total) {
             lastText.keySet().removeIf(key -> key.startsWith(board.name() + "#"));
+            tweens.forget(board.name() + "#");
         }
         board.ensureRows(total);
         board.trimTo(total);
@@ -108,6 +109,23 @@ public final class BoardRenderer {
 
         board.setRowLook(index, board.style());
 
+        Vector3f rest = new Vector3f(0.0F, (float) offsetY, 0.0F);
+        Vector3f rowScale = new Vector3f(scale, scale, scale);
+
+        boolean owned = false;
+        if (state.phase() != AnimationState.Phase.HOLDING || tweens.has(key)) {
+            Vector3f away = offsetBy(rest, settings.transitionDirection(),
+                    settings.transitionDistance() * scale);
+            Vector3f from = offsetBy(rest, settings.enterDirection(),
+                    settings.enterDistance() * scale);
+            owned = tweens.run(key, settings, state, settings.rowDelayMillis() * index, opacity, rest, away, from, now,
+                    (position, alpha, duration) ->
+                            board.setTransformAndOpacity(index, position, rowScale, 0, duration, alpha));
+        }
+        if (!owned && freshPhase) {
+            board.setTransformAndOpacity(index, rest, rowScale, 0, 0, opacity);
+        }
+
         boolean dynamic = Placeholders.has(line);
         String previous = lastText.get(key);
 
@@ -122,29 +140,8 @@ public final class BoardRenderer {
             board.setPlaceholderText(index, line);
         }
 
-        Vector3f rest = new Vector3f(0.0F, (float) offsetY, 0.0F);
-        Vector3f rowScale = new Vector3f(scale, scale, scale);
-
-        if (state.phase() == AnimationState.Phase.HOLDING) {
-            if (freshPhase) {
-                board.setTransformAndOpacity(index, rest, rowScale, 0, 0, opacity);
-            }
-            return;
-        }
-
-        Vector3f away = offsetBy(rest, settings.transitionDirection(),
-                settings.transitionDistance() * scale);
-        Vector3f from = offsetBy(rest, settings.enterDirection(),
-                settings.enterDistance() * scale);
-
-        Vector3f start = state.phase() == AnimationState.Phase.EXITING ? rest : from;
-        Vector3f target = state.phase() == AnimationState.Phase.EXITING ? away : rest;
-
-        double progress = legProgress(settings, state, index, now);
-        double eased = settings.transitionEasing().clamped(progress);
-        Vector3f position = lerp(start, target, (float) eased);
-
-        if (progress > 0.0D && state.phase() == AnimationState.Phase.EXITING) {
+        if (state.phase() == AnimationState.Phase.EXITING
+                && state.millisInPhase(now) > settings.rowDelayMillis() * index) {
             String soundKey = key + "!snd";
             Integer played = sounded.get(soundKey);
             if (played == null || played != state.phaseSerial()) {
@@ -152,49 +149,15 @@ public final class BoardRenderer {
                 board.playRowSound(settings.sound(), index, lineCountOf(state));
             }
         }
-
-        int alpha = settings.isFade() ? fadeAlpha(settings, state, index, now) : 255;
-        board.setTransformAndOpacity(index, position, rowScale, 0, STEP_TICKS, alpha * opacity / 255);
     }
 
     private static float rowScale(PacketBoard board, AnimationSettings settings) {
         return (float) (board.style().scale() * settings.scale());
     }
 
-    private static double legProgress(AnimationSettings settings, AnimationState state, int index, long now) {
-        long half = Math.max(1L, settings.transitionMillis() / 2L);
-        long delay = settings.rowDelayMillis() * index;
-        double raw = (double) (state.millisInPhase(now) - delay) / (double) half;
-        return Math.max(0.0D, Math.min(1.0D, raw));
-    }
-
     private static int lineCountOf(AnimationState state) {
         Frame frame = state.visibleFrame();
         return frame == null ? 1 : Math.max(1, frame.lines().size());
-    }
-
-    private static Vector3f lerp(Vector3f from, Vector3f to, float t) {
-        return new Vector3f(
-                from.x + (to.x - from.x) * t,
-                from.y + (to.y - from.y) * t,
-                from.z + (to.z - from.z) * t);
-    }
-
-    private static int fadeAlpha(AnimationSettings settings, AnimationState state, int index, long now) {
-        if (state.phase() == AnimationState.Phase.HOLDING) return 255;
-
-        long phaseMillis = Math.max(1L, settings.transitionMillis() / 2L);
-        long window = Math.min(settings.fadeMillis(), phaseMillis);
-        window = Math.max(1L, Math.round(window * settings.fadePortion()));
-
-        long delay = settings.rowDelayMillis() * index;
-        double fadeProgress = (double) (state.millisInPhase(now) - delay) / (double) window;
-        fadeProgress = Math.max(0.0D, Math.min(1.0D, fadeProgress));
-
-        double eased = settings.fadeEasing().clamped(fadeProgress);
-        double visible = state.phase() == AnimationState.Phase.EXITING ? 1.0D - eased : eased;
-
-        return (int) Math.round(1.0D + visible * 254.0D);
     }
 
     private void renderBar(PacketBoard board,
@@ -243,37 +206,28 @@ public final class BoardRenderer {
         long holdMillis = frame == null ? 4000L : frame.durationMillis();
         boolean holding = state.phase() == AnimationState.Phase.HOLDING;
 
-        if (bar.animate() && !holding) {
+        String motionKey = board.name() + "#bartrack!move";
+        if (bar.animate() && (!holding || tweens.has(motionKey))) {
             Vector3f away = offsetBy(rest, settings.transitionDirection(),
                     settings.transitionDistance() * boardScale);
             Vector3f from = offsetBy(rest, settings.enterDirection(),
                     settings.enterDistance() * boardScale);
-
-            Vector3f start = state.phase() == AnimationState.Phase.EXITING ? rest : from;
-            Vector3f target = state.phase() == AnimationState.Phase.EXITING ? away : rest;
-
             int staggerIndex = staggerIndex(settings, slot, lineCount);
-            double eased = settings.transitionEasing()
-                    .clamped(legProgress(settings, state, staggerIndex, now));
-            Vector3f position = lerp(start, target, (float) eased);
-            int alpha = settings.isFade() ? fadeAlpha(settings, state, staggerIndex, now) : 255;
-
-            board.setTransformAndOpacity(trackIndex, position,
-                    new Vector3f(length, thickness, 1.0F), 0, STEP_TICKS, alpha);
-            board.setTransformAndOpacity(fillIndex, anchored(position, 0.0F, bar, boardScale),
-                    scaleX(0.0F, thickness, length), 0, STEP_TICKS, alpha);
-            return;
+            tweens.run(motionKey, settings, state, settings.rowDelayMillis() * staggerIndex, 255, rest, away, from,
+                    now, (position, alpha, duration) -> {
+                        board.setTransformAndOpacity(trackIndex, position,
+                                new Vector3f(length, thickness, 1.0F), 0, duration, alpha);
+                        board.setTransformAndOpacity(fillIndex, anchored(position, 0.0F, bar, boardScale),
+                                scaleX(0.0F, thickness, length), 0, duration, alpha);
+                    });
+            if (!holding || tweens.moving(motionKey, now)) return;
         }
-
-        if (bar.animate() && settings.isFade()) {
-            board.setOpacity(trackIndex, 255);
-            board.setOpacity(fillIndex, 255);
-        }
-
-        if (freshPhase) board.setTransform(trackIndex, rest, new Vector3f(length, thickness, 1.0F), 0, 0);
 
         String armKey = board.name() + "#barfill!arm";
-        if (freshPhase) {
+        Integer seen = barSerial.get(armKey);
+        if (seen == null || seen != state.phaseSerial()) {
+            barSerial.put(armKey, state.phaseSerial());
+            board.setTransform(trackIndex, rest, new Vector3f(length, thickness, 1.0F), 0, 0);
             board.setTransform(fillIndex, anchored(rest, 0.0F, bar, boardScale),
                     scaleX(0.0F, thickness, length), 0, 0);
             armed.put(armKey, now);
@@ -281,7 +235,7 @@ public final class BoardRenderer {
         }
 
         Long reset = armed.get(armKey);
-        if (reset != null && holding && now - reset >= ARM_MILLIS) {
+        if (reset != null && holding && now - reset >= Tweens.ARM_MILLIS) {
             armed.remove(armKey);
             board.setTransform(fillIndex, anchored(rest, 1.0F, bar, boardScale),
                     scaleX(1.0F, thickness, length), 0, ticks(holdMillis - state.millisInPhase(now)));
@@ -320,26 +274,19 @@ public final class BoardRenderer {
         Vector3f scale = new Vector3f(boardScale, boardScale, boardScale);
         boolean holding = state.phase() == AnimationState.Phase.HOLDING;
 
-        if (!bar.animate() || holding) {
-            if (freshPhase) board.setTransformAndOpacity(index, rest, scale, 0, 0, 255);
-            return;
+        String motionKey = board.name() + "#bar!move";
+        boolean owned = false;
+        if (bar.animate() && (!holding || tweens.has(motionKey))) {
+            Vector3f away = offsetBy(rest, settings.transitionDirection(),
+                    settings.transitionDistance() * boardScale);
+            Vector3f from = offsetBy(rest, settings.enterDirection(),
+                    settings.enterDistance() * boardScale);
+            int staggerIndex = staggerIndex(settings, slot, index);
+            owned = tweens.run(motionKey, settings, state, settings.rowDelayMillis() * staggerIndex, 255, rest, away,
+                    from, now, (position, alpha, duration) ->
+                            board.setTransformAndOpacity(index, position, scale, 0, duration, alpha));
         }
-
-        Vector3f away = offsetBy(rest, settings.transitionDirection(),
-                settings.transitionDistance() * boardScale);
-        Vector3f from = offsetBy(rest, settings.enterDirection(),
-                settings.enterDistance() * boardScale);
-
-        Vector3f start = state.phase() == AnimationState.Phase.EXITING ? rest : from;
-        Vector3f target = state.phase() == AnimationState.Phase.EXITING ? away : rest;
-
-        int staggerIndex = staggerIndex(settings, slot, index);
-        double eased = settings.transitionEasing()
-                .clamped(legProgress(settings, state, staggerIndex, now));
-        Vector3f position = lerp(start, target, (float) eased);
-        int alpha = settings.isFade() ? fadeAlpha(settings, state, staggerIndex, now) : 255;
-
-        board.setTransformAndOpacity(index, position, scale, 0, STEP_TICKS, alpha);
+        if (!owned && freshPhase) board.setTransformAndOpacity(index, rest, scale, 0, 0, 255);
     }
 
     private static String firstColorOf(Frame frame) {
@@ -385,6 +332,8 @@ public final class BoardRenderer {
         lastRefresh.remove(boardName);
         lastText.keySet().removeIf(key -> key.startsWith(boardName + "#"));
         armed.keySet().removeIf(key -> key.startsWith(boardName + "#"));
+        barSerial.keySet().removeIf(key -> key.startsWith(boardName + "#"));
+        tweens.forget(boardName + "#");
         sounded.keySet().removeIf(key -> key.startsWith(boardName + "#"));
     }
 }
