@@ -19,11 +19,13 @@ public final class BoardRenderer {
 
     private final Map<String, Integer> lastSerial = new HashMap<>();
 
-    private final Map<String, Integer> armed = new HashMap<>();
+    private final Map<String, Long> armed = new HashMap<>();
 
     private final Map<String, Integer> sounded = new HashMap<>();
 
     private static final int STEP_TICKS = 1;
+
+    private static final long ARM_MILLIS = 100L;
 
     private final Map<String, Long> lastRefresh = new HashMap<>();
 
@@ -238,7 +240,7 @@ public final class BoardRenderer {
             Vector3f start = state.phase() == AnimationState.Phase.EXITING ? rest : from;
             Vector3f target = state.phase() == AnimationState.Phase.EXITING ? away : rest;
 
-            int staggerIndex = (int) Math.round(slot);
+            int staggerIndex = staggerIndex(settings, slot, lineCount);
             double eased = settings.transitionEasing()
                     .clamped(legProgress(settings, state, staggerIndex, now));
             Vector3f position = lerp(start, target, (float) eased);
@@ -262,15 +264,21 @@ public final class BoardRenderer {
         if (freshPhase) {
             board.setTransform(fillIndex, anchored(rest, 0.0F, bar, boardScale),
                     scaleX(0.0F, thickness, length), 0, 0);
-            armed.put(armKey, state.phaseSerial());
+            armed.put(armKey, now);
             return;
         }
 
-        Integer pending = armed.remove(armKey);
-        if (pending != null && pending == state.phaseSerial() && holding) {
+        Long reset = armed.get(armKey);
+        if (reset != null && holding && now - reset >= ARM_MILLIS) {
+            armed.remove(armKey);
             board.setTransform(fillIndex, anchored(rest, 1.0F, bar, boardScale),
-                    scaleX(1.0F, thickness, length), 0, ticks(holdMillis));
+                    scaleX(1.0F, thickness, length), 0, ticks(holdMillis - state.millisInPhase(now)));
         }
+    }
+
+    private static int staggerIndex(AnimationSettings settings, double slot, int lineCount) {
+        if (!settings.isPerLine()) return 0;
+        return Math.max(0, Math.min((int) Math.round(slot), lineCount - 1));
     }
 
     private void renderDots(PacketBoard board,
@@ -313,7 +321,7 @@ public final class BoardRenderer {
         Vector3f start = state.phase() == AnimationState.Phase.EXITING ? rest : from;
         Vector3f target = state.phase() == AnimationState.Phase.EXITING ? away : rest;
 
-        int staggerIndex = (int) Math.round(slot);
+        int staggerIndex = staggerIndex(settings, slot, index);
         double eased = settings.transitionEasing()
                 .clamped(legProgress(settings, state, staggerIndex, now));
         Vector3f position = lerp(start, target, (float) eased);

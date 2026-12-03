@@ -26,6 +26,7 @@ public final class ModelReader {
     private static final int DEFAULT_LINE_WIDTH = 200;
     private static final int MAX_NESTING = 16;
     private static final Gson GSON = new Gson();
+    private static final Set<String> AIR = Set.of("air", "cave_air", "void_air");
 
     private ModelReader() {
     }
@@ -43,11 +44,17 @@ public final class ModelReader {
         if (content == null) content = root;
 
         List<ModelPart> parts = new ArrayList<>();
+        int skipped = 0;
         JsonElement passengers = content.get("passengers");
         if (passengers != null && passengers.isJsonArray()) {
             for (JsonElement passenger : passengers.getAsJsonArray()) {
-                if (!passenger.isJsonPrimitive()) continue;
-                for (Object value : Snbt.parseSequence(passenger.getAsString())) collect(value, parts, maxParts, 0);
+                if (!passenger.isJsonPrimitive()) {
+                    skipped++;
+                    continue;
+                }
+                for (Object value : Snbt.parseSequence(passenger.getAsString())) {
+                    skipped += collect(value, parts, maxParts, 0);
+                }
             }
         }
         if (parts.isEmpty()) throw new IllegalArgumentException("passengers");
@@ -55,7 +62,7 @@ public final class ModelReader {
         JsonObject datapack = object(content, "datapack");
         JsonObject meta = object(content, "meta");
         if (meta == null) meta = object(root, "meta");
-        return new ModelData(parts,
+        return new ModelData(parts, skipped,
                 Keyframes.read(object(datapack, "anim_keyframes"), object(meta, "animations"), defaultStep),
                 Keyframes.read(object(datapack, "sound_keyframes"), object(meta, "sounds"), defaultStep));
     }
@@ -64,16 +71,27 @@ public final class ModelReader {
         return parent != null && parent.has(key) && parent.get(key).isJsonObject() ? parent.getAsJsonObject(key) : null;
     }
 
-    private static void collect(Object value, List<ModelPart> parts, int maxParts, int depth) {
-        if (!(value instanceof Map<?, ?> entity) || depth > MAX_NESTING) return;
+    private static int collect(Object value, List<ModelPart> parts, int maxParts, int depth) {
+        if (!(value instanceof Map<?, ?> entity) || depth > MAX_NESTING) return 1;
+        List<?> children = entity.get("Passengers") instanceof List<?> list ? list : List.of();
+        int skipped = 0;
         ModelPart part = part(entity);
         if (part != null) {
             if (parts.size() >= maxParts) throw new IllegalArgumentException("parts");
             parts.add(part);
+        } else if (unreadable(entity, !children.isEmpty())) {
+            skipped++;
         }
-        if (entity.get("Passengers") instanceof List<?> children) {
-            for (Object child : children) collect(child, parts, maxParts, depth + 1);
-        }
+        for (Object child : children) skipped += collect(child, parts, maxParts, depth + 1);
+        return skipped;
+    }
+
+    private static boolean unreadable(Map<?, ?> entity, boolean carrier) {
+        Object content = entity.containsKey("block_state") ? entity.get("block_state") : entity.get("item");
+        if (content == null) return !carrier;
+        if (!(content instanceof Map<?, ?> map)) return true;
+        String name = string(map.get("Name"), string(map.get("id"), ""));
+        return !AIR.contains(name.substring(name.indexOf(':') + 1));
     }
 
     public static ModelPart part(Map<?, ?> entity) {
@@ -132,10 +150,11 @@ public final class ModelReader {
 
     private static String block(Object value) {
         if (!(value instanceof Map<?, ?> state)) return null;
-        String name = string(state.get("Name"), "");
+        String name = string(state.get("Name"), string(state.get("id"), ""));
         String path = name.substring(name.indexOf(':') + 1);
-        if (path.isEmpty() || path.equals("air") || path.equals("cave_air") || path.equals("void_air")) return null;
-        if (!(state.get("Properties") instanceof Map<?, ?> properties) || properties.isEmpty()) return name;
+        if (path.isEmpty() || AIR.contains(path)) return null;
+        Object raw = state.containsKey("Properties") ? state.get("Properties") : state.get("properties");
+        if (!(raw instanceof Map<?, ?> properties) || properties.isEmpty()) return name;
         StringBuilder result = new StringBuilder(name).append('[');
         for (Map.Entry<?, ?> property : properties.entrySet()) {
             if (result.charAt(result.length() - 1) != '[') result.append(',');

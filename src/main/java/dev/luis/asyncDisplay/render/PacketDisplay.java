@@ -71,7 +71,7 @@ public final class PacketDisplay {
     private Location location;
     private Kind kind = Kind.TEXT;
     private Component text = Component.empty();
-    private ItemStack item = ItemStack.EMPTY;
+    private ItemStack item;
     private byte itemTransform;
     private int blockState;
     private Vector3f translation = new Vector3f(0.0F, 0.0F, 0.0F);

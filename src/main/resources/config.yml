@@ -118,6 +118,7 @@ npc:
     timeout-seconds: 30
     texture-host: "textures.minecraft.net"
     profile-url: "https://api.mojang.com/users/profiles/minecraft/"
+    profile-fallback-url: "https://api.minecraftservices.com/minecraft/profile/lookup/name/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
   rig:
     mineskin-key: ""
@@ -148,6 +149,32 @@ npc:
       size: 0.5
       center-y: -0.25
       yaw: 180
+    equipment:
+      helmet:
+        display: fixed
+        offset: [ 0, 29.5, 4.7 ]
+        rotation: [ 0, 0, 0 ]
+        scale: 0.55
+      headwear:
+        display: head
+        offset: [ 0, 28, 0 ]
+        rotation: [ 0, 0, 0 ]
+        scale: 0.625
+      chestplate:
+        display: fixed
+        offset: [ 0, 18, 2.8 ]
+        rotation: [ 0, 0, 0 ]
+        scale: 0.72
+      main-hand:
+        display: thirdperson_righthand
+        offset: [ -6, 12, 2 ]
+        rotation: [ 90, 0, 0 ]
+        scale: 1.0
+      off-hand:
+        display: thirdperson_lefthand
+        offset: [ 6, 12, 2 ]
+        rotation: [ 90, 0, 0 ]
+        scale: 1.0
   hidden-in-peaceful: [ blaze, bogged, breeze, cave_spider, creaking, creeper, drowned, elder_guardian, enderman,
     endermite, evoker, ghast, giant, guardian, hoglin, husk, illusioner, magma_cube, parched, phantom, piglin_brute,
     pillager, ravager, silverfish, skeleton, slime, spider, stray, vex, vindicator, warden, witch, wither,
