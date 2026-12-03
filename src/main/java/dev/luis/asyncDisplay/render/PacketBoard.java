@@ -293,7 +293,10 @@ public final class PacketBoard {
         display.counter(counter);
         style.applyTo(display);
         display.moveDuration(moveTicks);
-        if (flat) display.billboard((byte) 3);
+        if (flat) {
+            display.billboard((byte) 3);
+            display.bedrock(true);
+        }
         content.accept(display);
     }
 

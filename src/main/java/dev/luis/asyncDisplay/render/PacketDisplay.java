@@ -14,6 +14,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -92,6 +93,7 @@ public final class PacketDisplay {
     private int brightness = -1;
     private boolean glowing;
     private int glowColor = -1;
+    private boolean bedrock;
 
     public PacketDisplay(Location location) {
         this.location = location.clone();
@@ -185,6 +187,15 @@ public final class PacketDisplay {
 
     public void moveDuration(int ticks) {
         this.moveDuration = Math.max(0, ticks);
+    }
+
+    public void bedrock(boolean bedrock) {
+        this.bedrock = bedrock;
+    }
+
+    private Component shown(Component value) {
+        Component safe = value == null ? Component.empty() : value;
+        return bedrock ? TextFormat.bedrock(safe) : safe;
     }
 
     public void billboard(byte billboard) {
@@ -305,8 +316,7 @@ public final class PacketDisplay {
     public void sendTextTo(Player player, Component value) {
         if (kind != Kind.TEXT) return;
         List<EntityData<?>> data = new ArrayList<>(1);
-        data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT,
-                value == null ? Component.empty() : value));
+        data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, shown(value)));
         send(player, new WrapperPlayServerEntityMetadata(entityId, data));
     }
 
@@ -379,7 +389,7 @@ public final class PacketDisplay {
         if (glowColor != -1) data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, glowColor));
         switch (kind) {
             case TEXT -> {
-                data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, text));
+                data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, shown(text)));
                 data.add(new EntityData<>(IDX_LINE_WIDTH, EntityDataTypes.INT, lineWidth));
                 data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, backgroundArgb));
                 data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));

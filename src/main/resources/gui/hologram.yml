@@ -276,13 +276,15 @@ screens:
     state:
       - "<gray>Click an emote to play it"
     emote-buttons: true
+    links:
+      - { label: "Rig: turn on for all emotes", form: npcrig, unrigged: true }
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
     state:
       - "<sprite:items:item/fire_charge> <white>Right {actions.right#}  <white>Left {actions.left#}"
     fields:
-      - { key: actions.right, type: lines, label: "Right: command: console: message: sound: dialog:", height: 48 }
+      - { key: actions.right, type: lines, label: "Right click: Command, Console, Message, Sound or Dialog", height: 48 }
       - { key: actions.left, type: lines, label: "Left click", height: 48 }
       - { key: actions.cooldown-millis, type: int, label: "Cooldown", default: 500, range: [ 0, 10000, 50 ], unit: ms }
 

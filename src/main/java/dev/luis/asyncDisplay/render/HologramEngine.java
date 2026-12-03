@@ -119,6 +119,7 @@ public final class HologramEngine implements Stage {
     private long ticks;
     private volatile long lastTickNanos;
     private boolean stopped;
+    private boolean rejoined;
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
                           ModelLibrary library, SkinService skins, Actions actions) {
@@ -142,7 +143,9 @@ public final class HologramEngine implements Stage {
         interactions.forget(uuid);
     }
 
-    public void respawn(UUID uuid) {
+    public void reset(Viewer viewer) {
+        UUID uuid = viewer.player().getUniqueId();
+        online.put(uuid, viewer);
         resets.add(uuid);
     }
 
@@ -321,26 +324,35 @@ public final class HologramEngine implements Stage {
 
     public synchronized void tick() {
         if (stopped) return;
-        long started = System.nanoTime();
         long now = System.currentTimeMillis();
         ticks += settings.tickPeriod();
-        Map<UUID, Viewer> snapshot = new HashMap<>(online);
-
-        List<UUID> reborn = new ArrayList<>();
-        UUID reset;
-        while ((reset = resets.poll()) != null) {
-            reborn.add(reset);
+        List<UUID> reborn = ViewerReset.drain(resets);
+        Map<UUID, Viewer> snapshot = ViewerReset.snapshot(online, reborn);
+        for (UUID reset : reborn) {
             for (Live entry : live.values()) {
-                entry.java.forgetViewer(reset);
-                if (entry.flat != null) entry.flat.forgetViewer(reset);
-                if (entry.hit != null) entry.hit.forget(reset, outbox);
+                ViewerReset.guard(() -> {
+                    entry.java.forgetViewer(reset);
+                    if (entry.flat != null) entry.flat.forgetViewer(reset);
+                    if (entry.hit != null) entry.hit.forget(reset, outbox);
+                });
             }
             interactions.forget(reset);
         }
 
-        boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod();
-        npcs.tick(snapshot, previews, reborn, now, rangeTick);
+        boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
+        rejoined = !reborn.isEmpty();
+        ViewerReset.guard(() -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
+        ViewerReset.guard(() -> holograms(now, snapshot, rangeTick));
+        ViewerReset.guard(() -> models.tick(snapshot, previews, reborn, now, rangeTick));
+        ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        packets.roll();
+        reactions.roll();
+        models.packets().roll();
+        npcs.packets().roll();
+    }
 
+    private void holograms(long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
+        long started = System.nanoTime();
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
             DisplayObject kept = store.get(entry.getKey());
@@ -360,12 +372,6 @@ public final class HologramEngine implements Stage {
         }
         packets.add(outbox.flush());
         lastTickNanos = System.nanoTime() - started;
-        models.tick(snapshot, previews, reborn, now, rangeTick);
-        life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod());
-        packets.roll();
-        reactions.roll();
-        models.packets().roll();
-        npcs.packets().roll();
     }
 
     public PacketStats packetStats() {

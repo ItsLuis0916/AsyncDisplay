@@ -523,7 +523,7 @@ public final class Dialogs implements Listener {
                     saved -> show(player, page,
                             saved != null ? saved : messages.get().text("dialog.status.unchanged")))));
         }
-        links(player, page, form, config, fields, buttons);
+        links(player, object, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         boolean emoting = form.getBoolean("emote-buttons");
         for (String key : List.of("actions", "object-actions")) {
@@ -856,8 +856,8 @@ public final class Dialogs implements Listener {
         return String.valueOf(value);
     }
 
-    private void links(Player player, Page page, ConfigurationSection form, YamlConfiguration config,
-                       List<Field> fields, List<ActionButton> buttons) {
+    private void links(Player player, DisplayObject object, Page page, ConfigurationSection form,
+                       YamlConfiguration config, List<Field> fields, List<ActionButton> buttons) {
         String content = config.getString("content", "TEXT").toUpperCase(Locale.ROOT);
         List<Map<?, ?>> all = new ArrayList<>(form.getMapList("links"));
         all.addAll(form.getMapList("extra-links"));
@@ -866,6 +866,7 @@ public final class Dialogs implements Listener {
         String effect = reaction(config, page, "effect");
         for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
+            if (Boolean.TRUE.equals(link.get("unrigged")) && (!human(object) || rigged(object))) continue;
             ConfigurationSection linked = forms.get().yaml().getConfigurationSection("screens." + link.get("form"));
             if (linked != null && !FieldFilter.useful(linked, trigger, effect)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));

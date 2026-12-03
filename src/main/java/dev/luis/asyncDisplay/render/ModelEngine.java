@@ -193,9 +193,11 @@ final class ModelEngine {
         for (Live entry : live.values()) {
             for (UUID uuid : resets) {
                 Watch watch = entry.watches.remove(uuid);
-                if (watch != null) hide(entry, watch, 0);
-                if (entry.replacement != null) entry.replacement.forgetViewer(uuid);
-                if (entry.hit != null) entry.hit.forget(uuid, outbox);
+                ViewerReset.guard(() -> {
+                    if (watch != null) hide(entry, watch, 0);
+                    if (entry.replacement != null) entry.replacement.forgetViewer(uuid);
+                    if (entry.hit != null) entry.hit.forget(uuid, outbox);
+                });
             }
             entry.watches.keySet().removeIf(uuid -> !online.containsKey(uuid));
         }

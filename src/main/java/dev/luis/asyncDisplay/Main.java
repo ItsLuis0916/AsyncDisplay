@@ -37,6 +37,7 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -234,13 +235,23 @@ public final class Main extends JavaPlugin implements Listener {
         ticking.set(false);
     }
 
+    private Viewer view(Player player) {
+        return new Viewer(player, player.getEyeLocation(), bedrock.is(player.getUniqueId()));
+    }
+
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
         ScheduledTask task = player.getScheduler().runAtFixedRate(this,
-                run -> engine.viewer(new Viewer(player, player.getEyeLocation(), bedrock.is(uuid))), null, 1L, 1L);
+                run -> engine.viewer(view(player)), null, 1L, 1L);
         if (task == null) return;
         ScheduledTask previous = trackers.put(uuid, task);
         if (previous != null) previous.cancel();
+    }
+
+    private void reset(Player player) {
+        if (!player.isOnline()) return;
+        engine.reset(view(player));
+        track(player);
     }
 
     @EventHandler
@@ -256,14 +267,14 @@ public final class Main extends JavaPlugin implements Listener {
         engine.quit(uuid);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerPostRespawnEvent event) {
-        engine.respawn(event.getPlayer().getUniqueId());
+        reset(event.getPlayer());
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        engine.respawn(event.getPlayer().getUniqueId());
+        reset(event.getPlayer());
     }
 
     public Messages messages() {

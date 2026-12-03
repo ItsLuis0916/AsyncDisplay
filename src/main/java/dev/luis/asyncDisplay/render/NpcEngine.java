@@ -265,10 +265,12 @@ final class NpcEngine {
         for (Live entry : live.values()) {
             for (UUID uuid : resets) {
                 Seen seen = entry.viewers.remove(uuid);
-                if (seen != null) despawn(entry, seen);
-                entry.board.forgetViewer(uuid);
-                if (entry.flat != null) entry.flat.forgetViewer(uuid);
-                if (entry.hit != null) entry.hit.forget(uuid, outbox);
+                ViewerReset.guard(() -> {
+                    if (seen != null) despawn(entry, seen);
+                    entry.board.forgetViewer(uuid);
+                    if (entry.flat != null) entry.flat.forgetViewer(uuid);
+                    if (entry.hit != null) entry.hit.forget(uuid, outbox);
+                });
             }
             entry.viewers.keySet().removeIf(uuid -> !online.containsKey(uuid));
         }
