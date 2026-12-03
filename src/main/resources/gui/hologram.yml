@@ -1,0 +1,225 @@
+forms:
+  main:
+    title: "<#00B0FF>{name}"
+    links:
+      - { label: "Text", form: text, when: [ TEXT ] }
+      - { label: "Item", form: item, when: [ ITEM ] }
+      - { label: "Block", form: block, when: [ BLOCK ] }
+      - { label: "Style", form: style }
+      - { label: "Position", form: position }
+      - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
+    actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+
+  text:
+    title: "<#00B0FF>{name} <gray>▷ Text"
+    fields:
+      - { key: text, type: lines, label: "One line per row" }
+
+  item:
+    title: "<#00B0FF>{name} <gray>▷ Item"
+    fields:
+      - { key: item, type: text, label: "Item" }
+      - { key: item-transform, type: option, label: "Transform", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
+    actions: [ fromhand ]
+
+  block:
+    title: "<#00B0FF>{name} <gray>▷ Block"
+    fields:
+      - { key: block, type: text, label: "Block state" }
+    actions: [ fromhand ]
+
+  style:
+    title: "<#00B0FF>{name} <gray>▷ Style"
+    fields:
+      - { key: style.billboard, type: option, label: "Billboard", default: CENTER, options: [ CENTER, FIXED, VERTICAL, HORIZONTAL ] }
+      - { key: style.scale, type: number, label: "Size", default: 1 }
+      - { key: style.view-distance, type: number, label: "View distance", default: 48 }
+      - { key: style.alignment, type: option, label: "Alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ] }
+      - { key: style.background, type: text, label: "Background: transparent, default, #AARRGGBB", default: transparent }
+      - { key: style.shadow, type: bool, label: "Text shadow", default: true }
+      - { key: style.see-through, type: bool, label: "See through blocks", default: false }
+      - { key: style.line-width, type: int, label: "Line width", default: 1000 }
+      - { key: style.opacity, type: int, label: "Text opacity 0-255", default: 255 }
+      - { key: style.shadow-radius, type: number, label: "Ground shadow radius", default: 0 }
+      - { key: style.shadow-strength, type: number, label: "Ground shadow strength", default: 1 }
+      - { key: bedrock.text, type: lines, label: "Bedrock text for item and block" }
+
+  position:
+    title: "<#00B0FF>{name} <gray>▷ Position"
+    fields:
+      - { key: position.world, type: text, label: "World" }
+      - { key: position.x, type: number, label: "X" }
+      - { key: position.y, type: number, label: "Y" }
+      - { key: position.z, type: number, label: "Z" }
+      - { key: position.yaw, type: number, label: "Yaw" }
+      - { key: position.pitch, type: number, label: "Pitch" }
+
+  animation:
+    title: "<#00B0FF>{name} <gray>▷ Animation"
+    fields:
+      - { key: enabled, type: bool, label: "Enabled", default: true }
+      - { key: loop, type: bool, label: "Loop", default: true }
+      - { key: random-order, type: bool, label: "Random order", default: false }
+      - { key: scale, type: number, label: "Size multiplier", default: 1 }
+      - { key: lines.per-line, type: bool, label: "Rows move one by one", default: true }
+      - { key: lines.row-spacing, type: number, label: "Row spacing", default: 0.28 }
+      - { key: lines.row-start-offset, type: number, label: "First row offset", default: 0 }
+      - { key: lines.row-delay-millis, type: int, label: "Row delay ms", default: 60 }
+    links:
+      - { label: "Frames", form: frames }
+      - { label: "Transition", form: transition }
+      - { label: "Progress bar", form: bar, path: bar }
+      - { label: "Sound", form: sound, path: sound }
+      - { label: "Interaction", form: interactive, path: interactive }
+    actions: [ play ]
+
+  frames:
+    title: "<#00B0FF>{name} <gray>▷ Frames"
+    list:
+      path: frames
+      item: frame
+      new:
+        text: [ "<white>New frame" ]
+        duration-millis: 4000
+
+  frame:
+    title: "<#00B0FF>{name} <gray>▷ Frame"
+    fields:
+      - { key: text, type: lines, label: "One line per row" }
+      - { key: duration-millis, type: int, label: "Duration ms", default: 4000 }
+
+  transition:
+    title: "<#00B0FF>{name} <gray>▷ Transition"
+    fields:
+      - { key: preset, type: preset, label: "Slide preset" }
+      - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE ] }
+      - { key: transition.direction, type: option, label: "Exit direction", default: UP, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
+      - { key: transition.enter-direction, type: option, label: "Enter from", default: DOWN, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
+      - { key: transition.duration-millis, type: int, label: "Duration ms", default: 400 }
+      - { key: transition.distance, type: number, label: "Distance", default: 0.6 }
+      - { key: transition.enter-distance, type: number, label: "Enter distance" }
+      - { key: transition.easing, type: option, label: "Easing", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
+      - { key: transition.fade, type: bool, label: "Fade", default: true }
+      - { key: transition.fade-millis, type: int, label: "Fade ms, 0 = automatic", default: 0 }
+      - { key: transition.fade-portion, type: number, label: "Fade portion 0-1", default: 1 }
+      - { key: transition.fade-easing, type: option, label: "Fade easing", default: LINEAR, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC ] }
+
+  bar:
+    title: "<#00B0FF>{name} <gray>▷ Progress bar"
+    fields:
+      - { key: mode, type: option, label: "Mode", default: NONE, options: [ NONE, BAR, DOTS ] }
+      - { key: grow, type: option, label: "Grows towards", default: RIGHT, options: [ RIGHT, LEFT, BOTH ] }
+      - { key: row, type: int, label: "Row, -1 = below", default: -1 }
+      - { key: offset-x, type: number, label: "Offset X", default: 0 }
+      - { key: offset-y, type: number, label: "Offset Y", default: -0.35 }
+      - { key: length, type: number, label: "Length", default: 1 }
+      - { key: thickness, type: number, label: "Thickness", default: 1 }
+      - { key: half-width, type: number, label: "Half width", default: 0.5 }
+      - { key: follow-frame-color, type: bool, label: "Follow frame colour", default: true }
+      - { key: text-shadow, type: bool, label: "Shadow", default: false }
+      - { key: animate, type: bool, label: "Move with the rows", default: true }
+      - { key: background, type: text, label: "Track", default: "<#4D4D4D><st>                    </st>" }
+      - { key: foreground, type: text, label: "Fill", default: "<#B716FA><st>                    </st>" }
+      - { key: dot-count, type: int, label: "Dots", default: 10 }
+      - { key: dot-symbol, type: text, label: "Dot symbol", default: "⏺" }
+      - { key: dot-separator, type: text, label: "Dot separator", default: " " }
+      - { key: dot-shown-color, type: text, label: "Dot colour filled", default: "<#B716FA>" }
+      - { key: dot-pending-color, type: text, label: "Dot colour empty", default: "<dark_gray>" }
+
+  sound:
+    title: "<#00B0FF>{name} <gray>▷ Sound"
+    fields:
+      - { key: enabled, type: bool, label: "Enabled", default: false }
+      - { key: key, type: text, label: "Sound", default: "minecraft:block.note_block.hat" }
+      - { key: volume, type: number, label: "Volume", default: 0.35 }
+      - { key: pitch-min, type: number, label: "Pitch first row", default: 1.6 }
+      - { key: pitch-max, type: number, label: "Pitch last row", default: 2.0 }
+      - { key: radius, type: number, label: "Radius", default: 16 }
+
+  interactive:
+    title: "<#00B0FF>{name} <gray>▷ Interaction"
+    fields:
+      - { key: enabled, type: bool, label: "Enabled", default: false }
+      - { key: click.button, type: option, label: "Mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
+      - { key: click.cooldown-millis, type: int, label: "Click cooldown ms", default: 300 }
+      - { key: click.cancel-event, type: bool, label: "Cancel the click", default: true }
+    links:
+      - { label: "Pages", form: pages }
+      - { label: "Hover", form: hover, path: hover }
+      - { label: "Page switch", form: switch, path: switch }
+      - { label: "Hover sound", form: hoversound, path: hover.sound }
+      - { label: "Click sound", form: clicksound, path: click.sound }
+
+  hover:
+    title: "<#00B0FF>{name} <gray>▷ Hover"
+    fields:
+      - { key: scale, type: number, label: "Hover size", default: 1.3 }
+      - { key: duration-millis, type: int, label: "Duration ms", default: 120 }
+      - { key: half-width, type: number, label: "Hit half width", default: 0.9 }
+      - { key: half-height, type: number, label: "Hit half height", default: 0.5 }
+      - { key: max-distance, type: number, label: "Reach", default: 8 }
+      - { key: only-clickable, type: bool, label: "Only clickable rows", default: true }
+
+  switch:
+    title: "<#00B0FF>{name} <gray>▷ Page switch"
+    fields:
+      - { key: millis, type: int, label: "Duration ms", default: 150 }
+      - { key: distance, type: number, label: "Distance", default: 0.8 }
+      - { key: row-delay-millis, type: int, label: "Row delay ms", default: 0 }
+      - { key: out-direction, type: option, label: "Out", default: RIGHT, options: [ RIGHT, LEFT ] }
+      - { key: in-direction, type: option, label: "In", default: LEFT, options: [ LEFT, RIGHT ] }
+      - { key: out-easing, type: option, label: "Out easing", default: EASE_IN_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
+      - { key: in-easing, type: option, label: "In easing", default: EASE_OUT_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
+
+  hoversound:
+    title: "<#00B0FF>{name} <gray>▷ Hover sound"
+    fields:
+      - { key: enabled, type: bool, label: "Enabled", default: false }
+      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg" }
+      - { key: volume, type: number, label: "Volume", default: 0.3 }
+      - { key: pitch, type: number, label: "Pitch", default: 1.5 }
+
+  clicksound:
+    title: "<#00B0FF>{name} <gray>▷ Click sound"
+    fields:
+      - { key: enabled, type: bool, label: "Enabled", default: true }
+      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg" }
+      - { key: volume, type: number, label: "Volume", default: 0.5 }
+      - { key: pitch, type: number, label: "Pitch", default: 1.2 }
+
+  pages:
+    title: "<#00B0FF>{name} <gray>▷ Pages"
+    list:
+      path: pages
+      item: page
+      map: true
+      new:
+        lines:
+          - { text: "<white>Next page", click: "page-next" }
+
+  page:
+    title: "<#00B0FF>{name} <gray>▷ Page"
+    list:
+      path: lines
+      item: line
+      new:
+        text: "<white>New line"
+
+  line:
+    title: "<#00B0FF>{name} <gray>▷ Line"
+    fields:
+      - { key: text, type: text, label: "Text" }
+      - { key: hover-text, type: text, label: "Text while hovered" }
+      - { key: click, type: text, label: "page-next, page-prev, page:x, command:x, console:x, message:x" }
+      - { key: line, type: int, label: "Row slot" }
+      - { key: offset-x, type: number, label: "Offset X", default: 0 }
+      - { key: offset-y, type: number, label: "Offset Y", default: 0 }
+      - { key: offset-z, type: number, label: "Offset Z", default: 0 }
+      - { key: scale, type: number, label: "Size", default: 0 }
+      - { key: half-width, type: number, label: "Hit half width", default: 0 }
+      - { key: hit-half-height, type: number, label: "Hit half height", default: 0 }
+      - { key: hit-offset-y, type: number, label: "Hit offset Y", default: 0 }
+      - { key: hover-scale, type: number, label: "Hover size", default: 0 }
+      - { key: hover-group, type: text, label: "Hover group" }
+      - { key: static, type: bool, label: "Stays during page switch", default: false }
+      - { key: hoverable, type: bool, label: "Hoverable", default: true }

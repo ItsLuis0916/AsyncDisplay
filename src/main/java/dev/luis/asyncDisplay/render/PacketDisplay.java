@@ -1,0 +1,264 @@
+package dev.luis.asyncDisplay.render;
+
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.util.Vector3f;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public final class PacketDisplay {
+
+    private static final int IDX_INTERPOLATION_DELAY = 8;
+    private static final int IDX_TRANSFORM_DURATION = 9;
+    private static final int IDX_POS_ROT_DURATION = 10;
+    private static final int IDX_TRANSLATION = 11;
+    private static final int IDX_SCALE = 12;
+    private static final int IDX_BILLBOARD = 15;
+    private static final int IDX_VIEW_RANGE = 17;
+    private static final int IDX_SHADOW_RADIUS = 18;
+    private static final int IDX_SHADOW_STRENGTH = 19;
+    private static final int IDX_CONTENT = 23;
+    private static final int IDX_LINE_WIDTH = 24;
+    private static final int IDX_ITEM_TRANSFORM = 24;
+    private static final int IDX_TEXT_BACKGROUND = 25;
+    private static final int IDX_TEXT_OPACITY = 26;
+    private static final int IDX_TEXT_FLAGS = 27;
+
+    public static final byte FLAG_SHADOW = 0x01;
+    public static final byte FLAG_SEE_THROUGH = 0x02;
+    public static final byte FLAG_DEFAULT_BACKGROUND = 0x04;
+    public static final byte FLAG_ALIGN_LEFT = 0x08;
+    public static final byte FLAG_ALIGN_RIGHT = 0x10;
+
+    private enum Kind {
+        TEXT,
+        ITEM,
+        BLOCK
+    }
+
+    private final int entityId = EntityIds.next();
+    private final UUID uuid = UUID.randomUUID();
+
+    private Location location;
+    private Kind kind = Kind.TEXT;
+    private Component text = Component.empty();
+    private ItemStack item = ItemStack.EMPTY;
+    private byte itemTransform;
+    private int blockState;
+    private Vector3f translation = new Vector3f(0.0F, 0.0F, 0.0F);
+    private Vector3f scale = new Vector3f(1.0F, 1.0F, 1.0F);
+
+    private int interpolationDelay;
+    private int interpolationDuration;
+    private int moveDuration;
+    private byte billboard = 3;
+    private int backgroundArgb;
+    private byte textFlags = FLAG_SHADOW;
+    private int lineWidth = 1000;
+    private float viewRange = 1.0F;
+    private float shadowRadius;
+    private float shadowStrength = 1.0F;
+    private byte textOpacity = -1;
+
+    public PacketDisplay(Location location) {
+        this.location = location.clone();
+    }
+
+    public int entityId() {
+        return entityId;
+    }
+
+    public void location(Location location) {
+        this.location = location.clone();
+    }
+
+    public void text(Component text) {
+        this.text = text == null ? Component.empty() : text;
+    }
+
+    public void item(ItemStack item, byte itemTransform) {
+        this.kind = Kind.ITEM;
+        this.item = item;
+        this.itemTransform = itemTransform;
+    }
+
+    public void block(int blockState) {
+        this.kind = Kind.BLOCK;
+        this.blockState = blockState;
+    }
+
+    public void translation(Vector3f translation) {
+        this.translation = translation;
+    }
+
+    public void scale(Vector3f scale) {
+        this.scale = scale;
+    }
+
+    public void interpolation(int delayTicks, int durationTicks) {
+        this.interpolationDelay = Math.max(0, delayTicks);
+        this.interpolationDuration = Math.max(0, durationTicks);
+    }
+
+    public void moveDuration(int ticks) {
+        this.moveDuration = Math.max(0, ticks);
+    }
+
+    public void billboard(byte billboard) {
+        this.billboard = billboard;
+    }
+
+    public void backgroundArgb(int backgroundArgb) {
+        this.backgroundArgb = backgroundArgb;
+    }
+
+    public byte textFlags() {
+        return textFlags;
+    }
+
+    public void textFlags(byte textFlags) {
+        this.textFlags = textFlags;
+    }
+
+    public void lineWidth(int lineWidth) {
+        this.lineWidth = Math.max(1, lineWidth);
+    }
+
+    public void viewRange(float viewRange) {
+        this.viewRange = viewRange;
+    }
+
+    public void shadow(float radius, float strength) {
+        this.shadowRadius = radius;
+        this.shadowStrength = strength;
+    }
+
+    public void textOpacity(byte textOpacity) {
+        this.textOpacity = textOpacity;
+    }
+
+    public byte textOpacityValue() {
+        return textOpacity;
+    }
+
+    public void spawn(Player player) {
+        EntityType type = switch (kind) {
+            case TEXT -> EntityTypes.TEXT_DISPLAY;
+            case ITEM -> EntityTypes.ITEM_DISPLAY;
+            case BLOCK -> EntityTypes.BLOCK_DISPLAY;
+        };
+        send(player, new WrapperPlayServerSpawnEntity(
+                entityId,
+                Optional.of(uuid),
+                type,
+                new Vector3d(location.getX(), location.getY(), location.getZ()),
+                location.getPitch(), location.getYaw(), location.getYaw(), 0,
+                Optional.empty()));
+        sendMetadata(player);
+    }
+
+    public void sendMetadata(Player player) {
+        send(player, new WrapperPlayServerEntityMetadata(entityId, metadata()));
+    }
+
+    public void sendTransform(Player player, boolean withOpacity) {
+        List<EntityData<?>> data = new ArrayList<>(5);
+        data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, interpolationDelay));
+        data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, interpolationDuration));
+        data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, translation));
+        data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, scale));
+        if (withOpacity && kind == Kind.TEXT) {
+            data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
+        }
+        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+    }
+
+    public void sendText(Player player) {
+        sendTextTo(player, text);
+    }
+
+    public void sendTextTo(Player player, Component value) {
+        if (kind != Kind.TEXT) return;
+        List<EntityData<?>> data = new ArrayList<>(1);
+        data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT,
+                value == null ? Component.empty() : value));
+        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+    }
+
+    public void sendTransformTo(Player player, Vector3f viewerTranslation, Vector3f viewerScale,
+                                int delayTicks, int durationTicks, int alpha) {
+        List<EntityData<?>> data = new ArrayList<>(5);
+        data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, Math.max(0, delayTicks)));
+        data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, Math.max(0, durationTicks)));
+        data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, viewerTranslation));
+        data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, viewerScale));
+        data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE,
+                (byte) Math.max(0, Math.min(255, alpha))));
+        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+    }
+
+    public void sendOpacity(Player player) {
+        if (kind != Kind.TEXT) return;
+        List<EntityData<?>> data = new ArrayList<>(1);
+        data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
+        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+    }
+
+    public void sendTeleport(Player player) {
+        send(player, new WrapperPlayServerEntityTeleport(entityId,
+                new Vector3d(location.getX(), location.getY(), location.getZ()),
+                location.getYaw(), location.getPitch(), false));
+    }
+
+    public void despawn(Player player) {
+        send(player, new WrapperPlayServerDestroyEntities(entityId));
+    }
+
+    private static void send(Player player, PacketWrapper<?> packet) {
+        PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
+    }
+
+    private List<EntityData<?>> metadata() {
+        List<EntityData<?>> data = new ArrayList<>(14);
+        data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, interpolationDelay));
+        data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, interpolationDuration));
+        data.add(new EntityData<>(IDX_POS_ROT_DURATION, EntityDataTypes.INT, moveDuration));
+        data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, translation));
+        data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, scale));
+        data.add(new EntityData<>(IDX_BILLBOARD, EntityDataTypes.BYTE, billboard));
+        data.add(new EntityData<>(IDX_VIEW_RANGE, EntityDataTypes.FLOAT, viewRange));
+        data.add(new EntityData<>(IDX_SHADOW_RADIUS, EntityDataTypes.FLOAT, shadowRadius));
+        data.add(new EntityData<>(IDX_SHADOW_STRENGTH, EntityDataTypes.FLOAT, shadowStrength));
+        switch (kind) {
+            case TEXT -> {
+                data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, text));
+                data.add(new EntityData<>(IDX_LINE_WIDTH, EntityDataTypes.INT, lineWidth));
+                data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, backgroundArgb));
+                data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
+                data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, textFlags));
+            }
+            case ITEM -> {
+                data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ITEMSTACK, item));
+                data.add(new EntityData<>(IDX_ITEM_TRANSFORM, EntityDataTypes.BYTE, itemTransform));
+            }
+            case BLOCK -> data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.BLOCK_STATE, blockState));
+        }
+        return data;
+    }
+}
