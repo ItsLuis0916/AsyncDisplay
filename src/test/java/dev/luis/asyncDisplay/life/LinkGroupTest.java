@@ -185,7 +185,46 @@ class LinkGroupTest {
     }
 
     @Test
+    void jsonObjectFilesFormTheSameGroup() throws Exception {
+        DisplayObject npc = DisplayObject.parse("npc", """
+                {"type": "NPC", "entity": "minecraft:player",
+                 "position": {"world": "w", "x": 0, "y": 0, "z": 5},
+                 "reactions": [{"trigger": "LOOK", "effect": "POP", "scale": 1.18}]}
+                """);
+        DisplayObject label = DisplayObject.parse("npc_label", """
+                {"type": "HOLOGRAM",
+                 "position": {"world": "w", "x": 0, "y": 2.3, "z": 5},
+                 "text": ["Label"],
+                 "attach": {"to": "npc", "offset": {"x": 0.0, "y": 2.3, "z": 0.0}}}
+                """);
+        World world = fake(World.class, Map.of());
+        Fake stage = stage(world);
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        run(engine, stage, List.of(label, npc), watcher(UUID.randomUUID(), world, 2.45D), 0, 10);
+        assertEquals("npc", engine.root("npc_label"));
+        assertEquals(1.18F, stage.last("npc").overlay().scale());
+        assertEquals(stage.last("npc").tick(), stage.last("npc_label").tick());
+    }
+
+    @Test
+    void bobAndSpinSendFewerKeyframesThanTheMotionStep() {
+        assertEquals(11, LifeEngine.motionStep(SETTINGS, 7000L, 0L));
+        assertEquals(4, LifeEngine.motionStep(SETTINGS, 2600L, 0L));
+        assertEquals(SETTINGS.motionTicks(), LifeEngine.motionStep(SETTINGS, 1200L, 0L));
+
+        assertEquals(10, LifeEngine.motionStep(SETTINGS, 0L, 12000L));
+        assertEquals(10, LifeEngine.motionStep(SETTINGS, 7000L, 12000L));
+        assertEquals(SETTINGS.motionTicks(), LifeEngine.motionStep(SETTINGS, 0L, 0L));
+        double height = 0.6D;
+        int segments = SETTINGS.bobSegments();
+        double sag = height / 2.0D * (1.0D - Math.cos(Math.PI / segments));
+        assertTrue(sag < 0.02D, String.valueOf(sag));
+    }
+
+    @Test
     void unionCoversEveryPart() {
+
         World world = fake(World.class, Map.of());
         Target body = new Target(world, BODY, 48.0F);
         Target union = LifeEngine.union(new Target[]{body, new Target(world, LABEL, 40.0F)}, body);

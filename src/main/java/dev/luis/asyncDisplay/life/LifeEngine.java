@@ -33,7 +33,7 @@ public final class LifeEngine {
     }
 
     private static final long MILLIS_PER_TICK = 50L;
-    private static final String ATTACH_KEY = "attach:";
+    private static final String ATTACH_KEY = Attach.KEY;
 
     private static final class Presence {
         private final Player player;
@@ -572,7 +572,9 @@ public final class LifeEngine {
         int bob = presence.timeline.top(Effect.Channel.LIFT, reactions);
         int spin = presence.timeline.top(Effect.Channel.SPIN, reactions);
 
-        long step = settings.motionTicks() * MILLIS_PER_TICK;
+        int stepTicks = motionStep(settings, bob < 0 ? 0L : reactions.get(bob).periodMillis(),
+                spin < 0 ? 0L : reactions.get(spin).periodMillis());
+        long step = stepTicks * MILLIS_PER_TICK;
         long ahead = (now / step + 1L) * step;
         float scale = pop < 0 ? 1.0F : (float) reactions.get(pop).scale();
         float lift = 0.0F;
@@ -591,7 +593,7 @@ public final class LifeEngine {
                 && (color == null ? old.glow() == null : color.equals(old.glow()))
                 && (lines == null ? old.text() == null : lines.equals(old.text()))
                 && Objects.equals(owner, presence.owner)) return;
-        int ticks = bob >= 0 || spin >= 0 ? settings.motionTicks() + 1 : settings.transitionTicks();
+        int ticks = bob >= 0 || spin >= 0 ? stepTicks + 1 : settings.transitionTicks();
         Overlay next = new Overlay(scale, lift, turn, color, lines, ticks);
         presence.applied = next;
         presence.owner = owner;
@@ -615,7 +617,17 @@ public final class LifeEngine {
         return new Overlay(1.0F, 0.0F, 0.0F, overlay.glow(), text, overlay.ticks());
     }
 
+    static int motionStep(LifeSettings settings, long bobPeriodMillis, long spinPeriodMillis) {
+        long step = Long.MAX_VALUE;
+        if (bobPeriodMillis > 0L) step = bobPeriodMillis / MILLIS_PER_TICK / settings.bobSegments();
+        if (spinPeriodMillis > 0L) {
+            step = Math.min(step, spinPeriodMillis / MILLIS_PER_TICK / settings.spinSegments());
+        }
+        return (int) Math.max(settings.motionTicks(), step == Long.MAX_VALUE ? settings.motionTicks() : step);
+    }
+
     private static double phase(long at, long period) {
+
         return (double) (at % period) / period;
     }
 

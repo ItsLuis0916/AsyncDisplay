@@ -22,6 +22,8 @@ commands:
 models:
   max-parts-per-model: 2000
   max-parts-per-player: 1500
+  animate-distance: 48.0
+
   lod-levels:
     - { distance: 24, min-volume: 0.002 }
     - { distance: 40, min-volume: 0.03 }
@@ -61,6 +63,9 @@ life:
   cell-size: 16
   max-reactions-per-object: 32
   motion-step-ticks: 3
+  bob-segments: 12
+  spin-segments: 24
+
   command-cooldown-millis: 1000
   glow-text:
     background-alpha: 48

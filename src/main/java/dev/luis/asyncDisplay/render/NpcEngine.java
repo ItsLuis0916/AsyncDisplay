@@ -604,6 +604,12 @@ final class NpcEngine {
         return entry == null ? null : entry.target;
     }
 
+    boolean clickable(String name) {
+        Live entry = live.get(name);
+        return entry != null && entry.hit != null;
+    }
+
+
     void flush() {
         packets.add(outbox.flush());
     }
