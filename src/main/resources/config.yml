@@ -15,6 +15,9 @@ bedrock:
   enabled: true
   line-spacing: 0.28
 
+commands:
+  console-wait-millis: 1500
+
 models:
   max-parts-per-model: 2000
   max-parts-per-player: 1500
@@ -22,8 +25,18 @@ models:
     - { distance: 24, min-volume: 0.002 }
     - { distance: 40, min-volume: 0.03 }
   bedrock:
-    min-volume: 0.01
     max-parts: 300
+    min-size: 0.4
+    max-size: 1.6
+    min-coverage: 0.5
+    unseen-blocks: [ air, head, skull, banner, sign, bed, chest, shulker_box, conduit, decorated_pot, light, barrier,
+      structure_void ]
+    text-gap: 0.35
+    text-scale: 1.5
+    text-background: "#b0000000"
+    text-shadow: true
+    fallback-text:
+      - "<white><b>{name}"
   click:
     reach: 6.0
     cancel-event: true
@@ -37,6 +50,46 @@ models:
     radius: 3.0
     max-radius: 16.0
     cooldown-millis: 2000
+
+life:
+  bedrock:
+    pop: tint
+    pop-color: "#FFFF55"
+  look-ticks: 2
+  near-ticks: 5
+  cell-size: 16
+  max-reactions-per-object: 32
+  motion-step-ticks: 3
+  command-cooldown-millis: 1000
+  glow-text:
+    background-alpha: 48
+    tint-text: false
+  look:
+    range: 8.0
+    hold-padding: 0.15
+    char-width: 0.15
+    min-width: 0.5
+    glyph-widths:
+      "2": "i!.,:;|'"
+      "3": "l`"
+      "4": "It[] \""
+      "5": "fk*(){}<>"
+      "7": "@~"
+  near:
+    radius: 5.0
+    hysteresis: 1.0
+  idle:
+    radius: 12.0
+    every-millis: 10000
+  defaults:
+    duration-millis: 1000
+    pop-scale: 1.2
+    bob-height: 0.15
+    bob-period-millis: 4000
+    spin-period-millis: 12000
+    particle-count: 10
+    transition-ticks: 4
+    glow-color: aqua
 
 create:
   distance: 3.0
@@ -54,16 +107,47 @@ npc:
   sit-offset: 0.0
   hitbox-padding: 0.1
   look-every-ticks: 2
+  look:
+    max-head-yaw: 60
+    body-turn-per-tick: 10
   path-speed: 2.0
   click-cooldown-millis: 500
   skin:
     cache-hours: 24
     retry-minutes: 10
     timeout-seconds: 30
+    texture-host: "textures.minecraft.net"
     profile-url: "https://api.mojang.com/users/profiles/minecraft/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
-    mineskin-url: "https://api.mineskin.org/v2/generate"
+  rig:
     mineskin-key: ""
+    mineskin-url: "https://api.mineskin.org/v2/generate"
+    user-agent: "AsyncDisplay"
+    visibility: unlisted
+    upload-name: "asyncdisplay-rig"
+    min-delay-millis: 1000
+    limited-delay-millis: 60000
+    retry-minutes: 10
+    timeout-seconds: 30
+    cache-folder: "skins/rig"
+    profile-name: "AsyncDisplay"
+    step-ticks: 2
+    lod-distance: 24
+    view-range: 4.0
+    change-epsilon: 0.001
+    max-head-pitch: 80
+    scale-base: 0.9375
+    name-gap: 0.125
+    idle: breathe
+    sitting: sitting
+    walk:
+      stride: 1.4
+      leg-angle: 35
+      arm-angle: 25
+    head:
+      size: 0.5
+      center-y: -0.25
+      yaw: 180
   hidden-in-peaceful: [ blaze, bogged, breeze, cave_spider, creaking, creeper, drowned, elder_guardian, enderman,
     endermite, evoker, ghast, giant, guardian, hoglin, husk, illusioner, magma_cube, parched, phantom, piglin_brute,
     pillager, ravager, silverfish, skeleton, slime, spider, stray, vex, vindicator, warden, witch, wither,
@@ -91,6 +175,8 @@ npc:
     cat: [ 0.6, 0.7 ]
     allay: [ 0.35, 0.6 ]
   emotes:
+    arm-entities: [ player, zombie, husk, drowned, zombie_villager, zombified_piglin, piglin, piglin_brute, skeleton,
+      stray, wither_skeleton, bogged, parched, giant ]
     wave:
       duration-ticks: 40
       interval-ticks: 7
@@ -120,6 +206,17 @@ limits:
     speed: [0.05, 40]
   emote:
     idle-seconds: [1, 3600]
+  reactions:
+    "*":
+      range: [0, 128]
+      scale: [0.05, 10]
+      height: [0, 16]
+      count: [1, 500]
+      delay-millis: [0, 600000]
+      duration-millis: [0, 600000]
+      cooldown-millis: [0, 3600000]
+      every-millis: [0, 3600000]
+      period-millis: [200, 600000]
   style:
     scale: [0.01, 64]
     view-distance: [1, 512]
@@ -177,9 +274,21 @@ dialog:
   columns: 2
   multiline-height: 100
   text-max-length: 8000
-  objects-per-page: 20
+  browse:
+    home-width: 200
+    tool-width: 150
+    columns: 2
+    per-page: 12
+    button-width: 200
+    name-length: 22
+    world-length: 10
+    world-only: false
+  list:
+    nearby-radius: 48
+    default-sort: distance
+    chat-per-page: 10
   callback-minutes: 30
-  max-inputs: 5
+  max-inputs: 12
 
 defaults:
   text:

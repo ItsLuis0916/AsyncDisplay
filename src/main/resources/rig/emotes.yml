@@ -1,0 +1,223 @@
+default-ease: EASE_IN_OUT
+default-fallback: swing
+
+emotes:
+  breathe:
+    length: 80
+    loop: true
+    fallback: none
+    bones:
+      body:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 40, rotate: [ 1.5, 0, 0 ] }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 40, rotate: [ -1.5, 0, 0 ] }
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 40, rotate: [ 0, 0, -3 ] }
+      left-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 40, rotate: [ 0, 0, 3 ] }
+
+  wave:
+    length: 44
+    fallback: wave
+    bones:
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ 0, 0, -150 ], ease: EASE_OUT_BACK }
+        - { at: 11, rotate: [ 0, 0, -125 ] }
+        - { at: 16, rotate: [ 0, 0, -155 ] }
+        - { at: 21, rotate: [ 0, 0, -125 ] }
+        - { at: 26, rotate: [ 0, 0, -155 ] }
+        - { at: 31, rotate: [ 0, 0, -125 ] }
+        - { at: 36, rotate: [ 0, 0, -150 ] }
+        - { at: 44, rotate: [ 0, 0, 0 ] }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ 0, 0, -6 ] }
+        - { at: 36, rotate: [ 0, 0, -6 ] }
+        - { at: 44, rotate: [ 0, 0, 0 ] }
+      body:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ 0, 0, -3 ] }
+        - { at: 36, rotate: [ 0, 0, -3 ] }
+        - { at: 44, rotate: [ 0, 0, 0 ] }
+
+  swing:
+    length: 10
+    fallback: swing
+    bones:
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 3, rotate: [ -100, -10, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ 0, 0, 0 ] }
+
+  nod:
+    length: 24
+    bones:
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 5, rotate: [ 18, 0, 0 ] }
+        - { at: 10, rotate: [ -4, 0, 0 ] }
+        - { at: 15, rotate: [ 16, 0, 0 ] }
+        - { at: 20, rotate: [ -2, 0, 0 ] }
+        - { at: 24, rotate: [ 0, 0, 0 ] }
+
+  point:
+    length: 50
+    bones:
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 7, rotate: [ -90, -10, 0 ], ease: EASE_OUT_BACK }
+        - { at: 42, rotate: [ -90, -10, 0 ] }
+        - { at: 50, rotate: [ 0, 0, 0 ] }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 7, rotate: [ 4, -10, 0 ] }
+        - { at: 42, rotate: [ 4, -10, 0 ] }
+        - { at: 50, rotate: [ 0, 0, 0 ] }
+
+  clap:
+    length: 48
+    bones:
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -75, 30, 0 ] }
+        - { at: 10, rotate: [ -75, 12, 0 ] }
+        - { at: 14, rotate: [ -75, 30, 0 ] }
+        - { at: 18, rotate: [ -75, 12, 0 ] }
+        - { at: 22, rotate: [ -75, 30, 0 ] }
+        - { at: 26, rotate: [ -75, 12, 0 ] }
+        - { at: 30, rotate: [ -75, 30, 0 ] }
+        - { at: 34, rotate: [ -75, 12, 0 ] }
+        - { at: 40, rotate: [ -75, 30, 0 ] }
+        - { at: 48, rotate: [ 0, 0, 0 ] }
+      left-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -75, -30, 0 ] }
+        - { at: 10, rotate: [ -75, -12, 0 ] }
+        - { at: 14, rotate: [ -75, -30, 0 ] }
+        - { at: 18, rotate: [ -75, -12, 0 ] }
+        - { at: 22, rotate: [ -75, -30, 0 ] }
+        - { at: 26, rotate: [ -75, -12, 0 ] }
+        - { at: 30, rotate: [ -75, -30, 0 ] }
+        - { at: 34, rotate: [ -75, -12, 0 ] }
+        - { at: 40, rotate: [ -75, -30, 0 ] }
+        - { at: 48, rotate: [ 0, 0, 0 ] }
+
+  cheer:
+    length: 48
+    bones:
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ 0, 0, -165 ], ease: EASE_OUT_BACK }
+        - { at: 12, rotate: [ 0, 0, -140 ] }
+        - { at: 18, rotate: [ 0, 0, -170 ] }
+        - { at: 24, rotate: [ 0, 0, -140 ] }
+        - { at: 30, rotate: [ 0, 0, -170 ] }
+        - { at: 36, rotate: [ 0, 0, -150 ] }
+        - { at: 48, rotate: [ 0, 0, 0 ] }
+      left-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ 0, 0, 165 ], ease: EASE_OUT_BACK }
+        - { at: 12, rotate: [ 0, 0, 140 ] }
+        - { at: 18, rotate: [ 0, 0, 170 ] }
+        - { at: 24, rotate: [ 0, 0, 140 ] }
+        - { at: 30, rotate: [ 0, 0, 170 ] }
+        - { at: 36, rotate: [ 0, 0, 150 ] }
+        - { at: 48, rotate: [ 0, 0, 0 ] }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -12, 0, 0 ] }
+        - { at: 36, rotate: [ -12, 0, 0 ] }
+        - { at: 48, rotate: [ 0, 0, 0 ] }
+      root:
+        - { at: 0, move: [ 0, 0, 0 ] }
+        - { at: 6, move: [ 0, 1.5, 0 ] }
+        - { at: 12, move: [ 0, 0, 0 ] }
+        - { at: 18, move: [ 0, 1.5, 0 ] }
+        - { at: 24, move: [ 0, 0, 0 ] }
+        - { at: 30, move: [ 0, 1.5, 0 ] }
+        - { at: 36, move: [ 0, 0, 0 ] }
+
+  bow:
+    length: 50
+    bones:
+      body:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 10, rotate: [ 40, 0, 0 ] }
+        - { at: 32, rotate: [ 40, 0, 0 ] }
+        - { at: 50, rotate: [ 0, 0, 0 ] }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 10, rotate: [ 15, 0, 0 ] }
+        - { at: 32, rotate: [ 15, 0, 0 ] }
+        - { at: 50, rotate: [ 0, 0, 0 ] }
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 10, rotate: [ -45, 0, 0 ] }
+        - { at: 32, rotate: [ -45, 0, 0 ] }
+        - { at: 50, rotate: [ 0, 0, 0 ] }
+      left-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 10, rotate: [ -45, 0, 0 ] }
+        - { at: 32, rotate: [ -45, 0, 0 ] }
+        - { at: 50, rotate: [ 0, 0, 0 ] }
+
+  look-around:
+    length: 60
+    fallback: look-around
+    bones:
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 15, rotate: [ 0, 55, 0 ] }
+        - { at: 45, rotate: [ 0, -55, 0 ] }
+        - { at: 60, rotate: [ 0, 0, 0 ] }
+
+  sit:
+    length: 100
+    fallback: sit
+    bones:
+      root:
+        - { at: 0, move: [ 0, 0, 0 ] }
+        - { at: 6, move: [ 0, -10, 0 ] }
+        - { at: 92, move: [ 0, -10, 0 ] }
+        - { at: 100, move: [ 0, 0, 0 ] }
+      right-leg:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -90, -8, 0 ] }
+        - { at: 92, rotate: [ -90, -8, 0 ] }
+        - { at: 100, rotate: [ 0, 0, 0 ] }
+      left-leg:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -90, 8, 0 ] }
+        - { at: 92, rotate: [ -90, 8, 0 ] }
+        - { at: 100, rotate: [ 0, 0, 0 ] }
+      right-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -35, 0, -5 ] }
+        - { at: 92, rotate: [ -35, 0, -5 ] }
+        - { at: 100, rotate: [ 0, 0, 0 ] }
+      left-arm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 6, rotate: [ -35, 0, 5 ] }
+        - { at: 92, rotate: [ -35, 0, 5 ] }
+        - { at: 100, rotate: [ 0, 0, 0 ] }
+
+  sitting:
+    length: 40
+    loop: true
+    fallback: sit
+    bones:
+      root:
+        - { at: 0, move: [ 0, -10, 0 ] }
+      right-leg:
+        - { at: 0, rotate: [ -90, -8, 0 ] }
+      left-leg:
+        - { at: 0, rotate: [ -90, 8, 0 ] }
+      right-arm:
+        - { at: 0, rotate: [ -35, 0, -5 ] }
+      left-arm:
+        - { at: 0, rotate: [ -35, 0, 5 ] }

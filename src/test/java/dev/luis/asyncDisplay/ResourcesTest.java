@@ -34,7 +34,8 @@ class ResourcesTest {
         YamlConfiguration messages = load("messages.yml");
         for (String name : forms.getKeys(false)) {
             ConfigurationSection form = forms.getConfigurationSection(name);
-            for (Map<?, ?> link : form.getMapList("links")) {
+            for (Map<?, ?> link : java.util.stream.Stream.concat(form.getMapList("links").stream(),
+                    form.getMapList("life-links").stream()).toList()) {
                 assertTrue(forms.isConfigurationSection(String.valueOf(link.get("form"))), name + " " + link);
             }
             if (form.isConfigurationSection("list")) {

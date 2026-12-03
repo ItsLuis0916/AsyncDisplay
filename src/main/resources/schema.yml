@@ -49,7 +49,16 @@ types:
     - path.speed
     - hitbox.width
     - hitbox.height
+    - reactions.*.range
+    - reactions.*.scale
+    - reactions.*.height
   int:
+    - reactions.*.count
+    - reactions.*.delay-millis
+    - reactions.*.duration-millis
+    - reactions.*.cooldown-millis
+    - reactions.*.every-millis
+    - reactions.*.period-millis
     - actions.cooldown-millis
     - emote.idle-seconds
     - style.line-width
@@ -67,8 +76,10 @@ types:
     - animation.interactive.click.cooldown-millis
     - animation.interactive.pages.*.lines.*.line
   bool:
+    - reactions.*.cancel-on-end
     - glow.enabled
     - look.enabled
+    - rig.enabled
     - style.shadow
     - style.see-through
     - animation.enabled
@@ -88,6 +99,8 @@ types:
     - animation.interactive.click.cancel-event
     - animation.interactive.pages.*.lines.*.hoverable
     - animation.interactive.pages.*.lines.*.static
+  emote:
+    - emote.idle
   entity:
     - entity
   skin:
@@ -98,6 +111,9 @@ types:
     - path.points
     - path.points.*
   text:
+    - reactions.*.value
+    - reactions.*.text
+    - reactions.*.text.*
     - name
     - name.*
     - actions.left
@@ -105,6 +121,7 @@ types:
     - actions.right
     - actions.right.*
     - position.world
+    - rig.idle
     - text
     - text.*
     - bedrock.text
@@ -147,6 +164,14 @@ types:
     - animation.bar.backdrop
 
 options:
+  - keys: [reactions.*.trigger]
+    values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE]
+  - keys: [reactions.*.effect]
+    values: [POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG]
+  - keys: [reactions.*.when]
+    values: [ALWAYS, ALONE]
+  - keys: [reactions.*.color]
+    values: [black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white]
   - keys: [pose]
     values: [STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING]
   - keys: [glow.color]
@@ -155,8 +180,8 @@ options:
     values: [HEAD, BODY]
   - keys: [path.mode]
     values: [LOOP, BOUNCE]
-  - keys: [emote.idle]
-    values: [NONE, WAVE, SWING, SIT, LOOK_AROUND]
+  - keys: [rig.model]
+    values: [AUTO, WIDE, SLIM]
   - keys: [content]
     values: [TEXT, ITEM, BLOCK]
   - keys: [item-transform]

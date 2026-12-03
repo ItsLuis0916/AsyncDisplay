@@ -31,28 +31,12 @@ import java.util.Map;
 public final class FancyImport {
 
     private final Main plugin;
-    private final ImportHistory history;
-
     public FancyImport(Main plugin) {
         this.plugin = plugin;
-        this.history = new ImportHistory(plugin.getDataFolder().toPath());
     }
 
     public void run(CommandSender sender, boolean dry) {
         guarded(sender, () -> importAll(sender, dry));
-    }
-
-    public void undo(CommandSender sender) {
-        guarded(sender, () -> {
-            ImportHistory.Undone undone = history.undo();
-            if (undone == null) {
-                plugin.service().undo(sender, null);
-                return;
-            }
-            plugin.service().store().scan();
-            plugin.messages().send(sender, "import.undone", "count", String.valueOf(undone.removed().size()));
-            undone.kept().forEach(name -> plugin.messages().send(sender, "import.kept", "name", name));
-        });
     }
 
     private interface Step {
@@ -86,8 +70,8 @@ public final class FancyImport {
             seed(data.resolve("skins"), plan.skins());
             Map<String, String> contents = new LinkedHashMap<>();
             plan.objects().forEach(object -> contents.put(object.name(), object.config().saveToString()));
-            history.add(contents);
-            store.scan();
+            ObjectStore.Result result = store.putAll(contents);
+            if (result != ObjectStore.Result.OK) throw new IOException(result.name());
         }
         report(sender, plan, dry);
     }
@@ -103,7 +87,7 @@ public final class FancyImport {
                 config.getDouble("import.look-radius"),
                 config.getDouble("import.linked-offset-y"),
                 config.getString("import.background-alpha"),
-                !config.getString("npc.skin.mineskin-key", "").isBlank(),
+                false,
                 config.getString("import.skin-url"));
     }
 

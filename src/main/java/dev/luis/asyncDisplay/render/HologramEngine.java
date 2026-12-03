@@ -11,6 +11,15 @@ import dev.luis.asyncDisplay.interact.HoloPage;
 import dev.luis.asyncDisplay.interact.InteractSettings;
 import dev.luis.asyncDisplay.interact.InteractionManager;
 import dev.luis.asyncDisplay.interact.PageLine;
+import dev.luis.asyncDisplay.life.LifeEngine;
+import dev.luis.asyncDisplay.life.LifeSettings;
+import dev.luis.asyncDisplay.life.Overlay;
+import dev.luis.asyncDisplay.life.Panel;
+import dev.luis.asyncDisplay.life.TextWidth;
+import dev.luis.asyncDisplay.life.PlayerEffects;
+import dev.luis.asyncDisplay.life.Reaction;
+import dev.luis.asyncDisplay.life.Stage;
+import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.SkinService;
@@ -20,6 +29,7 @@ import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -38,8 +48,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.stream.Stream;
 
-public final class HologramEngine {
+public final class HologramEngine implements Stage {
 
     public record Preview(Position position, byte billboard, float scale) {
     }
@@ -53,7 +64,11 @@ public final class HologramEngine {
     public record ModelStats(int models, int viewers, int parts, int packets, long tickMicros) {
     }
 
-    public record NpcStats(int npcs, int viewers) {
+    public record NpcStats(int npcs, int viewers, int rigs, int rigViewers, int rigParts, int rigPackets,
+                           long rigMicros) {
+    }
+
+    public record PacketStats(int holograms, int npcs, int reactions) {
     }
 
     private record ClickArea(double halfWidth, double bottom, double top) {
@@ -77,6 +92,9 @@ public final class HologramEngine {
         private HitBox hit;
         private boolean dirty;
         private long refreshed;
+        private boolean touch;
+        private Position placed;
+        private Target target;
     }
 
     private final Plugin plugin;
@@ -88,6 +106,10 @@ public final class HologramEngine {
     private final NpcEngine npcs;
     private final Map<Integer, String> targets = new ConcurrentHashMap<>();
     private final Outbox outbox = new Outbox();
+    private final PacketCounter packets = new PacketCounter();
+    private final PacketCounter reactions = new PacketCounter();
+    private final LifeSettings lifeSettings;
+    private final LifeEngine life;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -97,6 +119,7 @@ public final class HologramEngine {
     private long ticks;
     private volatile long lastTickNanos;
     private boolean stopped;
+    private boolean rejoined;
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
                           ModelLibrary library, SkinService skins, Actions actions) {
@@ -107,6 +130,8 @@ public final class HologramEngine {
         this.renderer = new BoardRenderer(settings::placeholderRefreshMillis);
         this.models = new ModelEngine(plugin, settings, store, library, targets);
         this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets);
+        this.lifeSettings = LifeSettings.read(settings.file());
+        this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
     }
 
     public void viewer(Viewer viewer) {
@@ -118,7 +143,9 @@ public final class HologramEngine {
         interactions.forget(uuid);
     }
 
-    public void respawn(UUID uuid) {
+    public void reset(Viewer viewer) {
+        UUID uuid = viewer.player().getUniqueId();
+        online.put(uuid, viewer);
         resets.add(uuid);
     }
 
@@ -155,11 +182,77 @@ public final class HologramEngine {
     public boolean clickTarget(Player player, String name, boolean leftClick) {
         DisplayObject object = store.get(name);
         if (object == null) return false;
-        return switch (object.type()) {
+        boolean handled = switch (object.type()) {
             case HOLOGRAM -> interactions.click(player, leftClick);
             case MODEL -> models.click(name, player, leftClick);
             case NPC -> npcs.click(name, player, leftClick);
         };
+        return life.click(name, player.getUniqueId(), leftClick) || handled;
+    }
+
+    @Override
+    public Target target(String name) {
+        Live entry = live.get(name);
+        if (entry != null) return entry.target;
+        Target model = models.target(name);
+        return model != null ? model : npcs.target(name);
+    }
+
+    @Override
+    public Object handle(String name, UUID viewer) {
+        Live entry = live.get(name);
+        if (entry != null) {
+            if (entry.java.sees(viewer)) return entry.java;
+            return entry.flat != null && entry.flat.sees(viewer) ? entry.flat : null;
+        }
+        Object model = models.handle(name, viewer);
+        return model != null ? model : npcs.handle(name, viewer);
+    }
+
+    @Override
+    public void show(String name, UUID viewer, Overlay overlay) {
+        long before = queued();
+        apply(name, viewer, overlay);
+        reactions.add(Math.max(0L, queued() - before));
+    }
+
+    private long queued() {
+        return packets.pending() + outbox.size() + models.queued() + npcs.queued();
+    }
+
+    private void apply(String name, UUID viewer, Overlay overlay) {
+        Live entry = live.get(name);
+        if (entry == null) {
+            models.show(name, viewer, overlay);
+            npcs.show(name, viewer, overlay);
+            return;
+        }
+        Viewer watching = online.get(viewer);
+        if (watching == null) return;
+        if (entry.java.sees(viewer)) entry.java.show(watching.player(), overlay);
+        if (entry.flat != null && entry.flat.sees(viewer)) entry.flat.show(watching.player(), overlay);
+    }
+
+    @Override
+    public void gesture(String name, UUID viewer, String emote) {
+        Emote parsed = Emote.parse(emote);
+        if (parsed != null) npcs.emote(name, viewer, parsed);
+    }
+
+    @Override
+    public void animate(String name, UUID viewer, String clip) {
+        models.play(name, viewer, clip);
+    }
+
+    @Override
+    public void flush() {
+        packets.add(outbox.flush());
+        models.flush();
+        npcs.flush();
+    }
+
+    public LifeEngine.Stats lifeStats() {
+        return life.stats();
     }
 
     public boolean emote(String name, UUID viewer, Emote emote) {
@@ -209,7 +302,10 @@ public final class HologramEngine {
             return new Bounds(box.getMinY() - at.y(), box.getMaxY() - at.y());
         }
         HologramSpec spec = spec(name);
-        if (spec == null) return null;
+        return spec == null ? null : extent(spec);
+    }
+
+    private Bounds extent(HologramSpec spec) {
         double row = settings.rowHeight();
         double scale = spec.style().scale();
         if (spec.animated()) {
@@ -228,26 +324,35 @@ public final class HologramEngine {
 
     public synchronized void tick() {
         if (stopped) return;
-        long started = System.nanoTime();
         long now = System.currentTimeMillis();
         ticks += settings.tickPeriod();
-        Map<UUID, Viewer> snapshot = new HashMap<>(online);
-
-        List<UUID> reborn = new ArrayList<>();
-        UUID reset;
-        while ((reset = resets.poll()) != null) {
-            reborn.add(reset);
+        List<UUID> reborn = ViewerReset.drain(resets);
+        Map<UUID, Viewer> snapshot = ViewerReset.snapshot(online, reborn);
+        for (UUID reset : reborn) {
             for (Live entry : live.values()) {
-                entry.java.forgetViewer(reset);
-                if (entry.flat != null) entry.flat.forgetViewer(reset);
-                if (entry.hit != null) entry.hit.forget(reset, outbox);
+                ViewerReset.guard(() -> {
+                    entry.java.forgetViewer(reset);
+                    if (entry.flat != null) entry.flat.forgetViewer(reset);
+                    if (entry.hit != null) entry.hit.forget(reset, outbox);
+                });
             }
             interactions.forget(reset);
         }
 
-        boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod();
-        npcs.tick(snapshot, previews, reborn, now, rangeTick);
+        boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
+        rejoined = !reborn.isEmpty();
+        ViewerReset.guard(() -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
+        ViewerReset.guard(() -> holograms(now, snapshot, rangeTick));
+        ViewerReset.guard(() -> models.tick(snapshot, previews, reborn, now, rangeTick));
+        ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        packets.roll();
+        reactions.roll();
+        models.packets().roll();
+        npcs.packets().roll();
+    }
 
+    private void holograms(long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
+        long started = System.nanoTime();
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
             DisplayObject kept = store.get(entry.getKey());
@@ -265,9 +370,12 @@ public final class HologramEngine {
                 if (broken != null) drop(object.name(), broken);
             }
         }
-        outbox.flush();
+        packets.add(outbox.flush());
         lastTickNanos = System.nanoTime() - started;
-        models.tick(snapshot, previews, reborn, now, rangeTick);
+    }
+
+    public PacketStats packetStats() {
+        return new PacketStats(packets.last(), npcs.packets().last(), reactions.last());
     }
 
     private void tickOne(DisplayObject object, long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
@@ -319,6 +427,10 @@ public final class HologramEngine {
             entry.java.sync(snapshot, check);
             if (entry.flat != null) entry.flat.sync(snapshot, check);
         }
+        if (entry.dirty || !position.equals(entry.placed)) {
+            entry.placed = position;
+            entry.target = target(entry, position, world, style);
+        }
         if (entry.hit != null && (check || preview != null || attach != null)) hitbox(entry, position, style);
         entry.dirty = false;
     }
@@ -366,16 +478,64 @@ public final class HologramEngine {
     }
 
     private void hitbox(Live entry, Position position, DisplayStyle style) {
-        double scale = style.scale() * entry.spec.animation().scale();
         Map<UUID, Player> players = new HashMap<>();
         entry.java.viewers().forEach(viewer -> players.put(viewer.player().getUniqueId(), viewer.player()));
         if (entry.flat != null) {
             entry.flat.viewers().forEach(viewer -> players.put(viewer.player().getUniqueId(), viewer.player()));
         }
+        if (entry.area == null) {
+            BoundingBox box = entry.target.box();
+            entry.hit.sync(players, position.x(), box.getMinY(), position.z(),
+                    (float) Math.min(settings.maxHitboxWidth(), box.getWidthX()), (float) box.getHeight(), outbox);
+            return;
+        }
+        double scale = style.scale() * entry.spec.animation().scale();
         float width = (float) Math.min(settings.maxHitboxWidth(), entry.area.halfWidth() * 2.0D * scale);
         float height = (float) ((entry.area.top() - entry.area.bottom()) * scale);
         entry.hit.sync(players, position.x(), position.y() + entry.area.bottom() * scale, position.z(),
                 width, height, outbox);
+    }
+
+    private Target target(Live entry, Position position, World world, DisplayStyle style) {
+        HologramSpec spec = entry.spec;
+        Bounds bounds = extent(spec);
+        double scale = style.scale();
+        double width = scale;
+        double bottom = bounds.bottom();
+        double top = bounds.top();
+        boolean flat = false;
+        if (entry.area != null) {
+            double paged = scale * spec.animation().scale();
+            width = entry.area.halfWidth() * 2.0D * paged;
+            bottom = entry.area.bottom() * paged;
+            top = entry.area.top() * paged;
+            flat = true;
+        } else if (spec.content() == HologramSpec.Content.TEXT) {
+            double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
+            Stream<String> texts = spec.framed()
+                    ? spec.animation().frames().stream().map(frame -> String.join("\n", frame.lines()))
+                    : Stream.of(String.join("\n", spec.text()));
+            int limit = style.lineWidth();
+            int widest = 0;
+            int rows = 0;
+            for (String text : texts.toList()) {
+                int used = 0;
+                for (int pixels : TextWidth.lines(TextFormat.parse(text), lifeSettings.glyphWidths())) {
+                    widest = Math.max(widest, Math.min(limit, pixels));
+                    used += Math.max(1, (pixels + limit - 1) / limit);
+                }
+                rows = Math.max(rows, used);
+            }
+            width = widest * lifeSettings.charWidth() / TextWidth.GLYPH * zoom;
+            if (!spec.framed()) top = Math.max(top, rows * settings.rowHeight() * zoom);
+            flat = true;
+        }
+        double half = Math.max(lifeSettings.minWidth(), width) / 2.0D;
+        Panel panel = flat ? new Panel(position.x(), position.y(), position.z(),
+                position.toLocation(world).getYaw(), style.billboard(), half, bottom, top) : null;
+        return new Target(world, new BoundingBox(position.x() - half, position.y() + bottom,
+                position.z() - half, position.x() + half, position.y() + top, position.z() + half),
+                style.viewDistance(), panel);
     }
 
     private ClickArea area(HologramSpec spec) {
@@ -418,10 +578,12 @@ public final class HologramEngine {
         entry.spec = spec;
         entry.attach = attach;
         entry.area = area(spec);
-        if (entry.area == null && entry.hit != null) {
+        entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
+        boolean clickable = entry.area != null || entry.touch;
+        if (!clickable && entry.hit != null) {
             entry.hit.remove(outbox);
             entry.hit = null;
-        } else if (entry.area != null && entry.hit == null) {
+        } else if (clickable && entry.hit == null) {
             entry.hit = new HitBox(targets, name);
         }
         entry.state =spec.animation() == null ? null : new AnimationState(spec.animation(), now);
@@ -444,6 +606,10 @@ public final class HologramEngine {
     private PacketBoard board(String name, org.bukkit.Location origin, boolean flat) {
         PacketBoard board = new PacketBoard(plugin, name, origin, flat, settings.bedrockSpacing());
         board.moveTicks(settings.moveTicks());
+        board.counter(packets);
+        board.bedrockPop(BedrockPop.read(settings.file()));
+        board.glowAlpha(lifeSettings.glowTextAlpha());
+        board.glowTint(lifeSettings.glowTextTint());
         return board;
     }
 
@@ -527,7 +693,8 @@ public final class HologramEngine {
 
     public synchronized NpcStats npcStats() {
         NpcEngine.Stats stats = npcs.stats();
-        return new NpcStats(stats.npcs(), stats.viewers());
+        return new NpcStats(stats.npcs(), stats.viewers(), stats.rigs(), stats.rigViewers(), stats.rigParts(),
+                stats.rigPackets(), stats.rigMicros());
     }
 
     public synchronized void shutdown() {

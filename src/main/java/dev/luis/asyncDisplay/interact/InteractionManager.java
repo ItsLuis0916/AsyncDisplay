@@ -8,7 +8,6 @@ import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.util.Placeholders;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.util.Vector;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -21,8 +20,6 @@ import java.util.function.LongSupplier;
 
 public final class InteractionManager {
 
-    private static final byte BILLBOARD_CENTER = 3;
-    private static final byte BILLBOARD_FIXED = 0;
     private static final double MILLIS_PER_TICK = 50.0D;
     private static final int FULL_ALPHA = 255;
     private static final int STEP_TICKS = 1;
@@ -265,35 +262,12 @@ public final class InteractionManager {
         Location origin = board.origin();
         if (eye.getWorld() != origin.getWorld()) return -1;
 
-        Vector look = eye.getDirection();
-        Vector toOrigin = origin.toVector().subtract(eye.toVector());
-
-        Vector worldUp = new Vector(0.0D, 1.0D, 0.0D);
-        boolean centered = board.style().billboard() == BILLBOARD_CENTER;
-        boolean fixed = board.style().billboard() == BILLBOARD_FIXED;
-
-        double yaw = Math.toRadians(origin.getYaw());
-        Vector facing = centered ? look.clone()
-                : fixed ? new Vector(Math.sin(yaw), 0.0D, -Math.cos(yaw))
-                : new Vector(toOrigin.getX(), 0.0D, toOrigin.getZ());
-        if (facing.lengthSquared() < 1.0E-6D) return -1;
-        facing.normalize();
-
-        Vector right = facing.clone().crossProduct(worldUp);
-        if (right.lengthSquared() < 1.0E-6D) return -1;
-        right.normalize();
-
-        Vector up = centered ? right.clone().crossProduct(facing).normalize() : worldUp;
-        Vector normal = right.clone().crossProduct(up);
-
-        double denominator = look.dot(normal);
-        if (Math.abs(denominator) < 1.0E-6D) return -1;
-
-        double distance = toOrigin.dot(normal) / denominator;
-
-        Vector hit = eye.toVector().add(look.clone().multiply(distance)).subtract(origin.toVector());
-        double localX = hit.dot(right);
-        double localY = hit.dot(up);
+        Plane plane = Plane.hit(eye.getDirection(), origin.toVector().subtract(eye.toVector()),
+                board.style().billboard(), origin.getYaw());
+        if (plane == null) return -1;
+        double distance = plane.distance();
+        double localX = plane.x();
+        double localY = plane.y();
         session.aim(distance, localX, localY);
 
         if (distance <= 0.0D || distance > interact.maxDistance()) return -1;

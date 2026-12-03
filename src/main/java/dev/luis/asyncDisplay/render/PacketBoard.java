@@ -1,10 +1,14 @@
 package dev.luis.asyncDisplay.render;
 
+import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.SoundSettings;
+import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -13,12 +17,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public final class PacketBoard {
+
+    private record Base(Vector3f translation, Vector3f scale) {
+    }
 
     private final Plugin plugin;
     private final String name;
@@ -29,6 +37,13 @@ public final class PacketBoard {
     private final Map<Integer, String> perViewerText = new ConcurrentHashMap<>();
     private final Map<UUID, Double> lifts = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Integer, String>> sentText = new ConcurrentHashMap<>();
+
+    private final Map<UUID, Overlay> overlays = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<Integer, Base>> own = new ConcurrentHashMap<>();
+    private PacketCounter counter;
+    private BedrockPop pop = BedrockPop.OFF;
+    private int glowAlpha;
+    private boolean glowTint;
 
     private List<Viewer> resolved = new ArrayList<>();
     private Consumer<PacketDisplay> content = display -> {
@@ -76,6 +91,128 @@ public final class PacketBoard {
 
     public void moveTicks(int ticks) {
         this.moveTicks = ticks;
+    }
+
+    public void counter(PacketCounter counter) {
+        this.counter = counter;
+    }
+
+    public void bedrockPop(BedrockPop pop) {
+        this.pop = pop;
+    }
+
+    private boolean popping(Overlay overlay) {
+        return flat && pop.mode() != BedrockPop.Mode.NONE && overlay != null && overlay.scale() != 1.0F;
+    }
+
+    private boolean restyled(UUID viewer) {
+        return tint(viewer) != null || popping(overlays.get(viewer));
+    }
+
+    public void glowAlpha(int alpha) {
+        this.glowAlpha = alpha;
+    }
+
+    public void glowTint(boolean tint) {
+        this.glowTint = tint;
+    }
+
+    private String tint(UUID viewer) {
+        if (!glowTint || flat) return null;
+        Overlay overlay = overlays.get(viewer);
+        return overlay == null ? null : overlay.glow();
+    }
+
+    private void write(Player viewer, PacketDisplay row, Component text) {
+        String glow = tint(viewer.getUniqueId());
+        NamedTextColor color = glow == null ? null : NamedTextColor.NAMES.value(glow);
+        Component shown = color == null ? text : tinted(text, color);
+        row.sendTextTo(viewer, popping(overlays.get(viewer.getUniqueId())) ? pop.apply(shown) : shown);
+    }
+
+    private static Component tinted(Component text, TextColor color) {
+        return text.color(color).children(text.children().stream().map(child -> tinted(child, color)).toList());
+    }
+
+    public boolean sees(UUID viewer) {
+        return viewers.contains(viewer);
+    }
+
+    public void show(Player viewer, Overlay next) {
+        UUID uuid = viewer.getUniqueId();
+        Overlay old = overlays.getOrDefault(uuid, Overlay.NONE);
+        if (old.equals(next)) return;
+        if (next.plain()) overlays.remove(uuid);
+        else overlays.put(uuid, next);
+        if (!viewers.contains(uuid)) return;
+        if (!flat && old.moves(next)) {
+            for (int i = 0; i < rows.size(); i++) placed(viewer, i, next, 0, next.ticks(), null);
+        }
+        if (!flat && !Objects.equals(old.glow(), next.glow())) {
+            for (PacketDisplay row : rows) row.send(viewer, row.glowPacket(next.glow(), glowAlpha));
+        }
+        if (!Objects.equals(old.text(), next.text())
+                || glowTint && !flat && !Objects.equals(old.glow(), next.glow())
+                || popping(old) != popping(next)) text(viewer, next);
+    }
+
+    private void placed(Player viewer, int index, Overlay overlay, int delay, int duration, Integer alpha) {
+        PacketDisplay display = rows.get(index);
+        Map<Integer, Base> bases = own.get(viewer.getUniqueId());
+        Base base = bases == null ? null : bases.get(index);
+        Vector3f translation = base == null ? display.translation() : base.translation();
+        Vector3f scale = base == null ? display.scale() : base.scale();
+        float[] at = overlay.place(translation.getX(), translation.getY(), translation.getZ());
+        float[] turn = overlay.rotation();
+        display.send(viewer, display.placedPacket(new Vector3f(at[0], at[1], at[2]),
+                new Vector3f(scale.getX() * overlay.scale(), scale.getY() * overlay.scale(),
+                        scale.getZ() * overlay.scale()),
+                new Quaternion4f(turn[0], turn[1], turn[2], turn[3]), delay, duration, alpha));
+    }
+
+    private void text(Player viewer, Overlay overlay) {
+        Map<Integer, String> sent = sentText.get(viewer.getUniqueId());
+        for (int i = 0; i < rows.size(); i++) {
+            PacketDisplay row = rows.get(i);
+            if (overlay.text() == null) {
+                String raw = sent == null ? null : sent.get(i);
+                write(viewer, row, raw == null ? row.text() : TextFormat.parse(raw));
+                continue;
+            }
+            String line = overlay.line(i, rows.size());
+            if (!Placeholders.has(line)) {
+                write(viewer, row, TextFormat.parse(line));
+                continue;
+            }
+            viewer.getScheduler().run(plugin, task -> {
+                Overlay current = overlays.get(viewer.getUniqueId());
+                if (current != null && current.text() == overlay.text()) {
+                    write(viewer, row, TextFormat.parse(Placeholders.apply(viewer, line)));
+                }
+            }, null);
+        }
+    }
+
+    private void reapply(Player viewer) {
+        Overlay overlay = overlays.get(viewer.getUniqueId());
+        if (overlay == null) return;
+        if (!flat && overlay.transforms()) {
+            for (int i = 0; i < rows.size(); i++) placed(viewer, i, overlay, 0, 0, null);
+        }
+        if (!flat && overlay.glow() != null) {
+            for (PacketDisplay row : rows) row.send(viewer, row.glowPacket(overlay.glow(), glowAlpha));
+        }
+        if (overlay.text() != null || restyled(viewer.getUniqueId())) text(viewer, overlay);
+    }
+
+    private boolean replaced(Player viewer) {
+        Overlay overlay = overlays.get(viewer.getUniqueId());
+        return overlay != null && overlay.text() != null;
+    }
+
+    private void drop(UUID uuid) {
+        overlays.remove(uuid);
+        own.remove(uuid);
     }
 
     public void content(Consumer<PacketDisplay> content) {
@@ -147,14 +284,19 @@ public final class PacketBoard {
                 display.spawn(viewer.player());
                 Double offset = lifts.get(viewer.player().getUniqueId());
                 if (offset != null) display.sendTeleport(viewer.player(), offset);
+                reapply(viewer.player());
             }
         }
     }
 
     private void prepare(PacketDisplay display) {
+        display.counter(counter);
         style.applyTo(display);
         display.moveDuration(moveTicks);
-        if (flat) display.billboard((byte) 3);
+        if (flat) {
+            display.billboard((byte) 3);
+            display.bedrock(true);
+        }
         content.accept(display);
     }
 
@@ -175,7 +317,10 @@ public final class PacketBoard {
             for (Viewer viewer : resolved) row.sendMetadata(viewer.player());
         }
         relocate();
-        for (Viewer viewer : resolved) sendPlaceholderLines(viewer.player());
+        for (Viewer viewer : resolved) {
+            sendPlaceholderLines(viewer.player());
+            reapply(viewer.player());
+        }
     }
 
     public void setText(int index, Component text) {
@@ -183,7 +328,11 @@ public final class PacketBoard {
         display.text(text);
         perViewerText.remove(index);
         forgetRow(index);
-        for (Viewer viewer : resolved) display.sendText(viewer.player());
+        for (Viewer viewer : resolved) {
+            if (replaced(viewer.player())) continue;
+            if (!restyled(viewer.player().getUniqueId())) display.sendText(viewer.player());
+            else write(viewer.player(), display, display.text());
+        }
     }
 
     public void lines(List<String> lines, boolean dirty, float scale) {
@@ -230,8 +379,8 @@ public final class PacketBoard {
 
     private void deliver(Player viewer, int index, PacketDisplay display, String text) {
         Map<Integer, String> sent = sentText.computeIfAbsent(viewer.getUniqueId(), ignored -> new ConcurrentHashMap<>());
-        if (text.equals(sent.put(index, text))) return;
-        display.sendTextTo(viewer, TextFormat.parse(text));
+        if (text.equals(sent.put(index, text)) || replaced(viewer)) return;
+        write(viewer, display, TextFormat.parse(text));
     }
 
     private void forgetRow(int index) {
@@ -241,7 +390,15 @@ public final class PacketBoard {
     public void sendViewerTransform(Player viewer, int index, Vector3f translation, Vector3f scale,
                                     int delay, int duration, int alpha) {
         if (flat) return;
-        row(index).sendTransformTo(viewer, translation, scale, delay, duration, alpha);
+        PacketDisplay display = row(index);
+        UUID uuid = viewer.getUniqueId();
+        own.computeIfAbsent(uuid, ignored -> new ConcurrentHashMap<>()).put(index, new Base(translation, scale));
+        Overlay overlay = overlays.get(uuid);
+        if (overlay == null || !overlay.transforms()) {
+            display.sendTransformTo(viewer, translation, scale, delay, duration, alpha);
+        } else {
+            placed(viewer, index, overlay, delay, duration, alpha);
+        }
     }
 
     private void sendPlaceholderLines(Player viewer) {
@@ -258,7 +415,10 @@ public final class PacketBoard {
         display.textFlags(look.textFlags());
         display.backgroundArgb(look.backgroundArgb());
         forgetRow(index);
-        for (Viewer viewer : resolved) display.sendMetadata(viewer.player());
+        for (Viewer viewer : resolved) {
+            display.sendMetadata(viewer.player());
+            reapply(viewer.player());
+        }
     }
 
     public void setOpacity(int index, int alpha) {
@@ -278,7 +438,16 @@ public final class PacketBoard {
         display.scale(scale);
         display.interpolation(delay, duration);
         display.textOpacity((byte) Math.max(0, Math.min(255, alpha)));
-        for (Viewer viewer : resolved) display.sendTransform(viewer.player(), true);
+        for (Viewer viewer : resolved) transform(viewer.player(), index, delay, duration, (Integer) alpha);
+    }
+
+    private void transform(Player viewer, int index, int delay, int duration, Integer alpha) {
+        UUID uuid = viewer.getUniqueId();
+        Map<Integer, Base> bases = own.get(uuid);
+        if (bases != null) bases.remove(index);
+        Overlay overlay = overlays.get(uuid);
+        if (overlay == null || !overlay.transforms()) rows.get(index).sendTransform(viewer, alpha != null);
+        else placed(viewer, index, overlay, delay, duration, alpha);
     }
 
     public void setTransform(int index, Vector3f translation, Vector3f scale, int delay, int duration) {
@@ -287,7 +456,7 @@ public final class PacketBoard {
         display.translation(translation);
         display.scale(scale);
         display.interpolation(delay, duration);
-        for (Viewer viewer : resolved) display.sendTransform(viewer.player(), false);
+        for (Viewer viewer : resolved) transform(viewer.player(), index, delay, duration, null);
     }
 
     public void playRowSound(SoundSettings sound, int index, int rowCount) {
@@ -307,6 +476,8 @@ public final class PacketBoard {
         viewers.removeIf(uuid -> !online.containsKey(uuid));
         lifts.keySet().removeIf(uuid -> !online.containsKey(uuid));
         sentText.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        overlays.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        own.keySet().removeIf(uuid -> !viewers.contains(uuid));
 
         if (checkRange) {
             double range = (double) style.viewDistance() * style.viewDistance();
@@ -325,6 +496,7 @@ public final class PacketBoard {
                 } else if (!should && sees) {
                     viewers.remove(entry.getKey());
                     sentText.remove(entry.getKey());
+                    drop(entry.getKey());
                     for (PacketDisplay row : rows) row.despawn(viewer.player());
                 }
             }
@@ -340,6 +512,7 @@ public final class PacketBoard {
 
     public void forgetViewer(UUID uuid) {
         lifts.remove(uuid);
+        drop(uuid);
         if (!viewers.remove(uuid)) return;
         sentText.remove(uuid);
         List<Viewer> remaining = new ArrayList<>(resolved.size());
@@ -359,6 +532,8 @@ public final class PacketBoard {
         }
         viewers.clear();
         sentText.clear();
+        overlays.clear();
+        own.clear();
         resolved = new ArrayList<>();
     }
 

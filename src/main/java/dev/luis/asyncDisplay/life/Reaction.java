@@ -1,0 +1,107 @@
+package dev.luis.asyncDisplay.life;
+
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public record Reaction(Trigger trigger,
+                       Effect effect,
+                       long delayMillis,
+                       long durationMillis,
+                       long cooldownMillis,
+                       double range,
+                       long everyMillis,
+                       boolean alone,
+                       String value,
+                       List<String> text,
+                       String color,
+                       double scale,
+                       double height,
+                       int count,
+                       long periodMillis,
+                       boolean cancelOnEnd) {
+
+    public static final String KEY = "reactions";
+
+    public static List<Reaction> readAll(ConfigurationSection root, LifeSettings settings) {
+        List<Reaction> result = new ArrayList<>();
+        for (Map<?, ?> raw : root.getMapList(KEY)) {
+            if (result.size() >= settings.maxReactions()) break;
+            Reaction reaction = read(raw, settings);
+            if (reaction != null) result.add(reaction);
+        }
+        return List.copyOf(result);
+    }
+
+    public static boolean clicks(ConfigurationSection root) {
+        for (Map<?, ?> raw : root.getMapList(KEY)) {
+            Trigger trigger = parse(Trigger.class, raw.get("trigger"));
+            if (trigger == Trigger.LEFT_CLICK || trigger == Trigger.RIGHT_CLICK) return true;
+        }
+        return false;
+    }
+
+    public static Reaction read(Map<?, ?> raw, LifeSettings settings) {
+        Trigger trigger = parse(Trigger.class, raw.get("trigger"));
+        Effect effect = parse(Effect.class, raw.get("effect"));
+        if (trigger == null || effect == null) return null;
+        double fallbackRange = switch (trigger) {
+            case LOOK, LOOK_AWAY -> settings.lookRange();
+            case NEAR, LEAVE -> settings.nearRadius();
+            case IDLE -> settings.idleRadius();
+            case LEFT_CLICK, RIGHT_CLICK -> 0.0D;
+        };
+        double range = number(raw, "range", 0.0D);
+        long every = (long) Math.max(0.0D, number(raw, "every-millis", 0.0D));
+        if (trigger == Trigger.IDLE && every == 0L && effect.channel() == Effect.Channel.ONCE) {
+            every = settings.idleEveryMillis();
+        }
+        long cooldown = (long) Math.max(0.0D, number(raw, "cooldown-millis", 0.0D));
+        if (effect == Effect.COMMAND || effect == Effect.CONSOLE) {
+            cooldown = Math.max(cooldown, settings.commandCooldownMillis());
+        }
+        long period = effect == Effect.SPIN ? settings.spinPeriodMillis() : settings.bobPeriodMillis();
+        Object when = raw.get("when");
+        return new Reaction(trigger, effect,
+                (long) Math.max(0.0D, number(raw, "delay-millis", 0.0D)),
+                (long) Math.max(0.0D, number(raw, "duration-millis", 0.0D)),
+                cooldown,
+                range > 0.0D ? range : fallbackRange,
+                every,
+                when != null && when.toString().equalsIgnoreCase("ALONE"),
+                string(raw, "value", ""),
+                lines(raw.get("text")),
+                string(raw, "color", settings.glowColor()).toLowerCase(Locale.ROOT),
+                Math.max(0.01D, number(raw, "scale", settings.popScale())),
+                number(raw, "height", settings.bobHeight()),
+                (int) Math.max(1.0D, number(raw, "count", settings.particleCount())),
+                (long) Math.max(200.0D, number(raw, "period-millis", period)),
+                !String.valueOf(raw.get("cancel-on-end")).equalsIgnoreCase("false"));
+    }
+
+    private static double number(Map<?, ?> raw, String key, double fallback) {
+        return raw.get(key) instanceof Number number ? number.doubleValue() : fallback;
+    }
+
+    private static String string(Map<?, ?> raw, String key, String fallback) {
+        Object value = raw.get(key);
+        return value == null || value.toString().isEmpty() ? fallback : value.toString();
+    }
+
+    private static List<String> lines(Object value) {
+        if (value instanceof List<?> list) return list.stream().map(String::valueOf).toList();
+        return value == null ? List.of() : List.of(value.toString());
+    }
+
+    private static <E extends Enum<E>> E parse(Class<E> type, Object raw) {
+        if (raw == null) return null;
+        try {
+            return Enum.valueOf(type, raw.toString().trim().toUpperCase(Locale.ROOT).replace('-', '_'));
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+}

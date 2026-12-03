@@ -3,10 +3,14 @@ package dev.luis.asyncDisplay.command;
 import dev.luis.asyncDisplay.Main;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.Dialogs;
+import dev.luis.asyncDisplay.dialog.ObjectList;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.importer.FancyImport;
+import dev.luis.asyncDisplay.life.LifeEngine;
+import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.EmoteSupport;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.Bukkit;
@@ -30,13 +34,15 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "import", "capture", "wand", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "import", "capture", "wand", "undo", "reload", "debug");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
+    private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
     private static final List<String> LINE_KEYS =
-            List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points");
+            List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points",
+                    "animation.frames");
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
 
     private final Main plugin;
@@ -49,6 +55,14 @@ public final class DisplayCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        dispatch(sender, args);
+        if (!(sender instanceof Player)) {
+            plugin.service().await(plugin.getConfig().getLong("commands.console-wait-millis", 1500L));
+        }
+        return true;
+    }
+
+    private void dispatch(CommandSender sender, String[] args) {
         Messages messages = plugin.messages();
         ObjectService service = plugin.service();
         Dialogs dialogs = plugin.dialogs();
@@ -56,9 +70,9 @@ public final class DisplayCommand implements TabExecutor {
         Player player = sender instanceof Player self ? self : null;
 
         if (args.length == 0) {
-            if (player != null) dialogs.list(player, 0);
+            if (player != null) dialogs.open(player, null);
             else help(sender);
-            return true;
+            return;
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
@@ -67,35 +81,35 @@ public final class DisplayCommand implements TabExecutor {
         if (NAMED.contains(sub)) {
             if (name == null) {
                 help(sender);
-                return true;
+                return;
             }
             if (service.store().get(name) == null) {
                 messages.send(sender, service.store().broken(name) ? ObjectService.conflictKey(true) : "object.unknown",
                         "name", name);
-                return true;
+                return;
             }
         }
 
         boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "wand", "import", "capture").contains(sub);
         if (sub.equals("import") && "fancy".equals(name)) {
             fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
-            return true;
+            return;
         }
         if (needsPlayer && player == null) {
             messages.send(sender, "players-only");
-            return true;
+            return;
         }
 
         switch (sub) {
             case "create" -> {
                 if (name == null) {
                     dialogs.create(player);
-                    return true;
+                    return;
                 }
                 String content = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "text";
                 if (!CONTENTS.contains(content)) {
                     help(sender);
-                    return true;
+                    return;
                 }
                 if (content.equals("npc")) {
                     String entity = args.length > 3 ? args[3].toLowerCase(Locale.ROOT) : null;
@@ -105,19 +119,18 @@ public final class DisplayCommand implements TabExecutor {
                 }
             }
             case "path" -> path(sender, name, args);
+            case "template" -> template(sender, args);
             case "emote" -> emote(sender, name, args);
             case "edit" -> dialogs.open(player, name);
-            case "list" -> list(sender);
+            case "list" -> list(sender, args);
             case "delete" -> service.delete(sender, name, null);
             case "clone" -> {
                 String target = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : service.freeName(name);
                 service.duplicate(sender, name, target, player == null ? null : dialogs.inFront(player), null);
             }
-            case "movehere" -> {
-                Position position = dialogs.inFront(player);
-                service.edit(sender, name, config -> plugin.engine().place(config, position),
-                        result -> saved(result, sender, name));
-            }
+            case "movehere" -> service.landing(service.store().get(name), dialogs.inFront(player),
+                    position -> service.edit(sender, name, config -> plugin.engine().place(config, position),
+                            result -> saved(result, sender, name)));
             case "tp" -> dialogs.teleport(player, name);
             case "center" -> dialogs.center(sender, name, result -> {
                 if (result == ObjectStore.Result.OK) messages.send(sender, "object.centered", "name", name);
@@ -130,7 +143,7 @@ public final class DisplayCommand implements TabExecutor {
             case "import" -> {
                 if (args.length < 2) {
                     help(sender);
-                    return true;
+                    return;
                 }
                 plugin.modelImport().run(player, args[1], args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
@@ -138,12 +151,12 @@ public final class DisplayCommand implements TabExecutor {
                 Double radius = args.length > 1 ? Dialogs.number(args[1]) : null;
                 if (args.length > 1 && radius == null) {
                     messages.send(sender, "object.bad-number", "value", args[1]);
-                    return true;
+                    return;
                 }
                 plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
             case "wand" -> wand.give(player);
-            case "undo" -> fancy.undo(sender);
+            case "undo" -> service.undo(sender, null);
             case "reload" -> {
                 plugin.reload();
                 plugin.messages().send(sender, "reloaded");
@@ -151,24 +164,73 @@ public final class DisplayCommand implements TabExecutor {
             case "debug" -> debug(sender);
             default -> help(sender);
         }
-        return true;
     }
 
     private void help(CommandSender sender) {
         plugin.messages().send(sender, "help");
         plugin.messages().send(sender, "help-center");
         plugin.messages().send(sender, "help-npc");
+        plugin.messages().send(sender, "help-template");
     }
 
-    private void list(CommandSender sender) {
-        List<DisplayObject> objects = plugin.service().store().all().stream()
-                .sorted(java.util.Comparator.comparing(DisplayObject::name))
-                .toList();
-        plugin.messages().send(sender, "list.header", "count", String.valueOf(objects.size()));
-        for (DisplayObject object : objects) {
+    private void template(CommandSender sender, String[] args) {
+        Messages messages = plugin.messages();
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (action.equals("list")) {
+            List<Templates.Template> all = plugin.templates().all();
+            messages.send(sender, "template.header", "count", String.valueOf(all.size()));
+            for (Templates.Template template : all) {
+                messages.send(sender, "template.entry", "name", template.name(), "label", template.label());
+            }
+            return;
+        }
+        if (action.equals("delete") && args.length > 2) {
+            plugin.dialogs().deleteTemplate(sender, args[2].toLowerCase(Locale.ROOT), null);
+            return;
+        }
+        if (args.length < 4 || !TEMPLATE_ACTIONS.contains(action)) {
+            messages.send(sender, "help-template");
+            return;
+        }
+        String name = args[2].toLowerCase(Locale.ROOT);
+        String object = args[3].toLowerCase(Locale.ROOT);
+        if (action.equals("save")) {
+            plugin.dialogs().saveTemplate(sender, name, object, null);
+            return;
+        }
+        Templates.Template template = plugin.templates().get(name);
+        if (template == null) {
+            messages.send(sender, "template.unknown", "name", name);
+            return;
+        }
+        plugin.service().edit(sender, object, config -> Templates.apply(config, template), result -> {
+            if (result == ObjectStore.Result.OK) {
+                messages.send(sender, "template.applied", "name", name, "object", object);
+            }
+        });
+    }
+
+    private void list(CommandSender sender, String[] args) {
+        Position viewer = sender instanceof Player player ? Position.of(player.getLocation()) : null;
+        ObjectList.Query query = ObjectList.query(Arrays.copyOfRange(args, 1, args.length));
+        ObjectList.View view = ObjectList.View.start(viewer == null ? ObjectList.Sort.NAME
+                : ObjectList.Sort.parse(plugin.getConfig().getString("dialog.list.default-sort", "distance")))
+                .search(query.search()).type(query.type()).page(query.page());
+        if (view.sort() == ObjectList.Sort.CHANGED) view = view.nextSort().page(query.page());
+        List<DisplayObject> arranged = ObjectList.arrange(ObjectList.scoped(plugin.service().store().all(), view,
+                viewer, 0.0D), view, viewer, name -> 0L);
+        ObjectList.Slice slice = ObjectList.slice(arranged, view.page(),
+                plugin.getConfig().getInt("dialog.list.chat-per-page", 10));
+        plugin.messages().send(sender, "list.header",
+                "filter", ObjectList.filter(view, plugin.messages()::raw), "count", String.valueOf(arranged.size()),
+                "page", String.valueOf(slice.page() + 1), "pages", String.valueOf(slice.pages()));
+        for (DisplayObject object : slice.entries()) {
             Position at = object.position();
-            plugin.messages().send(sender, "list.entry",
+            double distance = ObjectList.distance(object, viewer);
+            plugin.messages().send(sender, Double.isFinite(distance) ? "list.near" : "list.entry",
                     "name", object.name(),
+                    "type", object.type().name().toLowerCase(Locale.ROOT),
+                    "distance", String.valueOf(Math.round(distance)),
                     "world", at.world(),
                     "x", String.valueOf(Math.round(at.x())),
                     "y", String.valueOf(Math.round(at.y())),
@@ -187,7 +249,7 @@ public final class DisplayCommand implements TabExecutor {
         plugin.service().edit(sender, name, config -> {
             boolean lines = LINE_KEYS.contains(path) || YamlPaths.get(config, path) instanceof List<?>;
             Object stored = lines && value != null && !(value instanceof List<?>) ? List.of(String.valueOf(value)) : value;
-            if (!YamlPaths.set(config, path, stored)) throw new IllegalArgumentException(path);
+            if (!YamlPaths.set(config, path, stored)) throw new YamlPaths.Rejected(path);
         }, result -> saved(result, sender, name));
     }
 
@@ -231,6 +293,16 @@ public final class DisplayCommand implements TabExecutor {
             plugin.messages().send(sender, "npc.no-player", "name", args[3]);
             return;
         }
+        DisplayObject object = plugin.service().store().get(name);
+        if (object != null && object.type() == ObjectType.NPC) {
+            String entity = EmoteSupport.entity(object.config());
+            List<Emote> supported = EmoteSupport.supported(entity, plugin.getConfig());
+            if (!supported.contains(emote)) {
+                plugin.messages().send(sender, "npc.emote-unsupported", "name", name, "emote", emote.key(),
+                        "entity", entity, "allowed", EmoteSupport.keys(supported));
+                return;
+            }
+        }
         boolean done = plugin.engine().emote(name, target == null ? null : target.getUniqueId(), emote);
         plugin.messages().send(sender, done ? "npc.emote" : "npc.not-npc", "name", name, "emote", emote.key());
     }
@@ -270,6 +342,25 @@ public final class DisplayCommand implements TabExecutor {
         HologramEngine.NpcStats npcs = plugin.engine().npcStats();
         plugin.messages().send(sender, "debug-npcs",
                 "npcs", String.valueOf(npcs.npcs()), "viewers", String.valueOf(npcs.viewers()));
+        plugin.messages().send(sender, "debug-rig",
+                "rigs", String.valueOf(npcs.rigs()),
+                "viewers", String.valueOf(npcs.rigViewers()),
+                "parts", String.valueOf(npcs.rigParts()),
+                "packets", String.valueOf(npcs.rigPackets()),
+                "micros", String.valueOf(npcs.rigMicros()));
+        LifeEngine.Stats life = plugin.engine().lifeStats();
+        plugin.messages().send(sender, "debug-life",
+                "objects", String.valueOf(life.objects()),
+                "watching", String.valueOf(life.watching()),
+                "running", String.valueOf(life.running()),
+                "checks", String.valueOf(life.checks()),
+                "changes", String.valueOf(life.changes()),
+                "micros", String.valueOf(life.micros()));
+        HologramEngine.PacketStats packets = plugin.engine().packetStats();
+        plugin.messages().send(sender, "debug-packets",
+                "holograms", String.valueOf(packets.holograms()),
+                "npcs", String.valueOf(packets.npcs()),
+                "reactions", String.valueOf(packets.reactions()));
     }
 
     @Override
@@ -278,6 +369,17 @@ public final class DisplayCommand implements TabExecutor {
         if (args.length == 1) {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
+            plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
+            options.addAll(List.of("all", "holograms", "npcs", "models"));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
+            options.addAll(TEMPLATE_ACTIONS);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {
+            boolean delete = args[1].equalsIgnoreCase("delete");
+            plugin.templates().all().stream().map(Templates.Template::name)
+                    .filter(name -> !delete || plugin.templates().removable(name)).forEach(options::add);
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")
+                && !args[1].equalsIgnoreCase("delete")) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("import")) {
             options.add("fancy");

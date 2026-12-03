@@ -22,6 +22,7 @@ import dev.luis.asyncDisplay.editor.ValueCheck;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.model.BdeClient;
 import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.render.Bedrock;
@@ -36,12 +37,14 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -72,9 +75,11 @@ public final class Main extends JavaPlugin implements Listener {
     private Capture capture;
     private Actions actions;
     private SkinService skins;
+    private Templates templates;
     private PacketListenerCommon packets;
 
-    private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml");
+    private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
+            "templates.yml");
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -84,6 +89,9 @@ public final class Main extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         load();
+        if (!new File(getDataFolder(), "templates.yml").exists()) saveResource("templates.yml", false);
+        templates = new Templates(getDataFolder().toPath());
+        templates.reload();
         Placeholders.detect();
         ObjectStore store;
         List<ObjectStore.Change> found;
@@ -103,7 +111,7 @@ public final class Main extends JavaPlugin implements Listener {
                 () -> settings.textCenter());
         ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
         wand = new Wand(this, () -> settings, () -> messages, () -> engine, service, gate);
-        dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);
+        dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand, templates);
         wand.dialog(dialogs::open);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
@@ -144,6 +152,7 @@ public final class Main extends JavaPlugin implements Listener {
         stop();
         wand.clear();
         load();
+        templates.reload();
         library.clear();
         skins.forgetFailures();
         start();
@@ -161,7 +170,7 @@ public final class Main extends JavaPlugin implements Listener {
                 "name", resource, "count", String.valueOf(count))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
-                raw -> HologramEngine.entity(raw) != null, this::attachable, !settings.mineSkinKey().isBlank());
+                raw -> HologramEngine.entity(raw) != null, this::attachable, false);
     }
 
     private void merge(String resource, Map<String, Integer> merged) {
@@ -214,6 +223,7 @@ public final class Main extends JavaPlugin implements Listener {
         watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> {
             service.poll();
             library.refresh();
+            templates.reload();
         },
                 settings.watchMillis(), settings.watchMillis(), TimeUnit.MILLISECONDS);
     }
@@ -225,13 +235,23 @@ public final class Main extends JavaPlugin implements Listener {
         ticking.set(false);
     }
 
+    private Viewer view(Player player) {
+        return new Viewer(player, player.getEyeLocation(), bedrock.is(player.getUniqueId()));
+    }
+
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
         ScheduledTask task = player.getScheduler().runAtFixedRate(this,
-                run -> engine.viewer(new Viewer(player, player.getEyeLocation(), bedrock.is(uuid))), null, 1L, 1L);
+                run -> engine.viewer(view(player)), null, 1L, 1L);
         if (task == null) return;
         ScheduledTask previous = trackers.put(uuid, task);
         if (previous != null) previous.cancel();
+    }
+
+    private void reset(Player player) {
+        if (!player.isOnline()) return;
+        engine.reset(view(player));
+        track(player);
     }
 
     @EventHandler
@@ -247,14 +267,14 @@ public final class Main extends JavaPlugin implements Listener {
         engine.quit(uuid);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerPostRespawnEvent event) {
-        engine.respawn(event.getPlayer().getUniqueId());
+        reset(event.getPlayer());
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        engine.respawn(event.getPlayer().getUniqueId());
+        reset(event.getPlayer());
     }
 
     public Messages messages() {
@@ -275,6 +295,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public Capture capture() {
         return capture;
+    }
+
+    public Templates templates() {
+        return templates;
     }
 
     public Wand wand() {
