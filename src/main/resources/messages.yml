@@ -38,7 +38,7 @@ help-center:
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
-  - "<#00B0FF>/display emote <name> <wave|swing|sit|look-around> [player]"
+  - "<#00B0FF>/display emote <name> <emote> [player] <white>- wave, nod, point, clap, cheer, bow, own ones from rig/emotes.yml"
 
 debug:
   - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
@@ -79,6 +79,8 @@ npc:
   emote-unsupported: "{prefix}<#FF0000>{name} ({entity}) cannot show {emote}. It can show: {allowed}."
   peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
+  rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs npc.rig.mineskin-key in config.yml. It stays a player NPC."
+  rig-upload-failed: "{prefix}<#FF0000>Rig skin upload failed ({name}). Retrying later, the NPC stays a player NPC."
 
 model:
   fetching: "{prefix}Loading BDEngine export <#00B0FF>{id}<white>."

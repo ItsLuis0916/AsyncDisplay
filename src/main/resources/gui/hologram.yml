@@ -6,6 +6,7 @@ symbols:
     npclook: "<head:entity/player/wide/alex>"
     npcequipment: "<sprite:items:item/diamond_chestplate>"
     npcbehaviour: "<sprite:blocks:block/redstone_torch>"
+    npcrig: "<sprite:items:item/bone>"
     npcactions: "<sprite:items:item/fire_charge>"
     npcpath: "<sprite:items:item/golden_boots>"
     model: "<sprite:items:item/armor_stand>"
@@ -204,6 +205,7 @@ screens:
       - { label: "Look", form: npclook }
       - { label: "Equipment", form: npcequipment }
       - { label: "Behaviour", form: npcbehaviour }
+      - { label: "Rig", form: npcrig }
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
@@ -228,6 +230,15 @@ screens:
       - { key: hitbox.width, type: number, label: "Click box: width (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
       - { key: hitbox.height, type: number, label: "Click box: height (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
 
+  npcrig:
+    title: "<#00B0FF>{name} <gray>▷ Rig"
+    state:
+      - "<gray>Body from displays, smooth emotes. Needs npc.rig.mineskin-key"
+    fields:
+      - { key: rig.enabled, type: bool, label: "Rig: on", default: false }
+      - { key: rig.model, type: option, label: "Rig: arm width", default: AUTO, options: [ AUTO, WIDE, SLIM ] }
+      - { key: rig.idle, type: text, label: "Rig: idle clip from rig/emotes.yml", default: "breathe" }
+
   npcequipment:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
     state:
@@ -248,7 +259,7 @@ screens:
       - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
       - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
-      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND ], emotes: true }
+      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND, NOD, POINT, CLAP, CHEER, BOW ], emotes: true }
       - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
     actions: [ wave, swing, sit, look-around ]
 
@@ -714,7 +725,7 @@ screens:
     state:
       - "<sprite:items:item/glowstone_dust> <white>{value|none}"
     fields:
-      - { key: value, type: option, emotes: true, label: "Emote", options: [ wave, swing, sit, look-around ], effects: [ EMOTE ] }
+      - { key: value, type: option, emotes: true, label: "Emote", options: [ wave, swing, sit, look-around, nod, point, clap, cheer, bow ], effects: [ EMOTE ] }
       - { key: value, type: text, label: "Clip, sound, particle, command, message or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
       - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
       - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ], effects: [ GLOW ] }

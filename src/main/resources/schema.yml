@@ -79,6 +79,7 @@ types:
     - reactions.*.cancel-on-end
     - glow.enabled
     - look.enabled
+    - rig.enabled
     - style.shadow
     - style.see-through
     - animation.enabled
@@ -118,6 +119,7 @@ types:
     - actions.right
     - actions.right.*
     - position.world
+    - rig.idle
     - text
     - text.*
     - bedrock.text
@@ -177,7 +179,9 @@ options:
   - keys: [path.mode]
     values: [LOOP, BOUNCE]
   - keys: [emote.idle]
-    values: [NONE, WAVE, SWING, SIT, LOOK_AROUND]
+    values: [NONE, WAVE, SWING, SIT, LOOK_AROUND, NOD, POINT, CLAP, CHEER, BOW, BREATHE]
+  - keys: [rig.model]
+    values: [AUTO, WIDE, SLIM]
   - keys: [content]
     values: [TEXT, ITEM, BLOCK]
   - keys: [item-transform]

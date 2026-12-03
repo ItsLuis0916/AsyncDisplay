@@ -99,6 +99,10 @@ public final class SkinService implements AutoCloseable {
         return new Hat(false, System.currentTimeMillis() + settings.get().skinRetryMinutes() * MINUTE);
     }
 
+    public void warn(String message, String name) {
+        failure.accept(message, name);
+    }
+
     public void forgetFailures() {
         cache.values().removeIf(entry -> !entry.loading() && entry.texture() == null);
     }
