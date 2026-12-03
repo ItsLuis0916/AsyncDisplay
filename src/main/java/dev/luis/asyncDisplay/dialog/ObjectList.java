@@ -81,7 +81,7 @@ public final class ObjectList {
     }
 
     public static final List<String> HOME =
-            List.of("holograms", "npcs", "models", "nearby", "search", "create", "wand", "editor");
+            List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor");
 
     private static final Pattern MARKUP = Pattern.compile("<[^<>]*>|[&\u00a7](#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR])");
 

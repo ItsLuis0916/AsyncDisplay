@@ -378,6 +378,25 @@ public final class ObjectService {
         }, "", then);
     }
 
+    public void redo(CommandSender sender, Consumer<ObjectStore.Result> then) {
+        submit(sender, () -> {
+            scan();
+            ObjectStore.Undone redone = store.redo();
+            if (redone == null) {
+                messages.get().send(sender, "redo.empty");
+            } else if (redone.result() != ObjectStore.Result.OK) {
+                report(sender, redone.result(), redone.name());
+            } else if (redone.kind() == ObjectStore.Kind.IMPORT) {
+                redone.kept().forEach(name -> messages.get().send(sender, "redo.kept", "name", name));
+                messages.get().send(sender, "redo.import", "count", String.valueOf(redone.removed().size()));
+            } else {
+                messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
+                        "name", redone.name());
+            }
+            return ObjectStore.Result.OK;
+        }, "", then);
+    }
+
     private void reportImport(CommandSender sender, ObjectStore.Undone undone) {
         undone.kept().forEach(name -> messages.get().send(sender, "undo.kept", "name", name));
         int shown = Math.min(undone.removed().size(), plugin.getConfig().getInt("import.chat-lines", 15));

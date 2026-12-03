@@ -25,18 +25,36 @@ public final class UndoStack {
 
     private final int limit;
     private final Deque<Entry> entries = new ArrayDeque<>();
+    private final Deque<Entry> undone = new ArrayDeque<>();
 
     public UndoStack(int limit) {
         this.limit = Math.max(1, limit);
     }
 
     public void push(Entry entry) {
-        entries.addLast(entry);
-        while (entries.size() > limit) entries.removeFirst();
+        undone.clear();
+        add(entries, entry);
     }
 
     public Entry pop() {
         return entries.pollLast();
+    }
+
+    public void undone(Entry entry) {
+        add(undone, entry);
+    }
+
+    public Entry popRedo() {
+        return undone.pollLast();
+    }
+
+    public void redone(Entry entry) {
+        add(entries, entry);
+    }
+
+    private void add(Deque<Entry> stack, Entry entry) {
+        stack.addLast(entry);
+        while (stack.size() > limit) stack.removeFirst();
     }
 
     public int size() {
@@ -44,39 +62,50 @@ public final class UndoStack {
     }
 
     public String serialize() {
-        List<Map<String, Object>> list = new ArrayList<>(entries.size());
-        for (Entry entry : entries) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("entries", list(entries));
+        if (!undone.isEmpty()) yaml.set("redo", list(undone));
+        return yaml.saveToString();
+    }
+
+    private static List<Map<String, Object>> list(Deque<Entry> stack) {
+        List<Map<String, Object>> list = new ArrayList<>(stack.size());
+        for (Entry entry : stack) {
             if (entry.group().isEmpty()) {
                 list.add(write(entry));
             } else {
                 list.add(Map.of("group", entry.group().stream().map(UndoStack::write).toList()));
             }
         }
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("entries", list);
-        return yaml.saveToString();
+        return list;
     }
 
     public void load(String text) {
         entries.clear();
+        undone.clear();
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.loadFromString(text);
         } catch (InvalidConfigurationException exception) {
             return;
         }
-        for (Map<?, ?> map : yaml.getMapList("entries")) {
+        load(yaml.getMapList("entries"), entries);
+        load(yaml.getMapList("redo"), undone);
+    }
+
+    private void load(List<Map<?, ?>> maps, Deque<Entry> stack) {
+        for (Map<?, ?> map : maps) {
             if (map.get("group") instanceof List<?> group) {
                 List<Entry> changes = new ArrayList<>();
                 for (Object element : group) {
                     Entry change = element instanceof Map<?, ?> values ? read(values) : null;
                     if (change != null) changes.add(change);
                 }
-                if (!changes.isEmpty()) push(Entry.group(changes));
+                if (!changes.isEmpty()) add(stack, Entry.group(changes));
                 continue;
             }
             Entry entry = read(map);
-            if (entry != null) push(entry);
+            if (entry != null) add(stack, entry);
         }
     }
 

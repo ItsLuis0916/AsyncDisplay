@@ -66,7 +66,7 @@ symbols:
     IDLE: "<sprite:items:item/cake>"
   button:
     create: "<sprite:items:item/nether_star>"
-    wand: "<sprite:items:item/blaze_rod>"
+    mode: "<sprite:items:item/wooden_axe>"
     previous: "<sprite:items:item/lapis_lazuli>"
     next: "<sprite:items:item/amethyst_shard>"
     back: "<sprite:items:item/arrow>"
@@ -139,6 +139,229 @@ intros:
   editor:
     - "<gray>Grid applies while you hold an object."
     - "<gray><key:key.swapOffhand> toggles it while holding."
+
+tooltips:
+  summary-values: 2
+  entries: "Entries: {count}"
+  field-hint: " <gray>({hint})"
+  link:
+    - "<gray>{about}"
+    - "<white>{values}"
+    - "<gray>Click: save and open"
+  entry:
+    - "<gray>Edit entry {key}"
+    - "<white>{text}"
+    - "<gray>Click: save and open"
+  object:
+    - "<white>Type: <#00B0FF>{type}"
+    - "<white>{world} <#00B0FF>{position}"
+    - "<white>Distance: <#00B0FF>{distance} m"
+  template:
+    - "<gray>Adds its reactions to the object"
+    - "<white>Reactions: <#00B0FF>{count}"
+  removetemplate:
+    - "<gray>Moves this template to the trash"
+    - "<white>Reactions: <#00B0FF>{count}"
+  emote:
+    - "<gray>Plays {emote} once"
+    - "<white>Idle emote: <#00B0FF>{idle}"
+    - "<gray>Click: save and play"
+  button:
+    filterholograms:
+      - "<gray>Lists all holograms"
+      - "<white>Count: <#00B0FF>{count}"
+    filternpcs:
+      - "<gray>Lists all NPCs"
+      - "<white>Count: <#00B0FF>{count}"
+    filtermodels:
+      - "<gray>Lists all models"
+      - "<white>Count: <#00B0FF>{count}"
+    nearby:
+      - "<gray>Lists objects close to you"
+      - "<white>Radius: <#00B0FF>{radius} m"
+    search:
+      - "<gray>Find objects by name or text"
+      - "<white>Search: <#00B0FF>{search}"
+    new:
+      - "<gray>Hologram, item, block or NPC"
+      - "<gray>Appears in front of you"
+    mode:
+      - "<gray>Editor tools in your hotbar"
+      - "<white>Editor mode: <#00B0FF>{state}"
+      - "<gray>Click: on or off"
+    editor:
+      - "<gray>Grid steps and list filter"
+      - "<white>Grid: <#00B0FF>{grid}"
+    settings:
+      - "<gray>Saves grid steps and list filter"
+      - "<white>Grid now: <#00B0FF>{grid}"
+    previous:
+      - "<gray>One page back"
+      - "<white>Page <#00B0FF>{page}/{pages}"
+    next:
+      - "<gray>One page forward"
+      - "<white>Page <#00B0FF>{page}/{pages}"
+    sort:
+      - "<gray>Order of the list"
+      - "<white>Sorted: <#00B0FF>{sort}"
+      - "<gray>Click: next order"
+    create:
+      - "<gray>Creates the object"
+      - "<white>At: <#00B0FF>{position}"
+    objects:
+      - "<gray>Opens the start page"
+      - "<gray>Holograms, NPCs and models"
+    refresh:
+      - "<gray>Nothing to pick yet"
+      - "<gray>Click: reload this page"
+    close:
+      - "<gray>Closes the menu"
+      - "<gray>Unsaved fields are dropped"
+    back:
+      - "<gray>One page back"
+      - "<gray>Unsaved fields are dropped"
+    save:
+      - "<gray>Writes the changed fields"
+      - "<white>Fields on this page: <#00B0FF>{count}"
+    add:
+      - "<gray>Adds a new entry"
+      - "<white>Entries: <#00B0FF>{count}"
+    up:
+      - "<gray>Moves this entry up"
+      - "<white>Entry: <#00B0FF>{key}"
+    down:
+      - "<gray>Moves this entry down"
+      - "<white>Entry: <#00B0FF>{key}"
+    remove:
+      - "<gray>Removes this entry"
+      - "<white>Entry: <#00B0FF>{key}"
+    deletetemplate:
+      - "<gray>Pick one of your templates"
+      - "<white>Your templates: <#00B0FF>{count}"
+    grab:
+      - "<gray>Carry it with the Move tool"
+      - "<white>Position: <#00B0FF>{position}"
+      - "<gray>Starts editor mode if needed"
+    movehere:
+      - "<gray>Puts it in front of you"
+      - "<white>Now at: <#00B0FF>{position}"
+    teleport:
+      - "<gray>Takes you to the object"
+      - "<white>Target: <#00B0FF>{position}"
+    duplicate:
+      - "<gray>Copy in front of you"
+      - "<white>Name: <#00B0FF>{copy}"
+    undo:
+      - "<gray>Takes back the last change"
+      - "<white>Steps stored: <#00B0FF>{steps}"
+    delete:
+      - "<gray>Asks before deleting"
+      - "<white>Type: <#00B0FF>{type}"
+    confirmdelete:
+      - "<gray>Moves the file to the trash"
+      - "<white>{type}: <#00B0FF>{name}"
+    center:
+      - "<gray>Middle of its block"
+      - "<white>Now at: <#00B0FF>{position}"
+    copyequipment:
+      - "<gray>Takes your hands and armor"
+      - "<white>Slots set now: <#00B0FF>{equipment}"
+    addpoint:
+      - "<gray>Waypoint where you stand"
+      - "<white>Waypoints: <#00B0FF>{waypoints}"
+    removepoint:
+      - "<gray>Removes the newest waypoint"
+      - "<white>Waypoints: <#00B0FF>{waypoints}"
+    clearpoints:
+      - "<gray>Removes the whole walk path"
+      - "<white>Waypoints: <#00B0FF>{waypoints}"
+    recordpoints:
+      - "<gray>Left click with a tool adds one"
+      - "<white>Waypoints: <#00B0FF>{waypoints}"
+      - "<gray>Click: start or stop"
+    templates:
+      - "<gray>Ready made reactions"
+      - "<white>Reactions now: <#00B0FF>{reactions}"
+    savetemplate:
+      - "<gray>Keeps these reactions as template"
+      - "<white>Reactions: <#00B0FF>{reactions}"
+    play:
+      - "<gray>Saves, then plays the transition"
+      - "<white>Object: <#00B0FF>{name}"
+    trigger:
+      - "<gray>Saves, then plays the animation"
+      - "<white>Object: <#00B0FF>{name}"
+    fromhand:
+      - "<gray>Takes the item in your hand"
+      - "<white>Now: <#00B0FF>{current}"
+  about:
+    text: "Rows of the hologram"
+    item: "Shown item and transform"
+    block: "Shown block"
+    style: "Size, facing, background, view"
+    position: "World, coordinates, rotation"
+    animation: "Frames, transitions, bar, sound"
+    attach: "Follow an NPC or model"
+    bedrockview: "What Bedrock players see"
+    reactions: "Effects on look, near or click"
+    npclook: "Skin, pose, glow, size"
+    npcequipment: "Items in hands and armor"
+    npcbehaviour: "Looking and idle emote"
+    npcemotes: "Play an emote"
+    npcrig: "Smooth emotes with a rig"
+    npcactions: "What a click runs"
+    npcpath: "Waypoints and speed"
+    modelstyle: "Model, size, view distance"
+    modelanimation: "Trigger, clip and sound"
+    modelbedrock: "What Bedrock players see"
+    playback: "On, loop, order, size"
+    rows: "Rows and their spacing"
+    frames: "Pictures of the animation"
+    transition: "How frames change"
+    slide: "Direction of the slide"
+    timing: "Duration, distance, easing"
+    fade: "Fade between frames"
+    bar: "Progress bar below the text"
+    barshape: "Mode, row and size"
+    barplace: "Offset of the bar"
+    barlook: "Colour, shadow, motion"
+    barcolors: "Fill, track and box"
+    bardots: "Count and look of dots"
+    sound: "Sound per row"
+    interactive: "Clickable pages"
+    pages: "All pages"
+    hover: "Effect while looked at"
+    switch: "Motion between pages"
+    hoversound: "Sound while looked at"
+    clicksound: "Sound on click"
+    linetext: "Text and click action"
+    lineplace: "Where the line sits"
+    linebox: "Clickable area"
+    linehover: "Hover behaviour"
+    reactionwhen: "Range and idle rhythm"
+    reactioneffect: "What the reaction shows"
+    reactionmotion: "Size, height, speed"
+    reactiontiming: "Delay, duration, cooldown"
+  fields:
+    attach-to: "follow this"
+    item-transform: "held pose"
+    style-billboard: "turns to player"
+    style-line-width: "wraps after, pixels"
+    hitbox-width: "clickable"
+    hitbox-height: "clickable"
+    look-mode: "what turns"
+    animation-clip: "from the model"
+    random-order: "shuffle frames"
+    lines-per-line: "own display each"
+    lines-row-delay-millis: "row after row"
+    transition-fade-portion: "of the slide"
+    half-width: "of the bar"
+    only-clickable: "skip plain rows"
+    click-cancel-event: "no block hit"
+    hover-group: "rows react together"
+    static: "does not move"
+    when: "who is around"
+    cancel-on-end: "stops the wait"
 
 preview:
   text: "minecraft:name_tag"

@@ -6,8 +6,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
-import dev.luis.asyncDisplay.editor.ObjectService;
-import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -18,13 +17,13 @@ public final class ClickPackets extends PacketListenerAbstract {
 
     private final Plugin plugin;
     private final Supplier<HologramEngine> engine;
-    private final Wand wand;
+    private final EditorMode editor;
     private final ClickGate gate;
 
-    public ClickPackets(Plugin plugin, Supplier<HologramEngine> engine, Wand wand, ClickGate gate) {
+    public ClickPackets(Plugin plugin, Supplier<HologramEngine> engine, EditorMode editor, ClickGate gate) {
         this.plugin = plugin;
         this.engine = engine;
-        this.wand = wand;
+        this.editor = editor;
         this.gate = gate;
     }
 
@@ -54,8 +53,8 @@ public final class ClickPackets extends PacketListenerAbstract {
     }
 
     private void handle(Player player, String name, boolean left) {
-        if (wand.isWand(player.getInventory().getItemInMainHand()) && player.hasPermission(ObjectService.PERMISSION)) {
-            wand.use(player, !left);
+        if (editor.active(player.getUniqueId())) {
+            editor.click(player, !left);
             return;
         }
         engine.get().clickTarget(player, name, left);

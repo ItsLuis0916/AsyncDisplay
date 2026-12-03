@@ -2,30 +2,16 @@ package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
-import dev.luis.asyncDisplay.interact.ClickGate;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.DisplayStyle;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerSwapHandItemsEvent;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -34,17 +20,15 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
-public final class Wand implements Listener {
+public final class Grabber {
 
-    private enum Mode {
+    public enum Mode {
         MOVE,
         ROTATE,
         SCALE
@@ -83,55 +67,22 @@ public final class Wand implements Listener {
     private final Supplier<Messages> messages;
     private final Supplier<HologramEngine> engine;
     private final ObjectService service;
-    private final NamespacedKey key;
     private final NamespacedKey snapKey;
     private final NamespacedKey moveKey;
     private final NamespacedKey angleKey;
     private final Map<UUID, Grab> grabs = new ConcurrentHashMap<>();
-    private BiConsumer<Player, String> dialog;
-    private Capture capture;
-    private final ClickGate gate;
     private final Map<UUID, String> recording = new ConcurrentHashMap<>();
 
-    public Wand(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
-                Supplier<HologramEngine> engine, ObjectService service, ClickGate gate) {
-        this.gate = gate;
+    public Grabber(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
+                   Supplier<HologramEngine> engine, ObjectService service) {
         this.plugin = plugin;
         this.settings = settings;
         this.messages = messages;
         this.engine = engine;
         this.service = service;
-        this.key = new NamespacedKey(plugin, "wand");
         this.snapKey = new NamespacedKey(plugin, "snap");
         this.moveKey = new NamespacedKey(plugin, "snap_move");
         this.angleKey = new NamespacedKey(plugin, "snap_angle");
-    }
-
-    public void dialog(BiConsumer<Player, String> opener) {
-        this.dialog = opener;
-    }
-
-    public void capture(Capture capture) {
-        this.capture = capture;
-    }
-
-    public void give(Player player) {
-        ItemStack item = new ItemStack(settings.get().wandMaterial());
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(messages.get().text("wand.item-name"));
-        List<Component> lore = messages.get().yaml().getStringList("wand.item-lore").stream()
-                .map(dev.luis.asyncDisplay.util.TextFormat::parse)
-                .toList();
-        meta.lore(lore);
-        meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
-        item.setItemMeta(meta);
-        player.getInventory().addItem(item);
-        messages.get().send(player, "wand.given");
-    }
-
-    public boolean isWand(ItemStack item) {
-        return item != null && !item.isEmpty() && item.hasItemMeta()
-                && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
     public Snap snap(Player player) {
@@ -151,7 +102,16 @@ public final class Wand implements Listener {
         if (grab != null) grab.snap = snap;
     }
 
-    public void grab(Player player, String name) {
+    public void toggleSnap(Player player) {
+        Snap next = snap(player).toggled();
+        snap(player, next);
+        Grab grab = grabs.get(player.getUniqueId());
+        if (grab != null) actionbar(player, grab);
+        else player.sendActionBar(messages.get().text(next.on() ? "editor.snap-on" : "editor.snap-off",
+                "move", number(next.move()), "angle", number(next.angle())));
+    }
+
+    public void grab(Player player, String name, Mode mode) {
         DisplayObject object = service.store().get(name);
         DisplayStyle style = engine.get().style(name);
         HologramEngine.Bounds bounds = engine.get().bounds(name);
@@ -160,14 +120,16 @@ public final class Wand implements Listener {
             messages.get().send(player, "object.unknown", "name", name);
             return;
         }
-        if (grabs.values().stream().anyMatch(other -> other.name.equals(object.name()))) {
-            messages.get().send(player, "wand.busy", "name", object.name());
+        if (grabs.entrySet().stream().anyMatch(other -> !other.getKey().equals(player.getUniqueId())
+                && other.getValue().name.equals(object.name()))) {
+            messages.get().send(player, "editor.busy", "name", object.name());
             return;
         }
         release(player, true, null);
 
         double center = (bounds.top() + bounds.bottom()) / 2.0D;
         Grab grab = new Grab(object.name(), at, style, center);
+        grab.mode = mode;
         grab.model = object.type() != ObjectType.HOLOGRAM;
         grab.snap = snap(player);
         Location eye = player.getEyeLocation();
@@ -178,7 +140,7 @@ public final class Wand implements Listener {
         grabs.put(player.getUniqueId(), grab);
         grab.task = player.getScheduler().runAtFixedRate(plugin, task -> update(player, grab),
                 () -> discard(player.getUniqueId()), 1L, 1L);
-        messages.get().send(player, "wand.grabbed", "name", grab.name);
+        messages.get().send(player, "editor.grabbed", "name", grab.name);
     }
 
     private void update(Player player, Grab grab) {
@@ -208,11 +170,11 @@ public final class Wand implements Listener {
             case ROTATE -> format(shown(grab).yaw());
             case SCALE -> format(grab.scale);
         };
-        player.sendActionBar(messages.get().text("wand.actionbar",
+        player.sendActionBar(messages.get().text("editor.actionbar",
                 "name", grab.name,
-                "mode", messages.get().raw("wand.mode." + grab.mode.name().toLowerCase(Locale.ROOT)),
+                "mode", messages.get().raw("editor.mode." + grab.mode.name().toLowerCase(Locale.ROOT)),
                 "value", value)
-                .append(messages.get().text(grab.snap.on() ? "wand.grid-on" : "wand.grid-off",
+                .append(messages.get().text(grab.snap.on() ? "editor.grid-on" : "editor.grid-off",
                         "move", number(grab.snap.move()), "angle", number(grab.snap.angle()))));
     }
 
@@ -235,9 +197,14 @@ public final class Wand implements Listener {
             if (grab.rotated && !grab.model) config.set("style.billboard", "FIXED");
         }, result -> {
             engine.get().preview(grab.name, null);
-            messages.get().send(player, "wand.released", "name", grab.name);
+            messages.get().send(player, "editor.released", "name", grab.name);
             if (then != null) then.run();
         });
+    }
+
+    public void cancel(Player player) {
+        discard(player.getUniqueId());
+        messages.get().send(player, "editor.cancelled");
     }
 
     private void discard(UUID uuid) {
@@ -245,6 +212,11 @@ public final class Wand implements Listener {
         if (grab == null) return;
         grab.task.cancel();
         engine.get().preview(grab.name, null);
+    }
+
+    public void forget(UUID uuid) {
+        recording.remove(uuid);
+        discard(uuid);
     }
 
     public String grabbed(Player player) {
@@ -287,18 +259,6 @@ public final class Wand implements Listener {
         return best;
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onInteract(PlayerInteractEvent event) {
-        Player player = event.getPlayer();
-        if (event.getAction() == Action.PHYSICAL || !isWand(player.getInventory().getItemInMainHand())) return;
-        if (!player.hasPermission(ObjectService.PERMISSION)) return;
-        event.setCancelled(true);
-        if (event.getHand() != EquipmentSlot.HAND) return;
-
-        boolean right = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK;
-        if (!gate.recent(player.getUniqueId(), !right)) use(player, right);
-    }
-
     public void record(Player player, String name) {
         UUID uuid = player.getUniqueId();
         if (name.equals(recording.get(uuid))) {
@@ -310,45 +270,14 @@ public final class Wand implements Listener {
         messages.get().send(player, "npc.record-on", "name", name);
     }
 
-    public void use(Player player, boolean right) {
-        if (right && player.isSneaking()) {
-            String target = grabbed(player) != null ? grabbed(player) : aim(player);
-            release(player, true, () -> dialog.accept(player, target));
-        } else if (right) {
-            if (grabbed(player) != null) return;
-            String target = aim(player);
-            if (target == null) messages.get().send(player, "wand.nothing");
-            else grab(player, target);
-        } else if (grabbed(player) != null) {
-            release(player, true, null);
-        } else if (player.isSneaking()) {
-            if (settings.get().sneakLeftUndo()) service.undo(player, null);
-        } else {
-            String path = recording.get(player.getUniqueId());
-            if (path != null) service.addPoint(player, path, 0L, null);
-        }
+    public String recording(Player player) {
+        return recording.get(player.getUniqueId());
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onSwap(PlayerSwapHandItemsEvent event) {
+    public void scroll(PlayerItemHeldEvent event) {
         Player player = event.getPlayer();
         Grab grab = grabs.get(player.getUniqueId());
-        if (grab == null && (!player.isSneaking() || !isWand(player.getInventory().getItemInMainHand()))) return;
-        if (!player.hasPermission(ObjectService.PERMISSION)) return;
-        event.setCancelled(true);
-        if (grab == null) {
-            capture.aimed(player);
-            return;
-        }
-        snap(player, grab.snap.toggled());
-        actionbar(player, grab);
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onScroll(PlayerItemHeldEvent event) {
-        Player player = event.getPlayer();
-        Grab grab = grabs.get(player.getUniqueId());
-        if (grab == null || !isWand(player.getInventory().getItem(event.getPreviousSlot()))) return;
+        if (grab == null) return;
         event.setCancelled(true);
 
         int difference = event.getNewSlot() - event.getPreviousSlot();
@@ -359,6 +288,8 @@ public final class Wand implements Listener {
         if (player.isSneaking()) {
             Mode[] modes = Mode.values();
             grab.mode = modes[Math.floorMod(grab.mode.ordinal() + Integer.signum(difference), modes.length)];
+            int slot = EditorTool.values()[grab.mode.ordinal()].slot();
+            player.getScheduler().run(plugin, task -> player.getInventory().setHeldItemSlot(slot), null);
         } else {
             apply(grab, -difference);
         }
@@ -381,26 +312,6 @@ public final class Wand implements Listener {
             case SCALE -> grab.scale = clamp(grab.scale + steps * values.scaleStep(),
                     values.scaleMin(), values.scaleMax());
         }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onDrop(PlayerDropItemEvent event) {
-        if (!grabs.containsKey(event.getPlayer().getUniqueId()) || !isWand(event.getItemDrop().getItemStack())) return;
-        event.setCancelled(true);
-        discard(event.getPlayer().getUniqueId());
-        messages.get().send(event.getPlayer(), "wand.cancelled");
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        recording.remove(event.getPlayer().getUniqueId());
-        gate.forget(event.getPlayer().getUniqueId());
-        discard(event.getPlayer().getUniqueId());
-    }
-
-    @EventHandler
-    public void onDeath(PlayerDeathEvent event) {
-        discard(event.getEntity().getUniqueId());
     }
 
     public void clear() {

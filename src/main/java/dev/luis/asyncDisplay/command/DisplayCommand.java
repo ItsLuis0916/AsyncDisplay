@@ -5,7 +5,7 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.dialog.ObjectList;
 import dev.luis.asyncDisplay.editor.ObjectService;
-import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.importer.FancyImport;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.Templates;
@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "import", "capture", "wand", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "import", "capture", "editor", "undo", "reload", "debug");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
@@ -66,7 +66,7 @@ public final class DisplayCommand implements TabExecutor {
         Messages messages = plugin.messages();
         ObjectService service = plugin.service();
         Dialogs dialogs = plugin.dialogs();
-        Wand wand = plugin.wand();
+        EditorMode editor = plugin.editor();
         Player player = sender instanceof Player self ? self : null;
 
         if (args.length == 0) {
@@ -90,7 +90,7 @@ public final class DisplayCommand implements TabExecutor {
             }
         }
 
-        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "wand", "import", "capture").contains(sub);
+        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture").contains(sub);
         if (sub.equals("import") && "fancy".equals(name)) {
             fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
             return;
@@ -135,7 +135,7 @@ public final class DisplayCommand implements TabExecutor {
             case "center" -> dialogs.center(sender, name, result -> {
                 if (result == ObjectStore.Result.OK) messages.send(sender, "object.centered", "name", name);
             });
-            case "grab" -> wand.grab(player, name);
+            case "grab" -> editor.grab(player, name);
             case "set" -> set(sender, name, args);
             case "play" -> {
                 if (!plugin.engine().skip(name)) messages.send(sender, "object.not-animated", "name", name);
@@ -155,7 +155,7 @@ public final class DisplayCommand implements TabExecutor {
                 }
                 plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
-            case "wand" -> wand.give(player);
+            case "editor" -> editor.toggle(player);
             case "undo" -> service.undo(sender, null);
             case "reload" -> {
                 plugin.reload();
@@ -277,7 +277,7 @@ public final class DisplayCommand implements TabExecutor {
         } else if (action.equals("add")) {
             plugin.service().addPoint(player, name, number == null ? 0L : number.longValue(), null);
         } else {
-            plugin.wand().record(player, name);
+            plugin.editor().record(player, name);
         }
     }
 

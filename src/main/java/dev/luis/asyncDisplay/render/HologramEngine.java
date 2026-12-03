@@ -76,6 +76,7 @@ public final class HologramEngine implements Stage {
     }
 
     private static final String BEDROCK_SUFFIX = "~b";
+    private static final String EDITOR_SUFFIX = "~e";
     private static final String NAMESPACE = "minecraft:";
     private static final int ATTACH_DEPTH = 8;
     private static final String ATTACH_KEY = "attach:";
@@ -111,6 +112,7 @@ public final class HologramEngine implements Stage {
     private final PacketCounter reactions = new PacketCounter();
     private final LifeSettings lifeSettings;
     private final LifeEngine life;
+    private final EditorMarks marks = new EditorMarks();
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -153,6 +155,14 @@ public final class HologramEngine implements Stage {
     public void preview(String name, Preview preview) {
         if (preview == null) previews.remove(name);
         else previews.put(name, preview);
+    }
+
+    public void editor(UUID uuid, String highlight) {
+        marks.editor(uuid, highlight);
+    }
+
+    public void editorOff(UUID uuid) {
+        marks.off(uuid);
     }
 
     public HologramSpec spec(String name) {
@@ -371,10 +381,83 @@ public final class HologramEngine implements Stage {
         ViewerReset.guard(() -> holograms(now, snapshot, rangeTick));
         ViewerReset.guard(() -> models.tick(snapshot, previews, reborn, now, rangeTick));
         ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        ViewerReset.guard(() -> marks(snapshot, reborn, rangeTick));
         packets.roll();
         reactions.roll();
         models.packets().roll();
         npcs.packets().roll();
+    }
+
+    private void marks(Map<UUID, Viewer> snapshot, List<UUID> reborn, boolean rangeTick) {
+        if (marks.idle()) return;
+        List<UUID> gone = marks.drainLeft();
+        for (UUID uuid : gone) {
+            String old = marks.lit.remove(uuid);
+            if (old != null) apply(old, uuid, Overlay.NONE);
+        }
+        for (PacketBoard label : marks.labels.values()) {
+            gone.forEach(label::forgetViewer);
+            reborn.forEach(label::forgetViewer);
+        }
+        highlight();
+        labels(marks.viewers(snapshot), rangeTick);
+        flush();
+    }
+
+    private void highlight() {
+        Overlay glow = new Overlay(1.0F, 0.0F, 0.0F, settings.highlightColor(), null, 0);
+        marks.highlights().forEach((uuid, name) -> {
+            String old = marks.lit.get(uuid);
+            if (old != null && !old.equals(name)) apply(old, uuid, Overlay.NONE);
+            if (name.equals(EditorMarks.NOTHING)) {
+                marks.lit.remove(uuid);
+                return;
+            }
+            marks.lit.put(uuid, name);
+            apply(name, uuid, glow);
+        });
+    }
+
+    private void labels(Map<UUID, Viewer> viewers, boolean rangeTick) {
+        if (viewers.isEmpty() || !settings.editorLabels()) {
+            marks.labels.values().forEach(PacketBoard::remove);
+            marks.labels.clear();
+            return;
+        }
+        marks.labels.entrySet().removeIf(entry -> {
+            if (store.get(entry.getKey()) != null) return false;
+            entry.getValue().remove();
+            return true;
+        });
+        DisplayStyle style = settings.editorLabelStyle();
+        for (DisplayObject object : store.all()) {
+            String name = object.name();
+            PacketBoard label = marks.labels.get(name);
+            if (label != null && !rangeTick && !previews.containsKey(name)) continue;
+            Position at = position(name);
+            World world = at == null ? null : Bukkit.getWorld(at.world());
+            if (world == null) {
+                if (label != null) {
+                    label.remove();
+                    marks.labels.remove(name);
+                }
+                continue;
+            }
+            Bounds bounds = bounds(name);
+            double lift = (bounds == null ? 0.0D : bounds.top()) + settings.editorLabelOffset();
+            org.bukkit.Location origin = new org.bukkit.Location(world, at.x(), at.y() + lift, at.z());
+            boolean created = label == null;
+            if (created) {
+                label = board(name + EDITOR_SUFFIX, origin, false);
+                label.style(style);
+                label.content(display -> {
+                });
+                marks.labels.put(name, label);
+            }
+            label.origin(origin);
+            label.lines(List.of(settings.editorLabelFormat().replace("{name}", name)), created, style.scale());
+            label.sync(viewers, rangeTick || created);
+        }
     }
 
     private void holograms(long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
@@ -742,6 +825,7 @@ public final class HologramEngine implements Stage {
 
     public synchronized void shutdown() {
         stopped = true;
+        marks.clear();
         live.forEach(this::drop);
         live.clear();
         outbox.flush();
