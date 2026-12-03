@@ -357,15 +357,22 @@ public final class PacketDisplay {
     }
 
     public void sendTeleport(Player player, double lift) {
-        send(player, new WrapperPlayServerEntityTeleport(entityId,
-                new Vector3d(location.getX(), location.getY() + lift, location.getZ()),
-                location.getYaw(), location.getPitch(), false));
+        send(player, teleportPacket(lift));
     }
 
     public PacketWrapper<?> teleportPacket() {
+        return teleportPacket(0.0D);
+    }
+
+    PacketWrapper<?> teleportPacket(double lift) {
         return new WrapperPlayServerEntityTeleport(entityId,
-                new Vector3d(location.getX(), location.getY(), location.getZ()),
+                new Vector3d(location.getX(), location.getY() + lift, location.getZ()),
                 location.getYaw(), location.getPitch(), false);
+    }
+
+    PacketWrapper<?> moveDurationPacket(int ticks) {
+        return new WrapperPlayServerEntityMetadata(entityId, List.of(new EntityData<>(IDX_POS_ROT_DURATION,
+                EntityDataTypes.INT, Math.max(0, Math.min(59, ticks)))));
     }
 
     public void despawn(Player player) {

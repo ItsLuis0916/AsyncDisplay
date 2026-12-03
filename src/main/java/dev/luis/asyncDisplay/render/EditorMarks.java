@@ -18,6 +18,10 @@ final class EditorMarks {
     final Map<String, PacketBoard> labels = new HashMap<>();
     final Map<UUID, String> lit = new HashMap<>();
 
+    static double stacked(double top, double child, double row) {
+        return Math.max(top, child + row);
+    }
+
     void editor(UUID uuid, String highlight) {
         editors.put(uuid, highlight == null ? NOTHING : highlight);
     }

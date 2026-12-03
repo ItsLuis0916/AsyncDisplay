@@ -314,17 +314,30 @@ public final class Dialogs implements Listener {
             return Messages.fill(forms.get().raw("tooltips.entries"), "count",
                     String.valueOf(count(config, YamlPaths.join(path, target.getString("list.path", "")))));
         }
+        List<?> groups = target.getList("summary");
+        if (groups != null) {
+            Map<String, String> all = new HashMap<>();
+            for (Map<?, ?> spec : target.getMapList("fields")) {
+                all.put(String.valueOf(spec.get("key")), part(config, path, spec));
+            }
+            String lines = Tooltips.grouped(groups, all::get);
+            return lines.isEmpty() ? null : lines;
+        }
         List<String> parts = new ArrayList<>();
         int limit = forms.get().yaml().getInt("tooltips.summary-values", 2);
         for (Map<?, ?> spec : target.getMapList("fields")) {
             if (parts.size() >= limit) break;
-            String key = String.valueOf(spec.get("key"));
-            Object value = YamlPaths.get(config, YamlPaths.join(path, key));
-            if (value == null) value = spec.get("default");
-            if (value == null || value.toString().isEmpty()) continue;
-            parts.add(shown(spec, key, value));
+            String part = part(config, path, spec);
+            if (part != null) parts.add(part);
         }
         return parts.isEmpty() ? null : String.join(" · ", parts);
+    }
+
+    private String part(YamlConfiguration config, String path, Map<?, ?> spec) {
+        String key = String.valueOf(spec.get("key"));
+        Object value = YamlPaths.get(config, YamlPaths.join(path, key));
+        if (value == null) value = spec.get("default");
+        return value == null || value.toString().isEmpty() ? null : shown(spec, key, value);
     }
 
     private String shown(Map<?, ?> spec, String key, Object value) {

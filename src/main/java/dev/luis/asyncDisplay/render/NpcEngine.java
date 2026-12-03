@@ -77,6 +77,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 
 final class NpcEngine {
@@ -88,6 +89,11 @@ final class NpcEngine {
     }
 
     private record Request(String name, UUID viewer, Emote emote) {
+    }
+
+    interface Follower {
+        void follow(String npc, Player viewer, double raise, float factor, int ticks,
+                    BiConsumer<Player, PacketWrapper<?>> sink);
     }
 
     private static final class Seen {
@@ -108,6 +114,8 @@ final class NpcEngine {
         private Overlay overlay = Overlay.NONE;
         private double lift;
         private float factor = 1.0F;
+        private float followed = 1.0F;
+        private int rigTicks;
         private float step;
         private RigSkins.Parts rig;
         private RigMath.Placement[] placed;
@@ -209,6 +217,8 @@ final class NpcEngine {
     private final RigAnimator rigs;
     private long ticks;
     private long now;
+    private Follower followers = (npc, viewer, raise, factor, span, sink) -> {
+    };
 
     NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Actions actions,
               Map<Integer, String> targets) {
@@ -226,6 +236,17 @@ final class NpcEngine {
         this.glowAlpha = LifeSettings.read(settings.file()).glowTextAlpha();
         this.rigs = new RigAnimator(plugin, settings, skins);
         for (Emote emote : Emote.values()) timings.put(emote, settings.emoteTiming(emote));
+    }
+
+    void followers(Follower follower) {
+        this.followers = follower;
+    }
+
+    double nameTop(String name) {
+        Live entry = live.get(name);
+        if (entry == null) return 0.0D;
+        int lines = Math.max(entry.spec.name().size(), entry.spec.bedrockText().size());
+        return NpcSpec.nameTop(entry.height, nameGap, lines, settings.rowHeight(), entry.scale);
     }
 
     void tick(Map<UUID, Viewer> online, Map<String, HologramEngine.Preview> previews, List<UUID> resets,
@@ -367,6 +388,10 @@ final class NpcEngine {
         }
 
         names(entry, online, now, check, fresh || resized);
+        for (Seen seen : entry.viewers.values()) {
+            follow(entry, seen, NpcSpec.followTicks(seen.rig != null, seen.rigTicks, seen.factor, seen.followed,
+                    settings.moveTicks()));
+        }
 
         if (entry.hit != null && (check || moved || resized)) {
             Map<UUID, Player> players = new HashMap<>();
@@ -555,6 +580,7 @@ final class NpcEngine {
         seen.overlay = overlay;
         if (!Objects.equals(old.glow(), overlay.glow())) glow(entry, seen);
         raise(entry, seen);
+        follow(entry, seen, settings.moveTicks());
         if (old.scale() != overlay.scale()) {
             seen.step = Math.abs(overlay.scale() - seen.factor) / Math.max(1, overlay.ticks());
         }
@@ -846,6 +872,7 @@ final class NpcEngine {
         }
         if (!force && now - seen.rigSent < rigs.stepMillis() - EARLY_MILLIS) return;
         seen.rigSent = now + (duration - rigs.settings().stepTicks() - 1) * MILLIS_PER_TICK;
+        seen.rigTicks = duration;
         aim(entry, seen, viewer);
         RigMath.Placement[] placements = rigPlacements(entry, seen);
         float epsilon = rigs.settings().epsilon();
@@ -947,15 +974,17 @@ final class NpcEngine {
         DisplayStyle style = entry.spec.style().with(entry.spec.style().billboard(), entry.scale);
         name(entry.board, style, origin, lines, refresh && !lines.isEmpty(), dirty);
         entry.board.sync(online, check);
-        lift(entry, entry.board);
         if (entry.flat == null) return;
         name(entry.flat, style, origin, replaced, refresh, dirty);
         entry.flat.sync(online, check);
-        lift(entry, entry.flat);
     }
 
-    private void lift(Live entry, PacketBoard board) {
-        for (Seen seen : entry.viewers.values()) board.lift(seen.player, nameOffset(entry, seen) + seen.lift);
+    private void follow(Live entry, Seen seen, int span) {
+        seen.followed = seen.factor;
+        double offset = nameOffset(entry, seen) + seen.lift;
+        entry.board.follow(seen.player, offset, seen.factor, span, outbox::add);
+        if (entry.flat != null) entry.flat.follow(seen.player, offset, seen.factor, span, outbox::add);
+        followers.follow(entry.source.name(), seen.player, seen.lift, seen.factor, span, outbox::add);
     }
 
     private double nameOffset(Live entry, Seen seen) {
@@ -978,7 +1007,10 @@ final class NpcEngine {
     }
 
     private void drop(Live entry) {
-        entry.viewers.values().forEach(seen -> despawn(entry, seen));
+        entry.viewers.values().forEach(seen -> {
+            followers.follow(entry.source.name(), seen.player, 0.0D, 1.0F, 0, outbox::add);
+            despawn(entry, seen);
+        });
         entry.viewers.clear();
         entry.board.remove();
         if (entry.flat != null) entry.flat.remove();

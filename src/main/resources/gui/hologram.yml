@@ -648,6 +648,7 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Position"
     state:
       - "<gray>World and coordinates, then rotation"
+    summary: [ [ position.world ], [ position.x, position.y, position.z ] ]
     fields:
       - { key: position.world, type: text, label: "World" }
       - { key: position.x, type: number, label: "X" }

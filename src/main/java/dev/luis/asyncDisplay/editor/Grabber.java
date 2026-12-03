@@ -42,6 +42,7 @@ public final class Grabber {
         private final double startScale;
         private byte billboard;
         private final double center;
+        private boolean moved;
         private boolean rotated;
         private boolean model;
         private Snap snap;
@@ -154,6 +155,7 @@ public final class Grabber {
             grab.position = new Position(player.getWorld().getName(), target.getX(),
                     target.getY() - grab.center * grab.scale / grab.startScale, target.getZ(),
                     grab.position.yaw(), grab.position.pitch());
+            grab.moved = true;
         }
         engine.get().ghost(player.getUniqueId(), grab.name);
         engine.get().preview(grab.name,
@@ -162,7 +164,7 @@ public final class Grabber {
     }
 
     private static Position shown(Grab grab) {
-        return grab.snap.apply(grab.position, grab.rotated);
+        return grab.snap.apply(grab.position, grab.moved, grab.rotated);
     }
 
     private void actionbar(Player player, Grab grab) {
@@ -194,7 +196,7 @@ public final class Grabber {
         }
         Position position = shown(grab);
         service.edit(player, grab.name, config -> {
-            engine.get().place(config, position);
+            if (grab.moved || grab.rotated) engine.get().place(config, position);
             if (grab.scale != grab.startScale) config.set("style.scale", Math.round(grab.scale * 1000.0D) / 1000.0D);
             if (grab.rotated && !grab.model) config.set("style.billboard", "FIXED");
         }, result -> {

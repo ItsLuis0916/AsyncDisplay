@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.render;
 
+import java.util.function.BiConsumer;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.AnimationState;
@@ -137,6 +139,29 @@ public final class HologramEngine implements Stage {
         this.lifeSettings = LifeSettings.read(settings.file());
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
+        npcs.followers(this::followAttached);
+    }
+
+    private void followAttached(String npc, Player viewer, double raise, float factor, int span,
+                                BiConsumer<Player, PacketWrapper<?>> sink) {
+        for (Live entry : live.values()) {
+            if (entry.attach == null || !entry.attach.to().equals(npc)) continue;
+            double offset = entry.attach.lift(factor, raise);
+            entry.java.follow(viewer, offset, factor, span, sink);
+            if (entry.flat != null) entry.flat.follow(viewer, offset, factor, span, sink);
+        }
+    }
+
+    private double crown(String name, double row, int depth) {
+        Bounds bounds = bounds(name);
+        double top = Math.max(bounds == null ? 0.0D : bounds.top(), npcs.nameTop(name));
+        if (depth <= 0) return top;
+        for (Map.Entry<String, Live> other : live.entrySet()) {
+            Attach attach = other.getValue().attach;
+            if (attach == null || !attach.to().equals(name)) continue;
+            top = EditorMarks.stacked(top, attach.y() + crown(other.getKey(), row, depth - 1), row);
+        }
+        return top;
     }
 
     public void viewer(Viewer viewer) {
@@ -471,8 +496,8 @@ public final class HologramEngine implements Stage {
                 }
                 continue;
             }
-            Bounds bounds = bounds(name);
-            double lift = (bounds == null ? 0.0D : bounds.top()) + settings.editorLabelOffset();
+            double row = settings.rowHeight() * style.scale() + settings.editorLabelOffset();
+            double lift = crown(name, row, ATTACH_DEPTH) + settings.editorLabelOffset();
             org.bukkit.Location origin = new org.bukkit.Location(world, at.x(), at.y() + lift, at.z());
             boolean created = label == null;
             if (created) {

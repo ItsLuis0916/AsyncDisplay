@@ -7,8 +7,11 @@ import net.kyori.adventure.text.JoinConfiguration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public final class Tooltips {
 
@@ -31,6 +34,14 @@ public final class Tooltips {
             if (complete) lines.add(matcher.appendTail(line).toString());
         }
         return lines;
+    }
+
+    public static String grouped(List<?> groups, Function<String, String> part) {
+        return groups.stream()
+                .map(group -> ((List<?>) group).stream().map(key -> part.apply(String.valueOf(key)))
+                        .filter(Objects::nonNull).collect(Collectors.joining(" \u00b7 ")))
+                .filter(line -> !line.isEmpty())
+                .collect(Collectors.joining("\n"));
     }
 
     public static Component build(List<String> template, Map<String, String> values) {

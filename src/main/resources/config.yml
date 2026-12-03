@@ -310,9 +310,9 @@ editor:
     every-ticks: 3
   labels:
     enabled: true
-    format: "<#00B0FF>{name}"
+    format: "<gray>{name}"
     range: 32
-    scale: 0.6
+    scale: 0.45
     offset: 0.15
     background: "#80000000"
   create:

@@ -17,6 +17,10 @@ public record Attach(String to, double x, double y, double z) {
         return new Position(target.world(), target.x() + x, target.y() + y, target.z() + z, own.yaw(), own.pitch());
     }
 
+    public double lift(float factor, double raise) {
+        return y * (factor - 1.0F) + raise;
+    }
+
     public static void offset(ConfigurationSection root, Position target, Position wanted) {
         root.set("attach.offset.x", round(wanted.x() - target.x()));
         root.set("attach.offset.y", round(wanted.y() - target.y()));

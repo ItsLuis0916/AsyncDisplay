@@ -89,7 +89,7 @@ public record Settings(FileConfiguration file) {
     }
 
     public String editorLabelFormat() {
-        return file.getString("editor.labels.format", "<#00B0FF>{name}");
+        return file.getString("editor.labels.format", "<gray>{name}");
     }
 
     public double editorLabelOffset() {
@@ -101,7 +101,7 @@ public record Settings(FileConfiguration file) {
         style.set("style.see-through", true);
         style.set("style.background", file.getString("editor.labels.background", "#80000000"));
         style.set("style.view-distance", file.getDouble("editor.labels.range", 32.0D));
-        style.set("style.scale", file.getDouble("editor.labels.scale", 0.6D));
+        style.set("style.scale", file.getDouble("editor.labels.scale", 0.45D));
         return DisplayStyle.read(style, 32.0F);
     }
 
