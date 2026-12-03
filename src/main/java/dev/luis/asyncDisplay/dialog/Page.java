@@ -8,6 +8,8 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String CREATE = "@create";
     public static final String DELETE = "@delete";
     public static final String EDITOR = "@editor";
+    public static final String TEMPLATES = "@templates";
+    public static final String SAVE_TEMPLATE = "@savetemplate";
 
     public static Page list(int index) {
         return new Page(null, LIST, "", false, index, null);

@@ -13,6 +13,20 @@ help:
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list|wand|undo|reload|debug"
 
+help-template:
+  - "<#00B0FF>/display template list <white>- reaction templates"
+  - "<#00B0FF>/display template save|apply <template> <object>"
+
+template:
+  header: "{prefix}<#00B0FF>{count} <white>templates"
+  entry: "<#00B0FF>{name} <gray>{label}"
+  saved: "{prefix}Template <#00B0FF>{name} <white>saved."
+  applied: "{prefix}<#00B0FF>{name} <white>added to <#00B0FF>{object}<white>."
+  unknown: "{prefix}<#FF0000>There is no template called {name}."
+  bad-name: "{prefix}<#FF0000>Template names use a-z, 0-9, _ and -, up to 48 characters."
+  empty: "{prefix}<#FF0000>{name} has no reactions."
+  failed: "{prefix}<#FF0000>Could not save template {name}."
+
 help-center:
   - "<#00B0FF>/display center <name> <white>- move to the block centre"
 
@@ -32,6 +46,10 @@ debug-models:
 
 debug-npcs:
   - "{prefix}NPCs <#00B0FF>{npcs} <white>viewers <#00B0FF>{viewers}"
+
+debug-life:
+  - "{prefix}Reactive objects <#00B0FF>{objects} <white>watching <#00B0FF>{watching} <white>running <#00B0FF>{running}"
+  - "{prefix}Checks <#00B0FF>{checks} <white>changes <#00B0FF>{changes} <white>tick <#00B0FF>{micros} µs"
 
 npc:
   not-npc: "{prefix}<#FF0000>{name} is not a loaded NPC."
@@ -148,6 +166,9 @@ dialog:
   delete-title: "<#FF0000>Delete {name}?"
   entry: "{key}. {text}"
   entry-named: "{key}"
+  reaction: "{key}. {trigger} ▷ {effect}"
+  templates-title: "<#00B0FF>{name} <gray>▷ Templates"
+  savetemplate-title: "<#00B0FF>{name} <gray>▷ Save as template"
   state-on: "on"
   state-off: "off"
   state-none: "-"
@@ -205,6 +226,8 @@ dialog:
     look-around: "Look around"
     center: "Center on block"
     editor: "Editor settings"
+    templates: "Add from template"
+    savetemplate: "Save as template"
 
 npc-set-keys:
   - entity

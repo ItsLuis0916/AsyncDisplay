@@ -60,6 +60,7 @@ class DialogLayoutTest {
         ConfigurationSection screen = screens.getConfigurationSection(name);
         List<Map<?, ?>> links = new ArrayList<>(screen.getMapList("links"));
         links.addAll(screen.getMapList("extra-links"));
+        links.addAll(screen.getMapList("life-links"));
         for (Map<?, ?> link : links) {
             visit(screens, String.valueOf(link.get("form")),
                     join(base, link.get("path") == null ? "" : String.valueOf(link.get("path"))), bases);
@@ -149,6 +150,7 @@ class DialogLayoutTest {
                 String content = title.substring(title.indexOf('.') + 1).toUpperCase(java.util.Locale.ROOT);
                 List<Map<?, ?>> links = new ArrayList<>(screen.getMapList("links"));
                 links.addAll(screen.getMapList("extra-links"));
+                links.addAll(screen.getMapList("life-links"));
                 for (Map<?, ?> link : links) {
                     if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
                     shown.add("form." + link.get("form"));

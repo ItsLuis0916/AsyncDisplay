@@ -1,0 +1,26 @@
+templates:
+  pop-look:
+    label: "Pop on look"
+    reactions:
+      - { trigger: LOOK, effect: POP, scale: 1.2 }
+  glow-look:
+    label: "Glow on look"
+    reactions:
+      - { trigger: LOOK, effect: GLOW, color: aqua }
+  wave-near:
+    label: "Waves when you come closer"
+    reactions:
+      - { trigger: NEAR, effect: EMOTE, value: wave, range: 5.0, cooldown-millis: 3000 }
+  float:
+    label: "Floats gently"
+    reactions:
+      - { trigger: IDLE, effect: BOB, height: 0.15, period-millis: 4000, when: ALWAYS }
+  spin:
+    label: "Turns slowly"
+    reactions:
+      - { trigger: IDLE, effect: SPIN, period-millis: 12000, when: ALWAYS }
+  click-sound:
+    label: "Click sound"
+    reactions:
+      - { trigger: RIGHT_CLICK, effect: SOUND, value: "block.note_block.bell 1 1.2", cooldown-millis: 300 }
+      - { trigger: LEFT_CLICK, effect: SOUND, value: "block.note_block.bell 1 0.9", cooldown-millis: 300 }

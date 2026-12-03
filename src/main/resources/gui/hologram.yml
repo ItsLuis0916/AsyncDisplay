@@ -66,6 +66,22 @@ symbols:
     lineplace: "<sprite:items:item/compass_00>"
     linebox: "<sprite:items:item/shulker_shell>"
     linehover: "<sprite:items:item/spectral_arrow>"
+    reactions: "<sprite:items:item/heart_of_the_sea>"
+    reaction: "<sprite:items:item/nether_wart>"
+    reactionwhen: "<sprite:items:item/ender_eye>"
+    reactioneffect: "<sprite:items:item/name_tag>"
+    reactionmotion: "<sprite:items:item/feather>"
+    reactiontiming: "<sprite:items:item/clock_00>"
+    templates: "<sprite:items:item/writable_book>"
+    savetemplate: "<sprite:items:item/knowledge_book>"
+  trigger:
+    LOOK: "<sprite:items:item/ender_eye>"
+    LOOK_AWAY: "<sprite:items:item/ender_pearl>"
+    NEAR: "<sprite:items:item/compass_00>"
+    LEAVE: "<sprite:items:item/oak_door>"
+    LEFT_CLICK: "<sprite:items:item/iron_sword>"
+    RIGHT_CLICK: "<sprite:items:item/stick>"
+    IDLE: "<sprite:items:item/clock_00>"
   button:
     create: "<sprite:items:item/nether_star>"
     wand: "<sprite:items:item/blaze_rod>"
@@ -100,6 +116,9 @@ symbols:
     look-around: "<sprite:items:item/spyglass>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
+    templates: "<sprite:items:item/writable_book>"
+    savetemplate: "<sprite:items:item/knowledge_book>"
+    template: "<sprite:items:item/map>"
   type:
     text: "<sprite:items:item/name_tag>"
     item: "<sprite:items:item/diamond>"
@@ -113,6 +132,11 @@ intros:
     - "<gray>Click an object to edit it."
   create:
     - "<gray>The object appears in front of you."
+  templates:
+    - "<gray>Click a template to add its reactions."
+  savetemplate:
+    - "<gray>All reactions of <white>{name} <gray>become a template."
+    - "<gray>Names use a-z, 0-9, _ and -."
   delete:
     - "<gray>The file goes to the trash folder."
     - "<gray>Undo brings it back."
@@ -136,6 +160,7 @@ units:
   cm: { format: "%s: %s cm", factor: 100 }
   speed: { format: "%s: %s cm/s", factor: 100 }
   blocks: { format: "%s: %s blocks" }
+  secs: { format: "%s: %s s", factor: 0.001 }
   ms: { format: "%s: %s ms" }
   seconds: { format: "%s: %s s" }
   degrees: { format: "%s: %s°" }
@@ -165,6 +190,8 @@ screens:
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
     extra-links:
       - { label: "Attach", form: attach }
+    life-links:
+      - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
     object-actions: [ center, editor ]
 
@@ -190,6 +217,8 @@ screens:
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
+    life-links:
+      - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
     object-actions: [ center, editor ]
 
@@ -309,6 +338,8 @@ screens:
       - { label: "Position", form: position }
       - { label: "Animation", form: modelanimation }
       - { label: "Bedrock", form: modelbedrock }
+    life-links:
+      - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
     object-actions: [ center, editor ]
 
@@ -796,3 +827,65 @@ screens:
       - { key: hover-group, type: text, label: "Hover group" }
       - { key: static, type: bool, label: "Stays during page switch", default: false }
       - { key: hoverable, type: bool, label: "Hoverable", default: true }
+
+  reactions:
+    title: "<#00B0FF>{name} <gray>▷ Reactions"
+    state:
+      - "<sprite:items:item/heart_of_the_sea> <white>Reactions <#00B0FF>{reactions#}"
+      - "<gray>Only the triggering player sees them"
+    list:
+      path: reactions
+      item: reaction
+      label: reaction
+      new: { trigger: LOOK, effect: POP }
+    actions: [ templates, savetemplate ]
+
+  reaction:
+    title: "<#00B0FF>{name} <gray>▷ Reaction"
+    state:
+      - "<sprite:items:item/ender_eye> <white>{trigger|LOOK} <gray>▷ <#00B0FF>{effect|POP}"
+    fields:
+      - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE ] }
+      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+    links:
+      - { label: "Trigger settings", form: reactionwhen }
+      - { label: "Content", form: reactioneffect }
+      - { label: "Size and motion", form: reactionmotion }
+      - { label: "Timing", form: reactiontiming }
+
+  reactionwhen:
+    title: "<#00B0FF>{name} <gray>▷ Trigger settings"
+    state:
+      - "<sprite:items:item/spyglass> <white>Range <#00B0FF>{range|auto}"
+    fields:
+      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks }
+      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs }
+      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ] }
+
+  reactioneffect:
+    title: "<#00B0FF>{name} <gray>▷ Content"
+    state:
+      - "<sprite:items:item/name_tag> <white>{value|none}"
+    fields:
+      - { key: value, type: text, label: "Emote, clip, sound, particle, command, message or dialog" }
+      - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80 }
+      - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ] }
+
+  reactionmotion:
+    title: "<#00B0FF>{name} <gray>▷ Size and motion"
+    state:
+      - "<sprite:items:item/spyglass> <white>Size <#00B0FF>{scale|1.2}x"
+    fields:
+      - { key: scale, type: number, label: "Pop size", default: 1.2, range: [ 10, 500, 5 ], unit: percent }
+      - { key: height, type: number, label: "Float height", default: 0.15, range: [ 0, 200, 1 ], unit: cm }
+      - { key: period-millis, type: int, label: "Float or turn period", default: 0, empty: 0, range: [ 0, 60, 1 ], unit: secs }
+      - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain }
+
+  reactiontiming:
+    title: "<#00B0FF>{name} <gray>▷ Timing"
+    state:
+      - "<sprite:items:item/clock_00> <white>Delay <#00B0FF>{delay-millis|0} <white>ms"
+    fields:
+      - { key: delay-millis, type: int, label: "Delay", default: 0, empty: 0, range: [ 0, 10, 0.1 ], unit: secs }
+      - { key: duration-millis, type: int, label: "Duration, 0 = automatic", default: 0, empty: 0, range: [ 0, 60, 0.5 ], unit: secs }
+      - { key: cooldown-millis, type: int, label: "Cooldown", default: 0, empty: 0, range: [ 0, 600, 0.5 ], unit: secs }

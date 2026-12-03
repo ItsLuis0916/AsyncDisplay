@@ -28,6 +28,10 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.life.LifeSettings;
+import dev.luis.asyncDisplay.life.Overlay;
+import dev.luis.asyncDisplay.life.Reaction;
+import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.NpcPose;
@@ -59,6 +63,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -85,6 +90,10 @@ final class NpcEngine {
         private Emote emote;
         private long emoteStarted;
         private long emoteTick;
+        private Overlay overlay = Overlay.NONE;
+        private double lift;
+        private float factor = 1.0F;
+        private float step;
 
         private Seen(Player player) {
             this.player = player;
@@ -124,6 +133,7 @@ final class NpcEngine {
         private double z;
         private volatile Position current;
         private volatile BoundingBox box;
+        private volatile Target target;
     }
 
     private static final String BEDROCK_SUFFIX = "~b";
@@ -155,6 +165,7 @@ final class NpcEngine {
     private final int lookTicks;
     private final double eyeHeight;
     private final double nameGap;
+    private final int glowAlpha;
     private long ticks;
 
     NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Actions actions,
@@ -168,6 +179,7 @@ final class NpcEngine {
         this.lookTicks = settings.lookTicks();
         this.eyeHeight = settings.eyeHeight();
         this.nameGap = settings.nameGap();
+        this.glowAlpha = LifeSettings.read(settings.file()).glowTextAlpha();
         for (Emote emote : Emote.values()) timings.put(emote, settings.emoteTiming(emote));
     }
 
@@ -279,10 +291,11 @@ final class NpcEngine {
             entry.current = new Position(worldName, entry.x, entry.y, entry.z, entry.yaw, entry.pitch);
             entry.box = new BoundingBox(entry.x - half, entry.y, entry.z - half,
                     entry.x + half, entry.y + tall, entry.z + half);
+            entry.target = new Target(world, entry.box, spec.style().viewDistance());
         }
 
         for (Seen seen : entry.viewers.values()) {
-            if (resized && entry.living) outbox.add(seen.player, scale(entry));
+            if (resized && entry.living) outbox.add(seen.player, scale(entry, seen.factor));
             if (moved) move(entry, seen, dx, dy, dz, jump);
         }
 
@@ -338,12 +351,14 @@ final class NpcEngine {
         entry.board = new PacketBoard(plugin, object.name(), origin, false, settings.bedrockSpacing());
         entry.board.moveTicks(settings.moveTicks());
         entry.board.style(spec.style());
+        entry.board.glowAlpha(glowAlpha);
         if (settings.bedrockEnabled()) {
             entry.flat = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
                     settings.bedrockSpacing());
             entry.flat.style(spec.style());
         }
-        entry.hit = spec.clickable() ? new HitBox(targets, object.name()) : null;
+        boolean touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
+        entry.hit = spec.clickable() || touch ? new HitBox(targets, object.name()) : null;
         targets.put(entry.id, object.name());
         live.put(object.name(), entry);
         return entry;
@@ -435,10 +450,7 @@ final class NpcEngine {
         }
         NamedTextColor color = NamedTextColor.NAMES.value(spec.glowColor());
         outbox.add(player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.CREATE,
-                new WrapperPlayServerTeams.ScoreBoardTeamInfo(Component.empty(), Component.empty(), Component.empty(),
-                        WrapperPlayServerTeams.NameTagVisibility.NEVER, WrapperPlayServerTeams.CollisionRule.NEVER,
-                        color == null ? NamedTextColor.WHITE : color, WrapperPlayServerTeams.OptionData.NONE),
-                entry.human ? entry.profile : entry.uuid.toString()));
+                team(color), entry.human ? entry.profile : entry.uuid.toString()));
         seen.body = angle(entry.yaw);
         seen.head = seen.body;
         seen.pitch = angle(entry.pitch);
@@ -449,8 +461,70 @@ final class NpcEngine {
         if (!entry.equipment.isEmpty()) {
             outbox.add(player, new WrapperPlayServerEntityEquipment(entry.id, entry.equipment));
         }
-        if (entry.living && entry.scale != 1.0F) outbox.add(player, scale(entry));
+        if (entry.living && entry.scale * seen.factor != 1.0F) outbox.add(player, scale(entry, seen.factor));
+        seen.lift = 0.0D;
         if (spec.pose() == NpcPose.SITTING) seat(entry, seen, true);
+        raise(entry, seen);
+        if (seen.overlay.glow() != null) glow(entry, seen);
+    }
+
+    void show(String name, UUID viewer, Overlay overlay) {
+        Live entry = live.get(name);
+        Seen seen = entry == null ? null : entry.viewers.get(viewer);
+        if (seen == null) return;
+        Overlay old = seen.overlay;
+        seen.overlay = overlay;
+        if (!Objects.equals(old.glow(), overlay.glow())) glow(entry, seen);
+        raise(entry, seen);
+        if (old.scale() != overlay.scale()) {
+            seen.step = Math.abs(overlay.scale() - seen.factor) / Math.max(1, overlay.ticks());
+        }
+        if (!Objects.equals(old.text(), overlay.text())) {
+            entry.board.show(seen.player, overlay.textOnly());
+            if (entry.flat != null) entry.flat.show(seen.player, overlay.textOnly());
+        }
+    }
+
+    Object handle(String name, UUID viewer) {
+        Live entry = live.get(name);
+        return entry == null ? null : entry.viewers.get(viewer);
+    }
+
+    Target target(String name) {
+        Live entry = live.get(name);
+        return entry == null ? null : entry.target;
+    }
+
+    void flush() {
+        outbox.flush();
+    }
+
+    private void raise(Live entry, Seen seen) {
+        double wanted = Math.round(seen.overlay.lift() * MOVE_UNIT) / MOVE_UNIT;
+        if (wanted == seen.lift) return;
+        outbox.add(seen.player, new WrapperPlayServerEntityRelativeMoveAndRotation(
+                seen.seated ? entry.seatId : entry.id, 0.0D, wanted - seen.lift, 0.0D,
+                seen.body * 360.0F / 256.0F, seen.pitch * 360.0F / 256.0F, true));
+        seen.lift = wanted;
+    }
+
+    private void glow(Live entry, Seen seen) {
+        String color = seen.overlay.glow();
+        NamedTextColor named = NamedTextColor.NAMES.value(color == null ? entry.spec.glowColor() : color);
+        outbox.add(seen.player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.UPDATE,
+                team(named), List.of()));
+        List<EntityData<?>> data = metadata(entry);
+        if (color != null) {
+            data.set(0, new EntityData<>(IDX_FLAGS, EntityDataTypes.BYTE,
+                    (byte) ((Byte) data.get(0).getValue() | FLAG_GLOW)));
+        }
+        outbox.add(seen.player, new WrapperPlayServerEntityMetadata(entry.id, data));
+    }
+
+    private static WrapperPlayServerTeams.ScoreBoardTeamInfo team(NamedTextColor color) {
+        return new WrapperPlayServerTeams.ScoreBoardTeamInfo(Component.empty(), Component.empty(), Component.empty(),
+                WrapperPlayServerTeams.NameTagVisibility.NEVER, WrapperPlayServerTeams.CollisionRule.NEVER,
+                color == null ? NamedTextColor.WHITE : color, WrapperPlayServerTeams.OptionData.NONE);
     }
 
     private static List<EntityData<?>> metadata(Live entry) {
@@ -474,9 +548,9 @@ final class NpcEngine {
         return data;
     }
 
-    private static WrapperPlayServerUpdateAttributes scale(Live entry) {
-        return new WrapperPlayServerUpdateAttributes(entry.id, List.of(
-                new WrapperPlayServerUpdateAttributes.Property(Attributes.SCALE, entry.scale, new ArrayList<>())));
+    private static WrapperPlayServerUpdateAttributes scale(Live entry, float factor) {
+        return new WrapperPlayServerUpdateAttributes(entry.id, List.of(new WrapperPlayServerUpdateAttributes.Property(
+                Attributes.SCALE, entry.scale * factor, new ArrayList<>())));
     }
 
     private void seat(Live entry, Seen seen, boolean sit) {
@@ -485,13 +559,14 @@ final class NpcEngine {
         Player player = seen.player;
         if (sit) {
             outbox.add(player, new WrapperPlayServerSpawnEntity(entry.seatId, Optional.of(entry.seatUuid),
-                    EntityTypes.ITEM_DISPLAY, new Vector3d(entry.x, entry.y + settings.sitOffset(), entry.z),
+                    EntityTypes.ITEM_DISPLAY,
+                    new Vector3d(entry.x, entry.y + settings.sitOffset() + seen.lift, entry.z),
                     0.0F, entry.yaw, entry.yaw, 0, Optional.empty()));
             outbox.add(player, new WrapperPlayServerSetPassengers(entry.seatId, new int[]{entry.id}));
         } else {
             outbox.add(player, new WrapperPlayServerSetPassengers(entry.seatId, new int[0]));
             outbox.add(player, new WrapperPlayServerDestroyEntities(entry.seatId));
-            outbox.add(player, teleport(entry.id, entry.x, entry.y, entry.z, entry.yaw, entry.pitch));
+            outbox.add(player, teleport(entry.id, entry.x, entry.y + seen.lift, entry.z, entry.yaw, entry.pitch));
         }
     }
 
@@ -505,7 +580,7 @@ final class NpcEngine {
         float yaw = seen.body * 360.0F / 256.0F;
         float pitch = seen.pitch * 360.0F / 256.0F;
         if (jump) {
-            double height = seen.seated ? entry.y + settings.sitOffset() : entry.y;
+            double height = (seen.seated ? entry.y + settings.sitOffset() : entry.y) + seen.lift;
             outbox.add(seen.player, teleport(id, entry.x, height, entry.z, yaw, pitch));
         } else {
             outbox.add(seen.player,
@@ -553,9 +628,12 @@ final class NpcEngine {
             }
         }
         seat(entry, seen, sit);
+        grow(entry, seen);
 
         if (ticks % lookTicks >= settings.tickPeriod()) return;
-        float body = entry.yaw;
+        float spin = seen.overlay.spin();
+        offset += spin;
+        float body = entry.yaw + spin;
         float head = entry.yaw + offset;
         float pitch = entry.pitch;
         if (spec.look() && !entry.held && viewer.eye().getWorld() == entry.world) {
@@ -577,6 +655,14 @@ final class NpcEngine {
             seen.head = angle(head);
             outbox.add(seen.player, new WrapperPlayServerEntityHeadLook(entry.id, head));
         }
+    }
+
+    private void grow(Live entry, Seen seen) {
+        float wanted = seen.overlay.scale();
+        if (seen.factor == wanted || !entry.living) return;
+        float step = Math.max(seen.step, 0.001F) * settings.tickPeriod();
+        seen.factor = seen.factor < wanted ? Math.min(wanted, seen.factor + step) : Math.max(wanted, seen.factor - step);
+        outbox.add(seen.player, scale(entry, seen.factor));
     }
 
     private static byte angle(float degrees) {
@@ -608,7 +694,8 @@ final class NpcEngine {
 
     private static void lift(Live entry, PacketBoard board) {
         for (Seen seen : entry.viewers.values()) {
-            board.lift(seen.player, NpcSpec.nameLift(entry.height, entry.seatedHeight, entry.scale, seen.seated));
+            board.lift(seen.player, NpcSpec.nameLift(entry.height, entry.seatedHeight, entry.scale, seen.seated)
+                    + seen.lift + (entry.living ? entry.height * entry.scale * (seen.factor - 1.0F) : 0.0D));
         }
     }
 

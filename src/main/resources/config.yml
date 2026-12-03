@@ -38,6 +38,35 @@ models:
     max-radius: 16.0
     cooldown-millis: 2000
 
+life:
+  look-ticks: 2
+  near-ticks: 5
+  cell-size: 16
+  max-reactions-per-object: 32
+  motion-step-ticks: 3
+  command-cooldown-millis: 1000
+  glow-text-alpha: 96
+  look:
+    range: 8.0
+    hold-padding: 0.15
+    char-width: 0.15
+    min-width: 0.5
+  near:
+    radius: 5.0
+    hysteresis: 1.0
+  idle:
+    radius: 12.0
+    every-millis: 10000
+  defaults:
+    duration-millis: 1000
+    pop-scale: 1.2
+    bob-height: 0.15
+    bob-period-millis: 4000
+    spin-period-millis: 12000
+    particle-count: 10
+    transition-ticks: 4
+    glow-color: aqua
+
 create:
   distance: 3.0
   ground-range: 64
@@ -120,6 +149,17 @@ limits:
     speed: [0.05, 40]
   emote:
     idle-seconds: [1, 3600]
+  reactions:
+    "*":
+      range: [0, 128]
+      scale: [0.05, 10]
+      height: [0, 16]
+      count: [1, 500]
+      delay-millis: [0, 600000]
+      duration-millis: [0, 600000]
+      cooldown-millis: [0, 3600000]
+      every-millis: [0, 3600000]
+      period-millis: [200, 600000]
   style:
     scale: [0.01, 64]
     view-distance: [1, 512]

@@ -5,7 +5,9 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Snap;
+import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.DisplayObject;
@@ -41,6 +43,7 @@ import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -69,9 +72,12 @@ public final class Dialogs {
     private final Supplier<HologramEngine> engine;
     private final ObjectService service;
     private final Wand wand;
+    private final Templates templates;
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
-                   Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, Wand wand) {
+                   Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, Wand wand,
+                   Templates templates) {
+        this.templates = templates;
         this.plugin = plugin;
         this.settings = settings;
         this.messages = messages;
@@ -143,6 +149,8 @@ public final class Dialogs {
             case Page.CREATE -> showCreate(player, page, status);
             case Page.DELETE -> confirmDelete(player, page, status);
             case Page.EDITOR -> showEditor(player, page, status);
+            case Page.TEMPLATES -> showTemplates(player, page, status);
+            case Page.SAVE_TEMPLATE -> showSaveTemplate(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -222,6 +230,60 @@ public final class Dialogs {
         }));
         send(player, page, iconed("button.editor", messages.get().text("dialog.editor.title")),
                 intro(status, "editor"), inputs, buttons);
+    }
+
+    private void showTemplates(Player player, Page page, Component status) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Templates.Template template : templates.all()) {
+            buttons.add(button(player, iconed("button.template", Component.text(template.label())),
+                    view -> change(player, page, config -> Templates.apply(config, template),
+                            (result, outcome) -> render(player, page.parent(), outcome))));
+        }
+        if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> render(player, page)));
+        send(player, page, iconed("form.templates",
+                        messages.get().text("dialog.templates-title", "name", page.object())),
+                intro(status, "templates"), List.of(), buttons);
+    }
+
+    private void showSaveTemplate(Player player, Page page, Component status) {
+        List<DialogInput> inputs = List.of(
+                DialogInput.text("name", label("name")).width(settings.get().dialogWidth()).build());
+        List<ActionButton> buttons = List.of(button(player, label("save"), view -> {
+            Replies replies = new Replies(player);
+            saveTemplate(replies.sender(), text(view, "name").trim().toLowerCase(Locale.ROOT), page.object(),
+                    saved -> player.getScheduler().run(plugin, task -> {
+                        if (saved) render(player, page.parent(), good(heard(replies)));
+                        else render(player, page, bad(heard(replies)));
+                    }, null));
+        }));
+        send(player, page, iconed("form.savetemplate",
+                        messages.get().text("dialog.savetemplate-title", "name", page.object())),
+                intro(status, "savetemplate", "name", page.object()), inputs, buttons);
+    }
+
+    public void saveTemplate(CommandSender sender, String template, String object, Consumer<Boolean> then) {
+        service.run(() -> {
+            DisplayObject found = service.store().get(object);
+            List<Map<?, ?>> reactions = found == null ? List.of() : found.config().getMapList(Reaction.KEY);
+            String key = null;
+            boolean saved = false;
+            if (found == null) {
+                messages.get().send(sender, "object.unknown", "name", object);
+            } else if (!Templates.validName(template)) {
+                key = "template.bad-name";
+            } else if (reactions.isEmpty()) {
+                messages.get().send(sender, "template.empty", "name", object);
+            } else {
+                try {
+                    saved = templates.save(template, reactions);
+                    key = saved ? "template.saved" : "template.failed";
+                } catch (IOException exception) {
+                    key = "template.failed";
+                }
+            }
+            if (key != null) messages.get().send(sender, key, "name", template);
+            if (then != null) then.accept(saved);
+        });
     }
 
     private DialogInput steps(String id, List<Double> values, double current) {
@@ -507,6 +569,7 @@ public final class Dialogs {
         String content = config.getString("content", "TEXT").toUpperCase(Locale.ROOT);
         List<Map<?, ?>> all = new ArrayList<>(form.getMapList("links"));
         all.addAll(form.getMapList("extra-links"));
+        all.addAll(form.getMapList("life-links"));
         for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
@@ -534,14 +597,28 @@ public final class Dialogs {
             for (int i = 0; i < elements.size(); i++) items.put(String.valueOf(i), summary(elements.get(i)));
         }
 
+        boolean reactions = "reaction".equals(list.getString("label"));
         for (Map.Entry<String, Object> item : items.entrySet()) {
-            Component text = map ? messages.get().text("dialog.entry-named", "key", item.getKey())
-                    : messages.get().text("dialog.entry",
-                    "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
-                    "text", TextFormat.plain(String.valueOf(item.getValue())));
+            String icon = "form." + itemForm;
+            Component text;
+            if (map) {
+                text = messages.get().text("dialog.entry-named", "key", item.getKey());
+            } else if (reactions) {
+                String entry = YamlPaths.join(path, item.getKey());
+                String trigger = String.valueOf(YamlPaths.get(config, entry + ".trigger"));
+                icon = "trigger." + trigger;
+                text = messages.get().text("dialog.reaction",
+                        "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
+                        "trigger", StateLine.escape(trigger),
+                        "effect", StateLine.escape(String.valueOf(YamlPaths.get(config, entry + ".effect"))));
+            } else {
+                text = messages.get().text("dialog.entry",
+                        "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
+                        "text", TextFormat.plain(String.valueOf(item.getValue())));
+            }
             Page next = Page.push(page,
                     new Page(page.object(), itemForm, YamlPaths.join(path, item.getKey()), true, 0, null));
-            buttons.add(save(player, page, iconed("form." + itemForm, text), fields,
+            buttons.add(save(player, page, iconed(icon, text), fields,
                     saved -> show(player, next, saved)));
         }
 
@@ -631,6 +708,10 @@ public final class Dialogs {
                     (sender, then) -> center(sender, name, then),
                     (result, status) -> show(player, page, status)));
             case "editor" -> editorButton(player, page);
+            case "templates" -> button(player, label, view -> render(player,
+                    Page.push(page, Page.of(name, Page.TEMPLATES))));
+            case "savetemplate" -> button(player, label, view -> render(player,
+                    Page.push(page, Page.of(name, Page.SAVE_TEMPLATE))));
             case "undo" -> button(player, label, view -> undo(player, page));
             case "play", "trigger" -> save(player, page, label, fields, saved -> {
                 engine.get().skip(name);

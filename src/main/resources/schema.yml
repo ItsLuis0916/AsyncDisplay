@@ -49,7 +49,16 @@ types:
     - path.speed
     - hitbox.width
     - hitbox.height
+    - reactions.*.range
+    - reactions.*.scale
+    - reactions.*.height
   int:
+    - reactions.*.count
+    - reactions.*.delay-millis
+    - reactions.*.duration-millis
+    - reactions.*.cooldown-millis
+    - reactions.*.every-millis
+    - reactions.*.period-millis
     - actions.cooldown-millis
     - emote.idle-seconds
     - style.line-width
@@ -98,6 +107,9 @@ types:
     - path.points
     - path.points.*
   text:
+    - reactions.*.value
+    - reactions.*.text
+    - reactions.*.text.*
     - name
     - name.*
     - actions.left
@@ -147,6 +159,14 @@ types:
     - animation.bar.backdrop
 
 options:
+  - keys: [reactions.*.trigger]
+    values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE]
+  - keys: [reactions.*.effect]
+    values: [POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG]
+  - keys: [reactions.*.when]
+    values: [ALWAYS, ALONE]
+  - keys: [reactions.*.color]
+    values: [black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white]
   - keys: [pose]
     values: [STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING]
   - keys: [glow.color]

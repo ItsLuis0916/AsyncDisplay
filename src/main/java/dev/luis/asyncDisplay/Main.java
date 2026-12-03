@@ -22,6 +22,7 @@ import dev.luis.asyncDisplay.editor.ValueCheck;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.model.BdeClient;
 import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.render.Bedrock;
@@ -42,6 +43,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -72,9 +74,11 @@ public final class Main extends JavaPlugin implements Listener {
     private Capture capture;
     private Actions actions;
     private SkinService skins;
+    private Templates templates;
     private PacketListenerCommon packets;
 
-    private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml");
+    private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
+            "templates.yml");
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -84,6 +88,9 @@ public final class Main extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         load();
+        if (!new File(getDataFolder(), "templates.yml").exists()) saveResource("templates.yml", false);
+        templates = new Templates(getDataFolder().toPath());
+        templates.reload();
         Placeholders.detect();
         ObjectStore store;
         List<ObjectStore.Change> found;
@@ -103,7 +110,7 @@ public final class Main extends JavaPlugin implements Listener {
                 () -> settings.textCenter());
         ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
         wand = new Wand(this, () -> settings, () -> messages, () -> engine, service, gate);
-        dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);
+        dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand, templates);
         wand.dialog(dialogs::open);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
@@ -144,6 +151,7 @@ public final class Main extends JavaPlugin implements Listener {
         stop();
         wand.clear();
         load();
+        templates.reload();
         library.clear();
         skins.forgetFailures();
         start();
@@ -214,6 +222,7 @@ public final class Main extends JavaPlugin implements Listener {
         watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> {
             service.poll();
             library.refresh();
+            templates.reload();
         },
                 settings.watchMillis(), settings.watchMillis(), TimeUnit.MILLISECONDS);
     }
@@ -275,6 +284,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public Capture capture() {
         return capture;
+    }
+
+    public Templates templates() {
+        return templates;
     }
 
     public Wand wand() {

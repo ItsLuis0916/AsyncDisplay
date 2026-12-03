@@ -15,6 +15,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -43,6 +44,7 @@ public final class PacketDisplay {
     private static final int IDX_CONTENT = 23;
     private static final int IDX_LINE_WIDTH = 24;
     private static final int IDX_ITEM_TRANSFORM = 24;
+    private static final int FULL_BRIGHT = 15 << 4 | 15 << 20;
     private static final int IDX_TEXT_BACKGROUND = 25;
     private static final int IDX_TEXT_OPACITY = 26;
     private static final int IDX_TEXT_FLAGS = 27;
@@ -90,6 +92,51 @@ public final class PacketDisplay {
 
     public PacketDisplay(Location location) {
         this.location = location.clone();
+    }
+
+    public Vector3f translation() {
+        return translation;
+    }
+
+    public Vector3f scale() {
+        return scale;
+    }
+
+    public Component text() {
+        return text;
+    }
+
+    public PacketWrapper<?> placedPacket(Vector3f viewerTranslation, Vector3f viewerScale, Quaternion4f turn,
+                                         int delayTicks, int durationTicks, Integer alpha) {
+        List<EntityData<?>> data = new ArrayList<>(6);
+        data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, Math.max(0, delayTicks)));
+        data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, Math.max(0, durationTicks)));
+        data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, viewerTranslation));
+        data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, viewerScale));
+        data.add(new EntityData<>(IDX_LEFT_ROTATION, EntityDataTypes.QUATERNION, turn));
+        if (alpha != null && kind == Kind.TEXT) {
+            data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE,
+                    (byte) Math.max(0, Math.min(255, alpha))));
+        }
+        return new WrapperPlayServerEntityMetadata(entityId, data);
+    }
+
+    public PacketWrapper<?> glowPacket(String color, int textAlpha) {
+        NamedTextColor named = color == null ? null : NamedTextColor.NAMES.value(color);
+        int rgb = named == null ? NamedTextColor.WHITE.value() : named.value();
+        boolean lit = color != null;
+        List<EntityData<?>> data = new ArrayList<>(4);
+        data.add(new EntityData<>(IDX_ENTITY_FLAGS, EntityDataTypes.BYTE,
+                lit || glowing ? ENTITY_GLOWING : (byte) 0));
+        data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, lit ? rgb : glowColor));
+        data.add(new EntityData<>(IDX_BRIGHTNESS, EntityDataTypes.INT, lit ? FULL_BRIGHT : brightness));
+        if (kind == Kind.TEXT) {
+            data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT,
+                    lit ? textAlpha << 24 | rgb : backgroundArgb));
+            data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE,
+                    lit ? (byte) (textFlags & ~FLAG_DEFAULT_BACKGROUND) : textFlags));
+        }
+        return new WrapperPlayServerEntityMetadata(entityId, data);
     }
 
     public int entityId() {
@@ -292,7 +339,7 @@ public final class PacketDisplay {
         send(player, new WrapperPlayServerDestroyEntities(entityId));
     }
 
-    private static void send(Player player, PacketWrapper<?> packet) {
+    static void send(Player player, PacketWrapper<?> packet) {
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
 

@@ -6,6 +6,8 @@ import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.importer.FancyImport;
+import dev.luis.asyncDisplay.life.LifeEngine;
+import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -30,11 +32,12 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "import", "capture", "wand", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "import", "capture", "wand", "undo", "reload", "debug");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
+    private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply");
     private static final List<String> LINE_KEYS =
             List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points");
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
@@ -105,6 +108,7 @@ public final class DisplayCommand implements TabExecutor {
                 }
             }
             case "path" -> path(sender, name, args);
+            case "template" -> template(sender, args);
             case "emote" -> emote(sender, name, args);
             case "edit" -> dialogs.open(player, name);
             case "list" -> list(sender);
@@ -158,6 +162,40 @@ public final class DisplayCommand implements TabExecutor {
         plugin.messages().send(sender, "help");
         plugin.messages().send(sender, "help-center");
         plugin.messages().send(sender, "help-npc");
+        plugin.messages().send(sender, "help-template");
+    }
+
+    private void template(CommandSender sender, String[] args) {
+        Messages messages = plugin.messages();
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (action.equals("list")) {
+            List<Templates.Template> all = plugin.templates().all();
+            messages.send(sender, "template.header", "count", String.valueOf(all.size()));
+            for (Templates.Template template : all) {
+                messages.send(sender, "template.entry", "name", template.name(), "label", template.label());
+            }
+            return;
+        }
+        if (args.length < 4 || !TEMPLATE_ACTIONS.contains(action)) {
+            messages.send(sender, "help-template");
+            return;
+        }
+        String name = args[2].toLowerCase(Locale.ROOT);
+        String object = args[3].toLowerCase(Locale.ROOT);
+        if (action.equals("save")) {
+            plugin.dialogs().saveTemplate(sender, name, object, null);
+            return;
+        }
+        Templates.Template template = plugin.templates().get(name);
+        if (template == null) {
+            messages.send(sender, "template.unknown", "name", name);
+            return;
+        }
+        plugin.service().edit(sender, object, config -> Templates.apply(config, template), result -> {
+            if (result == ObjectStore.Result.OK) {
+                messages.send(sender, "template.applied", "name", name, "object", object);
+            }
+        });
     }
 
     private void list(CommandSender sender) {
@@ -270,6 +308,14 @@ public final class DisplayCommand implements TabExecutor {
         HologramEngine.NpcStats npcs = plugin.engine().npcStats();
         plugin.messages().send(sender, "debug-npcs",
                 "npcs", String.valueOf(npcs.npcs()), "viewers", String.valueOf(npcs.viewers()));
+        LifeEngine.Stats life = plugin.engine().lifeStats();
+        plugin.messages().send(sender, "debug-life",
+                "objects", String.valueOf(life.objects()),
+                "watching", String.valueOf(life.watching()),
+                "running", String.valueOf(life.running()),
+                "checks", String.valueOf(life.checks()),
+                "changes", String.valueOf(life.changes()),
+                "micros", String.valueOf(life.micros()));
     }
 
     @Override
@@ -278,6 +324,12 @@ public final class DisplayCommand implements TabExecutor {
         if (args.length == 1) {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
+            plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
+            options.addAll(TEMPLATE_ACTIONS);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {
+            plugin.templates().all().forEach(template -> options.add(template.name()));
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("import")) {
             options.add("fancy");
