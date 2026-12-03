@@ -22,8 +22,16 @@ models:
     - { distance: 24, min-volume: 0.002 }
     - { distance: 40, min-volume: 0.03 }
   bedrock:
-    min-volume: 0.01
     max-parts: 300
+    min-size: 0.4
+    max-size: 1.6
+    min-coverage: 0.5
+    unseen-blocks: [ air, head, skull, banner, sign, bed, chest, shulker_box, conduit, decorated_pot, light, barrier,
+      structure_void ]
+    text-gap: 0.35
+    text-scale: 1.5
+    fallback-text:
+      - "<#00B0FF>{name}"
   click:
     reach: 6.0
     cancel-event: true
@@ -97,6 +105,7 @@ npc:
     cache-hours: 24
     retry-minutes: 10
     timeout-seconds: 30
+    texture-host: "textures.minecraft.net"
     profile-url: "https://api.mojang.com/users/profiles/minecraft/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
   hidden-in-peaceful: [ blaze, bogged, breeze, cave_spider, creaking, creeper, drowned, elder_guardian, enderman,

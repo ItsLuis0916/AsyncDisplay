@@ -36,6 +36,7 @@ public final class PacketDisplay {
     private static final int IDX_BRIGHTNESS = 16;
     private static final int IDX_GLOW_COLOR = 22;
     private static final int IDX_ENTITY_FLAGS = 0;
+    private static final int IDX_NO_GRAVITY = 5;
     private static final byte ENTITY_GLOWING = 0x40;
     private static final int IDX_BILLBOARD = 15;
     private static final int IDX_VIEW_RANGE = 17;
@@ -58,7 +59,8 @@ public final class PacketDisplay {
     private enum Kind {
         TEXT,
         ITEM,
-        BLOCK
+        BLOCK,
+        FALLING
     }
 
     private final int entityId = EntityIds.next();
@@ -162,6 +164,11 @@ public final class PacketDisplay {
         this.blockState = blockState;
     }
 
+    public void falling(int blockState) {
+        this.kind = Kind.FALLING;
+        this.blockState = blockState;
+    }
+
     public void translation(Vector3f translation) {
         this.translation = translation;
     }
@@ -244,13 +251,15 @@ public final class PacketDisplay {
             case TEXT -> EntityTypes.TEXT_DISPLAY;
             case ITEM -> EntityTypes.ITEM_DISPLAY;
             case BLOCK -> EntityTypes.BLOCK_DISPLAY;
+            case FALLING -> EntityTypes.FALLING_BLOCK;
         };
         return new WrapperPlayServerSpawnEntity(
                 entityId,
                 Optional.of(uuid),
                 type,
                 new Vector3d(location.getX(), location.getY(), location.getZ()),
-                location.getPitch(), location.getYaw(), location.getYaw(), 0,
+                location.getPitch(), location.getYaw(), location.getYaw(),
+                kind == Kind.FALLING ? blockState : 0,
                 Optional.empty());
     }
 
@@ -344,6 +353,9 @@ public final class PacketDisplay {
     }
 
     private List<EntityData<?>> metadata() {
+        if (kind == Kind.FALLING) {
+            return List.of(new EntityData<>(IDX_NO_GRAVITY, EntityDataTypes.BOOLEAN, true));
+        }
         List<EntityData<?>> data = new ArrayList<>(14);
         data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, interpolationDelay));
         data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, interpolationDuration));
@@ -372,6 +384,8 @@ public final class PacketDisplay {
                 data.add(new EntityData<>(IDX_ITEM_TRANSFORM, EntityDataTypes.BYTE, itemTransform));
             }
             case BLOCK -> data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.BLOCK_STATE, blockState));
+            case FALLING -> {
+            }
         }
         return data;
     }

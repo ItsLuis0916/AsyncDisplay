@@ -9,6 +9,7 @@ import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.model.BedrockView;
 import dev.luis.asyncDisplay.model.Clip;
 import dev.luis.asyncDisplay.model.Lod;
 import dev.luis.asyncDisplay.model.Matrices;
@@ -26,6 +27,7 @@ import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -75,14 +77,16 @@ final class ModelEngine {
 
     private static final class Watch {
         private final Player player;
+        private final boolean bedrock;
         private final Map<Integer, State> states = new HashMap<>();
         private int shown;
         private boolean inside;
         private Playback playback;
         private Overlay overlay = Overlay.NONE;
 
-        private Watch(Player player) {
+        private Watch(Player player, boolean bedrock) {
             this.player = player;
+            this.bedrock = bedrock;
         }
     }
 
@@ -102,6 +106,13 @@ final class ModelEngine {
         private HitBox hit;
         private volatile Target area;
         private final List<PacketDisplay> parts = new ArrayList<>();
+        private final List<PacketDisplay> standins = new ArrayList<>();
+        private List<BedrockView.Standin> view = List.of();
+        private float[] standinVolumes = new float[0];
+
+        private List<PacketDisplay> shownTo(Watch watch) {
+            return watch.bedrock ? standins : parts;
+        }
         private final Map<Matrix4f, Pose> poses = new IdentityHashMap<>();
         private final Map<UUID, Watch> watches = new HashMap<>();
     }
@@ -227,8 +238,13 @@ final class ModelEngine {
         entry.scale = scale;
         if (moved) move(entry);
         if (turned) turn(entry);
-        if (entry.replacement != null) entry.replacement.origin(origin);
         entry.area = area(entry);
+        if (turned) {
+            bedrock(entry);
+            changed = true;
+        } else {
+            place(entry);
+        }
     }
 
     private Live create(DisplayObject object, ModelSpec spec, ModelData data, Location origin, Position position,
@@ -248,13 +264,68 @@ final class ModelEngine {
         entry.area = area(entry);
         if (spec.trigger() == ModelSpec.Trigger.CLICK
                 || object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config())) entry.hit = new HitBox(targets, object.name());
-        if (settings.bedrockEnabled()&& spec.bedrock() == ModelSpec.BedrockMode.HOLOGRAM
-                && !spec.bedrockText().isEmpty()) {
-            entry.replacement = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
-                    settings.bedrockSpacing());
-            entry.replacement.style(spec.style());
-        }
+        bedrock(entry);
         return entry;
+    }
+
+    private void bedrock(Live entry) {
+        for (Watch watch : entry.watches.values()) {
+            if (watch.bedrock) hide(entry, watch, 0);
+        }
+        entry.standins.clear();
+        boolean enabled = settings.bedrockEnabled() && entry.spec.bedrock() != ModelSpec.BedrockMode.OFF;
+        entry.view = enabled && entry.spec.bedrock() == ModelSpec.BedrockMode.SIMPLIFIED
+                ? BedrockView.select(entry.data.parts(), entry.yaw, entry.pitch, entry.scale, settings.bedrockRules(),
+                ModelEngine::solid)
+                : List.of();
+        entry.standinVolumes = new float[entry.view.size()];
+        for (int i = 0; i < entry.view.size(); i++) {
+            BedrockView.Standin standin = entry.view.get(i);
+            entry.standinVolumes[i] = entry.data.volumes()[standin.part()];
+            if (!standin.block()) {
+                entry.standins.add(entry.parts.get(standin.part()));
+                continue;
+            }
+            PacketDisplay block = new PacketDisplay(entry.origin);
+            block.falling(HologramEngine.blockState(blockData(entry.data.parts().get(standin.part()))));
+            entry.standins.add(block);
+        }
+        boolean text = enabled && entry.view.isEmpty();
+        if (!text && entry.replacement != null) {
+            entry.replacement.remove();
+            entry.replacement = null;
+        } else if (text && entry.replacement == null) {
+            entry.replacement = new PacketBoard(plugin, entry.source.name() + BEDROCK_SUFFIX, entry.origin, true,
+                    settings.bedrockSpacing());
+            entry.replacement.style(entry.spec.style().with(DisplayStyle.billboard("CENTER"),
+                    settings.bedrockTextScale()));
+        }
+        place(entry);
+    }
+
+    private void place(Live entry) {
+        for (int i = 0; i < entry.view.size(); i++) {
+            BedrockView.Standin standin = entry.view.get(i);
+            if (!standin.block()) continue;
+            org.joml.Vector3f offset = standin.offset();
+            entry.standins.get(i).location(entry.origin.clone().add(offset.x, offset.y, offset.z));
+        }
+        for (Watch watch : entry.watches.values()) {
+            if (!watch.bedrock) continue;
+            for (int i = 0; i < watch.shown; i++) outbox.add(watch.player, entry.standins.get(i).teleportPacket());
+        }
+        if (entry.replacement == null) return;
+        BoundingBox box = entry.area.box();
+        entry.replacement.origin(BedrockView.textAnchor(entry.origin.getWorld(), box, settings.bedrockTextGap()));
+    }
+
+    private static boolean solid(String key) {
+        Material material = Material.matchMaterial(key);
+        return material != null && material.isBlock();
+    }
+
+    private static String blockData(ModelPart part) {
+        return part.kind() == ModelPart.Kind.BLOCK ? part.content() : "minecraft:" + BedrockView.key(part.content());
     }
 
     private PacketDisplay display(Live entry, ModelPart part) {
@@ -320,6 +391,7 @@ final class ModelEngine {
     private void move(Live entry) {
         for (PacketDisplay part : entry.parts) part.location(entry.origin);
         for (Watch watch : entry.watches.values()) {
+            if (watch.bedrock) continue;
             for (int i = 0; i < watch.shown; i++) outbox.add(watch.player, entry.parts.get(i).teleportPacket());
         }
     }
@@ -329,6 +401,7 @@ final class ModelEngine {
         List<ModelPart> parts = entry.data.parts();
         for (int i = 0; i < parts.size(); i++) base(entry, entry.parts.get(i), parts.get(i));
         for (Watch watch : entry.watches.values()) {
+            if (watch.bedrock) continue;
             for (int i = 0; i < watch.shown; i++) {
                 State state = watch.states.get(i);
                 Matrix4f matrix = state == null || state.matrix() == null ? parts.get(i).matrix() : state.matrix();
@@ -343,12 +416,12 @@ final class ModelEngine {
         if (watch == null) return;
         Overlay old = watch.overlay;
         watch.overlay = overlay;
-        if (old.moves(overlay)) {
+        if (!watch.bedrock && old.moves(overlay)) {
             for (int i = 0; i < watch.shown; i++) {
                 outbox.add(watch.player, posePacket(entry, watch, i, current(entry, watch, i), 0, overlay.ticks()));
             }
         }
-        if (!Objects.equals(old.glow(), overlay.glow())) {
+        if (!watch.bedrock && !Objects.equals(old.glow(), overlay.glow())) {
             for (int i = 0; i < watch.shown; i++) {
                 outbox.add(watch.player, entry.parts.get(i).glowPacket(overlay.glow(), glowAlpha));
             }
@@ -415,20 +488,20 @@ final class ModelEngine {
             List<Candidate> candidates = new ArrayList<>();
             for (Live entry : live.values()) {
                 if (viewer.eye().getWorld() != entry.origin.getWorld()) continue;
-                if (viewer.bedrock() && entry.spec.bedrock() != ModelSpec.BedrockMode.SIMPLIFIED) continue;
+                if (viewer.bedrock() && entry.spec.bedrock() == ModelSpec.BedrockMode.OFF) continue;
                 double distance = viewer.eye().distance(entry.origin);
                 if (distance <= entry.spec.style().viewDistance()) candidates.add(new Candidate(entry, distance));
             }
             candidates.sort(Comparator.comparingDouble(Candidate::distance));
 
             int budget = viewer.bedrock() ? settings.bedrockMaxParts() : settings.maxPartsPerPlayer();
-            double floor = viewer.bedrock() ? settings.bedrockMinVolume() : 0.0D;
             for (Candidate candidate : candidates) {
                 Live entry = candidate.live();
-                int count = Lod.visible(entry.data.volumes(), candidate.distance(),
-                        entry.spec.style().viewDistance(), levels, floor, budget);
+                int count = viewer.bedrock() ? Math.max(0, Math.min(budget, entry.standinVolumes.length))
+                        : Lod.visible(entry.data.volumes(), candidate.distance(),
+                        entry.spec.style().viewDistance(), levels, 0.0D, budget);
                 budget -= count;
-                if (count > 0) desired.computeIfAbsent(entry, ignored -> new HashMap<>()).put(viewing.getKey(), count);
+                if (count > 0 || viewer.bedrock() && entry.replacement != null) desired.computeIfAbsent(entry, ignored -> new HashMap<>()).put(viewing.getKey(), count);
             }
         }
 
@@ -443,7 +516,8 @@ final class ModelEngine {
             for (Map.Entry<UUID, Integer> count : counts.entrySet()) {
                 Watch watch = entry.watches.get(count.getKey());
                 if (watch == null) {
-                    watch = new Watch(online.get(count.getKey()).player());
+                    Viewer viewer = online.get(count.getKey());
+                    watch = new Watch(viewer.player(), viewer.bedrock());
                     entry.watches.put(count.getKey(), watch);
                     if (entry.clip != null && entry.spec.trigger() == ModelSpec.Trigger.LOOP) {
                         watch.playback = new Playback(entry.loopStarted, true, entry.clip);
@@ -460,9 +534,10 @@ final class ModelEngine {
 
     private void show(Live entry, Watch watch, int count) {
         for (int i = watch.shown; i < count; i++) {
-            PacketDisplay part = entry.parts.get(i);
+            PacketDisplay part = entry.shownTo(watch).get(i);
             outbox.add(watch.player, part.spawnPacket());
             outbox.add(watch.player, part.metadataPacket());
+            if (watch.bedrock) continue;
             State state = watch.states.get(i);
             if (watch.overlay.transforms()) {
                 outbox.add(watch.player, posePacket(entry, watch, i, current(entry, watch, i), 0, 0));
@@ -479,7 +554,7 @@ final class ModelEngine {
     private void hide(Live entry, Watch watch, int keep) {
         if (watch.shown <= keep) return;
         int[] ids = new int[watch.shown - keep];
-        for (int i = keep; i < watch.shown; i++) ids[i - keep] = entry.parts.get(i).entityId();
+        for (int i = keep; i < watch.shown; i++) ids[i - keep] = entry.shownTo(watch).get(i).entityId();
         outbox.add(watch.player, new WrapperPlayServerDestroyEntities(ids));
         watch.shown = keep;
     }
@@ -504,7 +579,7 @@ final class ModelEngine {
     private void rest(Live entry, Watch watch) {
         watch.playback = null;
         for (Integer index : watch.states.keySet()) {
-            if (index >= watch.shown) continue;
+            if (watch.bedrock || index >= watch.shown) continue;
             outbox.add(watch.player, posePacket(entry, watch, index, entry.data.parts().get(index).matrix(),
                     0, settings.moveTicks()));
         }
@@ -570,7 +645,7 @@ final class ModelEngine {
             Matrix4f matrix = change.matrix() != null ? change.matrix() : old == null ? null : old.matrix();
             int duration = change.duration() != null ? change.duration() : old == null ? 0 : old.duration();
             watch.states.put(index, new State(matrix, duration));
-            if (!send || index >= watch.shown) continue;
+            if (!send || watch.bedrock || index >= watch.shown) continue;
             if (change.matrix() != null) {
                 int delay = change.delay() == null ? 0 : change.delay();
                 outbox.add(watch.player, posePacket(entry, watch, index, change.matrix(), delay, duration));
@@ -591,10 +666,13 @@ final class ModelEngine {
     private void replacement(Live entry, Map<UUID, Viewer> online, boolean check, long now) {
         PacketBoard board = entry.replacement;
         if (board == null) return;
-        List<String> lines = entry.spec.bedrockText();
+        List<String> lines = (entry.spec.bedrockText().isEmpty() ? settings.bedrockFallbackText()
+                : entry.spec.bedrockText()).stream()
+                .map(line -> line.replace("{name}", entry.source.name()))
+                .toList();
         boolean first = board.rowCount() == 0;
         if (first || now - entry.refreshed >= settings.placeholderRefreshMillis()) {
-            board.flatTop(Math.max(0, lines.size() - 1) * settings.bedrockSpacing() * entry.scale);
+            board.flatTop(BedrockView.textTop(lines.size(), settings.bedrockSpacing(), settings.bedrockTextScale()));
             board.ensureRows(lines.size());
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
@@ -617,7 +695,7 @@ final class ModelEngine {
         if (entry.hit == null) return;
         Map<UUID, Player> players = new HashMap<>();
         entry.watches.forEach((uuid, watch) -> {
-            if (watch.shown > 0) players.put(uuid, watch.player);
+            if (watch.shown > 0 || watch.bedrock) players.put(uuid, watch.player);
         });
         BoundingBox box = entry.area.box();
         float width = (float) Math.min(settings.maxHitboxWidth(), Math.max(box.getWidthX(), box.getWidthZ()));

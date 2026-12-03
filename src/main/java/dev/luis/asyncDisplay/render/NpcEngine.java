@@ -34,6 +34,7 @@ import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.LegacySkin;
 import dev.luis.asyncDisplay.npc.NpcPose;
 import dev.luis.asyncDisplay.npc.NpcSpec;
 import dev.luis.asyncDisplay.npc.SkinService;
@@ -79,6 +80,8 @@ final class NpcEngine {
 
     private static final class Seen {
         private final Player player;
+        private final boolean bedrock;
+        private boolean bare;
         private volatile Texture own;
         private volatile SkinSource resolved;
         private long resolvedAt;
@@ -95,8 +98,9 @@ final class NpcEngine {
         private float factor = 1.0F;
         private float step;
 
-        private Seen(Player player) {
+        private Seen(Player player, boolean bedrock) {
             this.player = player;
+            this.bedrock = bedrock;
         }
     }
 
@@ -145,7 +149,6 @@ final class NpcEngine {
     private static final int IDX_NO_GRAVITY = 5;
     private static final int IDX_POSE = 6;
     private static final int IDX_SKIN_PARTS = 16;
-    private static final byte ALL_SKIN_PARTS = 0x7F;
     private static final byte FLAG_SNEAK = 0x02;
     private static final byte FLAG_SWIM = 0x10;
     private static final byte FLAG_GLOW = 0x40;
@@ -390,7 +393,7 @@ final class NpcEngine {
             boolean should = viewer.eye().getWorld() == entry.world && viewer.eye().distanceSquared(at) <= limit;
             Seen seen = entry.viewers.get(viewing.getKey());
             if (should && seen == null) {
-                seen = new Seen(viewer.player());
+                seen = new Seen(viewer.player(), viewer.bedrock());
                 entry.viewers.put(viewing.getKey(), seen);
                 resolve(entry, seen, now);
                 spawn(entry, seen, texture(entry, seen));
@@ -437,6 +440,7 @@ final class NpcEngine {
         Player player = seen.player;
         NpcSpec spec = entry.spec;
         seen.applied = texture;
+        seen.bare = bare(seen, texture);
         seen.seated = false;
         if (entry.human) {
             List<TextureProperty> properties = texture == null ? List.of()
@@ -456,7 +460,7 @@ final class NpcEngine {
         seen.pitch = angle(entry.pitch);
         outbox.add(player, new WrapperPlayServerSpawnEntity(entry.id, Optional.of(entry.uuid), entry.type,
                 new Vector3d(entry.x, entry.y, entry.z), entry.pitch, entry.yaw, entry.yaw, 0, Optional.empty()));
-        outbox.add(player, new WrapperPlayServerEntityMetadata(entry.id, metadata(entry)));
+        outbox.add(player, new WrapperPlayServerEntityMetadata(entry.id, metadata(entry, seen)));
         outbox.add(player, new WrapperPlayServerEntityHeadLook(entry.id, entry.yaw));
         if (!entry.equipment.isEmpty()) {
             outbox.add(player, new WrapperPlayServerEntityEquipment(entry.id, entry.equipment));
@@ -513,7 +517,7 @@ final class NpcEngine {
         NamedTextColor named = NamedTextColor.NAMES.value(color == null ? entry.spec.glowColor() : color);
         outbox.add(seen.player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.UPDATE,
                 team(named), List.of()));
-        List<EntityData<?>> data = metadata(entry);
+        List<EntityData<?>> data = metadata(entry, seen);
         if (color != null) {
             data.set(0, new EntityData<>(IDX_FLAGS, EntityDataTypes.BYTE,
                     (byte) ((Byte) data.get(0).getValue() | FLAG_GLOW)));
@@ -527,7 +531,11 @@ final class NpcEngine {
                 color == null ? NamedTextColor.WHITE : color, WrapperPlayServerTeams.OptionData.NONE);
     }
 
-    private static List<EntityData<?>> metadata(Live entry) {
+    private boolean bare(Seen seen, Texture texture) {
+        return seen.bedrock && texture != null && skins.bareHead(texture);
+    }
+
+    private static List<EntityData<?>> metadata(Live entry, Seen seen) {
         NpcSpec spec = entry.spec;
         byte flags = 0;
         if (spec.glowing()) flags |= FLAG_GLOW;
@@ -544,7 +552,8 @@ final class NpcEngine {
         data.add(new EntityData<>(IDX_SILENT, EntityDataTypes.BOOLEAN, true));
         data.add(new EntityData<>(IDX_NO_GRAVITY, EntityDataTypes.BOOLEAN, true));
         data.add(new EntityData<>(IDX_POSE, EntityDataTypes.ENTITY_POSE, pose));
-        if (entry.human) data.add(new EntityData<>(IDX_SKIN_PARTS, EntityDataTypes.BYTE, ALL_SKIN_PARTS));
+        if (entry.human) data.add(new EntityData<>(IDX_SKIN_PARTS, EntityDataTypes.BYTE,
+                LegacySkin.skinParts(seen.bare)));
         return data;
     }
 
@@ -607,6 +616,9 @@ final class NpcEngine {
             if (wanted != null && !wanted.equals(seen.applied)) {
                 despawn(entry, seen);
                 spawn(entry, seen, wanted);
+            } else if (bare(seen, seen.applied) != seen.bare) {
+                seen.bare = !seen.bare;
+                glow(entry, seen);
             }
         }
 

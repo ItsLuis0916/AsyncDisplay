@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.config;
 
+import dev.luis.asyncDisplay.model.BedrockView;
 import dev.luis.asyncDisplay.model.Lod;
 import dev.luis.asyncDisplay.npc.Emote;
 import org.bukkit.Material;
@@ -184,8 +185,28 @@ public record Settings(FileConfiguration file) {
         return Math.max(0, file.getInt("models.bedrock.max-parts", 300));
     }
 
-    public double bedrockMinVolume() {
-        return Math.max(0.0D, file.getDouble("models.bedrock.min-volume", 0.01D));
+    public BedrockView.Rules bedrockRules() {
+        List<String> unseen = file.isList("models.bedrock.unseen-blocks")
+                ? file.getStringList("models.bedrock.unseen-blocks")
+                : List.of("air", "head", "skull", "banner", "sign", "bed", "chest", "shulker_box", "conduit",
+                "decorated_pot", "light", "barrier", "structure_void");
+        return new BedrockView.Rules(file.getDouble("models.bedrock.min-size", 0.4D),
+                file.getDouble("models.bedrock.max-size", 1.6D),
+                Math.max(0.0D, Math.min(1.0D, file.getDouble("models.bedrock.min-coverage", 0.5D))), unseen);
+    }
+
+    public double bedrockTextGap() {
+        return file.getDouble("models.bedrock.text-gap", 0.35D);
+    }
+
+    public float bedrockTextScale() {
+        return (float) Math.max(0.1D, file.getDouble("models.bedrock.text-scale", 1.5D));
+    }
+
+    public List<String> bedrockFallbackText() {
+        return file.isList("models.bedrock.fallback-text")
+                ? file.getStringList("models.bedrock.fallback-text")
+                : List.of("<#00B0FF>{name}");
     }
 
     public double clickReach() {
@@ -250,6 +271,10 @@ public record Settings(FileConfiguration file) {
 
     public int skinTimeoutSeconds() {
         return Math.max(1, file.getInt("npc.skin.timeout-seconds", 30));
+    }
+
+    public String skinTextureHost() {
+        return file.getString("npc.skin.texture-host", "textures.minecraft.net");
     }
 
     public String skinProfileUrl() {
