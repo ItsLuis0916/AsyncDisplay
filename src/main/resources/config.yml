@@ -90,6 +90,7 @@ life:
     spin-period-millis: 12000
     particle-count: 10
     transition-ticks: 4
+    attribute-scale-ticks: 8
     glow-color: aqua
 
 create:

@@ -1,17 +1,25 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.render.Viewer;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -25,6 +33,7 @@ public final class LifeEngine {
     }
 
     private static final long MILLIS_PER_TICK = 50L;
+    private static final String ATTACH_KEY = "attach:";
 
     private static final class Presence {
         private final Player player;
@@ -33,6 +42,7 @@ public final class LifeEngine {
         private long looking;
         private long inside;
         private Overlay applied = Overlay.NONE;
+        private String owner;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -42,22 +52,31 @@ public final class LifeEngine {
     }
 
     private static final class Subject {
-        private final DisplayObject source;
+        private final DisplayObject[] sources;
+        private final String[] names;
         private final List<Reaction> reactions;
+        private final String[] owners;
         private final IdleClock[] clocks;
+        private final Target[] parts;
         private final Map<UUID, Presence> presences = new HashMap<>();
         private final Map<UUID, long[]> cooldowns = new HashMap<>();
         private double reach;
         private boolean looks;
         private boolean nears;
         private boolean idles;
+        private boolean clicks;
         private long occupied;
+        private Target main;
         private Target target;
         private SpatialIndex.Cells cells;
 
-        private Subject(DisplayObject source, List<Reaction> reactions, long now) {
-            this.source = source;
+        private Subject(DisplayObject[] sources, List<Reaction> reactions, String[] owners, long now) {
+            this.sources = sources;
+            this.names = new String[sources.length];
+            for (int i = 0; i < sources.length; i++) names[i] = sources[i].name();
             this.reactions = reactions;
+            this.owners = owners;
+            this.parts = new Target[sources.length];
             this.clocks = new IdleClock[reactions.size()];
             for (int slot = 0; slot < reactions.size(); slot++) {
                 Reaction reaction = reactions.get(slot);
@@ -68,11 +87,18 @@ public final class LifeEngine {
                         idles = true;
                         if (reaction.everyMillis() > 0L) clocks[slot] = new IdleClock(reaction.everyMillis(), now);
                     }
-                    case LEFT_CLICK, RIGHT_CLICK -> {
-                    }
+                    case LEFT_CLICK, RIGHT_CLICK -> clicks = true;
                 }
                 reach = Math.max(reach, reaction.range());
             }
+        }
+
+        private boolean same(List<DisplayObject> group) {
+            if (group.size() != sources.length) return false;
+            for (int i = 0; i < sources.length; i++) {
+                if (group.get(i) != sources[i]) return false;
+            }
+            return true;
         }
     }
 
@@ -89,7 +115,9 @@ public final class LifeEngine {
     private final Effects effects;
     private final SpatialIndex<Subject> index;
     private final Map<String, Subject> subjects = new ConcurrentHashMap<>();
-    private final Map<String, DisplayObject> plain = new HashMap<>();
+    private final Map<String, String> roots = new ConcurrentHashMap<>();
+    private final Map<String, DisplayObject> known = new HashMap<>();
+    private final Map<DisplayObject, List<Reaction>> parsed = new IdentityHashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final ConcurrentLinkedQueue<Click> clicks = new ConcurrentLinkedQueue<>();
 
@@ -107,15 +135,25 @@ public final class LifeEngine {
     }
 
     public boolean click(String name, UUID viewer, boolean left) {
-        Subject subject = subjects.get(name);
+        String root = roots.getOrDefault(name, name);
+        Subject subject = subjects.get(root);
         if (subject == null) return false;
         Trigger trigger = left ? Trigger.LEFT_CLICK : Trigger.RIGHT_CLICK;
         for (Reaction reaction : subject.reactions) {
             if (reaction.trigger() != trigger) continue;
-            clicks.add(new Click(name, viewer, trigger));
+            clicks.add(new Click(root, viewer, trigger));
             return true;
         }
         return false;
+    }
+
+    public boolean clicks(String name) {
+        Subject subject = subjects.get(roots.getOrDefault(name, name));
+        return subject != null && subject.clicks;
+    }
+
+    public String root(String name) {
+        return roots.getOrDefault(name, name);
     }
 
     public Stats stats() {
@@ -143,23 +181,21 @@ public final class LifeEngine {
 
         boolean lookTick = ticks % settings.lookTicks() < period;
         boolean nearTick = ticks % settings.nearTicks() < period;
-        for (Map.Entry<String, Subject> entry : subjects.entrySet()) locate(entry.getKey(), entry.getValue());
+        for (Subject subject : subjects.values()) locate(subject);
         if (dirty) rebuild();
         if (nearTick || lookTick) enroll(online);
         clicked(online, now);
 
         int watching = 0;
         int running = 0;
-        for (Map.Entry<String, Subject> entry : subjects.entrySet()) {
-            Subject subject = entry.getValue();
-            String name = entry.getKey();
+        for (Subject subject : subjects.values()) {
             for (Iterator<Map.Entry<UUID, Presence>> iterator = subject.presences.entrySet().iterator();
                  iterator.hasNext(); ) {
                 Map.Entry<UUID, Presence> watched = iterator.next();
                 UUID uuid = watched.getKey();
                 Presence presence = watched.getValue();
                 Viewer viewer = online.get(uuid);
-                Object handle = viewer == null || subject.target == null ? null : stage.handle(name, uuid);
+                Object handle = viewer == null || subject.target == null ? null : handle(subject, uuid);
                 if (handle == null) {
                     iterator.remove();
                     prune(subject, uuid, now);
@@ -168,6 +204,7 @@ public final class LifeEngine {
                 if (handle != presence.handle) {
                     presence.handle = handle;
                     presence.applied = Overlay.NONE;
+                    presence.owner = null;
                 }
                 sense(subject, presence, viewer, now, lookTick && subject.looks, nearTick && subject.nears);
             }
@@ -177,7 +214,7 @@ public final class LifeEngine {
             }
             for (Map.Entry<UUID, Presence> watched : subject.presences.entrySet()) {
                 Presence presence = watched.getValue();
-                play(name, subject, watched.getKey(), presence, now);
+                play(subject, watched.getKey(), presence, now);
                 watching++;
                 running += presence.timeline.active();
             }
@@ -187,46 +224,99 @@ public final class LifeEngine {
     }
 
     private void sync(Collection<DisplayObject> objects, long now) {
-        int found = 0;
+        if (unchanged(objects)) return;
+        known.clear();
+        for (DisplayObject object : objects) known.put(object.name(), object);
+        parsed.keySet().removeIf(object -> known.get(object.name()) != object);
+
+        Map<String, List<DisplayObject>> groups = new LinkedHashMap<>();
         for (DisplayObject object : objects) {
-            Subject subject = subjects.get(object.name());
-            if (subject != null && subject.source == object) {
-                found++;
-                continue;
-            }
-            if (subject == null && plain.get(object.name()) == object) continue;
-            if (subject != null) drop(object.name(), subject);
-            List<Reaction> reactions = object.yaml().contains(Reaction.KEY)
-                    ? Reaction.readAll(object.config(), settings) : List.of();
-            if (reactions.isEmpty()) {
-                plain.put(object.name(), object);
-                continue;
-            }
-            plain.remove(object.name());
-            subjects.put(object.name(), new Subject(object, reactions, now));
-            dirty = true;
-            found++;
+            String root = root(object);
+            List<DisplayObject> group = groups.computeIfAbsent(root, ignored -> new ArrayList<>());
+            if (object.name().equals(root)) group.add(0, object);
+            else group.add(object);
         }
-        if (found == subjects.size()) return;
-        for (Map.Entry<String, Subject> entry : subjects.entrySet()) {
-            if (!contains(objects, entry.getValue().source)) drop(entry.getKey(), entry.getValue());
+
+        roots.clear();
+        Set<String> wanted = new HashSet<>();
+        for (Map.Entry<String, List<DisplayObject>> entry : groups.entrySet()) {
+            String root = entry.getKey();
+            List<DisplayObject> group = entry.getValue();
+            List<Reaction> reactions = new ArrayList<>();
+            List<String> owners = new ArrayList<>();
+            for (DisplayObject member : group) {
+                for (Reaction reaction : reactions(member)) {
+                    if (reactions.size() >= settings.maxReactions()) break;
+                    reactions.add(reaction);
+                    owners.add(member.name());
+                }
+            }
+            if (reactions.isEmpty()) continue;
+            for (DisplayObject member : group) roots.put(member.name(), root);
+            wanted.add(root);
+            Subject old = subjects.get(root);
+            if (old != null && old.same(group)) continue;
+            if (old != null) drop(root, old);
+            subjects.put(root, new Subject(group.toArray(new DisplayObject[0]), List.copyOf(reactions),
+                    owners.toArray(new String[0]), now));
+            dirty = true;
+        }
+        for (Iterator<Map.Entry<String, Subject>> iterator = subjects.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<String, Subject> entry = iterator.next();
+            if (wanted.contains(entry.getKey())) continue;
+            hide(entry.getValue());
+            iterator.remove();
+            dirty = true;
         }
     }
 
-    private static boolean contains(Collection<DisplayObject> objects, DisplayObject wanted) {
+    private boolean unchanged(Collection<DisplayObject> objects) {
+        if (objects.size() != known.size()) return false;
         for (DisplayObject object : objects) {
-            if (object == wanted) return true;
+            if (known.get(object.name()) != object) return false;
         }
-        return false;
+        return true;
+    }
+
+    private List<Reaction> reactions(DisplayObject object) {
+        List<Reaction> reactions = parsed.get(object);
+        if (reactions != null) return reactions;
+        reactions = object.yaml().contains(Reaction.KEY) ? Reaction.readAll(object.config(), settings) : List.of();
+        parsed.put(object, reactions);
+        return reactions;
+    }
+
+    private String root(DisplayObject object) {
+        Set<String> seen = new HashSet<>();
+        DisplayObject current = object;
+        for (int depth = 0; depth < Attach.DEPTH; depth++) {
+            seen.add(current.name());
+            DisplayObject next = linkTarget(current);
+            if (next == null) return current.name();
+            if (seen.contains(next.name())) return object.name();
+            current = next;
+        }
+        return object.name();
+    }
+
+    private DisplayObject linkTarget(DisplayObject object) {
+        if (object.type() != ObjectType.HOLOGRAM || !object.yaml().contains(ATTACH_KEY)) return null;
+        Attach attach = Attach.read(object.config());
+        if (attach == null || !Attach.linked(object.config())) return null;
+        return known.get(attach.to());
     }
 
     private void drop(String name, Subject subject) {
-        for (Map.Entry<UUID, Presence> watched : subject.presences.entrySet()) {
-            if (!watched.getValue().applied.plain()) stage.show(name, watched.getKey(), Overlay.NONE);
-        }
-        subject.presences.clear();
+        hide(subject);
         subjects.remove(name);
         dirty = true;
+    }
+
+    private void hide(Subject subject) {
+        for (Map.Entry<UUID, Presence> watched : subject.presences.entrySet()) {
+            if (!watched.getValue().applied.plain()) send(subject, watched.getKey(), Overlay.NONE, null);
+        }
+        subject.presences.clear();
     }
 
     private void prune(Subject subject, UUID viewer, long now) {
@@ -238,11 +328,32 @@ public final class LifeEngine {
         subject.cooldowns.remove(viewer);
     }
 
-    private void locate(String name, Subject subject) {
-        Target target = stage.target(name);
-        if (target == subject.target) return;
-        subject.target = target;
+    private Object handle(Subject subject, UUID viewer) {
+        for (String name : subject.names) {
+            Object handle = stage.handle(name, viewer);
+            if (handle != null) return handle;
+        }
+        return null;
+    }
+
+    private void locate(Subject subject) {
+        boolean changed = false;
+        for (int i = 0; i < subject.names.length; i++) {
+            Target part = stage.target(subject.names[i]);
+            if (part == subject.parts[i]) continue;
+            subject.parts[i] = part;
+            changed = true;
+        }
+        if (!changed) return;
+        subject.main = null;
+        for (Target part : subject.parts) {
+            if (part == null) continue;
+            subject.main = part;
+            break;
+        }
+        subject.target = union(subject.parts, subject.main);
         SpatialIndex.Cells cells = null;
+        Target target = subject.target;
         if (target != null) {
             double reach = subject.idles ? Math.max(subject.reach, target.viewDistance())
                     : subject.reach + settings.hysteresis();
@@ -253,6 +364,20 @@ public final class LifeEngine {
         if (cells == null ? subject.cells == null : cells.equals(subject.cells)) return;
         subject.cells = cells;
         dirty = true;
+    }
+
+    static Target union(Target[] parts, Target main) {
+        if (main == null) return null;
+        BoundingBox box = null;
+        float view = 0.0F;
+        int count = 0;
+        for (Target part : parts) {
+            if (part == null || part.world() != main.world()) continue;
+            box = box == null ? part.box().clone() : box.union(part.box());
+            view = Math.max(view, part.viewDistance());
+            count++;
+        }
+        return count == 1 ? main : new Target(main.world(), box, view);
     }
 
     private void rebuild() {
@@ -292,7 +417,7 @@ public final class LifeEngine {
     }
 
     private Presence present(Subject subject, UUID viewer, Player player) {
-        Object handle = stage.handle(subject.source.name(), viewer);
+        Object handle = handle(subject, viewer);
         if (handle == null) return null;
         long[] ready = subject.cooldowns.get(viewer);
         if (ready == null) {
@@ -330,17 +455,15 @@ public final class LifeEngine {
             if (look && (trigger == Trigger.LOOK || trigger == Trigger.LOOK_AWAY)) {
                 checks++;
                 boolean was = (presence.looking & bit) != 0L;
-                boolean is = sameWorld && looks(eye, subject.target, was ? settings.holdPadding() : 0.0D,
-                        reaction.range());
+                boolean is = sameWorld && looks(eye, subject, was ? settings.holdPadding() : 0.0D, reaction.range());
                 if (is == was) continue;
                 presence.looking ^= bit;
                 edge(subject, presence, slot, now, is, trigger == Trigger.LOOK);
             } else if (near && (trigger == Trigger.NEAR || trigger == Trigger.LEAVE)) {
                 checks++;
                 boolean was = (presence.inside & bit) != 0L;
-                boolean is = sameWorld && Sight.near(was,
-                        Sight.distanceSquared(eye.getX(), eye.getY(), eye.getZ(), subject.target.box()),
-                        reaction.range(), settings.hysteresis());
+                boolean is = sameWorld && Sight.near(was, distanceSquared(eye, subject), reaction.range(),
+                        settings.hysteresis());
                 if (is == was) continue;
                 presence.inside ^= bit;
                 edge(subject, presence, slot, now, is, trigger == Trigger.NEAR);
@@ -348,12 +471,26 @@ public final class LifeEngine {
         }
     }
 
-    private static boolean looks(Location eye, Target target, double padding, double reach) {
-        return target.panel() == null
-                ? Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), target.box(),
-                padding, reach)
-                : Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), target.panel(),
-                padding, reach);
+    private static boolean looks(Location eye, Subject subject, double padding, double reach) {
+        for (Target part : subject.parts) {
+            if (part == null || part.world() != eye.getWorld()) continue;
+            boolean hit = part.panel() == null
+                    ? Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), part.box(),
+                    padding, reach)
+                    : Sight.looks(eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), part.panel(),
+                    padding, reach);
+            if (hit) return true;
+        }
+        return false;
+    }
+
+    private static double distanceSquared(Location eye, Subject subject) {
+        double best = Double.MAX_VALUE;
+        for (Target part : subject.parts) {
+            if (part == null || part.world() != eye.getWorld()) continue;
+            best = Math.min(best, Sight.distanceSquared(eye.getX(), eye.getY(), eye.getZ(), part.box()));
+        }
+        return best;
     }
 
     private void edge(Subject subject, Presence presence, int slot, long now, boolean entered, boolean onEnter) {
@@ -391,8 +528,7 @@ public final class LifeEngine {
             for (UUID uuid : subject.presences.keySet()) {
                 Viewer viewer = online.get(uuid);
                 if (viewer == null || viewer.eye().getWorld() != subject.target.world()) continue;
-                Location eye = viewer.eye();
-                if (Sight.distanceSquared(eye.getX(), eye.getY(), eye.getZ(), subject.target.box()) > limit) continue;
+                if (distanceSquared(viewer.eye(), subject) > limit) continue;
                 subject.occupied |= 1L << slot;
                 break;
             }
@@ -420,13 +556,13 @@ public final class LifeEngine {
         }
     }
 
-    private void play(String name, Subject subject, UUID viewer, Presence presence, long now) {
+    private void play(Subject subject, UUID viewer, Presence presence, long now) {
         if (presence.timeline.idle() && presence.applied.plain()) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
             int slot = Long.numberOfTrailingZeros(begun);
             begun &= begun - 1L;
-            once(name, subject, viewer, presence, subject.reactions.get(slot));
+            once(subject, viewer, presence, slot);
         }
 
         List<Reaction> reactions = subject.reactions;
@@ -448,28 +584,54 @@ public final class LifeEngine {
         float turn = spin < 0 ? 0.0F : (float) (360.0D * phase(ahead, reactions.get(spin).periodMillis()));
         String color = glow < 0 ? null : reactions.get(glow).color();
         List<String> lines = text < 0 ? null : reactions.get(text).text();
+        String owner = text < 0 ? null : subject.owners[text];
 
         Overlay old = presence.applied;
         if (old.scale() == scale && old.lift() == lift && old.spin() == turn
                 && (color == null ? old.glow() == null : color.equals(old.glow()))
-                && (lines == null ? old.text() == null : lines.equals(old.text()))) return;
+                && (lines == null ? old.text() == null : lines.equals(old.text()))
+                && Objects.equals(owner, presence.owner)) return;
         int ticks = bob >= 0 || spin >= 0 ? settings.motionTicks() + 1 : settings.transitionTicks();
         Overlay next = new Overlay(scale, lift, turn, color, lines, ticks);
         presence.applied = next;
+        presence.owner = owner;
         changes++;
-        stage.show(name, viewer, next);
+        send(subject, viewer, next, owner);
+    }
+
+    private void send(Subject subject, UUID viewer, Overlay overlay, String owner) {
+        for (int i = 0; i < subject.names.length; i++) {
+            stage.show(subject.names[i], viewer, part(overlay, i == 0, subject.names[i].equals(owner)));
+        }
+    }
+
+    static Overlay part(Overlay overlay, boolean root, boolean owner) {
+        if (overlay.plain()) return Overlay.NONE;
+        List<String> text = owner ? overlay.text() : null;
+        if (root) {
+            return text == overlay.text() ? overlay
+                    : new Overlay(overlay.scale(), overlay.lift(), overlay.spin(), overlay.glow(), text, overlay.ticks());
+        }
+        return new Overlay(1.0F, 0.0F, 0.0F, overlay.glow(), text, overlay.ticks());
     }
 
     private static double phase(long at, long period) {
         return (double) (at % period) / period;
     }
 
-    private void once(String name, Subject subject, UUID viewer, Presence presence, Reaction reaction) {
+    private void once(Subject subject, UUID viewer, Presence presence, int slot) {
+        Reaction reaction = subject.reactions.get(slot);
+        String owner = subject.owners[slot];
         switch (reaction.effect()) {
-            case EMOTE -> stage.gesture(name, viewer, reaction.value());
-            case ANIMATION -> stage.animate(name, viewer, reaction.value());
-            case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ->
-                    effects.play(presence.player, reaction, subject.target);
+            case EMOTE -> stage.gesture(subject.names[0], viewer, reaction.value());
+            case ANIMATION -> stage.animate(subject.names[0], viewer, reaction.value());
+            case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG -> {
+                Target at = subject.main;
+                for (int i = 0; i < subject.names.length; i++) {
+                    if (subject.names[i].equals(owner) && subject.parts[i] != null) at = subject.parts[i];
+                }
+                effects.play(presence.player, reaction, at);
+            }
             case POP, GLOW, TEXT, BOB, SPIN -> {
             }
         }
