@@ -81,6 +81,7 @@ types:
     - glow.enabled
     - look.enabled
     - rig.enabled
+    - attach.link
     - style.shadow
     - style.see-through
     - animation.enabled

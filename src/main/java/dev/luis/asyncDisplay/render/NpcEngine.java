@@ -116,7 +116,8 @@ final class NpcEngine {
         private float factor = 1.0F;
         private float followed = 1.0F;
         private int rigTicks;
-        private float step;
+        private float grownFrom = 1.0F;
+        private int grown;
         private RigSkins.Parts rig;
         private RigMath.Placement[] placed;
         private final EnumSet<Gear> worn = EnumSet.noneOf(Gear.class);
@@ -203,7 +204,7 @@ final class NpcEngine {
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
-    private final Outbox outbox = new Outbox();
+    private final Outbox outbox;
     private final PacketCounter packets = new PacketCounter();
     private final PacketCounter rigPackets = new PacketCounter();
     private final PacketCounter rigNanos = new PacketCounter();
@@ -214,6 +215,7 @@ final class NpcEngine {
     private final double eyeHeight;
     private final double nameGap;
     private final int glowAlpha;
+    private final int growTicks;
     private final RigAnimator rigs;
     private long ticks;
     private long now;
@@ -221,7 +223,8 @@ final class NpcEngine {
     };
 
     NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Actions actions,
-              Map<Integer, String> targets) {
+              Map<Integer, String> targets, Outbox wire) {
+        this.outbox = new Outbox(wire::addAll);
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
@@ -233,7 +236,9 @@ final class NpcEngine {
         this.nameGap = settings.nameGap();
         this.maxHeadYaw = settings.maxHeadYaw();
         this.bodyTurn = settings.bodyTurnPerTick();
-        this.glowAlpha = LifeSettings.read(settings.file()).glowTextAlpha();
+        LifeSettings life = LifeSettings.read(settings.file());
+        this.glowAlpha = life.glowTextAlpha();
+        this.growTicks = life.attributeScaleTicks();
         this.rigs = new RigAnimator(plugin, settings, skins);
         for (Emote emote : Emote.values()) timings.put(emote, settings.emoteTiming(emote));
     }
@@ -582,10 +587,11 @@ final class NpcEngine {
         raise(entry, seen);
         follow(entry, seen, settings.moveTicks());
         if (old.scale() != overlay.scale()) {
-            seen.step = Math.abs(overlay.scale() - seen.factor) / Math.max(1, overlay.ticks());
+            seen.grownFrom = seen.factor;
+            seen.grown = 0;
         }
-        if (!Objects.equals(old.text(), overlay.text())) entry.board.show(seen.player, overlay.textOnly());
-        if (entry.flat != null) entry.flat.show(seen.player, overlay);
+        if (!Objects.equals(old.text(), overlay.text())) entry.board.show(seen.player, overlay.textOnly(), outbox::add);
+        if (entry.flat != null) entry.flat.show(seen.player, overlay, outbox::add);
     }
 
     Object handle(String name, UUID viewer) {
@@ -948,8 +954,8 @@ final class NpcEngine {
     private void grow(Live entry, Seen seen) {
         float wanted = seen.overlay.scale();
         if (seen.factor == wanted || !entry.living) return;
-        float step = Math.max(seen.step, 0.001F) * settings.tickPeriod();
-        seen.factor = seen.factor < wanted ? Math.min(wanted, seen.factor + step) : Math.max(wanted, seen.factor - step);
+        seen.grown += settings.tickPeriod();
+        seen.factor = NpcSpec.grow(seen.grownFrom, wanted, seen.grown, growTicks);
         outbox.add(seen.player, scale(entry, seen.factor));
     }
 

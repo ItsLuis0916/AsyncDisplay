@@ -131,7 +131,7 @@ final class ModelEngine {
     private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Click> clicks = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<String> plays = new ConcurrentLinkedQueue<>();
-    private final Outbox outbox = new Outbox();
+    private final Outbox outbox;
 
     private boolean changed;
     private final PacketCounter packets = new PacketCounter();
@@ -140,7 +140,8 @@ final class ModelEngine {
     private final Map<Integer, String> targets;
 
     ModelEngine(Plugin plugin, Settings settings, ObjectStore store, ModelLibrary library,
-                Map<Integer, String> targets) {
+                Map<Integer, String> targets, Outbox wire) {
+        this.outbox = new Outbox(wire::addAll);
         this.targets = targets;
         this.plugin = plugin;
         this.settings = settings;
@@ -430,7 +431,7 @@ final class ModelEngine {
                 outbox.add(watch.player, entry.parts.get(i).glowPacket(overlay.glow(), glowAlpha));
             }
         }
-        if (entry.replacement != null) entry.replacement.show(watch.player, overlay);
+        if (entry.replacement != null) entry.replacement.show(watch.player, overlay, outbox::add);
     }
 
     private static Matrix4f current(Live entry, Watch watch, int index) {

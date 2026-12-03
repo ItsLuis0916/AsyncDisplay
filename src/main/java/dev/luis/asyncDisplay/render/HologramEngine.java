@@ -97,6 +97,7 @@ public final class HologramEngine implements Stage {
         private boolean dirty;
         private long refreshed;
         private boolean touch;
+        private boolean linked;
         private Position placed;
         private Target target;
     }
@@ -109,7 +110,8 @@ public final class HologramEngine implements Stage {
     private final ModelEngine models;
     private final NpcEngine npcs;
     private final Map<Integer, String> targets = new ConcurrentHashMap<>();
-    private final Outbox outbox = new Outbox();
+    private final Outbox wire = new Outbox();
+    private final Outbox outbox = new Outbox(wire::addAll);
     private final PacketCounter packets = new PacketCounter();
     private final PacketCounter reactions = new PacketCounter();
     private final LifeSettings lifeSettings;
@@ -134,8 +136,8 @@ public final class HologramEngine implements Stage {
         this.store = store;
         this.interactions = interactions;
         this.renderer = new BoardRenderer(settings::placeholderRefreshMillis);
-        this.models = new ModelEngine(plugin, settings, store, library, targets);
-        this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets);
+        this.models = new ModelEngine(plugin, settings, store, library, targets, wire);
+        this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets, wire);
         this.lifeSettings = LifeSettings.read(settings.file());
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
@@ -276,7 +278,15 @@ public final class HologramEngine implements Stage {
     public void show(String name, UUID viewer, Overlay overlay) {
         long before = queued();
         apply(name, viewer, overlay);
+        carry(name, viewer, overlay);
         reactions.add(Math.max(0L, queued() - before));
+    }
+
+    private void carry(String name, UUID viewer, Overlay overlay) {
+        DisplayObject object = store.get(name);
+        Viewer watching = online.get(viewer);
+        if (object == null || watching == null || object.type() == ObjectType.NPC) return;
+        followAttached(name, watching.player(), overlay.lift(), overlay.scale(), overlay.ticks(), outbox::add);
     }
 
     private long queued() {
@@ -292,8 +302,8 @@ public final class HologramEngine implements Stage {
         }
         Viewer watching = online.get(viewer);
         if (watching == null) return;
-        if (entry.java.sees(viewer)) entry.java.show(watching.player(), overlay);
-        if (entry.flat != null && entry.flat.sees(viewer)) entry.flat.show(watching.player(), overlay);
+        if (entry.java.sees(viewer)) entry.java.show(watching.player(), overlay, outbox::add);
+        if (entry.flat != null && entry.flat.sees(viewer)) entry.flat.show(watching.player(), overlay, outbox::add);
     }
 
     @Override
@@ -435,6 +445,7 @@ public final class HologramEngine implements Stage {
         ViewerReset.guard(() -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
         ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
         ViewerReset.guard(() -> marks(snapshot, reborn, rangeTick));
+        ViewerReset.guard(wire::flush);
         packets.roll();
         reactions.roll();
         models.packets().roll();
@@ -597,6 +608,11 @@ public final class HologramEngine implements Stage {
             entry.placed = position;
             entry.target = target(entry, position, world, style);
         }
+        boolean linked = life.clicks(name);
+        if (linked != entry.linked) {
+            entry.linked = linked;
+            touch(entry, name);
+        }
         if (entry.hit != null && (check || preview != null || attach != null)) hitbox(entry, position, style);
         entry.dirty = false;
     }
@@ -758,13 +774,7 @@ public final class HologramEngine implements Stage {
         entry.attach = attach;
         entry.area = area(spec);
         entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
-        boolean clickable = entry.area != null || entry.touch;
-        if (!clickable && entry.hit != null) {
-            entry.hit.remove(outbox);
-            entry.hit = null;
-        } else if (clickable && entry.hit == null) {
-            entry.hit = new HitBox(targets, name);
-        }
+        touch(entry, name);
         entry.state =spec.animation() == null ? null : new AnimationState(spec.animation(), now);
         entry.dirty = true;
         renderer.forget(name);
@@ -779,6 +789,16 @@ public final class HologramEngine implements Stage {
             entry.java.refreshRows();
         }
         return entry;
+    }
+
+    private void touch(Live entry, String name) {
+        boolean clickable = entry.area != null || entry.touch || entry.linked;
+        if (!clickable && entry.hit != null) {
+            entry.hit.remove(outbox);
+            entry.hit = null;
+        } else if (clickable && entry.hit == null) {
+            entry.hit = new HitBox(targets, name);
+        }
     }
 
     private PacketBoard board(String name, org.bukkit.Location origin, boolean flat) {
@@ -886,5 +906,6 @@ public final class HologramEngine implements Stage {
         interactions.clear();
         npcs.shutdown();
         models.shutdown();
+        wire.flush();
     }
 }

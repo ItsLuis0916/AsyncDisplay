@@ -31,6 +31,11 @@ final class Outbox {
         pending.computeIfAbsent(player, ignored -> new ArrayList<>()).add(packet);
     }
 
+    void addAll(Player player, List<PacketWrapper<?>> packets) {
+        if (packets.isEmpty()) return;
+        pending.computeIfAbsent(player, ignored -> new ArrayList<>()).addAll(packets);
+    }
+
     int size() {
         int size = 0;
         for (List<PacketWrapper<?>> packets : pending.values()) size += packets.size();
