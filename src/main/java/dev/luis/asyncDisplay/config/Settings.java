@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.config;
 
+import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.editor.EditorTool;
 import dev.luis.asyncDisplay.model.BedrockView;
 import dev.luis.asyncDisplay.model.Lod;
@@ -411,5 +412,54 @@ public record Settings(FileConfiguration file) {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    public double collisionRange() {
+        return Math.max(1.0D, file.getDouble("collision.range", 16.0D));
+    }
+
+    public int collisionMaxBoxes() {
+        return Math.max(1, Math.min(256, file.getInt("collision.max-boxes", 24)));
+    }
+
+    public double collisionMinSize() {
+        return file.getDouble("collision.min-size", 0.25D);
+    }
+
+    public double collisionMinPartSize() {
+        return Math.max(0.0D, file.getDouble("collision.min-part-size", 0.3D));
+    }
+
+    public double collisionMergeSlack() {
+        return Math.max(0.0D, file.getDouble("collision.merge-slack", 0.1D));
+    }
+
+    public boolean collisionStanding() {
+        return file.getBoolean("collision.stand-without-kick", true);
+    }
+
+    public Object collisionDefault(ObjectType type) {
+        return file.get("collision.defaults." + type.name().toLowerCase(java.util.Locale.ROOT),
+                type == ObjectType.MODEL ? "BOX" : "OFF");
+    }
+
+    public boolean collisionBedrock() {
+        return file.getBoolean("collision.bedrock.enabled", true);
+    }
+
+    public String collisionBedrockBlock() {
+        return file.getString("collision.bedrock.block", "minecraft:barrier");
+    }
+
+    public double collisionBedrockMinOverlap() {
+        return Math.max(0.0D, Math.min(1.0D, file.getDouble("collision.bedrock.min-overlap", 0.3D)));
+    }
+
+    public int collisionBedrockMaxBlocks() {
+        return Math.max(0, Math.min(512, file.getInt("collision.bedrock.max-blocks", 64)));
+    }
+
+    public long collisionBedrockRefreshMillis() {
+        return Math.max(250L, file.getLong("collision.bedrock.refresh-millis", 2000L));
     }
 }

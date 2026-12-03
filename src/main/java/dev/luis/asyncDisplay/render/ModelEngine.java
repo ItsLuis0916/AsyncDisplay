@@ -755,6 +755,12 @@ final class ModelEngine {
         return true;
     }
 
+    CollisionEngine.Shape shape(String name) {
+        Live entry = live.get(name);
+        return entry == null ? null : new CollisionEngine.Shape(entry.origin.getWorld(), null,
+                entry.origin.toVector(), entry.yaw, entry.pitch, entry.scale, entry.data);
+    }
+
     BoundingBox box(String name) {
         Live entry = live.get(name);
         Target area = entry == null ? null : entry.area;

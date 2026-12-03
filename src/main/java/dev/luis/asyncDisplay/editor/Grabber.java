@@ -155,6 +155,7 @@ public final class Grabber {
                     target.getY() - grab.center * grab.scale / grab.startScale, target.getZ(),
                     grab.position.yaw(), grab.position.pitch());
         }
+        engine.get().ghost(player.getUniqueId(), grab.name);
         engine.get().preview(grab.name,
                 new HologramEngine.Preview(shown(grab), grab.billboard, (float) grab.scale));
         if (grab.ticks++ % settings.get().actionbarTicks() == 0) actionbar(player, grab);
@@ -186,6 +187,7 @@ public final class Grabber {
         }
         grab.task.cancel();
         if (!save) {
+            engine.get().unghost(player.getUniqueId(), grab.name);
             engine.get().preview(grab.name, null);
             if (then != null) then.run();
             return;
@@ -196,6 +198,7 @@ public final class Grabber {
             if (grab.scale != grab.startScale) config.set("style.scale", Math.round(grab.scale * 1000.0D) / 1000.0D);
             if (grab.rotated && !grab.model) config.set("style.billboard", "FIXED");
         }, result -> {
+            engine.get().unghost(player.getUniqueId(), grab.name);
             engine.get().preview(grab.name, null);
             messages.get().send(player, "editor.released", "name", grab.name);
             if (then != null) then.run();
@@ -211,6 +214,7 @@ public final class Grabber {
         Grab grab = grabs.remove(uuid);
         if (grab == null) return;
         grab.task.cancel();
+        engine.get().unghost(uuid, grab.name);
         engine.get().preview(grab.name, null);
     }
 

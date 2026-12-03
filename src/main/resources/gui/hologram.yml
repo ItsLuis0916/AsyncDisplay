@@ -15,6 +15,8 @@ symbols:
     modelanimation: "<sprite:items:item/clock_00>"
     modelbedrock: "<sprite:blocks:block/amethyst_block>"
     bedrockview: "<sprite:blocks:block/bedrock>"
+    collision: "<sprite:blocks:block/iron_block>"
+    modelcollision: "<sprite:blocks:block/cobblestone>"
     text: "<sprite:items:item/writable_book>"
     item: "<sprite:items:item/golden_apple>"
     block: "<sprite:blocks:block/bricks>"
@@ -303,6 +305,8 @@ tooltips:
     animation: "Frames, transitions, bar, sound"
     attach: "Follow an NPC or model"
     bedrockview: "What Bedrock players see"
+    collision: "Solid for players"
+    modelcollision: "Solid for players"
     reactions: "Effects on look, near or click"
     npclook: "Skin, pose, glow, size"
     npcequipment: "Items in hands and armor"
@@ -349,6 +353,8 @@ tooltips:
     style-line-width: "wraps after, pixels"
     hitbox-width: "clickable"
     hitbox-height: "clickable"
+    collision-mode: "blocks walking"
+    collision-padding: "grows the box"
     look-mode: "what turns"
     animation-clip: "from the model"
     random-order: "shuffle frames"
@@ -412,6 +418,7 @@ screens:
       - { label: "Position", form: position }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
       - { label: "Bedrock", form: bedrockview }
+      - { label: "Collision", form: collision }
     extra-links:
       - { label: "Attach", form: attach }
     life-links:
@@ -444,6 +451,7 @@ screens:
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
       - { label: "Bedrock", form: bedrockview }
+      - { label: "Collision", form: collision }
     life-links:
       - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, copyequipment, undo, delete ]
@@ -534,6 +542,7 @@ screens:
       - { label: "Position", form: position }
       - { label: "Animation", form: modelanimation }
       - { label: "Bedrock", form: modelbedrock }
+      - { label: "Collision", form: modelcollision }
     life-links:
       - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
@@ -577,6 +586,22 @@ screens:
     fields:
       - { key: bedrock.visible, type: bool, label: "Bedrock players see this", default: true }
       - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 70 }
+
+  collision:
+    title: "<#00B0FF>{name} <gray>▷ Collision"
+    state:
+      - "<sprite:blocks:block/iron_block> <white>{collision.mode^|OFF}"
+    fields:
+      - { key: collision.mode, type: option, label: "Collision", default: "OFF", options: [ "OFF", BOX, PARTS ] }
+      - { key: collision.padding, type: number, label: "Collision: padding", default: 0, range: [ -50, 200, 5 ], unit: cm }
+
+  modelcollision:
+    title: "<#00B0FF>{name} <gray>▷ Collision"
+    state:
+      - "<sprite:blocks:block/cobblestone> <white>{collision.mode^|BOX}"
+    fields:
+      - { key: collision.mode, type: option, label: "Collision", default: "BOX", options: [ "OFF", BOX, PARTS ] }
+      - { key: collision.padding, type: number, label: "Collision: padding", default: 0, range: [ -50, 200, 5 ], unit: cm }
 
   text:
     title: "<#00B0FF>{name} <gray>▷ Text"

@@ -161,6 +161,32 @@ Looping hologram frames run on the shared server clock: objects with the same fr
 
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
+## Collision
+
+Objects can stop players from walking through them. No blocks are placed in the world: Java players get invisible shulkers as packet entities, Bedrock players get client-side barrier blocks.
+
+| Key | Meaning |
+|---|---|
+| `collision.mode` | `OFF`, `BOX` (one box around the object) or `PARTS` (a box per larger model part, merged). Default: `BOX` for models, `OFF` for NPCs and holograms (`collision.defaults` in `config.yml`). NPCs and holograms treat `PARTS` like `BOX` |
+| `collision.padding` | Blocks added on every side, negative shrinks (-0.5 to 2) |
+
+Also under **Collision** in the dialog.
+
+| `config.yml` | Meaning |
+|---|---|
+| `collision.range` | Only players this close to the object get its collision (16) |
+| `collision.max-boxes` | Most shulkers per object (24). `PARTS` uses at most a third of it as boxes |
+| `collision.min-size` | Smallest shulker edge in blocks. Shulkers are cubes of at most 3 blocks, so long thin boxes become a row of cubes |
+| `collision.min-part-size`, `collision.merge-slack` | `PARTS`: smaller parts are ignored, boxes are merged while that adds no more than this volume |
+| `collision.stand-without-kick` | Cancel the "flying is not enabled" kick for players standing on a collision |
+| `collision.bedrock.*` | `enabled`, `block`, `min-overlap` (share of a block a box must cover), `max-blocks`, `refresh-millis` |
+
+- Boxes are axis aligned. A model turned by 45 degrees gets a wider box; use `PARTS` for arches, lamps with arms and other shapes you walk under.
+- Collision uses the resting pose of a model, not its animation.
+- Bedrock collision is block sized and only replaces air. Geyser draws invisible shulkers and cannot seat them on display entities, so Bedrock does not get the shulkers.
+- A click on a collision counts as a click on the object. While you grab an object in editor mode, its collision is off for you.
+- Dialog buttons live in lists in `gui/hologram.yml`, and lists are not merged on update: delete that file once to get the **Collision** button.
+
 ## Reactions and templates
 
 Any object can have a `reactions` list (up to `life.max-reactions-per-object`, default 32). Reactions run per player: only the triggering player sees them.

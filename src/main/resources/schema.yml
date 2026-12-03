@@ -49,6 +49,7 @@ types:
     - path.speed
     - hitbox.width
     - hitbox.height
+    - collision.padding
     - reactions.*.range
     - reactions.*.scale
     - reactions.*.height
@@ -173,6 +174,8 @@ options:
     values: [ALWAYS, ALONE]
   - keys: [reactions.*.color]
     values: [black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white]
+  - keys: [collision.mode]
+    values: ["OFF", BOX, PARTS]
   - keys: [pose]
     values: [STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING]
   - keys: [glow.color]

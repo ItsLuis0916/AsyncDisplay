@@ -113,6 +113,7 @@ public final class HologramEngine implements Stage {
     private final LifeSettings lifeSettings;
     private final LifeEngine life;
     private final EditorMarks marks = new EditorMarks();
+    private final CollisionEngine collisions;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -135,6 +136,7 @@ public final class HologramEngine implements Stage {
         this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets);
         this.lifeSettings = LifeSettings.read(settings.file());
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
+        this.collisions = new CollisionEngine(plugin, settings, store, targets);
     }
 
     public void viewer(Viewer viewer) {
@@ -165,6 +167,30 @@ public final class HologramEngine implements Stage {
         marks.off(uuid);
     }
 
+    public void ghost(UUID uuid, String name) {
+        collisions.ghost(uuid, name);
+    }
+
+    public void unghost(UUID uuid, String name) {
+        collisions.unghost(uuid, name);
+    }
+
+    public boolean supports(Player player) {
+        return collisions.supports(player);
+    }
+
+    private CollisionEngine.Shape shape(DisplayObject object) {
+        String name = object.name();
+        if (object.type() == ObjectType.MODEL) return models.shape(name);
+        if (object.type() == ObjectType.NPC) {
+            Target npc = npcs.target(name);
+            return npc == null ? null : CollisionEngine.Shape.body(npc.world(), npcs.box(name));
+        }
+        Live entry = live.get(name);
+        return entry == null || entry.target == null ? null
+                : CollisionEngine.Shape.body(entry.target.world(), entry.target.box());
+    }
+
     public HologramSpec spec(String name) {
         Live entry = live.get(name);
         return entry == null ? null : entry.spec;
@@ -183,7 +209,8 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean click(Player player, boolean leftClick) {
-        return models.click(player, leftClick);
+        String barrier = collisions.aimed(player, settings.clickReach());
+        return barrier != null ? clickTarget(player, barrier, leftClick) : models.click(player, leftClick);
     }
 
     public String target(int entityId) {
@@ -380,6 +407,7 @@ public final class HologramEngine implements Stage {
         ViewerReset.guard(() -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
         ViewerReset.guard(() -> holograms(now, snapshot, rangeTick));
         ViewerReset.guard(() -> models.tick(snapshot, previews, reborn, now, rangeTick));
+        ViewerReset.guard(() -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
         ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
         ViewerReset.guard(() -> marks(snapshot, reborn, rangeTick));
         packets.roll();
@@ -826,6 +854,7 @@ public final class HologramEngine implements Stage {
     public synchronized void shutdown() {
         stopped = true;
         marks.clear();
+        collisions.shutdown();
         live.forEach(this::drop);
         live.clear();
         outbox.flush();

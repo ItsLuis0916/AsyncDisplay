@@ -353,6 +353,10 @@ dialog:
       simplified: "Simplified model"
       "off": "Nothing"
       hologram: "Replacement hologram"
+    collision-mode:
+      "off": "No collision"
+      box: "One box"
+      parts: "Box per part"
     transition-type:
       slide: "Slide"
     preset:
@@ -476,6 +480,8 @@ npc-set-keys:
   - rig.idle
   - bedrock.visible
   - bedrock.text
+  - collision.mode
+  - collision.padding
 
 set-keys:
   - text
@@ -502,6 +508,8 @@ set-keys:
   - animation.near-radius
   - animation.click-button
   - bedrock.mode
+  - collision.mode
+  - collision.padding
 
 import:
   dry: "{prefix}Dry run: <#00B0FF>{npcs} <white>NPCs, <#00B0FF>{holograms} <white>holograms, <#00B0FF>{animations} <white>animations, <#00B0FF>{notes} <white>notes. Nothing written."
