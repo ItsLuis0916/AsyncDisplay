@@ -83,6 +83,12 @@ public record NpcSpec(String entity,
         return lines == 0 ? 0.0D : (height + lines * row) * scale + gap;
     }
 
+    public static float grow(float from, float to, int tick, int ticks) {
+        if (tick >= ticks) return to;
+        double t = Math.max(0, tick) / (double) ticks;
+        return (float) (from + (to - from) * (1.0D - Math.cos(Math.PI * t)) / 2.0D);
+    }
+
     public static int followTicks(boolean rig, int rigTicks, float factor, float followed, int moveTicks) {
         if (rig) return rigTicks;
         return factor == followed ? moveTicks : 0;

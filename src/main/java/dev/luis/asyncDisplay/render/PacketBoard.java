@@ -162,6 +162,12 @@ public final class PacketBoard {
     }
 
     public void show(Player viewer, Overlay next) {
+        show(viewer, next, (player, packet) -> {
+            if (!rows.isEmpty()) rows.get(0).send(player, packet);
+        });
+    }
+
+    void show(Player viewer, Overlay next, BiConsumer<Player, PacketWrapper<?>> sink) {
         UUID uuid = viewer.getUniqueId();
         Overlay old = overlays.getOrDefault(uuid, Overlay.NONE);
         if (old.equals(next)) return;
@@ -169,10 +175,12 @@ public final class PacketBoard {
         else overlays.put(uuid, next);
         if (!viewers.contains(uuid)) return;
         if (!flat && old.moves(next)) {
-            for (int i = 0; i < rows.size(); i++) placed(viewer, i, next, 0, next.ticks(), null);
+            for (int i = 0; i < rows.size(); i++) {
+                sink.accept(viewer, placedPacket(uuid, i, next, 0, next.ticks(), null));
+            }
         }
         if (!flat && !Objects.equals(old.glow(), next.glow())) {
-            for (PacketDisplay row : rows) row.send(viewer, row.glowPacket(next.glow(), glowAlpha));
+            for (PacketDisplay row : rows) sink.accept(viewer, row.glowPacket(next.glow(), glowAlpha));
         }
         if (!Objects.equals(old.text(), next.text())
                 || glowTint && !flat && !Objects.equals(old.glow(), next.glow())

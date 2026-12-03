@@ -140,7 +140,9 @@ Click actions are lines of the form `command:`, `console:`, `message:`, `sound:`
 
 `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay invisible while the world is on Peaceful.
 
-NPCs and models can carry another object: set `attach.to` to their name, and optionally `attach.offset.x`, `.y`, `.z`.
+NPCs and models can carry another object: set `attach.to` to their name, and optionally `attach.offset.x`, `.y`, `.z`. An attached hologram keeps its place when the carrier pops or bobs: it moves and grows with it in the same packet bundle.
+
+An attached hologram is linked to its carrier (`attach.link: true`, the default): both react as one. Looking at, walking up to or clicking either one starts the reactions of both, and pop, glow and bob run on the same tick with the same curve. The label's own reactions join the group: a `TEXT` reaction still changes the object it belongs to, an `EMOTE` plays on the carrier. Set `attach.link: false` to let the hologram react on its own. Editing stays per object.
 
 ### Setting values by command
 
@@ -228,6 +230,8 @@ reactions:
 | `DIALOG` | Opens a dialog | `value` |
 
 Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown. Defaults are under `life` in `config.yml`.
+
+`POP` on a player or mob NPC without a rig changes the scale attribute, which the client does not interpolate. It grows in small eased steps over `life.defaults.attribute-scale-ticks` (default 8); rigged NPCs, models and holograms interpolate on the client over `life.defaults.transition-ticks`.
 
 ### Templates
 
@@ -353,6 +357,7 @@ Viewing objects and using their click actions needs no permission.
 - The render tick runs asynchronously every `render.tick-period` ticks (default 1). Viewer range is checked every `render.viewer-check-ticks` ticks; placeholders refresh every `render.placeholder-refresh-millis`.
 - Models use level of detail: beyond the distances in `models.lod-levels`, small parts are not sent. `models.max-parts-per-player` (default 1500) caps the parts one player receives, `models.max-parts-per-model` (default 2000) the size of a model.
 - Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`).
+- Holograms, NPCs and models of one render tick go out as one packet bundle per player, so linked objects start their client interpolation on the same client tick.
 - `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
 
 ## License

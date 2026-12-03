@@ -6,6 +6,12 @@ import java.util.Locale;
 
 public record Attach(String to, double x, double y, double z) {
 
+    public static final int DEPTH = 8;
+
+    public static boolean linked(ConfigurationSection root) {
+        return root.getBoolean("attach.link", true);
+    }
+
     public static Attach read(ConfigurationSection root) {
         String to = root.getString("attach.to", "").trim().toLowerCase(Locale.ROOT);
         if (to.isEmpty()) return null;
