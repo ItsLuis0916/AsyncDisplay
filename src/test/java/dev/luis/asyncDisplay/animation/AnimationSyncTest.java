@@ -46,7 +46,8 @@ class AnimationSyncTest {
             kept.advance(now);
             played.advance(now);
             ahead |= kept.frameIndex() != played.frameIndex();
-            if (now < 1_600L) continue;
+            if (now < 1_600L + Tweens.TAIL_MILLIS) continue;
+
             assertEquals(kept.frameIndex(), played.frameIndex());
             assertEquals(kept.phase(), played.phase());
             assertEquals(kept.holdProgress(now), played.holdProgress(now), 1.0E-9D);

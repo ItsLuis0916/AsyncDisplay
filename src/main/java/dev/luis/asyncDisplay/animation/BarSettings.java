@@ -7,7 +7,7 @@ public final class BarSettings {
 
     private double halfWidth = 0.5D;
 
-    private BarGrow grow = BarGrow.RIGHT;
+    private BarGrow grow = BarGrow.BOTH;
 
     private boolean followFrameColor = true;
 
@@ -68,7 +68,7 @@ public final class BarSettings {
     }
 
     public void setGrow(BarGrow grow) {
-        this.grow = grow == null ? BarGrow.RIGHT : grow;
+        this.grow = grow == null ? BarGrow.BOTH : grow;
     }
 
     public double offsetX() {

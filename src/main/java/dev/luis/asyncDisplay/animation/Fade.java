@@ -2,8 +2,9 @@ package dev.luis.asyncDisplay.animation;
 
 public final class Fade {
 
-    private static final int SIGN_SPLIT = 128;
-    private static final int FAINTEST = 26;
+    static final int SIGN_SPLIT = 128;
+    static final int FAINTEST = 26;
+
     private static final int UNSEEN = 4;
 
     private Fade() {}

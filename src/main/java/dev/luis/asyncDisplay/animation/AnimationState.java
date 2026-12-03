@@ -17,6 +17,7 @@ public final class AnimationState {
     private final AnimationSettings settings;
 
     private int frameIndex;
+    private int previousFrameIndex = -1;
     private int nextFrameIndex;
     private Phase phase = Phase.HOLDING;
     private long phaseStart;
@@ -97,6 +98,20 @@ public final class AnimationState {
         return frames.get(Math.floorMod(frameIndex, frames.size()));
     }
 
+    public Frame previousFrame() {
+        List<Frame> frames = settings.frames();
+        if (frames.isEmpty() || previousFrameIndex < 0) return null;
+        return frames.get(Math.floorMod(previousFrameIndex, frames.size()));
+    }
+
+    public Frame otherFrame() {
+        return switch (phase) {
+            case EXITING -> nextFrame();
+            case ENTERING -> previousFrame();
+            case HOLDING -> null;
+        };
+    }
+
     public Frame nextFrame() {
         List<Frame> frames = settings.frames();
         if (frames.isEmpty()) return null;
@@ -137,6 +152,7 @@ public final class AnimationState {
                 holdMillis = -1L;
                 phaseSerial++;
                 if (transitionMillis <= 0L) {
+                    previousFrameIndex = frameIndex;
                     frameIndex = nextFrameIndex;
                     nextFrameIndex = pickNext(frameIndex);
                     return true;
@@ -145,10 +161,11 @@ public final class AnimationState {
                 return false;
             }
             case EXITING -> {
-                if (elapsed < transitionMillis / 2L + stagger) return false;
+                if (elapsed < transitionMillis / 2L + stagger + settings.exitTailMillis()) return false;
                 phaseStart = now;
                 phaseSerial++;
                 phase = Phase.ENTERING;
+                previousFrameIndex = frameIndex;
                 frameIndex = nextFrameIndex;
                 nextFrameIndex = pickNext(frameIndex);
                 return true;
@@ -170,12 +187,13 @@ public final class AnimationState {
     private Slot clock(long now) {
         List<Frame> frames = settings.frames();
         long half = transitionLength() / 2L;
+        long tail = transitionLength() > 0L ? settings.exitTailMillis() : 0L;
         long cycle = 0L;
-        for (Frame frame : frames) cycle += duration(frame) + half * 2L;
+        for (Frame frame : frames) cycle += duration(frame) + half * 2L + tail;
         long offset = Math.floorMod(now, cycle);
         int index = 0;
-        while (offset >= duration(frames.get(index)) + half * 2L) {
-            offset -= duration(frames.get(index)) + half * 2L;
+        while (offset >= duration(frames.get(index)) + half * 2L + tail) {
+            offset -= duration(frames.get(index)) + half * 2L + tail;
             index++;
         }
         long start = now - offset;
@@ -184,13 +202,15 @@ public final class AnimationState {
         long hold = duration - stagger * 2L;
         if (offset < stagger) return new Slot(Phase.ENTERING, index, start - half, hold);
         if (offset < duration - stagger) return new Slot(Phase.HOLDING, index, start + stagger, hold);
-        if (offset < duration + half) return new Slot(Phase.EXITING, index, start + duration - stagger, hold);
-        return new Slot(Phase.ENTERING, (index + 1) % frames.size(), start + duration + half, hold);
+        if (offset < duration + half + tail) return new Slot(Phase.EXITING, index, start + duration - stagger, hold);
+        return new Slot(Phase.ENTERING, (index + 1) % frames.size(), start + duration + half + tail, hold);
     }
 
     private boolean follow(Slot slot) {
         boolean changed = slot.frame() != frameIndex;
         if (changed || slot.phase() != phase) phaseSerial++;
+        if (changed) previousFrameIndex = Math.floorMod(slot.frame() - 1, Math.max(1, settings.frames().size()));
+
         phase = slot.phase();
         frameIndex = slot.frame();
         nextFrameIndex = pickNext(frameIndex);

@@ -27,6 +27,8 @@ public final class AnimationSettings {
 
     private boolean fade = true;
 
+    private boolean fadeFull = true;
+
     private double fadePortion = 1.0D;
 
     private long fadeMillis = 0L;
@@ -36,6 +38,8 @@ public final class AnimationSettings {
     private double scale = 1.0D;
 
     private boolean perLine = true;
+    private boolean keepUnchanged = false;
+
     private double rowSpacing = 0.28D;
     private double rowStartOffset = 0.0D;
     private long rowDelayMillis = 60L;
@@ -191,7 +195,29 @@ public final class AnimationSettings {
         this.enterDistance = enterDistance;
     }
 
+    public boolean keepUnchanged() {
+        return keepUnchanged;
+    }
+
+    public void setKeepUnchanged(boolean keepUnchanged) {
+        this.keepUnchanged = keepUnchanged;
+    }
+
+    public boolean isFadeFull() {
+        return fadeFull;
+    }
+
+    public void setFadeFull(boolean fadeFull) {
+        this.fadeFull = fadeFull;
+    }
+
+    public long exitTailMillis() {
+        return transition != TransitionType.NONE && fade && fadeFull ? Tweens.TAIL_MILLIS : 0L;
+    }
+
+
     public long fadeMillis() {
+
         return fadeMillis > 0L ? fadeMillis : Math.max(1L, transitionMillis / 2L);
     }
 
