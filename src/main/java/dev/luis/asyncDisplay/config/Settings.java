@@ -57,6 +57,10 @@ public record Settings(FileConfiguration file) {
         return file.getDouble("bedrock.line-spacing", 0.28D);
     }
 
+    public String bedrockObjectSymbol() {
+        return file.getString("bedrock.object-symbol", "");
+    }
+
     public Material wandMaterial() {
         Material material = Material.matchMaterial(file.getString("wand.material", "BLAZE_ROD"));
         return material == null || !material.isItem() ? Material.BLAZE_ROD : material;

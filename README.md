@@ -79,7 +79,18 @@ Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`
 | `style.background` | `transparent`, `default`, `#RRGGBB` or `#AARRGGBB` |
 | `style.alignment`, `style.line-width`, `style.opacity`, `style.shadow`, `style.see-through` | Text appearance |
 | `animation.*` | Frames, transitions, progress bar, sound, hover and clickable pages (text holograms) |
-| `bedrock.text` | Replacement text for Bedrock players (item and block holograms) |
+| `animation.lines.per-line` | `true` (default): one display per row. `false`: one display per frame or page, see below |
+| `bedrock.visible`, `bedrock.text` | Hide from Bedrock players, or replacement rows for them, see [Bedrock](#bedrock) |
+
+### Frames and pages as one block
+
+With `animation.lines.per-line: false` every frame or page is a single text display, so `style.alignment`, `style.background`, `style.line-width`, `style.opacity`, `style.shadow` and `style.billboard` work like on a static hologram (columns, leaderboards).
+
+- The first row stays where it would be with `per-line: true`. A row is twice `interact.text-center` high (0.25), `row-spacing` and `row-delay-millis` do not move text rows.
+- Slide, fade and page switches move and fade the whole display. The progress bar sits below the block, with `bar.row: 0` above it.
+- Click and hover zones are one row each, counted from `line` and the rows wrapped by `line-width`. `offset-x`, `half-width`, `hit-offset-y` and `hit-half-height` shape the zone only. `offset-y`, `offset-z`, `scale`, `hover-scale` and `static` of a page line do not apply. `hover-text` replaces its row. Lines with the same `line` are joined.
+- As in a static hologram, a MiniMessage tag left open continues into the next row.
+- Bedrock players always get one display per row.
 
 Clickable page lines accept `page-next`, `page-prev`, `page:<x>`, `command:<command>` and `message:<text>`.
 
@@ -224,7 +235,10 @@ Bedrock players are detected through Floodgate. Without Floodgate, or with `bedr
 
 - Text holograms and NPC names are rendered in a separate flat layout (row spacing `bedrock.line-spacing`). Glow, bob and spin reactions are not applied to it.
 - `POP` does not scale that text on Bedrock. While a pop runs, the text changes instead: `life.bedrock.pop` is `tint` (colour `life.bedrock.pop-color`, default), `bold` or `none`. `bold` shows nothing on text that is already bold.
-- Item and block holograms show `bedrock.text` instead.
+- Item and block holograms show `bedrock.text` instead. Text holograms and NPC names with `bedrock.text` show those rows instead of their own text, frames or pages.
+- `bedrock.visible: false` hides a hologram, model or NPC from Bedrock players completely.
+- Heads, sprites and other object components are removed from Bedrock text. `bedrock.object-symbol` in `config.yml` puts a symbol in their place (empty by default).
+- A row that is only spaces is sent empty and without background.
 - Models follow `bedrock.mode`:
 
 | Mode | Bedrock players see |

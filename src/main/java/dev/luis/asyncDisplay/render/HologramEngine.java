@@ -7,6 +7,7 @@ import dev.luis.asyncDisplay.animation.BoardRenderer;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.hologram.HologramSpec;
 import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.interact.BlockLayout;
 import dev.luis.asyncDisplay.interact.HoloPage;
 import dev.luis.asyncDisplay.interact.InteractSettings;
 import dev.luis.asyncDisplay.interact.InteractionManager;
@@ -308,6 +309,12 @@ public final class HologramEngine implements Stage {
     private Bounds extent(HologramSpec spec) {
         double row = settings.rowHeight();
         double scale = spec.style().scale();
+        if (spec.singleDisplay()) {
+            scale *= spec.animation().scale();
+            double line = lineHeight();
+            double start = spec.animation().rowStartOffset();
+            return new Bounds(spec.animation().blockOffset(blockRows(spec), line) * scale, (start + line) * scale);
+        }
         if (spec.animated()) {
             scale *= spec.animation().scale();
             int rows = spec.paged() ? spec.animation().interactive().rowCount()
@@ -320,6 +327,25 @@ public final class HologramEngine implements Stage {
             case ITEM -> new Bounds(-0.5D * scale, 0.5D * scale);
             case BLOCK -> new Bounds(0.0D, scale);
         };
+    }
+
+    private double lineHeight() {
+        return settings.textCenter() * 2.0D;
+    }
+
+    private int visualRows(String raw, DisplayStyle style) {
+        return TextWidth.rows(TextFormat.parse(raw), lifeSettings.glyphWidths(), style.lineWidth());
+    }
+
+    private int blockRows(HologramSpec spec) {
+        if (spec.paged()) {
+            return spec.animation().interactive().pages().stream()
+                    .mapToInt(page -> BlockLayout.of(page, -1, raw -> visualRows(raw, spec.style())).rows())
+                    .max().orElse(1);
+        }
+        return spec.animation().frames().stream()
+                .mapToInt(frame -> visualRows(String.join("\n", frame.lines()), spec.style()))
+                .max().orElse(1);
     }
 
     public synchronized void tick() {
@@ -410,21 +436,25 @@ public final class HologramEngine implements Stage {
         }
 
         boolean check = rangeTick || entry.dirty;
+        boolean replaced = spec.animated() && !spec.bedrockText().isEmpty();
+        PacketBoard moving = replaced ? null : entry.flat;
         if (spec.paged()) {
             renderPaged(entry.java, spec, snapshot, check, now);
-            if (entry.flat != null) renderPaged(entry.flat, spec, snapshot, check, now);
+            if (moving != null) renderPaged(moving, spec, snapshot, check, now);
         } else if (spec.framed()) {
             entry.state.advance(now);
             renderFramed(entry.java, spec, entry.state, snapshot, check, now);
-            if (entry.flat != null) renderFramed(entry.flat, spec, entry.state, snapshot, check, now);
-        } else {
+            if (moving != null) renderFramed(moving, spec, entry.state, snapshot, check, now);
+        }
+        if (!spec.animated() || replaced) {
+            PacketBoard still = spec.animated() ? null : entry.java;
             boolean refresh = now - entry.refreshed >= settings.placeholderRefreshMillis();
             if (entry.dirty || refresh) {
-                renderStatic(entry.java, spec, style, entry.dirty);
+                if (still != null) renderStatic(still, spec, style, entry.dirty);
                 if (entry.flat != null) renderStatic(entry.flat, spec, style, entry.dirty);
                 entry.refreshed = now;
             }
-            entry.java.sync(snapshot, check);
+            if (still != null) still.sync(snapshot, check);
             if (entry.flat != null) entry.flat.sync(snapshot, check);
         }
         if (entry.dirty || !position.equals(entry.placed)) {
@@ -446,7 +476,7 @@ public final class HologramEngine implements Stage {
     }
 
     private void renderPaged(PacketBoard board, HologramSpec spec, Map<UUID, Viewer> snapshot, boolean check, long now) {
-        int rows = spec.animation().interactive().rowCount();
+        int rows = spec.animation().block(board.flat()) ? 1 : spec.animation().interactive().rowCount();
         board.flatTop(0.0D);
         board.ensureRows(rows);
         board.trimTo(rows);
@@ -464,7 +494,9 @@ public final class HologramEngine implements Stage {
     private void renderStatic(PacketBoard board, HologramSpec spec, DisplayStyle style, boolean dirty) {
         float scale = style.scale();
         if (board.flat() || spec.content() == HologramSpec.Content.TEXT) {
-            board.lines(spec.content() == HologramSpec.Content.TEXT ? spec.text() : spec.bedrockText(), dirty, scale);
+            boolean own = board.flat()
+                    && (spec.content() != HologramSpec.Content.TEXT || !spec.bedrockText().isEmpty());
+            board.lines(own ? spec.bedrockText() : spec.text(), dirty, scale);
             return;
         }
 
@@ -519,11 +551,10 @@ public final class HologramEngine implements Stage {
             int widest = 0;
             int rows = 0;
             for (String text : texts.toList()) {
-                int used = 0;
                 for (int pixels : TextWidth.lines(TextFormat.parse(text), lifeSettings.glyphWidths())) {
                     widest = Math.max(widest, Math.min(limit, pixels));
-                    used += Math.max(1, (pixels + limit - 1) / limit);
                 }
+                int used = TextWidth.rows(TextFormat.parse(text), lifeSettings.glyphWidths(), limit);
                 rows = Math.max(rows, used);
             }
             width = widest * lifeSettings.charWidth() / TextWidth.GLYPH * zoom;
@@ -545,11 +576,16 @@ public final class HologramEngine implements Stage {
         double half = 0.0D;
         double bottom = Double.MAX_VALUE;
         double top = -Double.MAX_VALUE;
+        boolean block = spec.singleDisplay();
         for (HoloPage page : interact.pages()) {
+            BlockLayout layout = block ? BlockLayout.of(page, -1, raw -> visualRows(raw, spec.style())) : null;
             for (PageLine line : page.lines()) {
                 if (!line.hasClick()) continue;
-                half = Math.max(half, Math.abs(line.offsetX()) + interact.halfWidthOf(line) * line.ownScale());
-                InteractSettings.Zone zone = interact.zone(line, animation.rowStartOffset(), animation.rowSpacing(),
+                half = Math.max(half, Math.abs(line.offsetX())
+                        + interact.halfWidthOf(line) * (block ? 1.0D : line.ownScale()));
+                InteractSettings.Zone zone = block
+                        ? interact.blockZone(line, layout, animation.rowStartOffset(), lineHeight())
+                        : interact.zone(line, animation.rowStartOffset(), animation.rowSpacing(),
                         settings.textCenter());
                 bottom = Math.min(bottom, zone.center() - zone.halfHeight());
                 top = Math.max(top, zone.center() + zone.halfHeight());
@@ -571,7 +607,14 @@ public final class HologramEngine implements Stage {
         if (created) {
             entry = new Live();
             entry.java = board(name, origin, false);
-            if (settings.bedrockEnabled()) entry.flat = board(name + BEDROCK_SUFFIX, origin, true);
+        }
+        boolean flat = settings.bedrockEnabled() && spec.bedrockVisible();
+        if (flat && entry.flat == null) {
+            entry.flat = board(name + BEDROCK_SUFFIX, origin, true);
+            entry.flat.style(spec.style());
+        } else if (!flat && entry.flat != null) {
+            entry.flat.remove();
+            entry.flat = null;
         }
 
         entry.source = object;
@@ -595,7 +638,6 @@ public final class HologramEngine implements Stage {
 
         if (created) {
             entry.java.style(spec.style());
-            if (entry.flat != null) entry.flat.style(spec.style());
             live.put(name, entry);
         } else {
             entry.java.refreshRows();
@@ -606,6 +648,7 @@ public final class HologramEngine implements Stage {
     private PacketBoard board(String name, org.bukkit.Location origin, boolean flat) {
         PacketBoard board = new PacketBoard(plugin, name, origin, flat, settings.bedrockSpacing());
         board.moveTicks(settings.moveTicks());
+        board.metrics(lifeSettings.glyphWidths(), lineHeight());
         board.counter(packets);
         board.bedrockPop(BedrockPop.read(settings.file()));
         board.glowAlpha(lifeSettings.glowTextAlpha());

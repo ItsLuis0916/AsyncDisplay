@@ -88,6 +88,7 @@ types:
     - animation.repeat
     - animation.transition.fade
     - animation.lines.per-line
+    - bedrock.visible
     - animation.bar.follow-frame-color
     - animation.bar.text-shadow
     - animation.bar.animate
