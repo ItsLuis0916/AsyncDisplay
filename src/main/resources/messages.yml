@@ -11,7 +11,8 @@ help:
   - "<#00B0FF>/display set <name> <key> [value]"
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
-  - "<#00B0FF>/display list|wand|undo|reload|debug"
+  - "<#00B0FF>/display list [all|holograms|npcs|models] [search] [page]"
+  - "<#00B0FF>/display wand|undo|reload|debug"
 
 help-template:
   - "<#00B0FF>/display template list <white>- reaction templates"
@@ -96,8 +97,9 @@ capture:
   too-many: "{prefix}<#FF0000>{count} displays, the limit per model is {limit}."
 
 list:
-  header: "{prefix}<#00B0FF>{count} <white>objects"
-  entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <gray>{world} {x} {y} {z}"
+  page: "{prefix}<#00B0FF>{count} <white>objects <gray>· Page {page}/{pages}"
+  near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
+  entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
 
 object:
   created: "{prefix}<#00B0FF>{name} <white>created."
@@ -178,7 +180,22 @@ wand:
     scale: "Size"
 
 dialog:
-  list-title: "<#00B0FF>Objects <gray>({count}) {page}/{pages}"
+  list:
+    title: "<#00B0FF>Objects <gray>({total})"
+    summary: "<white>{count} results <gray>· Page {page}/{pages}"
+    empty: "<gray>No objects match · Page {page}/{pages}"
+    search: "<white>Search name or text"
+    entry: "<white>{name} <gray>· {distance} m"
+    entry-elsewhere: "<white>{name} <gray>· {world}"
+    selected: "<#00B0FF>{label} ({count})"
+    option: "<white>{label} <gray>({count})"
+    sort: "<white>Sort: <gray>{sort}"
+    on: "<white>{label}: <#00B0FF>on"
+    off: "<white>{label}: <gray>off"
+    sorts:
+      distance: "Nearest"
+      name: "Name A-Z"
+      changed: "Last changed"
   create-title: "<#00B0FF>Create object"
   delete-title: "<#FF0000>Delete {name}?"
   entry: "{key}. {text}"
@@ -247,6 +264,14 @@ dialog:
     editor: "Editor settings"
     templates: "Add from template"
     savetemplate: "Save as template"
+    filterall: "All"
+    filterholograms: "Holograms"
+    filternpcs: "NPCs"
+    filtermodels: "Models"
+    search: "Search"
+    sort: "Sort"
+    world: "This world"
+    nearby: "Nearby"
 
 npc-set-keys:
   - entity

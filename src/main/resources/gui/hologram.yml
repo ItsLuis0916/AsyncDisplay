@@ -98,6 +98,14 @@ symbols:
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
     template: "<sprite:items:item/enchanted_book>"
+    filterall: "<sprite:items:item/map>"
+    filterholograms: "<sprite:items:item/oak_sign>"
+    filternpcs: "<head:entity/player/wide/ari>"
+    filtermodels: "<sprite:items:item/brush>"
+    search: "<sprite:items:item/echo_shard>"
+    sort: "<sprite:items:item/hopper>"
+    world: "<sprite:items:item/filled_map>"
+    nearby: "<sprite:items:item/recovery_compass_00>"
   type:
     text: "<sprite:items:item/name_tag>"
     item: "<sprite:items:item/diamond>"
@@ -108,9 +116,6 @@ symbols:
 intros:
   deletetemplate:
     - "<gray>Your own templates. Deleted ones go to the trash folder."
-  list:
-    - "<gray>All holograms, NPCs and models."
-    - "<gray>Click an object to edit it."
   create:
     - "<gray>The object appears in front of you."
   templates:

@@ -42,23 +42,31 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.BundleMeta;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
-public final class Dialogs {
+public final class Dialogs implements Listener {
 
     private record Field(String id, String path, String base, String type, Object initial) {
     }
@@ -75,6 +83,7 @@ public final class Dialogs {
     private final ObjectService service;
     private final Wand wand;
     private final Templates templates;
+    private final Map<UUID, ObjectList.View> views = new ConcurrentHashMap<>();
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, Wand wand,
@@ -87,6 +96,7 @@ public final class Dialogs {
         this.engine = engine;
         this.service = service;
         this.wand = wand;
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
     public void open(Player player, String object) {
@@ -95,7 +105,8 @@ public final class Dialogs {
     }
 
     public void list(Player player, int page) {
-        render(player, Page.list(page));
+        if (page > 0) views.put(player.getUniqueId(), view(player).page(page));
+        render(player, Page.list(0));
     }
 
     public void create(Player player) {
@@ -159,31 +170,124 @@ public final class Dialogs {
     }
 
     private void showList(Player player, Page page, Component status) {
-        List<DisplayObject> objects = service.store().all().stream()
-                .sorted(Comparator.comparing(DisplayObject::name)).toList();
-        int size = settings.get().dialogPageSize();
-        int pages = Math.max(1, (objects.size() + size - 1) / size);
-        int current = Math.max(0, Math.min(pages - 1, page.index()));
-        Page here = page.at(current);
+        ObjectList.View view = view(player);
+        Position viewer = Position.of(player.getLocation());
+        List<DisplayObject> all = List.copyOf(service.store().all());
+        if (view.sort() != ObjectList.Sort.CHANGED) {
+            showList(player, page, status, view, viewer, all, Map.of());
+            return;
+        }
+        Path folder = plugin.getDataFolder().toPath().resolve("objects");
+        Bukkit.getAsyncScheduler().runNow(plugin, task -> {
+            Map<String, Long> changed = new HashMap<>();
+            for (DisplayObject object : all) {
+                changed.put(object.name(), folder.resolve(object.name() + ".yml").toFile().lastModified());
+            }
+            player.getScheduler().run(plugin, back -> showList(player, page, status, view, viewer, all, changed), null);
+        });
+    }
+
+    private void showList(Player player, Page page, Component status, ObjectList.View view, Position viewer,
+                          List<DisplayObject> all, Map<String, Long> changed) {
+        FileConfiguration config = plugin.getConfig();
+        List<DisplayObject> scoped = ObjectList.scoped(all, view, viewer,
+                config.getDouble("dialog.list.nearby-radius", 48.0D));
+        Map<ObjectType, Integer> counts = ObjectList.counts(scoped);
+        List<DisplayObject> arranged = ObjectList.arrange(scoped, view, viewer,
+                name -> changed.getOrDefault(name, 0L));
+        ObjectList.Slice slice = ObjectList.slice(arranged, view.page(), config.getInt("dialog.list.per-page", 16));
+        views.put(player.getUniqueId(), view.page(slice.page()));
+        int width = Math.max(1, Math.min(1024, config.getInt("dialog.list.button-width", 150)));
 
         List<ActionButton> buttons = new ArrayList<>();
-        for (DisplayObject object : objects.subList(Math.min(objects.size(), current * size),
-                Math.min(objects.size(), (current + 1) * size))) {
-            String name = object.name();
-            buttons.add(button(player, iconed("type." + kind(object), Component.text(name)),
-                    view -> render(player, Page.push(here, objectPage(name)))));
+        buttons.add(filter(player, page, width, "filterall", option(view.type() == null, "filterall", scoped.size()),
+                current -> current.type(null)));
+        for (ObjectType type : List.of(ObjectType.HOLOGRAM, ObjectType.NPC, ObjectType.MODEL)) {
+            String id = "filter" + type.name().toLowerCase(Locale.ROOT) + "s";
+            buttons.add(filter(player, page, width, id,
+                    option(view.type() == type, id, counts.getOrDefault(type, 0)), current -> current.type(type)));
         }
-        buttons.add(button(player, label("create"),
-                view -> render(player, Page.push(here, Page.of(null, Page.CREATE)))));
-        buttons.add(button(player, label("wand"), view -> wand.give(player)));
-        buttons.add(editorButton(player, here));
-        if (current > 0) buttons.add(button(player, label("previous"), view -> render(player, here.at(current - 1))));
-        if (current < pages - 1) buttons.add(button(player, label("next"), view -> render(player, here.at(current + 1))));
+        buttons.add(filter(player, page, width, "search", messages.get().text("dialog.button.search"),
+                current -> current));
+        buttons.add(filter(player, page, width, "sort", messages.get().text("dialog.list.sort",
+                "sort", messages.get().raw("dialog.list.sorts." + view.sort().name().toLowerCase(Locale.ROOT))),
+                ObjectList.View::nextSort));
+        buttons.add(filter(player, page, width, "world", toggle(view.world(), "world"), ObjectList.View::toggleWorld));
+        buttons.add(filter(player, page, width, "nearby", toggle(view.nearby(), "nearby"),
+                ObjectList.View::toggleNearby));
+        for (DisplayObject object : slice.entries()) {
+            String name = object.name();
+            double distance = ObjectList.distance(object, viewer);
+            Component label = Double.isFinite(distance)
+                    ? messages.get().text("dialog.list.entry", "name", name,
+                    "distance", String.valueOf(Math.round(distance)))
+                    : messages.get().text("dialog.list.entry-elsewhere", "name", name,
+                    "world", StateLine.escape(object.position().world()));
+            buttons.add(button(player, iconed("type." + kind(object), label), width, response -> {
+                keep(player, response);
+                render(player, Page.push(page, objectPage(name)));
+            }));
+        }
+        for (int filler = slice.entries().size(); filler % columns() != 0; filler++) {
+            buttons.add(button(player, Component.empty(), width, response -> render(player, page)));
+        }
+        buttons.add(filter(player, page, width, "previous", messages.get().text("dialog.button.previous"),
+                current -> current.page(current.page() - 1)));
+        buttons.add(filter(player, page, width, "next", messages.get().text("dialog.button.next"),
+                current -> current.page(current.page() + 1)));
+        buttons.add(button(player, label("create"), width,
+                response -> render(player, Page.push(page, Page.of(null, Page.CREATE)))));
+        buttons.add(button(player, label("wand"), width, response -> wand.give(player)));
+        buttons.add(button(player, label("editor"), width,
+                response -> render(player, Page.push(page, Page.of(null, Page.EDITOR)))));
 
-        Component title = messages.get().text("dialog.list-title",
-                "count", String.valueOf(objects.size()), "page", String.valueOf(current + 1),
-                "pages", String.valueOf(pages));
-        send(player, here, title, intro(status, "list"), List.of(), buttons);
+        String[] numbers = {"count", String.valueOf(arranged.size()), "total", String.valueOf(all.size()),
+                "page", String.valueOf(slice.page() + 1), "pages", String.valueOf(slice.pages())};
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        body.add(DialogBody.plainMessage(messages.get().text(
+                arranged.isEmpty() ? "dialog.list.empty" : "dialog.list.summary", numbers),
+                settings.get().dialogWidth()));
+        List<DialogInput> inputs = List.of(DialogInput.text("search", messages.get().text("dialog.list.search"))
+                .initial(view.search()).maxLength(64).width(settings.get().dialogWidth()).build());
+        send(player, page, messages.get().text("dialog.list.title", numbers), body, inputs, buttons, columns());
+    }
+
+    private ObjectList.View view(Player player) {
+        return views.computeIfAbsent(player.getUniqueId(), id -> ObjectList.View.start(
+                ObjectList.Sort.parse(plugin.getConfig().getString("dialog.list.default-sort", "distance"))));
+    }
+
+    private int columns() {
+        return Math.max(1, plugin.getConfig().getInt("dialog.list.columns", 4));
+    }
+
+    private void keep(Player player, DialogResponseView response) {
+        views.put(player.getUniqueId(), view(player).search(text(response, "search").trim()));
+    }
+
+    private ActionButton filter(Player player, Page page, int width, String id, Component label,
+                                UnaryOperator<ObjectList.View> change) {
+        return button(player, iconed("button." + id, label), width, response -> {
+            keep(player, response);
+            views.put(player.getUniqueId(), change.apply(view(player)));
+            render(player, page);
+        });
+    }
+
+    private Component option(boolean selected, String id, int count) {
+        return messages.get().text(selected ? "dialog.list.selected" : "dialog.list.option",
+                "label", messages.get().raw("dialog.button." + id), "count", String.valueOf(count));
+    }
+
+    private Component toggle(boolean on, String id) {
+        return messages.get().text(on ? "dialog.list.on" : "dialog.list.off",
+                "label", messages.get().raw("dialog.button." + id));
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        views.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -1014,12 +1118,16 @@ public final class Dialogs {
     }
 
     private ActionButton button(Player player, Component label, Consumer<DialogResponseView> action) {
+        return button(player, label, settings.get().dialogButtonWidth(), action);
+    }
+
+    private ActionButton button(Player player, Component label, int width, Consumer<DialogResponseView> action) {
         ClickCallback.Options options = ClickCallback.Options.builder()
                 .uses(1)
                 .lifetime(Duration.ofMinutes(settings.get().dialogMinutes()))
                 .build();
         return ActionButton.builder(label)
-                .width(settings.get().dialogButtonWidth())
+                .width(width)
                 .action(DialogAction.customClick((view, audience) -> player.getScheduler().run(plugin, task -> {
                     if (player.hasPermission(ObjectService.PERMISSION)) action.accept(view);
                 }, null), options))
@@ -1043,12 +1151,17 @@ public final class Dialogs {
 
     private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
                       List<ActionButton> buttons) {
+        send(player, page, title, body, inputs, buttons, settings.get().dialogColumns());
+    }
+
+    private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
+                      List<ActionButton> buttons, int columns) {
         ActionButton exit = page.parent() == null
                 ? ActionButton.builder(label("close")).width(settings.get().dialogButtonWidth()).build()
                 : button(player, label("back"), view -> render(player, page.parent()));
         DialogType type = Page.pinsSave(inputs.size(), buttons.size())
                 ? DialogType.confirmation(buttons.get(0), exit)
-                : DialogType.multiAction(buttons, exit, settings.get().dialogColumns());
+                : DialogType.multiAction(buttons, exit, columns);
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(title).canCloseWithEscape(true).body(body).inputs(inputs).build())
                 .type(type));

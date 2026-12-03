@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.command;
 import dev.luis.asyncDisplay.Main;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.Dialogs;
+import dev.luis.asyncDisplay.dialog.ObjectList;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.importer.FancyImport;
@@ -121,7 +122,7 @@ public final class DisplayCommand implements TabExecutor {
             case "template" -> template(sender, args);
             case "emote" -> emote(sender, name, args);
             case "edit" -> dialogs.open(player, name);
-            case "list" -> list(sender);
+            case "list" -> list(sender, args);
             case "delete" -> service.delete(sender, name, null);
             case "clone" -> {
                 String target = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : service.freeName(name);
@@ -209,15 +210,26 @@ public final class DisplayCommand implements TabExecutor {
         });
     }
 
-    private void list(CommandSender sender) {
-        List<DisplayObject> objects = plugin.service().store().all().stream()
-                .sorted(java.util.Comparator.comparing(DisplayObject::name))
-                .toList();
-        plugin.messages().send(sender, "list.header", "count", String.valueOf(objects.size()));
-        for (DisplayObject object : objects) {
+    private void list(CommandSender sender, String[] args) {
+        Position viewer = sender instanceof Player player ? Position.of(player.getLocation()) : null;
+        ObjectList.Query query = ObjectList.query(Arrays.copyOfRange(args, 1, args.length));
+        ObjectList.View view = ObjectList.View.start(viewer == null ? ObjectList.Sort.NAME
+                : ObjectList.Sort.parse(plugin.getConfig().getString("dialog.list.default-sort", "distance")))
+                .search(query.search()).type(query.type()).page(query.page());
+        if (view.sort() == ObjectList.Sort.CHANGED) view = view.nextSort().page(query.page());
+        List<DisplayObject> arranged = ObjectList.arrange(ObjectList.scoped(plugin.service().store().all(), view,
+                viewer, 0.0D), view, viewer, name -> 0L);
+        ObjectList.Slice slice = ObjectList.slice(arranged, view.page(),
+                plugin.getConfig().getInt("dialog.list.chat-per-page", 10));
+        plugin.messages().send(sender, "list.page", "count", String.valueOf(arranged.size()),
+                "page", String.valueOf(slice.page() + 1), "pages", String.valueOf(slice.pages()));
+        for (DisplayObject object : slice.entries()) {
             Position at = object.position();
-            plugin.messages().send(sender, "list.entry",
+            double distance = ObjectList.distance(object, viewer);
+            plugin.messages().send(sender, Double.isFinite(distance) ? "list.near" : "list.entry",
                     "name", object.name(),
+                    "type", object.type().name().toLowerCase(Locale.ROOT),
+                    "distance", String.valueOf(Math.round(distance)),
                     "world", at.world(),
                     "x", String.valueOf(Math.round(at.x())),
                     "y", String.valueOf(Math.round(at.y())),
@@ -351,6 +363,8 @@ public final class DisplayCommand implements TabExecutor {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
+            options.addAll(List.of("all", "holograms", "npcs", "models"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
             options.addAll(TEMPLATE_ACTIONS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {

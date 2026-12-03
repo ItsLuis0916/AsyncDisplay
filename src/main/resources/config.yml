@@ -242,7 +242,13 @@ dialog:
   columns: 2
   multiline-height: 100
   text-max-length: 8000
-  objects-per-page: 20
+  list:
+    per-page: 16
+    columns: 4
+    button-width: 150
+    nearby-radius: 48
+    default-sort: distance
+    chat-per-page: 10
   callback-minutes: 30
   max-inputs: 12
 
