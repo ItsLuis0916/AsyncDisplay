@@ -13,6 +13,7 @@ public final class ModelData {
     private static final float TEXT_HEIGHT = 0.25F;
 
     private final List<ModelPart> parts;
+    private final int skipped;
     private final float[] volumes;
     private final Map<String, Clip> animations;
     private final Map<String, Clip> sounds;
@@ -20,7 +21,8 @@ public final class ModelData {
     private final Vector3f min = new Vector3f(Float.MAX_VALUE);
     private final Vector3f max = new Vector3f(-Float.MAX_VALUE);
 
-    ModelData(List<ModelPart> unsorted, Map<String, Clip> animations, Map<String, Clip> sounds) {
+    ModelData(List<ModelPart> unsorted, int skipped, Map<String, Clip> animations, Map<String, Clip> sounds) {
+        this.skipped = skipped;
         List<ModelPart> sorted = new ArrayList<>(unsorted);
         sorted.sort((first, second) -> Float.compare(Matrices.volume(second.matrix()), Matrices.volume(first.matrix())));
         this.parts = List.copyOf(sorted);
@@ -52,6 +54,10 @@ public final class ModelData {
 
     public List<ModelPart> parts() {
         return parts;
+    }
+
+    public int skipped() {
+        return skipped;
     }
 
     public float[] volumes() {

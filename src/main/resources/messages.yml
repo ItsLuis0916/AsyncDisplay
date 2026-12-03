@@ -83,6 +83,8 @@ npc:
   emote-unsupported: "{prefix}<#FF0000>{name} ({entity}) cannot show {emote}. It can show: {allowed}."
   peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
+  skin-unknown: "{prefix}<#FF0000>There is no Minecraft account named {name}."
+  skin-busy: "{prefix}<#FF0000>Mojang is rate limiting, the skin {name} is retried later."
   rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs a MineSkin key in the config. It stays a player NPC."
   rig-upload-failed: "{prefix}<#FF0000>Rig skin upload failed ({name}). Retrying later, the NPC stays a player NPC."
 
@@ -94,6 +96,7 @@ model:
   failed: "{prefix}<#FF0000>BDEngine request failed: {reason}"
   no-file: "{prefix}<#FF0000>There is no models/{file}.json."
   bad-file: "{prefix}<#FF0000>{file} has no readable display parts or is too large."
+  skipped: "{prefix}<#FF0000>{skipped} parts could not be read and are missing."
   bad-source: "{prefix}<#FF0000>Use a 6 digit export id or a file name from models/ (a-z, 0-9, _ and -)."
   save-failed: "{prefix}<#FF0000>Could not write the model file."
 
