@@ -20,6 +20,9 @@ public final class AnimationState {
     private int nextFrameIndex;
     private Phase phase = Phase.HOLDING;
     private long phaseStart;
+    private long holdMillis = -1L;
+    private boolean early;
+    private boolean joined;
     private int phaseSerial;
     private long lastAppliedHash = Long.MIN_VALUE;
 
@@ -104,23 +107,34 @@ public final class AnimationState {
         List<Frame> frames = settings.frames();
         if (frames.size() < 2) return false;
 
-        long elapsed = now - phaseStart;
-        long transitionMillis = settings.transition() == TransitionType.NONE ? 0L : settings.transitionMillis();
-
-        long stagger = 0L;
-        if (settings.isPerLine() && transitionMillis > 0L) {
-            Frame reference = currentFrame();
-            int lineCount = reference == null ? 0 : reference.lines().size();
-            if (lineCount > 1) stagger = settings.rowDelayMillis() * (lineCount - 1);
+        boolean synced = settings.isLoop() && !settings.isRandomOrder();
+        if (synced && !early) {
+            Slot slot = clock(now);
+            joined |= slot.phase() != Phase.ENTERING;
+            return follow(joined ? slot : new Slot(Phase.HOLDING, slot.frame(), now, slot.hold()));
         }
+
+        long elapsed = now - phaseStart;
+        long transitionMillis = transitionLength();
+        long stagger = stagger(currentFrame());
 
         switch (phase) {
             case HOLDING -> {
+                if (synced && holdMillis < 0L) {
+                    Slot slot = clock(now);
+                    if (slot.frame() == frameIndex && slot.phase() != Phase.ENTERING) {
+                        early = false;
+                        phaseSerial++;
+                        follow(slot);
+                    }
+                    return false;
+                }
                 Frame current = currentFrame();
                 long hold = current == null ? 3000L : current.durationMillis();
                 if (elapsed < hold) return false;
                 if (!settings.isLoop() && nextFrameIndex <= frameIndex && !settings.isRandomOrder()) return false;
                 phaseStart = now;
+                holdMillis = -1L;
                 phaseSerial++;
                 if (transitionMillis <= 0L) {
                     frameIndex = nextFrameIndex;
@@ -150,6 +164,54 @@ public final class AnimationState {
         return false;
     }
 
+    private record Slot(Phase phase, int frame, long start, long hold) {
+    }
+
+    private Slot clock(long now) {
+        List<Frame> frames = settings.frames();
+        long half = transitionLength() / 2L;
+        long cycle = 0L;
+        for (Frame frame : frames) cycle += duration(frame) + half * 2L;
+        long offset = Math.floorMod(now, cycle);
+        int index = 0;
+        while (offset >= duration(frames.get(index)) + half * 2L) {
+            offset -= duration(frames.get(index)) + half * 2L;
+            index++;
+        }
+        long start = now - offset;
+        long duration = duration(frames.get(index));
+        long stagger = Math.min(stagger(frames.get(index)), duration / 2L);
+        long hold = duration - stagger * 2L;
+        if (offset < stagger) return new Slot(Phase.ENTERING, index, start - half, hold);
+        if (offset < duration - stagger) return new Slot(Phase.HOLDING, index, start + stagger, hold);
+        if (offset < duration + half) return new Slot(Phase.EXITING, index, start + duration - stagger, hold);
+        return new Slot(Phase.ENTERING, (index + 1) % frames.size(), start + duration + half, hold);
+    }
+
+    private boolean follow(Slot slot) {
+        boolean changed = slot.frame() != frameIndex;
+        if (changed || slot.phase() != phase) phaseSerial++;
+        phase = slot.phase();
+        frameIndex = slot.frame();
+        nextFrameIndex = pickNext(frameIndex);
+        phaseStart = slot.start();
+        holdMillis = slot.hold();
+        return changed;
+    }
+
+    private static long duration(Frame frame) {
+        return Math.max(1L, frame.durationMillis());
+    }
+
+    private long transitionLength() {
+        return settings.transition() == TransitionType.NONE ? 0L : settings.transitionMillis();
+    }
+
+    private long stagger(Frame frame) {
+        if (!settings.isPerLine() || transitionLength() <= 0L || frame == null) return 0L;
+        return settings.rowDelayMillis() * Math.max(0, frame.lines().size() - 1);
+    }
+
     public double phaseProgress(long now) {
         if (phase == Phase.HOLDING) return 1.0D;
         long half = Math.max(1L, settings.transitionMillis() / 2L);
@@ -174,7 +236,8 @@ public final class AnimationState {
         if (frame == null) return 0.0D;
         if (phase != Phase.HOLDING) return phase == Phase.EXITING ? 1.0D : 0.0D;
 
-        double raw = (double) (now - phaseStart) / (double) Math.max(1L, frame.durationMillis());
+        long length = holdMillis < 0L ? frame.durationMillis() : holdMillis;
+        double raw = (double) (now - phaseStart) / (double) Math.max(1L, length);
         if (raw <= 0.0D) return 0.0D;
         return Math.min(1.0D, raw);
     }
@@ -188,6 +251,8 @@ public final class AnimationState {
         Frame current = currentFrame();
         long hold = current == null ? 3000L : current.durationMillis();
         phaseStart = now - hold;
+        holdMillis = hold;
+        early = true;
     }
 
     public long markApplied(long hash) {

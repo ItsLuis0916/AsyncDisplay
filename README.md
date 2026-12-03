@@ -150,6 +150,8 @@ A number in a key is a list position, counted from 0. The next free position add
 
 Hologram frames play without a trigger (`animation.trigger` only applies to models). `animation.enabled` counts as `true` when it is missing. You get a hint when saved frames cannot play: `animation.enabled: false`, clickable pages switched on, an object that is not a text hologram, or `animation.frames` not being a list.
 
+Looping hologram frames run on the shared server clock: objects with the same frame durations and transition length switch together, also after a reload; `/display play` runs one transition early and then locks back on, while `random-order: true` and `loop: false` keep their own timing.
+
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
 ## Reactions and templates
