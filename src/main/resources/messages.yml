@@ -62,7 +62,6 @@ npc:
   emote: "{prefix}<#00B0FF>{name} <white>plays <#00B0FF>{emote}<white>."
   unknown-emote: "{prefix}<#FF0000>Use {allowed}."
   no-player: "{prefix}<#FF0000>{name} is not online."
-  skin-no-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml: {name}"
   peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
 
@@ -112,8 +111,7 @@ invalid:
   model: "{prefix}<#FF0000>{key}: there is no model file {value}. Nothing saved."
   color: "{prefix}<#FF0000>{key}: {value} is not a colour. Use transparent, default, #RRGGBB or #AARRGGBB."
   entity: "{prefix}<#FF0000>{key}: {value} is not an entity type. Nothing saved."
-  skin: "{prefix}<#FF0000>{key}: use a player name, a http(s) URL, viewer or none. Nothing saved."
-  skin-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml. Nothing saved."
+  skin: "{prefix}<#FF0000>{key}: use a player name, viewer or none. Nothing saved."
   target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
   waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
 
@@ -132,7 +130,11 @@ store:
   scan-failed: "{prefix}<#FF0000>Could not read the objects folder: {name}"
 
 undo:
-  done: "{prefix}Last change on <#00B0FF>{name} <white>undone."
+  change: "{prefix}Last change on <#00B0FF>{name} <white>undone."
+  create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder."
+  delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back."
+  import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}"
+  kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   empty: "{prefix}<#FF0000>Nothing to undo."
 
 wand:
@@ -292,14 +294,12 @@ import:
   none: "{prefix}<#FF0000>No FancyNpcs, FancyHolograms or AsyncHoloAnim files found in the plugins folder."
   failed: "{prefix}<#FF0000>Import failed: {reason}"
   remove-fancy: "{prefix}<#FF0000>Remove FancyNpcs, FancyHolograms and AsyncHoloAnim, or everything shows twice."
-  undone: "{prefix}Import undone, <#00B0FF>{count} <white>objects moved to the trash folder."
-  kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   reason:
     unreadable: "skipped, not readable"
     not-spawned: "skipped, spawnEntity is false"
     no-hologram: "animation skipped, there is no hologram {value}"
     version: "skipped, only version 2 is supported (found {value})"
-    skin-key: "skin left out, URL needs npc.skin.mineskin-key: {value}"
+    skin-key: "skin left out, only player names are supported: {value}"
     skin: "skin left out, no cached texture: {value}"
     attribute: "attribute left out: {value}"
     trigger: "action trigger left out: {value}"

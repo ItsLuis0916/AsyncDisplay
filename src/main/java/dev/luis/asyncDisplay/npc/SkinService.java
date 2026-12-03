@@ -87,7 +87,7 @@ public final class SkinService implements AutoCloseable {
                 }
             }
             if (source.type() == SkinSource.Type.URL && settings.get().mineSkinKey().isBlank()) {
-                failed(key, stale, "npc.skin-no-key", source.value());
+                failed(key, stale, "npc.skin-failed", source.value());
                 return;
             }
             Texture texture = source.type() == SkinSource.Type.URL ? url(source.value()) : name(source.value());

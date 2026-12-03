@@ -12,18 +12,30 @@ import java.util.regex.Pattern;
 
 public record StateLine(String on, String off, String none, int length) {
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z0-9._-]+)(#?)(?:\\|([^}]*))?}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z0-9._-]+)([#*]?)(?:\\|([^}]*))?}");
     private static final String NAMESPACE = "minecraft:";
+    private static final Pattern IDENTIFIER = Pattern.compile("[a-z0-9_./-]*[./][a-z0-9_./-]*");
+    private static final String RENDERED = "*";
+    private static final String COUNTED = "#";
 
     public String fill(String raw, Function<String, Object> lookup) {
         Matcher matcher = PLACEHOLDER.matcher(raw);
         StringBuilder result = new StringBuilder();
         while (matcher.find()) {
             Object value = lookup.apply(matcher.group(1));
-            String shown = matcher.group(2).isEmpty() ? show(value, matcher.group(3)) : String.valueOf(count(value));
+            String shown = switch (matcher.group(2)) {
+                case COUNTED -> String.valueOf(count(value));
+                case RENDERED -> rendered(value, matcher.group(3));
+                default -> show(value, matcher.group(3));
+            };
             matcher.appendReplacement(result, Matcher.quoteReplacement(shown));
         }
         return matcher.appendTail(result).toString();
+    }
+
+    private String rendered(Object value, String fallback) {
+        Object picked = value == null || value.toString().isEmpty() ? fallback : value;
+        return picked == null || picked.toString().isEmpty() ? none : picked + "<reset>";
     }
 
     private static int count(Object value) {
@@ -46,7 +58,10 @@ public record StateLine(String on, String off, String none, int length) {
         }
         if (text.startsWith(NAMESPACE)) text = text.substring(NAMESPACE.length());
         if (text.isEmpty()) return none;
-        if (text.length() > length) text = text.substring(0, length) + "…";
+        if (text.length() > length) {
+            text = IDENTIFIER.matcher(text).matches()
+                    ? "…" + text.substring(text.length() - length) : text.substring(0, length) + "…";
+        }
         return escape(text);
     }
 

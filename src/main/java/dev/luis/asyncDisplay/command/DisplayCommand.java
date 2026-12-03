@@ -117,11 +117,9 @@ public final class DisplayCommand implements TabExecutor {
                 String target = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : service.freeName(name);
                 service.duplicate(sender, name, target, player == null ? null : dialogs.inFront(player), null);
             }
-            case "movehere" -> {
-                Position position = dialogs.inFront(player);
-                service.edit(sender, name, config -> plugin.engine().place(config, position),
-                        result -> saved(result, sender, name));
-            }
+            case "movehere" -> service.landing(service.store().get(name), dialogs.inFront(player),
+                    position -> service.edit(sender, name, config -> plugin.engine().place(config, position),
+                            result -> saved(result, sender, name)));
             case "tp" -> dialogs.teleport(player, name);
             case "center" -> dialogs.center(sender, name, result -> {
                 if (result == ObjectStore.Result.OK) messages.send(sender, "object.centered", "name", name);
@@ -147,7 +145,7 @@ public final class DisplayCommand implements TabExecutor {
                 plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
             case "wand" -> wand.give(player);
-            case "undo" -> fancy.undo(sender);
+            case "undo" -> service.undo(sender, null);
             case "reload" -> {
                 plugin.reload();
                 plugin.messages().send(sender, "reloaded");

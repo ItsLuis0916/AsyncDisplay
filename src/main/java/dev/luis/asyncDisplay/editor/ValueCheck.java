@@ -32,19 +32,19 @@ public final class ValueCheck {
 
     private final Predicate<String> entity;
     private final Predicate<String> target;
-    private final boolean urlSkins;
+    private final boolean cachedSkins;
 
     public ValueCheck(ConfigurationSection schema, ConfigurationSection limits,
                       Predicate<String> item, Predicate<String> block, Predicate<String> model) {
-        this(schema, limits, item, block, model, raw -> true, raw -> true, true);
+        this(schema, limits, item, block, model, raw -> true, raw -> true, false);
     }
 
     public ValueCheck(ConfigurationSection schema, ConfigurationSection limits,
                       Predicate<String> item, Predicate<String> block, Predicate<String> model,
-                      Predicate<String> entity, Predicate<String> target, boolean urlSkins) {
+                      Predicate<String> entity, Predicate<String> target, boolean cachedSkins) {
         this.entity = entity;
         this.target = target;
-        this.urlSkins = urlSkins;
+        this.cachedSkins = cachedSkins;
         this.limits = limits;
         this.item = item;
         this.block = block;
@@ -102,9 +102,8 @@ public final class ValueCheck {
 
     private Problem skin(String path, String text) {
         SkinSource source = SkinSource.parse(text);
-        if (source == null) return new Problem("invalid.skin", path, text, "");
-        if (source.type() == SkinSource.Type.URL && !urlSkins) return new Problem("invalid.skin-key", path, text, "");
-        return null;
+        return source == null || source.type() == SkinSource.Type.URL && !cachedSkins
+                ? new Problem("invalid.skin", path, text, "") : null;
     }
 
     private Problem number(Rule rule, String path, Object value) {

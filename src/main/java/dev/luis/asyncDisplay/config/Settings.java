@@ -265,7 +265,7 @@ public record Settings(FileConfiguration file) {
     }
 
     public String mineSkinKey() {
-        return file.getString("npc.skin.mineskin-key", "");
+        return "";
     }
 
     public double nameGap() {

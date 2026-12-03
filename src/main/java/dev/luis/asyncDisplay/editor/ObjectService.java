@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.npc.WalkPath;
+import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
@@ -138,7 +139,7 @@ public final class ObjectService {
                     "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
             return;
         }
-        grounded(position, (world, landed) -> {
+        grounded(ObjectType.NPC, position, (world, landed) -> {
             landed.write(config);
             String type = config.getString("entity", "minecraft:player").toLowerCase(Locale.ROOT);
             String plain = type.substring(type.indexOf(':') + 1);
@@ -153,7 +154,12 @@ public final class ObjectService {
         });
     }
 
-    public void grounded(Position position, BiConsumer<World, Position> then) {
+    public void landing(DisplayObject object, Position wanted, Consumer<Position> then) {
+        if (Attach.read(object.config()) != null) then.accept(wanted);
+        else grounded(object.type(), wanted, (world, landed) -> then.accept(landed));
+    }
+
+    public void grounded(ObjectType type, Position position, BiConsumer<World, Position> then) {
         World world = Bukkit.getWorld(position.world());
         if (world == null) {
             then.accept(null, position);
@@ -161,12 +167,11 @@ public final class ObjectService {
         }
         Location at = new Location(world, position.x(), position.y(), position.z());
         Bukkit.getRegionScheduler().run(plugin, at, task -> {
-            double y = Placement.ground(position.y(), plugin.getConfig().getInt("create.ground-range", 64), height -> {
+            int range = plugin.getConfig().getInt("create.ground-range", 64);
+            then.accept(world, Placement.settled(type, position, range, height -> {
                 Block block = world.getBlockAt(at.getBlockX(), height, at.getBlockZ());
                 return block.isPassable() ? Double.NaN : block.getBoundingBox().getMaxY();
-            });
-            then.accept(world, new Position(position.world(), position.x(), y, position.z(),
-                    position.yaw(), position.pitch()));
+            }));
         });
     }
 
@@ -279,8 +284,14 @@ public final class ObjectService {
         }
         YamlConfiguration config = object.config();
         config.set("id", UUID.randomUUID().toString());
-        if (position != null) Placement.move(config, position);
-        insert(sender, target, config.saveToString(), then);
+        if (position == null) {
+            insert(sender, target, config.saveToString(), then);
+            return;
+        }
+        landing(object, position, landed -> {
+            Placement.move(config, landed);
+            insert(sender, target, config.saveToString(), then);
+        });
     }
 
     public String freeName(String base) {
@@ -307,10 +318,20 @@ public final class ObjectService {
                 messages.get().send(sender, "undo.empty");
                 return ObjectStore.Result.OK;
             }
-            if (undone.result() == ObjectStore.Result.OK) messages.get().send(sender, "undo.done", "name", undone.name());
-            else report(sender, undone.result(), undone.name());
+            if (undone.result() != ObjectStore.Result.OK) report(sender, undone.result(), undone.name());
+            else if (undone.kind() == ObjectStore.Kind.IMPORT) reportImport(sender, undone);
+            else messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
+                        "name", undone.name());
             return ObjectStore.Result.OK;
         }, "", then);
+    }
+
+    private void reportImport(CommandSender sender, ObjectStore.Undone undone) {
+        undone.kept().forEach(name -> messages.get().send(sender, "undo.kept", "name", name));
+        int shown = Math.min(undone.removed().size(), plugin.getConfig().getInt("import.chat-lines", 15));
+        String names = String.join(", ", undone.removed().subList(0, shown));
+        messages.get().send(sender, "undo.import", "count", String.valueOf(undone.removed().size()),
+                "names", shown < undone.removed().size() ? names + ", …" : names);
     }
 
     private void submit(CommandSender sender, Supplier<ObjectStore.Result> action, String name,

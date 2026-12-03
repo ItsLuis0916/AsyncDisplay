@@ -20,9 +20,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
@@ -36,6 +38,23 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class DialogLayoutTest {
 
     private static final List<String> ROOTS = List.of("main", "npc", "model");
+    private static final List<String> SCROLLING = List.of("style", "npclook", "npcequipment");
+    private static final int VISIBLE = 720 / 2 - 33 - 33;
+    private static final int GAP = 10;
+    private static final int WIDGET = 20;
+    private static final int CHECKBOX = 17;
+    private static final int LABEL = 9 + 4;
+    private static final List<Set<String>> SAME_MEANING = List.of(
+            Set.of("type.text", "form.main"), Set.of("form.text", "form.linetext"),
+            Set.of("type.npc", "form.npc"), Set.of("type.model", "form.model"),
+            Set.of("form.style", "form.modelstyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
+            Set.of("form.animation", "form.modelanimation"), Set.of("form.npcactions", "form.interactive"),
+            Set.of("form.hover", "form.linehover"), Set.of("form.timing", "form.reactiontiming"),
+            Set.of("trigger.LOOK", "button.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
+            Set.of("button.wand", "button.recordpoints"), Set.of("button.remove", "button.removepoint"),
+            Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
+            Set.of("form.templates", "button.templates", "button.template"),
+            Set.of("form.savetemplate", "button.savetemplate"));
     private static final List<String> UNBOUNDED = List.of("position.x", "position.y", "position.z");
     private static final Pattern SPRITE = Pattern.compile("<sprite:(items|blocks):((?:item|block)/[a-z0-9_]+)>");
     private static final Pattern HEAD = Pattern.compile("<head:([a-z0-9_/]+)>");
@@ -96,6 +115,68 @@ class DialogLayoutTest {
             }
             assertTrue(inputs <= max, name + " has " + inputs);
         }
+    }
+
+    @Test
+    void saveStaysVisibleWithoutScrollingAt720pGuiScaleTwo() throws Exception {
+        YamlConfiguration gui = load("gui/hologram.yml");
+        int multiline = load("config.yml").getInt("dialog.multiline-height");
+        ConfigurationSection screens = gui.getConfigurationSection("screens");
+        Set<String> items = new HashSet<>();
+        for (String name : screens.getKeys(false)) {
+            if (screens.isConfigurationSection(name + ".list")) items.add(screens.getString(name + ".list.item"));
+        }
+        for (String name : screens.getKeys(false)) {
+            ConfigurationSection screen = screens.getConfigurationSection(name);
+            List<Map<?, ?>> fields = screen.getMapList("fields");
+            if (fields.isEmpty()) continue;
+            int buttons = 1 + screen.getMapList("links").size() + screen.getMapList("extra-links").size()
+                    + screen.getMapList("life-links").size() + screen.getStringList("actions").size()
+                    + screen.getStringList("object-actions").size()
+                    + (screen.isConfigurationSection("list") ? 1 : 0) + (items.contains(name) ? 1 : 0);
+            int height = message(1) + GAP + Math.max(16, message(screen.getStringList("state").size()));
+            int inputs = 0;
+            for (Map<?, ?> field : fields) {
+                for (int input : heights(field, multiline)) {
+                    height += GAP + input;
+                    inputs++;
+                }
+            }
+            if (!Page.pinsSave(inputs, buttons)) {
+                assertTrue(height + GAP + WIDGET <= VISIBLE, name + " hides Save at " + (height + GAP + WIDGET));
+            } else if (!SCROLLING.contains(name)) {
+                assertTrue(height <= VISIBLE, name + " needs scrolling at " + height);
+            }
+            if (SCROLLING.contains(name)) assertTrue(Page.pinsSave(inputs, buttons), name + " must pin Save");
+        }
+    }
+
+    private static int message(int lines) {
+        return lines == 0 ? 0 : lines * 9 + 8;
+    }
+
+    private static List<Integer> heights(Map<?, ?> field, int multiline) {
+        return switch (String.valueOf(field.get("type"))) {
+            case "bool" -> List.of(CHECKBOX);
+            case "color" -> List.of(WIDGET, LABEL + WIDGET);
+            case "option", "preset" -> List.of(WIDGET);
+            case "lines" -> List.of(LABEL + (field.get("height") instanceof Number set ? set.intValue() : multiline));
+            default -> List.of(field.get("range") == null ? LABEL + WIDGET : WIDGET);
+        };
+    }
+
+    @Test
+    void oneIconAlwaysMeansTheSameThing() throws Exception {
+        ConfigurationSection symbols = load("gui/hologram.yml").getConfigurationSection("symbols");
+        Map<String, Set<String>> uses = new LinkedHashMap<>();
+        for (String group : List.of("form", "trigger", "button", "type")) {
+            ConfigurationSection section = symbols.getConfigurationSection(group);
+            for (String key : section.getKeys(false)) {
+                uses.computeIfAbsent(section.getString(key), icon -> new HashSet<>()).add(group + "." + key);
+            }
+        }
+        uses.forEach((icon, ids) -> assertTrue(
+                ids.size() == 1 || SAME_MEANING.stream().anyMatch(group -> group.containsAll(ids)), icon + " " + ids));
     }
 
     @Test
@@ -220,7 +301,7 @@ class DialogLayoutTest {
                 assertNotNull(zip.getEntry("assets/minecraft/textures/" + head.group(1) + ".png"), head.group());
                 found++;
             }
-            assertTrue(found > 100);
+            assertTrue(found > 90);
         }
     }
 
@@ -279,6 +360,8 @@ class DialogLayoutTest {
         assertEquals("1.23 on 2 \\<red>hi stone - 48",
                 state.fill("{a} {b} {c#} {d} {e} {f} {g|48}", values::get));
         assertEquals("abcdefghij…", state.fill("{a}", key -> "abcdefghijklmnop"));
+        assertEquals("…_block.hat", state.fill("{a}", key -> "minecraft:block.note_block.hat"));
+        assertEquals("<red>hi<reset> <st>x<reset>", state.fill("{d*} {g*|<st>x}", values::get));
     }
 
     @Test

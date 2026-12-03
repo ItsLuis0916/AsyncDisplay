@@ -169,7 +169,7 @@ public final class Main extends JavaPlugin implements Listener {
                 "name", resource, "count", String.valueOf(count))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
-                raw -> HologramEngine.entity(raw) != null, this::attachable, !settings.mineSkinKey().isBlank());
+                raw -> HologramEngine.entity(raw) != null, this::attachable, false);
     }
 
     private void merge(String resource, Map<String, Integer> merged) {

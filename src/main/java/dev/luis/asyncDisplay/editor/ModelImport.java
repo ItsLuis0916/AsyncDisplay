@@ -8,6 +8,7 @@ import dev.luis.asyncDisplay.model.ModelData;
 import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.model.ModelSpec;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import org.bukkit.entity.Player;
@@ -120,7 +121,7 @@ public final class ModelImport {
             insert(player, name, file, position, data);
             return;
         }
-        service.grounded(position, (world, landed) -> insert(player, name, file, landed, data));
+        service.grounded(ObjectType.MODEL, position, (world, landed) -> insert(player, name, file, landed, data));
     }
 
     private void insert(Player player, String name, String file, Position position, ModelData data) {

@@ -676,9 +676,14 @@ public final class Dialogs {
         return switch (action) {
             case "grab" -> save(player, page, label, fields, saved -> wand.grab(player, name));
             case "movehere" -> button(player, label, view -> {
-                Position target = inFront(player);
-                change(player, page, config -> engine.get().place(config, target),
-                        (result, status) -> show(player, page, status));
+                DisplayObject found = service.store().get(name);
+                if (found == null) {
+                    show(player, page, null);
+                    return;
+                }
+                service.landing(found, inFront(player), target -> change(player, page,
+                        config -> engine.get().place(config, target),
+                        (result, status) -> show(player, page, status)));
             });
             case "copyequipment" -> button(player, label, view -> copyEquipment(player, page));
             case "addpoint" -> save(player, page, label, fields, saved -> service.addPoint(player, name, 0L,
@@ -728,7 +733,9 @@ public final class Dialogs {
             String reason = heard(replies);
             boolean empty = reason.equals(TextFormat.plain(Messages.fill(messages.get().raw("undo.empty"),
                     "prefix", "")));
-            show(player, page, empty ? bad(reason) : good(reason));
+            Component status = empty ? bad(reason) : good(reason);
+            if (service.store().get(page.object()) == null) render(player, Page.list(0), status);
+            else show(player, page, status);
         }, null));
     }
 
@@ -943,9 +950,12 @@ public final class Dialogs {
         ActionButton exit = page.parent() == null
                 ? ActionButton.builder(label("close")).width(settings.get().dialogButtonWidth()).build()
                 : button(player, label("back"), view -> render(player, page.parent()));
+        DialogType type = Page.pinsSave(inputs.size(), buttons.size())
+                ? DialogType.confirmation(buttons.get(0), exit)
+                : DialogType.multiAction(buttons, exit, settings.get().dialogColumns());
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(title).canCloseWithEscape(true).body(body).inputs(inputs).build())
-                .type(DialogType.multiAction(buttons, exit, settings.get().dialogColumns())));
+                .type(type));
         player.showDialog(dialog);
     }
 }

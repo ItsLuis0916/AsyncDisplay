@@ -91,8 +91,6 @@ npc:
     timeout-seconds: 30
     profile-url: "https://api.mojang.com/users/profiles/minecraft/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
-    mineskin-url: "https://api.mineskin.org/v2/generate"
-    mineskin-key: ""
   hidden-in-peaceful: [ blaze, bogged, breeze, cave_spider, creaking, creeper, drowned, elder_guardian, enderman,
     endermite, evoker, ghast, giant, guardian, hoglin, husk, illusioner, magma_cube, parched, phantom, piglin_brute,
     pillager, ravager, silverfish, skeleton, slime, spider, stray, vex, vindicator, warden, witch, wither,
@@ -219,7 +217,7 @@ dialog:
   text-max-length: 8000
   objects-per-page: 20
   callback-minutes: 30
-  max-inputs: 5
+  max-inputs: 12
 
 defaults:
   text:
