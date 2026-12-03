@@ -107,6 +107,9 @@ npc:
   sit-offset: 0.0
   hitbox-padding: 0.1
   look-every-ticks: 2
+  look:
+    max-head-yaw: 60
+    body-turn-per-tick: 10
   path-speed: 2.0
   click-cooldown-millis: 500
   skin:
@@ -133,6 +136,8 @@ npc:
     view-range: 4.0
     change-epsilon: 0.001
     max-head-pitch: 80
+    scale-base: 0.9375
+    name-gap: 0.125
     idle: breathe
     sitting: sitting
     walk:

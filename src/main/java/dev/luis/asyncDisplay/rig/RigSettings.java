@@ -24,7 +24,9 @@ public record RigSettings(String mineSkinKey,
                           float epsilon,
                           float viewRange,
                           String cacheFolder,
-                          RigMath.Head head) {
+                          RigMath.Head head,
+                          float scaleBase,
+                          double nameGap) {
 
     private static final long MINUTE = 60_000L;
 
@@ -56,7 +58,13 @@ public record RigSettings(String mineSkinKey,
                 new RigMath.Head(
                         (float) Math.max(0.01D, file.getDouble(root + "head.size", 0.5D)),
                         (float) file.getDouble(root + "head.center-y", -0.25D),
-                        (float) file.getDouble(root + "head.yaw", 180.0D)));
+                        (float) file.getDouble(root + "head.yaw", 180.0D)),
+                (float) Math.max(0.01D, file.getDouble(root + "scale-base", 0.9375D)),
+                file.getDouble(root + "name-gap", 0.125D));
+    }
+
+    public double nameTop(float drop, double scale) {
+        return RigMath.top(drop) * scaleBase * scale + nameGap;
     }
 
     public boolean uploads() {

@@ -187,13 +187,13 @@ emotes:
         - { at: 100, move: [ 0, 0, 0 ] }
       right-leg:
         - { at: 0, rotate: [ 0, 0, 0 ] }
-        - { at: 6, rotate: [ -90, 8, 0 ] }
-        - { at: 92, rotate: [ -90, 8, 0 ] }
+        - { at: 6, rotate: [ -90, -8, 0 ] }
+        - { at: 92, rotate: [ -90, -8, 0 ] }
         - { at: 100, rotate: [ 0, 0, 0 ] }
       left-leg:
         - { at: 0, rotate: [ 0, 0, 0 ] }
-        - { at: 6, rotate: [ -90, -8, 0 ] }
-        - { at: 92, rotate: [ -90, -8, 0 ] }
+        - { at: 6, rotate: [ -90, 8, 0 ] }
+        - { at: 92, rotate: [ -90, 8, 0 ] }
         - { at: 100, rotate: [ 0, 0, 0 ] }
       right-arm:
         - { at: 0, rotate: [ 0, 0, 0 ] }
@@ -214,9 +214,9 @@ emotes:
       root:
         - { at: 0, move: [ 0, -10, 0 ] }
       right-leg:
-        - { at: 0, rotate: [ -90, 8, 0 ] }
-      left-leg:
         - { at: 0, rotate: [ -90, -8, 0 ] }
+      left-leg:
+        - { at: 0, rotate: [ -90, 8, 0 ] }
       right-arm:
         - { at: 0, rotate: [ -35, 0, -5 ] }
       left-arm:

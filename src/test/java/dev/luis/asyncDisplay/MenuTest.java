@@ -67,10 +67,10 @@ class MenuTest {
 
     @Test
     void listShowsPagingOnlyWhenNeeded() {
-        assertEquals(List.of("sort"), ObjectList.controls(0, 1));
-        assertEquals(List.of("next", "sort"), ObjectList.controls(0, 3));
-        assertEquals(List.of("previous", "next", "sort"), ObjectList.controls(1, 3));
-        assertEquals(List.of("previous", "sort"), ObjectList.controls(2, 3));
+        assertEquals(List.of("sort", "search"), ObjectList.controls(0, 1));
+        for (int page = 0; page < 3; page++) {
+            assertEquals(List.of("previous", "next", "sort", "search"), ObjectList.controls(page, 3));
+        }
     }
 
     @Test

@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class Emote {
 
@@ -32,6 +34,7 @@ public final class Emote {
 
     private static final List<Emote> BUILT_IN = List.of(WAVE, SWING, SIT, LOOK_AROUND);
     private static volatile Map<String, Emote> extra = Map.of();
+    private static volatile Set<String> loops = Set.of();
 
     private final String name;
     private final Kind kind;
@@ -42,6 +45,11 @@ public final class Emote {
     }
 
     public static void register(Map<String, String> fallbacks) {
+        register(fallbacks, Set.of());
+    }
+
+    public static void register(Map<String, String> fallbacks, Set<String> looping) {
+        loops = looping.stream().map(Emote::normalize).collect(Collectors.toUnmodifiableSet());
         Map<String, Emote> found = new LinkedHashMap<>();
         fallbacks.forEach((key, fallback) -> {
             String name = normalize(key);
@@ -93,8 +101,15 @@ public final class Emote {
         boolean idle = Kind.NONE.name().equals(String.valueOf(fallback));
         List<String> choices = new ArrayList<>();
         if (idle) choices.add(Kind.NONE.name());
-        for (Emote emote : supported) choices.add(idle ? emote.name() : emote.key());
+        for (Emote emote : supported) {
+            if (idle) choices.add(emote.name());
+            else if (!emote.loop()) choices.add(emote.key());
+        }
         return choices;
+    }
+
+    public boolean loop() {
+        return loops.contains(name);
     }
 
     public boolean needsArm() {

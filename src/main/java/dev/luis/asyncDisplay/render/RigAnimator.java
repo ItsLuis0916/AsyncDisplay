@@ -5,6 +5,7 @@ import com.destroystokyo.paper.profile.ProfileProperty;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.LookTurn;
 import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.npc.Texture;
 import dev.luis.asyncDisplay.rig.Bone;
@@ -26,7 +27,6 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.Plugin;
-import org.joml.Matrix4f;
 
 import java.io.File;
 import java.io.IOException;
@@ -47,8 +47,6 @@ final class RigAnimator implements AutoCloseable {
     private static final String THREAD = "AsyncDisplay-Rig";
     private static final String TEXTURES = "textures";
     private static final long MILLIS_PER_TICK = 50L;
-    private static final float HALF_TURN = 180.0F;
-    private static final float FULL_TURN = 360.0F;
     private static final Piece[] PIECES = Piece.values();
 
     private final RigSettings settings;
@@ -61,7 +59,7 @@ final class RigAnimator implements AutoCloseable {
         RigSettings read = RigSettings.read(base.file(), base.skinTextureHost());
         this.settings = read;
         this.clips = load(plugin);
-        Emote.register(clips.fallbacks());
+        Emote.register(clips.fallbacks(), clips.loops());
         this.transport = new MineSkinClient.HttpTransport(() -> read);
         this.skins = new RigSkins(plugin.getDataFolder().toPath().resolve(read.cacheFolder()), () -> read,
                 new MineSkinClient(transport, () -> read), System::currentTimeMillis, warnings::warn,
@@ -129,8 +127,12 @@ final class RigAnimator implements AutoCloseable {
         });
     }
 
+    float drop(Clip clip, double tick) {
+        return clip == null ? 0.0F : Math.min(0.0F, clip.sample(tick, new RigPose()).moveY());
+    }
+
     RigMath.Placement[] placements(Clip clip, double tick, boolean walking, double walked, float body, float head,
-                                   float pitch, float scale, boolean slim) {
+                                   float pitch, float scale, boolean slim, float maxHeadYaw) {
         RigPose pose = new RigPose();
         if (clip != null) clip.sample(tick, pose);
         if (walking) {
@@ -142,21 +144,10 @@ final class RigAnimator implements AutoCloseable {
                     .rotate(Bone.RIGHT_ARM, -arm, 0.0F, 0.0F)
                     .rotate(Bone.LEFT_ARM, arm, 0.0F, 0.0F);
         }
-        float limit = settings.maxPitch();
-        pose.rotate(Bone.HEAD, Math.max(-limit, Math.min(limit, pitch)), -wrap(head - body), 0.0F);
-        Matrix4f[] bones = RigMath.bones(pose, body);
-        RigMath.Placement[] result = new RigMath.Placement[PIECES.length];
-        for (Piece piece : PIECES) {
-            result[piece.ordinal()] = RigMath.place(piece, slim, bones, scale, settings.head());
-        }
-        return result;
-    }
-
-    static float wrap(float degrees) {
-        float value = degrees % FULL_TURN;
-        if (value > HALF_TURN) value -= FULL_TURN;
-        if (value < -HALF_TURN) value += FULL_TURN;
-        return value;
+        float own = pose.y(Bone.HEAD);
+        float turned = LookTurn.clamp(own - LookTurn.wrap(head - body), maxHeadYaw);
+        pose.rotate(Bone.HEAD, LookTurn.clamp(pitch, settings.maxPitch()), turned - own, 0.0F);
+        return RigMath.placements(pose, body, slim, scale, settings);
     }
 
     @Override

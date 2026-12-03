@@ -20,6 +20,7 @@ public final class RigMath {
     }
 
     private static final float PIXEL = 16.0F;
+    private static final float HEIGHT = 32.0F;
 
     private RigMath() {
     }
@@ -38,6 +39,20 @@ public final class RigMath {
                     .rotateZYX((float) Math.toRadians(pose.z(bone)), (float) Math.toRadians(pose.y(bone)),
                             (float) Math.toRadians(pose.x(bone)))
                     .translate(-pivot.x, -pivot.y, -pivot.z);
+        }
+        return result;
+    }
+
+    public static float top(float drop) {
+        return (HEIGHT + Math.min(0.0F, drop)) / PIXEL;
+    }
+
+    public static Placement[] placements(RigPose pose, float yaw, boolean slim, float scale, RigSettings settings) {
+        Matrix4f[] bones = bones(pose, yaw);
+        Piece[] pieces = Piece.values();
+        Placement[] result = new Placement[pieces.length];
+        for (Piece piece : pieces) {
+            result[piece.ordinal()] = place(piece, slim, bones, scale * settings.scaleBase(), settings.head());
         }
         return result;
     }

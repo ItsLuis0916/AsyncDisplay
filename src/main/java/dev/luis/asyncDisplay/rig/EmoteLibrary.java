@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class EmoteLibrary {
 
@@ -45,6 +47,10 @@ public final class EmoteLibrary {
         Map<String, String> result = new LinkedHashMap<>();
         clips.forEach((name, clip) -> result.put(name, clip.fallback()));
         return result;
+    }
+
+    public Set<String> loops() {
+        return clips.values().stream().filter(Clip::loop).map(Clip::name).collect(Collectors.toSet());
     }
 
     public int size() {

@@ -255,6 +255,25 @@ public final class Dialogs implements Listener {
         int nameLength = config.getInt("dialog.browse.name-length", 22);
 
         List<ActionButton> buttons = new ArrayList<>();
+        for (String id : ObjectList.controls(slice.page(), slice.pages())) {
+            if (id.equals("search")) {
+                buttons.add(open(player, page, width, label(id), Page.SEARCH));
+                continue;
+            }
+            Component label = id.equals("sort")
+                    ? iconed("button.sort", messages.get().text("dialog.list.sort",
+                    "sort", messages.get().raw("dialog.list.sorts." + view.sort().name().toLowerCase(Locale.ROOT))))
+                    : label(id);
+            buttons.add(button(player, label, width, response -> {
+                ObjectList.View current = view(player);
+                views.put(player.getUniqueId(), switch (id) {
+                    case "previous" -> current.page(Math.floorMod(current.page() - 1, slice.pages()));
+                    case "next" -> current.page(Math.floorMod(current.page() + 1, slice.pages()));
+                    default -> current.nextSort();
+                });
+                render(player, page);
+            }));
+        }
         for (DisplayObject object : slice.entries()) {
             String name = object.name();
             String shown = ObjectList.shorten(name, nameLength);
@@ -267,21 +286,6 @@ public final class Dialogs implements Listener {
                             config.getInt("dialog.browse.world-length", 10))));
             buttons.add(button(player, iconed("type." + kind(object), label), width,
                     response -> render(player, Page.push(page, objectPage(name)))));
-        }
-        for (String id : ObjectList.controls(slice.page(), slice.pages())) {
-            Component label = id.equals("sort")
-                    ? iconed("button.sort", messages.get().text("dialog.list.sort",
-                    "sort", messages.get().raw("dialog.list.sorts." + view.sort().name().toLowerCase(Locale.ROOT))))
-                    : label(id);
-            buttons.add(button(player, label, width, response -> {
-                ObjectList.View current = view(player);
-                views.put(player.getUniqueId(), switch (id) {
-                    case "previous" -> current.page(current.page() - 1);
-                    case "next" -> current.page(current.page() + 1);
-                    default -> current.nextSort();
-                });
-                render(player, page);
-            }));
         }
 
         List<DialogBody> body = new ArrayList<>();
@@ -520,7 +524,9 @@ public final class Dialogs implements Listener {
             }
         }
         if (emoting) {
-            for (Emote emote : emotes(object)) buttons.add(emoteButton(player, page, emote, fields));
+            for (Emote emote : emotes(object)) {
+                if (!emote.loop()) buttons.add(emoteButton(player, page, emote, fields));
+            }
         }
         if (page.item()) itemButtons(player, page, fields, buttons);
 

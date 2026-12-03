@@ -12,6 +12,7 @@ import com.github.retrooper.packetevents.protocol.player.GameMode;
 import com.github.retrooper.packetevents.protocol.player.TextureProperty;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
 import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityAnimation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
@@ -35,6 +36,7 @@ import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.LegacySkin;
+import dev.luis.asyncDisplay.npc.LookTurn;
 import dev.luis.asyncDisplay.npc.NpcPose;
 import dev.luis.asyncDisplay.npc.NpcSpec;
 import dev.luis.asyncDisplay.npc.SkinService;
@@ -76,7 +78,10 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 final class NpcEngine {
 
-    record Stats(int npcs, int viewers) {
+    record Stats(int npcs, int viewers, int rigs, int rigViewers, int rigParts, int rigPackets, long rigMicros) {
+    }
+
+    private record Facing(float body, float head, float pitch) {
     }
 
     private record Request(String name, UUID viewer, Emote emote) {
@@ -108,6 +113,9 @@ final class NpcEngine {
         private float aimBody;
         private float aimHead;
         private float aimPitch;
+        private float turn;
+        private long turned;
+        private float drop;
 
         private Seen(Player player, boolean bedrock) {
             this.player = player;
@@ -183,6 +191,10 @@ final class NpcEngine {
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
     private final Outbox outbox = new Outbox();
     private final PacketCounter packets = new PacketCounter();
+    private final PacketCounter rigPackets = new PacketCounter();
+    private final PacketCounter rigNanos = new PacketCounter();
+    private final float maxHeadYaw;
+    private final float bodyTurn;
     private final Map<Emote, Emote.Timing> timings = new ConcurrentHashMap<>();
     private final int lookTicks;
     private final double eyeHeight;
@@ -203,6 +215,8 @@ final class NpcEngine {
         this.lookTicks = settings.lookTicks();
         this.eyeHeight = settings.eyeHeight();
         this.nameGap = settings.nameGap();
+        this.maxHeadYaw = settings.maxHeadYaw();
+        this.bodyTurn = settings.bodyTurnPerTick();
         this.glowAlpha = LifeSettings.read(settings.file()).glowTextAlpha();
         this.rigs = new RigAnimator(plugin, settings, skins);
         for (Emote emote : Emote.values()) timings.put(emote, settings.emoteTiming(emote));
@@ -243,6 +257,8 @@ final class NpcEngine {
             }
         }
         packets.add(outbox.flush());
+        rigPackets.roll();
+        rigNanos.roll();
     }
 
     private void forget(Map<UUID, Viewer> online, List<UUID> resets) {
@@ -473,8 +489,12 @@ final class NpcEngine {
 
     private void spawn(Live entry, Seen seen, Texture texture) {
         RigSkins.Parts parts = rigParts(entry, seen, texture);
+        seen.turn = 0.0F;
+        seen.turned = now;
         if (parts != null) {
+            long started = System.nanoTime();
             spawnRig(entry, seen, texture, parts);
+            rigNanos.add(System.nanoTime() - started);
             return;
         }
         Player player = seen.player;
@@ -561,7 +581,7 @@ final class NpcEngine {
     private void glow(Live entry, Seen seen) {
         if (seen.rig != null) {
             for (int i = 0; i < seen.rigShown; i++) {
-                outbox.add(seen.player, entry.body.glow(PIECES[i], glowing(entry, seen), glowColor(entry, seen)));
+                rigSend(seen, entry.body.glow(PIECES[i], glowing(entry, seen), glowColor(entry, seen)));
             }
             return;
         }
@@ -652,8 +672,8 @@ final class NpcEngine {
     private void despawn(Live entry, Seen seen) {
         Player player = seen.player;
         if (seen.rig != null) {
-            outbox.add(player, new WrapperPlayServerDestroyEntities(entry.id));
-            if (seen.rigShown > 0) outbox.add(player, entry.body.destroy(0, seen.rigShown));
+            rigSend(seen, new WrapperPlayServerDestroyEntities(entry.id));
+            if (seen.rigShown > 0) rigSend(seen, entry.body.destroy(0, seen.rigShown));
             seen.rig = null;
             seen.rigShown = 0;
             seen.seated = false;
@@ -685,7 +705,9 @@ final class NpcEngine {
             }
         }
         if (seen.rig != null) {
+            long started = System.nanoTime();
             rigAnimate(entry, seen, viewer, now, check);
+            rigNanos.add(System.nanoTime() - started);
             return;
         }
 
@@ -711,21 +733,10 @@ final class NpcEngine {
         grow(entry, seen);
 
         if (ticks % lookTicks >= settings.tickPeriod()) return;
-        float spin = seen.overlay.spin();
-        offset += spin;
-        float body = entry.yaw + spin;
-        float head = entry.yaw + offset;
-        float pitch = entry.pitch;
-        if (spec.look() && !entry.held && viewer.eye().getWorld() == entry.world) {
-            double dx = viewer.eye().getX() - entry.x;
-            double dy = viewer.eye().getY() - (entry.y + entry.height * entry.scale * eyeHeight);
-            double dz = viewer.eye().getZ() - entry.z;
-            if (dx * dx + dy * dy + dz * dz <= spec.lookRadius() * spec.lookRadius()) {
-                head = (float) Math.toDegrees(Math.atan2(-dx, dz)) + offset;
-                pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-                if (spec.lookBody()) body = head;
-            }
-        }
+        Facing facing = face(entry, seen, viewer, offset);
+        float body = facing.body();
+        float head = facing.head();
+        float pitch = facing.pitch();
         if (angle(body) != seen.body || angle(pitch) != seen.pitch) {
             seen.body = angle(body);
             seen.pitch = angle(pitch);
@@ -754,8 +765,8 @@ final class NpcEngine {
         seen.aimBody = entry.yaw;
         seen.aimHead = entry.yaw;
         seen.aimPitch = entry.pitch;
-        outbox.add(seen.player, RigBody.root(entry.id, entry.uuid, entry.x, entry.y, entry.z));
-        outbox.add(seen.player, RigBody.rootData(entry.id, settings.moveTicks()));
+        rigSend(seen, RigBody.root(entry.id, entry.uuid, entry.x, entry.y, entry.z));
+        rigSend(seen, RigBody.rootData(entry.id, settings.moveTicks()));
         rigShow(entry, seen, Piece.coreCount());
         raise(entry, seen);
     }
@@ -763,7 +774,7 @@ final class NpcEngine {
     private void rigShow(Live entry, Seen seen, int count) {
         if (count == seen.rigShown) return;
         if (count < seen.rigShown) {
-            outbox.add(seen.player, entry.body.destroy(count, seen.rigShown));
+            rigSend(seen, entry.body.destroy(count, seen.rigShown));
         } else {
             RigMath.Placement[] placements = rigPlacements(entry, seen);
             DisplayStyle style = entry.spec.style();
@@ -771,15 +782,15 @@ final class NpcEngine {
             int color = glowColor(entry, seen);
             for (int i = seen.rigShown; i < count; i++) {
                 Piece piece = PIECES[i];
-                outbox.add(seen.player, entry.body.spawn(piece, entry.x, entry.y + seen.lift, entry.z));
-                outbox.add(seen.player, entry.body.data(piece, rigs.head(seen.rig.textures().get(piece)),
+                rigSend(seen, entry.body.spawn(piece, entry.x, entry.y + seen.lift, entry.z));
+                rigSend(seen, entry.body.data(piece, rigs.head(seen.rig.textures().get(piece)),
                         placements[i], rigs.settings().viewRange(), style.shadowRadius(), style.shadowStrength(),
                         glowing, color));
                 seen.placed[i] = placements[i];
             }
         }
         seen.rigShown = count;
-        outbox.add(seen.player, entry.body.passengers(entry.id, count));
+        rigSend(seen, entry.body.passengers(entry.id, count));
     }
 
     private void rigAnimate(Live entry, Seen seen, Viewer viewer, long now, boolean check) {
@@ -808,28 +819,48 @@ final class NpcEngine {
         for (int i = 0; i < seen.rigShown; i++) {
             if (placements[i].near(seen.placed[i], epsilon)) continue;
             seen.placed[i] = placements[i];
-            outbox.add(seen.player, entry.body.pose(PIECES[i], placements[i], duration));
+            rigSend(seen, entry.body.pose(PIECES[i], placements[i], duration));
         }
     }
 
+    private void rigSend(Seen seen, PacketWrapper<?> packet) {
+        outbox.add(seen.player, packet);
+        rigPackets.add(1);
+    }
+
     private void aim(Live entry, Seen seen, Viewer viewer) {
+        Facing facing = face(entry, seen, viewer, 0.0F);
+        seen.aimBody = facing.body();
+        seen.aimHead = facing.head();
+        seen.aimPitch = facing.pitch();
+    }
+
+    private Facing face(Live entry, Seen seen, Viewer viewer, float glance) {
         NpcSpec spec = entry.spec;
-        float body = entry.yaw + seen.overlay.spin();
-        float head = body;
+        float target = 0.0F;
         float pitch = entry.pitch;
+        boolean looking = false;
         if (spec.look() && !entry.held && viewer.eye().getWorld() == entry.world) {
             double dx = viewer.eye().getX() - entry.x;
             double dy = viewer.eye().getY() - (entry.y + entry.height * entry.scale * eyeHeight);
             double dz = viewer.eye().getZ() - entry.z;
             if (dx * dx + dy * dy + dz * dz <= spec.lookRadius() * spec.lookRadius()) {
-                head = (float) Math.toDegrees(Math.atan2(-dx, dz)) + seen.overlay.spin();
+                looking = true;
+                target = LookTurn.wrap((float) Math.toDegrees(Math.atan2(-dx, dz)) - entry.yaw);
                 pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-                if (spec.lookBody()) body = head;
             }
         }
-        seen.aimBody = body;
-        seen.aimHead = head;
-        seen.aimPitch = pitch;
+        float step = bodyTurn * Math.max(0L, now - seen.turned) / MILLIS_PER_TICK;
+        seen.turned = now;
+        if (entry.held) {
+            seen.turn = 0.0F;
+        } else if (looking && spec.lookBody()) {
+            seen.turn = target;
+        } else {
+            seen.turn = LookTurn.body(seen.turn, target, looking, maxHeadYaw, step);
+        }
+        float base = entry.yaw + seen.overlay.spin();
+        return new Facing(base + seen.turn, base + LookTurn.head(seen.turn, target + glance, maxHeadYaw), pitch);
     }
 
     private RigMath.Placement[] rigPlacements(Live entry, Seen seen) {
@@ -838,8 +869,10 @@ final class NpcEngine {
         if (clip == null) {
             clip = rigs.clip(entry.spec.pose() == NpcPose.SITTING ? rigs.settings().sitting() : entry.rig.idle());
         }
-        return rigs.placements(clip, Math.max(0L, since) / (double) MILLIS_PER_TICK, entry.walking, entry.walked,
-                seen.aimBody, seen.aimHead, seen.aimPitch, entry.scale * seen.factor, seen.rig.slim());
+        double tick = Math.max(0L, since) / (double) MILLIS_PER_TICK;
+        seen.drop = rigs.drop(clip, tick);
+        return rigs.placements(clip, tick, entry.walking, entry.walked, seen.aimBody, seen.aimHead, seen.aimPitch,
+                entry.scale * seen.factor, seen.rig.slim(), maxHeadYaw);
     }
 
     private static boolean glowing(Live entry, Seen seen) {
@@ -887,11 +920,17 @@ final class NpcEngine {
         lift(entry, entry.flat);
     }
 
-    private static void lift(Live entry, PacketBoard board) {
-        for (Seen seen : entry.viewers.values()) {
-            board.lift(seen.player, NpcSpec.nameLift(entry.height, entry.seatedHeight, entry.scale, seen.seated)
-                    + seen.lift + (entry.living ? entry.height * entry.scale * (seen.factor - 1.0F) : 0.0D));
+    private void lift(Live entry, PacketBoard board) {
+        for (Seen seen : entry.viewers.values()) board.lift(seen.player, nameOffset(entry, seen) + seen.lift);
+    }
+
+    private double nameOffset(Live entry, Seen seen) {
+        if (seen.rig != null) {
+            return rigs.settings().nameTop(seen.drop, entry.scale * seen.factor)
+                    - entry.height * entry.scale - nameGap;
         }
+        return NpcSpec.nameLift(entry.height, entry.seatedHeight, entry.scale, seen.seated)
+                + (entry.living ? entry.height * entry.scale * (seen.factor - 1.0F) : 0.0D);
     }
 
     private void name(PacketBoard board, DisplayStyle style, Location origin, List<String> lines, boolean refresh,
@@ -950,8 +989,20 @@ final class NpcEngine {
 
     Stats stats() {
         int viewers = 0;
-        for (Live entry : live.values()) viewers += entry.viewers.size();
-        return new Stats(live.size(), viewers);
+        int rigged = 0;
+        int rigViewers = 0;
+        int rigParts = 0;
+        for (Live entry : live.values()) {
+            viewers += entry.viewers.size();
+            if (entry.rig != null) rigged++;
+            for (Seen seen : entry.viewers.values()) {
+                if (seen.rig == null) continue;
+                rigViewers++;
+                rigParts += seen.rigShown;
+            }
+        }
+        return new Stats(live.size(), viewers, rigged, rigViewers, rigParts, rigPackets.last(),
+                rigNanos.last() / 1000L);
     }
 
     void shutdown() {

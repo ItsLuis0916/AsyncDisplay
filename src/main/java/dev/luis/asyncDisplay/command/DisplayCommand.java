@@ -342,6 +342,12 @@ public final class DisplayCommand implements TabExecutor {
         HologramEngine.NpcStats npcs = plugin.engine().npcStats();
         plugin.messages().send(sender, "debug-npcs",
                 "npcs", String.valueOf(npcs.npcs()), "viewers", String.valueOf(npcs.viewers()));
+        plugin.messages().send(sender, "debug-rig",
+                "rigs", String.valueOf(npcs.rigs()),
+                "viewers", String.valueOf(npcs.rigViewers()),
+                "parts", String.valueOf(npcs.rigParts()),
+                "packets", String.valueOf(npcs.rigPackets()),
+                "micros", String.valueOf(npcs.rigMicros()));
         LifeEngine.Stats life = plugin.engine().lifeStats();
         plugin.messages().send(sender, "debug-life",
                 "objects", String.valueOf(life.objects()),

@@ -305,6 +305,14 @@ public record Settings(FileConfiguration file) {
         return file.getDouble("npc.name-gap", 0.2D);
     }
 
+    public float maxHeadYaw() {
+        return (float) Math.max(0.0D, Math.min(180.0D, file.getDouble("npc.look.max-head-yaw", 60.0D)));
+    }
+
+    public float bodyTurnPerTick() {
+        return (float) Math.max(0.1D, file.getDouble("npc.look.body-turn-per-tick", 10.0D));
+    }
+
     public double eyeHeight() {
         return file.getDouble("npc.eye-height", 0.9D);
     }

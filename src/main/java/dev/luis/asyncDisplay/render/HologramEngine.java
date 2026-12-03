@@ -64,7 +64,8 @@ public final class HologramEngine implements Stage {
     public record ModelStats(int models, int viewers, int parts, int packets, long tickMicros) {
     }
 
-    public record NpcStats(int npcs, int viewers) {
+    public record NpcStats(int npcs, int viewers, int rigs, int rigViewers, int rigParts, int rigPackets,
+                           long rigMicros) {
     }
 
     public record PacketStats(int holograms, int npcs, int reactions) {
@@ -686,7 +687,8 @@ public final class HologramEngine implements Stage {
 
     public synchronized NpcStats npcStats() {
         NpcEngine.Stats stats = npcs.stats();
-        return new NpcStats(stats.npcs(), stats.viewers());
+        return new NpcStats(stats.npcs(), stats.viewers(), stats.rigs(), stats.rigViewers(), stats.rigParts(),
+                stats.rigPackets(), stats.rigMicros());
     }
 
     public synchronized void shutdown() {

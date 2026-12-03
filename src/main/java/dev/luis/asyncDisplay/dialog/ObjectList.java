@@ -130,11 +130,7 @@ public final class ObjectList {
     }
 
     public static List<String> controls(int page, int pages) {
-        List<String> controls = new ArrayList<>();
-        if (page > 0) controls.add("previous");
-        if (page + 1 < pages) controls.add("next");
-        controls.add("sort");
-        return controls;
+        return pages > 1 ? List.of("previous", "next", "sort", "search") : List.of("sort", "search");
     }
 
     public static String filter(View view, UnaryOperator<String> raw) {

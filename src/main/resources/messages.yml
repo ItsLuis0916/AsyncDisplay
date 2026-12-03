@@ -61,6 +61,10 @@ debug-models:
 debug-npcs:
   - "{prefix}NPCs <#00B0FF>{npcs} <white>viewers <#00B0FF>{viewers}"
 
+debug-rig:
+  - "{prefix}Rigs <#00B0FF>{rigs} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
+  - "{prefix}Rig packets <#00B0FF>{packets} <white>tick <#00B0FF>{micros} µs"
+
 debug-life:
   - "{prefix}Reactive objects <#00B0FF>{objects} <white>watching <#00B0FF>{watching} <white>running <#00B0FF>{running}"
   - "{prefix}Checks <#00B0FF>{checks} <white>changes <#00B0FF>{changes} <white>tick <#00B0FF>{micros} µs"
