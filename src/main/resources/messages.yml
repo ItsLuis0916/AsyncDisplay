@@ -38,7 +38,7 @@ help-center:
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
-  - "<#00B0FF>/display emote <name> <emote> [player] <white>- wave, nod, point, clap, cheer, bow, own ones from rig/emotes.yml"
+  - "<#00B0FF>/display emote <name> <emote> [player] <white>- wave, nod, point, clap, cheer, bow, and your own ones"
 
 debug:
   - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
@@ -83,7 +83,7 @@ npc:
   emote-unsupported: "{prefix}<#FF0000>{name} ({entity}) cannot show {emote}. It can show: {allowed}."
   peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
-  rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs npc.rig.mineskin-key in config.yml. It stays a player NPC."
+  rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs a MineSkin key in the config. It stays a player NPC."
   rig-upload-failed: "{prefix}<#FF0000>Rig skin upload failed ({name}). Retrying later, the NPC stays a player NPC."
 
 model:
@@ -187,7 +187,7 @@ wand:
 
 dialog:
   home:
-    title: "<#00B0FF>Display"
+    title: "<#00B0FF>AsyncDisplay"
     count: "<gray>{count} objects on this server"
     count-world: "<gray>{count} objects in this world"
     create: "New object"
@@ -199,6 +199,8 @@ dialog:
     empty: "<gray>no matches"
     page: "<gray>page {page}/{pages}"
     separator: " <dark_gray>· "
+    no-match: "<gray>No objects match <#00B0FF>{search}"
+    nothing-near: "<gray>Nothing within <#00B0FF>{radius} m"
     order:
       distance: "<gray>nearest first"
       name: "<gray>name A-Z"
@@ -208,6 +210,7 @@ dialog:
   list:
     option: "<white>{label} <gray>({count})"
     sort: "<white>Sort: <gray>{sort}"
+    new-search: "New search"
     sorts:
       distance: "Nearest"
       name: "Name A-Z"
@@ -255,6 +258,139 @@ dialog:
     bow: "Bow"
     breathe: "Breathe"
     sitting: "Stay seated"
+  rig-only: "<gray>Only with Rig: {emotes}"
+  rig-only-choice: "{emote} (only with Rig)"
+  world:
+    nether: "Nether"
+    the_end: "The End"
+  option:
+    common:
+      none: "None"
+      left: "Left"
+      right: "Right"
+      up: "Up"
+      down: "Down"
+      forward: "Forward"
+      backward: "Backward"
+      center: "Centered"
+      linear: "Linear"
+      ease-in: "Ease in"
+      ease-out: "Ease out"
+      ease-in-out: "Ease in and out"
+      ease-in-cubic: "Strong ease in"
+      ease-out-cubic: "Strong ease out"
+      ease-in-out-cubic: "Strong ease in and out"
+      ease-out-back: "Overshoot"
+      ease-out-elastic: "Elastic"
+      ease-out-bounce: "Bounce"
+      black: "Black"
+      dark-blue: "Dark blue"
+      dark-green: "Dark green"
+      dark-aqua: "Dark aqua"
+      dark-red: "Dark red"
+      dark-purple: "Dark purple"
+      gold: "Gold"
+      gray: "Gray"
+      dark-gray: "Dark gray"
+      blue: "Blue"
+      green: "Green"
+      aqua: "Aqua"
+      red: "Red"
+      light-purple: "Light purple"
+      yellow: "Yellow"
+      white: "White"
+    pose:
+      standing: "Standing"
+      sneaking: "Sneaking"
+      sleeping: "Sleeping"
+      swimming: "Swimming"
+      sitting: "Sitting"
+    look-mode:
+      head: "Head first"
+      body: "Whole body"
+    rig-model:
+      auto: "Like the skin"
+      wide: "Wide"
+      slim: "Slim"
+    item-transform:
+      ground: "On the ground"
+      fixed: "Item frame"
+      gui: "Inventory icon"
+      head: "On the head"
+      thirdperson-righthand: "Right hand, from outside"
+      thirdperson-lefthand: "Left hand, from outside"
+      firstperson-righthand: "Right hand, own view"
+      firstperson-lefthand: "Left hand, own view"
+    style-billboard:
+      center: "To the player"
+      fixed: "Stays fixed"
+      vertical: "Turns sideways"
+      horizontal: "Tilts up and down"
+    style-alignment:
+      center: "Centered"
+    path-mode:
+      loop: "Loop"
+      bounce: "Back and forth"
+    animation-trigger:
+      none: "Off"
+      loop: "Loop"
+      click: "On click"
+      near: "Player nearby"
+    animation-click-button:
+      any: "Both"
+    click-button:
+      any: "Both"
+    bedrock-mode:
+      simplified: "Simplified model"
+      "off": "Nothing"
+      hologram: "Replacement hologram"
+    transition-type:
+      slide: "Slide"
+    preset:
+      keep: "Keep current"
+      up: "Up"
+      down: "Down"
+      left: "Left"
+      right: "Right"
+      back: "Back"
+      front: "Front"
+      bounce-up: "Out and back, up"
+      bounce-left: "Out and back, left"
+      bounce-right: "Out and back, right"
+      bounce-down: "Out and back, down"
+    mode:
+      none: "Off"
+      bar: "Bar"
+      dots: "Dots"
+    grow:
+      right: "To the right"
+      left: "To the left"
+      both: "Both sides"
+    trigger:
+      look: "Looked at"
+      look-away: "Looked away"
+      near: "Comes near"
+      leave: "Walks away"
+      left-click: "Left click"
+      right-click: "Right click"
+      idle: "Idle"
+    effect:
+      pop: "Pop"
+      glow: "Glow"
+      text: "New text"
+      bob: "Float"
+      spin: "Spin"
+      emote: "Emote"
+      animation: "Animation"
+      sound: "Sound"
+      particle: "Particles"
+      command: "Player command"
+      console: "Console command"
+      message: "Chat message"
+      dialog: "Dialog window"
+    when:
+      always: "Always"
+      alone: "When alone"
   button:
     create: "Create"
     wand: "Editor wand"

@@ -64,6 +64,14 @@ public final class ObjectList {
         public View page(int next) {
             return new View(type, world, nearby, search, sort, next);
         }
+
+        public String key() {
+            return type + "|" + world + "|" + nearby + "|" + search;
+        }
+
+        public View resume(Map<String, Integer> pages) {
+            return page(pages.getOrDefault(key(), 0));
+        }
     }
 
     public record Slice(List<DisplayObject> entries, int page, int pages) {
@@ -131,6 +139,22 @@ public final class ObjectList {
 
     public static List<String> controls(int page, int pages) {
         return pages > 1 ? List.of("previous", "next", "sort", "search") : List.of("sort", "search");
+    }
+
+    public static List<String> controls(int page, int pages, boolean empty) {
+        return empty ? List.of("search") : controls(page, pages);
+    }
+
+    public static String empty(View view, double radius, UnaryOperator<String> raw) {
+        String text;
+        if (!view.search().isEmpty()) {
+            text = Messages.fill(raw.apply("dialog.browse.no-match"), "search", StateLine.escape(view.search()));
+        } else if (view.nearby()) {
+            text = Messages.fill(raw.apply("dialog.browse.nothing-near"), "radius", String.valueOf(Math.round(radius)));
+        } else {
+            return null;
+        }
+        return view.world() ? text + raw.apply("dialog.browse.separator") + raw.apply("dialog.browse.world") : text;
     }
 
     public static String filter(View view, UnaryOperator<String> raw) {

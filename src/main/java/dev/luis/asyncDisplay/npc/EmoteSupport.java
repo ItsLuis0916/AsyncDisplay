@@ -28,6 +28,10 @@ public final class EmoteSupport {
         return Arrays.stream(Emote.values()).filter(emote -> arms || !emote.needsArm()).toList();
     }
 
+    public static List<Emote> playable(List<Emote> supported, boolean rigged) {
+        return rigged ? supported : supported.stream().filter(emote -> !emote.rigOnly()).toList();
+    }
+
     public static String keys(List<Emote> emotes) {
         return emotes.stream().map(Emote::key).collect(Collectors.joining(", "));
     }

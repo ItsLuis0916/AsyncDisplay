@@ -84,6 +84,7 @@ public final class Dialogs implements Listener {
     private final Wand wand;
     private final Templates templates;
     private final Map<UUID, ObjectList.View> views = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, Integer>> pages = new ConcurrentHashMap<>();
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, Wand wand,
@@ -171,6 +172,7 @@ public final class Dialogs implements Listener {
                 Position.of(player.getLocation()), 0.0D);
         Map<ObjectType, Integer> counts = ObjectList.counts(scoped);
         int width = width("dialog.browse.home-width", 200);
+        int tool = width("dialog.browse.tool-width", 150);
 
         List<ActionButton> buttons = new ArrayList<>();
         for (String id : ObjectList.HOME) {
@@ -183,8 +185,8 @@ public final class Dialogs implements Listener {
                 case "search" -> open(player, page, width, label("search"), Page.SEARCH);
                 case "create" -> open(player, page, width,
                         iconed("button.create", messages.get().text("dialog.home.create")), Page.CREATE);
-                case "wand" -> button(player, label("wand"), width, response -> wand.give(player));
-                default -> open(player, page, width, label("editor"), Page.EDITOR);
+                case "wand" -> button(player, label("wand"), tool, response -> wand.give(player));
+                default -> open(player, page, tool, label("editor"), Page.EDITOR);
             });
         }
 
@@ -211,7 +213,8 @@ public final class Dialogs implements Listener {
     }
 
     private void browse(Player player, Page page, ObjectType type, boolean nearby, String search) {
-        views.put(player.getUniqueId(), view(player).browse(type, nearby, search));
+        views.put(player.getUniqueId(), view(player).browse(type, nearby, search)
+                .resume(pages.getOrDefault(player.getUniqueId(), Map.of())));
         render(player, Page.push(page, Page.list(0)));
     }
 
@@ -245,19 +248,22 @@ public final class Dialogs implements Listener {
     private void showList(Player player, Page page, Component status, ObjectList.View view, Position viewer,
                           List<DisplayObject> all, Map<String, Long> changed) {
         FileConfiguration config = plugin.getConfig();
-        List<DisplayObject> scoped = ObjectList.scoped(all, view, viewer,
-                config.getDouble("dialog.list.nearby-radius", 48.0D));
+        double radius = config.getDouble("dialog.list.nearby-radius", 48.0D);
+        List<DisplayObject> scoped = ObjectList.scoped(all, view, viewer, radius);
         List<DisplayObject> arranged = ObjectList.arrange(scoped, view, viewer,
                 name -> changed.getOrDefault(name, 0L));
         ObjectList.Slice slice = ObjectList.slice(arranged, view.page(), config.getInt("dialog.browse.per-page", 12));
         views.put(player.getUniqueId(), view.page(slice.page()));
+        pages.computeIfAbsent(player.getUniqueId(), id -> new ConcurrentHashMap<>()).put(view.key(), slice.page());
         int width = width("dialog.browse.button-width", 200);
         int nameLength = config.getInt("dialog.browse.name-length", 22);
 
         List<ActionButton> buttons = new ArrayList<>();
-        for (String id : ObjectList.controls(slice.page(), slice.pages())) {
+        for (String id : ObjectList.controls(slice.page(), slice.pages(), arranged.isEmpty())) {
             if (id.equals("search")) {
-                buttons.add(open(player, page, width, label(id), Page.SEARCH));
+                Component search = view.search().isEmpty() ? label(id)
+                        : iconed("button.search", messages.get().text("dialog.list.new-search"));
+                buttons.add(open(player, page, width, search, Page.SEARCH));
                 continue;
             }
             Component label = id.equals("sort")
@@ -282,7 +288,7 @@ public final class Dialogs implements Listener {
                     ? messages.get().text("dialog.browse.entry", "name", shown,
                     "distance", String.valueOf(Math.round(distance)))
                     : messages.get().text("dialog.browse.entry-elsewhere", "name", shown,
-                    "world", StateLine.escape(ObjectList.shorten(object.position().world(),
+                    "world", StateLine.escape(labels().world(object.position().world(), mainWorld(),
                             config.getInt("dialog.browse.world-length", 10))));
             buttons.add(button(player, iconed("type." + kind(object), label), width,
                     response -> render(player, Page.push(page, objectPage(name)))));
@@ -290,7 +296,9 @@ public final class Dialogs implements Listener {
 
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
-        body.add(DialogBody.plainMessage(TextFormat.parse(ObjectList.header(view, slice, messages.get()::raw)),
+        String empty = arranged.isEmpty() ? ObjectList.empty(view, radius, messages.get()::raw) : null;
+        body.add(DialogBody.plainMessage(TextFormat.parse(empty != null ? empty
+                        : ObjectList.header(view, slice, messages.get()::raw)),
                 settings.get().dialogWidth()));
         send(player, page, messages.get().text("dialog.home.title"), body, List.of(), buttons,
                 columns("dialog.browse.columns"));
@@ -313,6 +321,7 @@ public final class Dialogs implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         views.remove(event.getPlayer().getUniqueId());
+        pages.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -524,7 +533,7 @@ public final class Dialogs implements Listener {
             }
         }
         if (emoting) {
-            for (Emote emote : emotes(object)) {
+            for (Emote emote : EmoteSupport.playable(emotes(object), rigged(object))) {
                 if (!emote.loop()) buttons.add(emoteButton(player, page, emote, fields));
             }
         }
@@ -550,6 +559,23 @@ public final class Dialogs implements Listener {
                 : List.of();
     }
 
+    private boolean rigged(DisplayObject object) {
+        return human(object) && object.config().getBoolean("rig.enabled", false)
+                && !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank();
+    }
+
+    private static boolean human(DisplayObject object) {
+        return object.type() == ObjectType.NPC && EmoteSupport.entity(object.config()).equals("player");
+    }
+
+    private Labels labels() {
+        return new Labels(messages.get().yaml());
+    }
+
+    private static String mainWorld() {
+        return Bukkit.getWorlds().get(0).getName();
+    }
+
     private List<DialogBody> intro(Component status, String form, String... replacements) {
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
@@ -573,6 +599,7 @@ public final class Dialogs implements Listener {
         StateLine state = new StateLine(messages.get().raw("dialog.state-on"), messages.get().raw("dialog.state-off"),
                 messages.get().raw("dialog.state-none"), forms.get().yaml().getInt("state-length"));
         List<Component> lines = new ArrayList<>();
+        int length = forms.get().yaml().getInt("state-length");
         for (String line : form.getStringList("state")) {
             lines.add(TextFormat.parse(state.fill(line, key -> switch (key) {
                 case "kind" -> kind(object);
@@ -581,17 +608,35 @@ public final class Dialogs implements Listener {
                 case "y" -> at.y();
                 case "z" -> at.z();
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
-            })));
+            }, (key, value) -> labels().state(key, value, mainWorld(), length))));
+        }
+        if (form.getBoolean("emote-buttons") && human(object) && !rigged(object)) {
+            String locked = String.join(", ", emotes(object).stream()
+                    .filter(emote -> emote.rigOnly() && !emote.loop())
+                    .map(labels()::emote)
+                    .toList());
+            if (!locked.isEmpty()) {
+                lines.add(TextFormat.parse(Messages.fill(messages.get().raw("dialog.rig-only"),
+                        "emotes", StateLine.escape(locked))));
+            }
         }
 
         ItemStack shown = preview(object);
+        boolean bare = object.type() == ObjectType.NPC;
         if (forms.get().yaml().getStringList("equipment-screens").contains(page.form())) {
             List<ItemStack> worn = worn(config);
             if (!worn.isEmpty()) {
                 shown = bundle(worn);
+                bare = false;
                 lines.add(Component.join(JoinConfiguration.commas(true), worn.stream()
                         .map(item -> Component.translatable(item.translationKey())).toList()));
             }
+        }
+        if (bare) {
+            if (!lines.isEmpty()) {
+                body.add(DialogBody.plainMessage(joined(lines), forms.get().yaml().getInt("state-width")));
+            }
+            return body;
         }
         var item = DialogBody.item(shown).showDecorations(false);
         if (!lines.isEmpty()) {
@@ -674,8 +719,19 @@ public final class Dialogs implements Listener {
             case "option", "preset" -> {
                 List<String> values = new ArrayList<>();
                 boolean emoting = spec.containsKey("emotes");
+                boolean clips = spec.containsKey("clips");
+                boolean rigged = rigged(object);
+                String key = String.valueOf(spec.get("key"));
+                Emote stored = (emoting || clips) && current != null ? Emote.parse(option(current)) : null;
                 if (emoting) {
-                    values.addAll(Emote.choices(spec.get("default"), emotes(object)));
+                    values.addAll(Emote.choices(spec.get("default"),
+                            EmoteSupport.playable(emotes(object), rigged)));
+                    if (stored != null && values.stream().noneMatch(value -> stored.equals(Emote.parse(value)))) {
+                        values.add("NONE".equals(String.valueOf(spec.get("default"))) ? stored.name() : stored.key());
+                    }
+                } else if (clips) {
+                    for (Emote emote : Emote.values()) values.add(emote.key());
+                    if (stored == null && current != null) values.add(option(current));
                 } else if (type.equals("preset")) {
                     values.add(KEEP);
                     for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
@@ -683,21 +739,35 @@ public final class Dialogs implements Listener {
                     for (Object option : list) values.add(option(option));
                 }
                 String selected = values.get(0);
+                boolean matched = false;
                 for (String value : values) {
-                    if (value.equalsIgnoreCase(option(current))) selected = value;
+                    if (value.equalsIgnoreCase(option(current)) || stored != null && stored.equals(Emote.parse(value))) {
+                        selected = value;
+                        matched = true;
+                    }
                 }
                 List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
                 for (String value : values) {
-                    entries.add(SingleOptionDialogInput.OptionEntry.create(value, Component.text(value),
+                    Emote emote = emoting || clips ? Emote.parse(value) : null;
+                    String name = emote == null ? labels().option(key, value) : labels().emote(emote);
+                    if (emoting && emote != null && emote.rigOnly() && !rigged) {
+                        name = Messages.fill(messages.get().raw("dialog.rig-only-choice"), "emote", name);
+                    }
+                    entries.add(SingleOptionDialogInput.OptionEntry.create(value, Component.text(name),
                             value.equals(selected)));
                 }
                 inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
-                Object initial = !emoting || selected.equalsIgnoreCase(option(current)) ? selected : current;
+                Object initial = !emoting || matched ? selected : current;
                 fields.add(new Field(id, path, page.path(), type, initial));
             }
             case "choice" -> choice(spec, id, path, page.path(), label, current, fields, inputs);
             default -> {
-                String value = stringify(current);
+                String format = String.valueOf(spec.get("format"));
+                String value = switch (format) {
+                    case "name" -> Labels.readable(stringify(current));
+                    case "id" -> Labels.shortId(stringify(current));
+                    default -> stringify(current);
+                };
                 int max = Math.max(settings.get().dialogTextLength(), value.length());
                 TextDialogInput.Builder builder = DialogInput.text(id, label)
                         .width(width).maxLength(max).initial(value);
@@ -707,7 +777,8 @@ public final class Dialogs implements Listener {
                     builder.multiline(TextDialogInput.MultilineOptions.create(null, height));
                 }
                 inputs.add(builder.build());
-                fields.add(new Field(id, path, page.path(), type, value));
+                String kind = spec.containsKey("format") ? format : type;
+                fields.add(new Field(id, path, page.path(), kind, value));
             }
         }
     }
@@ -834,8 +905,9 @@ public final class Dialogs implements Listener {
                 icon = "trigger." + trigger;
                 text = messages.get().text("dialog.reaction",
                         "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
-                        "trigger", StateLine.escape(trigger),
-                        "effect", StateLine.escape(String.valueOf(YamlPaths.get(config, entry + ".effect"))));
+                        "trigger", StateLine.escape(labels().option("trigger", trigger)),
+                        "effect", StateLine.escape(labels().option("effect",
+                        String.valueOf(YamlPaths.get(config, entry + ".effect")))));
             } else {
                 text = messages.get().text("dialog.entry",
                         "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
@@ -951,8 +1023,7 @@ public final class Dialogs implements Listener {
     private ActionButton emoteButton(Player player, Page page, Emote emote, List<Field> fields) {
         String key = emote.key();
         String icon = forms.get().yaml().isString("symbols.emote." + key) ? "emote." + key : "emote.other";
-        Component label = messages.get().yaml().isString("dialog.emote." + key)
-                ? messages.get().text("dialog.emote." + key) : Component.text(emote.title());
+        Component label = Component.text(labels().emote(emote));
         return save(player, page, iconed(icon, label), fields, saved -> {
             engine.get().emote(page.object(), player.getUniqueId(), emote);
             show(player, page, saved);
@@ -1143,6 +1214,10 @@ public final class Dialogs implements Listener {
                 List<String> lines = value.isEmpty() ? new ArrayList<>() : new ArrayList<>(List.of(value.split("\n", -1)));
                 yield config -> YamlPaths.set(config, field.path(), lines);
             }
+            case "name" -> config -> YamlPaths.set(config, field.path(),
+                    value.isBlank() ? null : Labels.entityId(value));
+            case "id" -> config -> YamlPaths.set(config, field.path(),
+                    value.isBlank() ? null : Labels.fullId(value));
             default -> config -> YamlPaths.set(config, field.path(), value.isEmpty() ? null : value);
         };
     }

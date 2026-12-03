@@ -112,6 +112,10 @@ public final class Emote {
         return loops.contains(name);
     }
 
+    public boolean rigOnly() {
+        return builtIn(name) == null;
+    }
+
     public boolean needsArm() {
         return kind != Kind.SIT && kind != Kind.LOOK_AROUND;
     }

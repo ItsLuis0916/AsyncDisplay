@@ -276,6 +276,7 @@ dialog:
   text-max-length: 8000
   browse:
     home-width: 200
+    tool-width: 150
     columns: 2
     per-page: 12
     button-width: 200

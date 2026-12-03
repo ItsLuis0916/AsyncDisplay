@@ -1,12 +1,17 @@
 package dev.luis.asyncDisplay;
 
+import dev.luis.asyncDisplay.animation.SlidePreset;
+import dev.luis.asyncDisplay.dialog.Labels;
 import dev.luis.asyncDisplay.dialog.ObjectList;
+import dev.luis.asyncDisplay.dialog.StateLine;
 import dev.luis.asyncDisplay.editor.ValueCheck;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.EmoteSupport;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.rig.EmoteLibrary;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
@@ -25,6 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -137,6 +143,154 @@ class MenuTest {
         for (String id : List.of("move", "angle")) keys.add("dialog.editor." + id + "-value");
         assertTrue(keys.size() > 60, keys.toString());
         for (String key : keys) assertTrue(messages.isString(key), key);
+    }
+
+    private static final Pattern RAW = Pattern.compile(
+            "minecraft:|\\.yml|\\b[a-z]+\\.[a-z-]+\\.[a-z]|\\b[a-z]+/[a-z]|\\b(?!NPC\\b|AARRGGBB\\b)[A-Z_]{3,}\\b");
+    private static final Pattern STATE = Pattern.compile("\\{([A-Za-z0-9._-]+)([#*^]?)(?:\\|[^}]*)?}");
+
+    @Test
+    void everyOptionHasAReadableName() throws Exception {
+        YamlConfiguration messages = load("messages.yml");
+        ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
+        int checked = 0;
+        for (String name : screens.getKeys(false)) {
+            for (Map<?, ?> field : screens.getConfigurationSection(name).getMapList("fields")) {
+                List<String> values = new ArrayList<>();
+                if (field.get("options") instanceof List<?> options) {
+                    options.forEach(option -> values.add(String.valueOf(option)));
+                }
+                if ("preset".equals(field.get("type"))) {
+                    values.add("-");
+                    for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
+                }
+                String key = String.valueOf(field.get("key"));
+                for (String value : values) {
+                    String id = value.equals("-") ? "keep" : value.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+                    assertTrue(messages.isString("dialog.option." + key.replace('.', '-') + "." + id)
+                            || messages.isString("dialog.option.common." + id), name + " " + key + " " + value);
+                    String label = new Labels(messages).option(key, value);
+                    assertFalse(label.equals(value) || label.contains("_") || RAW.matcher(label).find(), label);
+                    checked++;
+                }
+            }
+        }
+        assertTrue(checked > 100, String.valueOf(checked));
+    }
+
+    @Test
+    void noMenuTextShowsEnumRegistryOrPathValues() throws Exception {
+        List<String> shown = new ArrayList<>();
+        collect(load("messages.yml").getConfigurationSection("dialog"), shown);
+        YamlConfiguration gui = load("gui/hologram.yml");
+        for (String section : List.of("intros", "choices")) collect(gui.getConfigurationSection(section), shown);
+        shown.add(gui.getString("colors.own"));
+        gui.getMapList("colors.presets").forEach(preset -> shown.add(String.valueOf(preset.get("label"))));
+        ConfigurationSection screens = gui.getConfigurationSection("screens");
+        for (String name : screens.getKeys(false)) {
+            ConfigurationSection screen = screens.getConfigurationSection(name);
+            shown.add(screen.getString("title"));
+            shown.addAll(screen.getStringList("state"));
+            for (String list : List.of("fields", "links", "extra-links", "life-links")) {
+                screen.getMapList(list).forEach(entry -> shown.add(String.valueOf(entry.get("label"))));
+            }
+        }
+        for (String text : shown) {
+            String visible = plain(text.replaceAll("\\{[^}]*}", ""));
+            assertFalse(RAW.matcher(visible).find(), text);
+        }
+    }
+
+    private static void collect(ConfigurationSection section, List<String> into) {
+        for (Object value : section.getValues(true).values()) {
+            if (value instanceof String text) into.add(text);
+            if (value instanceof List<?> list) list.forEach(entry -> into.add(String.valueOf(entry)));
+        }
+    }
+
+    @Test
+    void stateLinesNameStoredValues() throws Exception {
+        ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
+        List<String> named = new ArrayList<>(List.of("world", "item", "block", "key", "value"));
+        for (String name : screens.getKeys(false)) {
+            for (Map<?, ?> field : screens.getConfigurationSection(name).getMapList("fields")) {
+                if ("option".equals(field.get("type"))) named.add(String.valueOf(field.get("key")));
+            }
+        }
+        for (String name : screens.getKeys(false)) {
+            for (String line : screens.getConfigurationSection(name).getStringList("state")) {
+                Matcher matcher = STATE.matcher(line);
+                while (matcher.find()) {
+                    if (named.contains(matcher.group(1))) assertEquals("^", matcher.group(2), name + " " + line);
+                }
+            }
+        }
+        Labels labels = new Labels(load("messages.yml"));
+        StateLine state = new StateLine("on", "off", "-", 32);
+        Map<String, Object> values = Map.of("world", "world_nether", "item", "minecraft:diamond_sword[damage=1]",
+                "bedrock.mode", false, "value", "look-around");
+        assertEquals("Nether Diamond sword Nothing Look around Head first -",
+                state.fill("{world^} {item^} {bedrock.mode^} {value^} {look.mode^|HEAD} {effect^}", values::get,
+                        (key, value) -> labels.state(key, value, "world", 32)));
+    }
+
+    @Test
+    void worldsAndIdsStayShort() throws Exception {
+        Labels labels = new Labels(load("messages.yml"));
+        assertEquals("Nether", labels.world("world_nether", "world", 10));
+        assertEquals("The End", labels.world("world_the_end", "world", 10));
+        assertEquals("farm Nether", labels.world("farm_nether", "world", 12));
+        assertEquals("lobby", labels.world("lobby", "world", 10));
+        assertEquals("a_very_lo…", labels.world("a_very_long_world", "world", 10));
+        assertEquals("Zombie villager", Labels.readable("minecraft:zombie_villager"));
+        assertEquals("minecraft:zombie_villager", Labels.entityId("Zombie villager"));
+        assertEquals("minecraft:stone", Labels.fullId("stone"));
+        assertEquals("pack:thing", Labels.fullId("pack:thing"));
+        assertEquals("minecraft:stick[item_name='a:b']", Labels.fullId("stick[item_name='a:b']"));
+    }
+
+    @Test
+    void rigOnlyEmotesNeedTheRig() throws Exception {
+        try {
+            Emote.register(EmoteLibrary.read(List.of(load("rig/emotes.yml"))).fallbacks());
+            List<Emote> all = List.of(Emote.values());
+            assertEquals(List.of(Emote.WAVE, Emote.SWING, Emote.SIT, Emote.LOOK_AROUND),
+                    EmoteSupport.playable(all, false));
+            assertEquals(all, EmoteSupport.playable(all, true));
+            for (String name : List.of("bow", "cheer", "clap", "point", "nod")) {
+                assertTrue(Emote.parse(name).rigOnly(), name);
+            }
+        } finally {
+            Emote.register(Map.of());
+        }
+        ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
+        assertFalse(screens.getBoolean("npcbehaviour.emote-buttons"));
+        assertTrue(screens.getBoolean("npcemotes.emote-buttons"));
+        assertTrue(screens.getMapList("npcemotes.fields").isEmpty());
+    }
+
+    @Test
+    void emptyResultsSayWhyAndDropSorting() throws Exception {
+        YamlConfiguration messages = load("messages.yml");
+        ObjectList.View view = ObjectList.View.start(ObjectList.Sort.DISTANCE);
+        assertEquals("No objects match xyz", plain(ObjectList.empty(view.search("xyz"), 48, messages::getString))
+                .replace("<#00B0FF>", ""));
+        assertEquals("Nothing within 48 m", plain(ObjectList.empty(view.browse(null, true, ""), 48,
+                messages::getString)).replace("<#00B0FF>", ""));
+        assertNull(ObjectList.empty(view, 48, messages::getString));
+        assertEquals(List.of("search"), ObjectList.controls(0, 1, true));
+        assertEquals(List.of("sort", "search"), ObjectList.controls(0, 1, false));
+        assertEquals("<#00B0FF>AsyncDisplay", messages.getString("dialog.home.title"));
+    }
+
+    @Test
+    void reopenedListKeepsItsPage() {
+        ObjectList.View view = ObjectList.View.start(ObjectList.Sort.DISTANCE);
+        ObjectList.View holograms = view.browse(ObjectType.HOLOGRAM, false, "").page(2);
+        Map<String, Integer> pages = Map.of(holograms.key(), holograms.page());
+        assertEquals(2, view.browse(ObjectType.HOLOGRAM, false, "").resume(pages).page());
+        assertEquals(0, view.browse(ObjectType.NPC, false, "").resume(pages).page());
+        assertEquals(0, view.browse(ObjectType.HOLOGRAM, false, "x").resume(pages).page());
     }
 
     @Test
