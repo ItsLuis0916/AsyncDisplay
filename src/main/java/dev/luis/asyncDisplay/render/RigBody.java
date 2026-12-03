@@ -12,6 +12,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import dev.luis.asyncDisplay.rig.Gear;
 import dev.luis.asyncDisplay.rig.Piece;
 import dev.luis.asyncDisplay.rig.RigMath;
 
@@ -39,11 +40,11 @@ final class RigBody {
     private static final int IDX_ITEM_TRANSFORM = 24;
     private static final byte GLOWING = 0x40;
     private static final byte FIXED = 0;
-    private static final byte NO_TRANSFORM = 0;
+    static final byte NO_TRANSFORM = 0;
     private static final Quaternion4f IDENTITY = new Quaternion4f(0.0F, 0.0F, 0.0F, 1.0F);
 
-    private final int[] ids = new int[Piece.values().length];
-    private final UUID[] uuids = new UUID[Piece.values().length];
+    private final int[] ids = new int[Piece.values().length + Gear.values().length];
+    private final UUID[] uuids = new UUID[ids.length];
 
     RigBody() {
         for (int i = 0; i < ids.length; i++) {
@@ -63,12 +64,12 @@ final class RigBody {
         return new WrapperPlayServerEntityMetadata(id, data);
     }
 
-    PacketWrapper<?> spawn(Piece piece, double x, double y, double z) {
-        return new WrapperPlayServerSpawnEntity(ids[piece.ordinal()], Optional.of(uuids[piece.ordinal()]),
+    PacketWrapper<?> spawn(int slot, double x, double y, double z) {
+        return new WrapperPlayServerSpawnEntity(ids[slot], Optional.of(uuids[slot]),
                 EntityTypes.ITEM_DISPLAY, new Vector3d(x, y, z), 0.0F, 0.0F, 0.0F, 0, Optional.empty());
     }
 
-    PacketWrapper<?> data(Piece piece, ItemStack item, RigMath.Placement placement, float viewRange,
+    PacketWrapper<?> data(int slot, ItemStack item, byte transform, RigMath.Placement placement, float viewRange,
                           float shadowRadius, float shadowStrength, boolean glowing, int glowColor) {
         List<EntityData<?>> data = new ArrayList<>(14);
         data.add(new EntityData<>(IDX_DELAY, EntityDataTypes.INT, 0));
@@ -84,37 +85,39 @@ final class RigBody {
         data.add(new EntityData<>(IDX_FLAGS, EntityDataTypes.BYTE, glowing ? GLOWING : (byte) 0));
         data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, glowColor));
         data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ITEMSTACK, item));
-        data.add(new EntityData<>(IDX_ITEM_TRANSFORM, EntityDataTypes.BYTE, NO_TRANSFORM));
-        return new WrapperPlayServerEntityMetadata(ids[piece.ordinal()], data);
+        data.add(new EntityData<>(IDX_ITEM_TRANSFORM, EntityDataTypes.BYTE, transform));
+        return new WrapperPlayServerEntityMetadata(ids[slot], data);
     }
 
-    PacketWrapper<?> pose(Piece piece, RigMath.Placement placement, int duration) {
+    PacketWrapper<?> pose(int slot, RigMath.Placement placement, int duration) {
         List<EntityData<?>> data = new ArrayList<>(5);
         data.add(new EntityData<>(IDX_DELAY, EntityDataTypes.INT, 0));
         data.add(new EntityData<>(IDX_DURATION, EntityDataTypes.INT, Math.max(0, duration)));
         data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, vector(placement.translation())));
         data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, vector(placement.scale())));
         data.add(new EntityData<>(IDX_LEFT, EntityDataTypes.QUATERNION, quaternion(placement)));
-        return new WrapperPlayServerEntityMetadata(ids[piece.ordinal()], data);
+        return new WrapperPlayServerEntityMetadata(ids[slot], data);
     }
 
-    PacketWrapper<?> glow(Piece piece, boolean glowing, int color) {
+    PacketWrapper<?> glow(int slot, boolean glowing, int color) {
         List<EntityData<?>> data = new ArrayList<>(2);
         data.add(new EntityData<>(IDX_FLAGS, EntityDataTypes.BYTE, glowing ? GLOWING : (byte) 0));
         data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, color));
-        return new WrapperPlayServerEntityMetadata(ids[piece.ordinal()], data);
+        return new WrapperPlayServerEntityMetadata(ids[slot], data);
     }
 
-    PacketWrapper<?> passengers(int root, int count) {
-        int[] riders = new int[count];
-        System.arraycopy(ids, 0, riders, 0, count);
-        return new WrapperPlayServerSetPassengers(root, riders);
+    PacketWrapper<?> passengers(int root, int[] slots) {
+        return new WrapperPlayServerSetPassengers(root, ids(slots));
     }
 
-    PacketWrapper<?> destroy(int from, int to) {
-        int[] gone = new int[Math.max(0, to - from)];
-        System.arraycopy(ids, from, gone, 0, gone.length);
-        return new WrapperPlayServerDestroyEntities(gone);
+    PacketWrapper<?> destroy(int[] slots) {
+        return new WrapperPlayServerDestroyEntities(ids(slots));
+    }
+
+    int[] ids(int[] slots) {
+        int[] result = new int[slots.length];
+        for (int i = 0; i < slots.length; i++) result[i] = ids[slots[i]];
+        return result;
     }
 
     private static Vector3f vector(org.joml.Vector3f value) {

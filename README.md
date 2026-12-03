@@ -112,7 +112,7 @@ A model is a set of display parts read from a file in `models/`. See [Importing]
 | `pose` | `STANDING`, `SNEAKING`, `SLEEPING`, `SWIMMING`, `SITTING` |
 | `glow.enabled`, `glow.color` | Glow outline |
 | `look.enabled`, `look.radius`, `look.mode` | Turn towards players (`HEAD` or `BODY`) |
-| `equipment.main-hand`, `.off-hand`, `.helmet`, `.chestplate`, `.leggings`, `.boots` | Items |
+| `equipment.main-hand`, `.off-hand`, `.helmet`, `.chestplate`, `.leggings`, `.boots` | Items. A rig NPC shows hands, helmet and chestplate as item displays (placement under `npc.rig.equipment` in config.yml), no leggings or boots |
 | `actions.left`, `actions.right`, `actions.cooldown-millis` | Click actions |
 | `path.points`, `path.speed`, `path.mode` | Walk path, waypoints as `x y z pause-ms`, mode `LOOP` or `BOUNCE` |
 | `emote.idle`, `emote.idle-seconds` | `NONE`, `WAVE`, `SWING`, `SIT`, `LOOK_AROUND` |

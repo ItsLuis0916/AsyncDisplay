@@ -130,6 +130,9 @@ public final class ModelImport {
             messages.get().send(player, "model.imported", "name", name,
                     "parts", String.valueOf(data.parts().size()),
                     "animations", String.valueOf(data.animations().size()));
+            if (data.skipped() > 0) {
+                messages.get().send(player, "model.skipped", "skipped", String.valueOf(data.skipped()));
+            }
         });
     }
 }

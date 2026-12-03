@@ -19,6 +19,9 @@ public final class RigMath {
         }
     }
 
+    public record Anchor(String display, Vector3f offset, Vector3f rotation, float scale) {
+    }
+
     private static final float PIXEL = 16.0F;
     private static final float HEIGHT = 32.0F;
 
@@ -50,11 +53,29 @@ public final class RigMath {
     public static Placement[] placements(RigPose pose, float yaw, boolean slim, float scale, RigSettings settings) {
         Matrix4f[] bones = bones(pose, yaw);
         Piece[] pieces = Piece.values();
-        Placement[] result = new Placement[pieces.length];
+        Gear[] gear = Gear.values();
+        Placement[] result = new Placement[pieces.length + gear.length];
         for (Piece piece : pieces) {
             result[piece.ordinal()] = place(piece, slim, bones, scale * settings.scaleBase(), settings.head());
         }
+        for (Gear worn : gear) {
+            result[slot(worn)] = attach(settings.gear().get(worn), bones[worn.bone().ordinal()],
+                    scale * settings.scaleBase());
+        }
         return result;
+    }
+
+    public static int slot(Gear gear) {
+        return Piece.values().length + gear.ordinal();
+    }
+
+    private static Placement attach(Anchor anchor, Matrix4f bone, float scale) {
+        Vector3f translation = bone.transformPosition(new Vector3f(anchor.offset()).div(PIXEL)).mul(scale);
+        Quaternionf rotation = bone.getUnnormalizedRotation(new Quaternionf())
+                .rotateZYX((float) Math.toRadians(anchor.rotation().z), (float) Math.toRadians(anchor.rotation().y),
+                        (float) Math.toRadians(anchor.rotation().x))
+                .normalize();
+        return new Placement(translation, rotation, new Vector3f(anchor.scale() * scale));
     }
 
     public static Placement place(Piece piece, boolean slim, Matrix4f[] bones, float scale, Head head) {

@@ -285,6 +285,11 @@ public record Settings(FileConfiguration file) {
         return file.getString("npc.skin.texture-host", "textures.minecraft.net");
     }
 
+    public String skinFallbackUrl() {
+        return file.getString("npc.skin.profile-fallback-url",
+                "https://api.minecraftservices.com/minecraft/profile/lookup/name/");
+    }
+
     public String skinProfileUrl() {
         return file.getString("npc.skin.profile-url", "https://api.mojang.com/users/profiles/minecraft/");
     }

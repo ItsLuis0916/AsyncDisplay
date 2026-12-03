@@ -47,6 +47,7 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.rig.Clip;
+import dev.luis.asyncDisplay.rig.Gear;
 import dev.luis.asyncDisplay.rig.Piece;
 import dev.luis.asyncDisplay.rig.RigMath;
 import dev.luis.asyncDisplay.rig.RigSkins;
@@ -65,6 +66,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -75,6 +77,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.stream.IntStream;
 
 final class NpcEngine {
 
@@ -108,6 +111,7 @@ final class NpcEngine {
         private float step;
         private RigSkins.Parts rig;
         private RigMath.Placement[] placed;
+        private final EnumSet<Gear> worn = EnumSet.noneOf(Gear.class);
         private int rigShown;
         private long rigSent;
         private float aimBody;
@@ -137,6 +141,8 @@ final class NpcEngine {
         private boolean human;
         private boolean living;
         private List<Equipment> equipment;
+        private final Map<Gear, com.github.retrooper.packetevents.protocol.item.ItemStack> gear =
+                new EnumMap<>(Gear.class);
         private WalkPath path;
         private long started;
         private long idled;
@@ -385,10 +391,16 @@ final class NpcEngine {
                 || type.getEntityClass() != null && LivingEntity.class.isAssignableFrom(type.getEntityClass());
         entry.type = entry.human ? EntityTypes.PLAYER : SpigotConversionUtil.fromBukkitEntityType(type);
         entry.equipment = equipment(spec);
+        entry.gear.clear();
         RigSpec rig = RigSpec.read(object.config(), rigs.settings().idle());
         if (rig.enabled() && entry.human) {
             entry.rig = rig;
             entry.body = new RigBody();
+            spec.equipment().forEach((name, raw) -> {
+                org.bukkit.inventory.ItemStack item = HologramEngine.item(raw);
+                Gear gear = Gear.of(name, item.getType().isBlock());
+                if (gear != null) entry.gear.put(gear, SpigotConversionUtil.fromBukkitItemStack(item));
+            });
         }
         entry.started = now;
         entry.idled = now;
@@ -582,8 +594,8 @@ final class NpcEngine {
 
     private void glow(Live entry, Seen seen) {
         if (seen.rig != null) {
-            for (int i = 0; i < seen.rigShown; i++) {
-                rigSend(seen, entry.body.glow(PIECES[i], glowing(entry, seen), glowColor(entry, seen)));
+            for (int slot : slots(seen, seen.rigShown)) {
+                rigSend(seen, entry.body.glow(slot, glowing(entry, seen), glowColor(entry, seen)));
             }
             return;
         }
@@ -675,7 +687,8 @@ final class NpcEngine {
         Player player = seen.player;
         if (seen.rig != null) {
             rigSend(seen, new WrapperPlayServerDestroyEntities(entry.id));
-            if (seen.rigShown > 0) rigSend(seen, entry.body.destroy(0, seen.rigShown));
+            if (seen.rigShown > 0) rigSend(seen, entry.body.destroy(slots(seen, seen.rigShown)));
+            seen.worn.clear();
             seen.rig = null;
             seen.rigShown = 0;
             seen.seated = false;
@@ -763,7 +776,8 @@ final class NpcEngine {
         seen.lift = 0.0D;
         seen.rigShown = 0;
         seen.rigSent = 0L;
-        seen.placed = new RigMath.Placement[PIECES.length];
+        seen.placed = new RigMath.Placement[PIECES.length + Gear.values().length];
+        seen.worn.clear();
         seen.aimBody = entry.yaw;
         seen.aimHead = entry.yaw;
         seen.aimPitch = entry.pitch;
@@ -776,23 +790,40 @@ final class NpcEngine {
     private void rigShow(Live entry, Seen seen, int count) {
         if (count == seen.rigShown) return;
         if (count < seen.rigShown) {
-            rigSend(seen, entry.body.destroy(count, seen.rigShown));
+            EnumSet<Gear> hands = EnumSet.noneOf(Gear.class);
+            seen.worn.stream().filter(Gear::hand).forEach(hands::add);
+            rigSend(seen, entry.body.destroy(IntStream.concat(IntStream.range(count, seen.rigShown),
+                    hands.stream().mapToInt(RigMath::slot)).toArray()));
+            seen.worn.removeAll(hands);
         } else {
             RigMath.Placement[] placements = rigPlacements(entry, seen);
-            DisplayStyle style = entry.spec.style();
-            boolean glowing = glowing(entry, seen);
-            int color = glowColor(entry, seen);
             for (int i = seen.rigShown; i < count; i++) {
-                Piece piece = PIECES[i];
-                rigSend(seen, entry.body.spawn(piece, entry.x, entry.y + seen.lift, entry.z));
-                rigSend(seen, entry.body.data(piece, rigs.head(seen.rig.textures().get(piece)),
-                        placements[i], rigs.settings().viewRange(), style.shadowRadius(), style.shadowStrength(),
-                        glowing, color));
-                seen.placed[i] = placements[i];
+                rigPart(entry, seen, i, rigs.head(seen.rig.textures().get(PIECES[i])), RigBody.NO_TRANSFORM,
+                        placements[i]);
             }
+            entry.gear.forEach((gear, item) -> {
+                if (gear.hand() && count < PIECES.length || !seen.worn.add(gear)) return;
+                int slot = RigMath.slot(gear);
+                rigPart(entry, seen, slot, item,
+                        HologramEngine.itemTransform(rigs.settings().gear().get(gear).display()), placements[slot]);
+            });
         }
         seen.rigShown = count;
-        rigSend(seen, entry.body.passengers(entry.id, count));
+        rigSend(seen, entry.body.passengers(entry.id, slots(seen, count)));
+    }
+
+    private void rigPart(Live entry, Seen seen, int slot,
+                         com.github.retrooper.packetevents.protocol.item.ItemStack item, byte transform,
+                         RigMath.Placement placement) {
+        DisplayStyle style = entry.spec.style();
+        rigSend(seen, entry.body.spawn(slot, entry.x, entry.y + seen.lift, entry.z));
+        rigSend(seen, entry.body.data(slot, item, transform, placement, rigs.settings().viewRange(),
+                style.shadowRadius(), style.shadowStrength(), glowing(entry, seen), glowColor(entry, seen)));
+        seen.placed[slot] = placement;
+    }
+
+    private static int[] slots(Seen seen, int count) {
+        return IntStream.concat(IntStream.range(0, count), seen.worn.stream().mapToInt(RigMath::slot)).toArray();
     }
 
     private void rigAnimate(Live entry, Seen seen, Viewer viewer, long now, boolean check) {
@@ -818,10 +849,10 @@ final class NpcEngine {
         RigMath.Placement[] placements = rigPlacements(entry, seen);
         int duration = rigs.settings().stepTicks();
         float epsilon = rigs.settings().epsilon();
-        for (int i = 0; i < seen.rigShown; i++) {
-            if (placements[i].near(seen.placed[i], epsilon)) continue;
-            seen.placed[i] = placements[i];
-            rigSend(seen, entry.body.pose(PIECES[i], placements[i], duration));
+        for (int slot : slots(seen, seen.rigShown)) {
+            if (placements[slot].near(seen.placed[slot], epsilon)) continue;
+            seen.placed[slot] = placements[slot];
+            rigSend(seen, entry.body.pose(slot, placements[slot], duration));
         }
     }
 

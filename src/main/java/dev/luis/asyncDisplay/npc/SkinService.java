@@ -41,6 +41,16 @@ public final class SkinService implements AutoCloseable {
     private static final long HOUR = 3_600_000L;
     private static final long MINUTE = 60_000L;
     private static final int OK = 200;
+    private static final int NOT_FOUND = 404;
+    private static final int LIMITED = 429;
+
+    private static final class Refused extends IOException {
+        private final String key;
+
+        private Refused(String key) {
+            this.key = key;
+        }
+    }
 
     private final Path folder;
     private final Supplier<Settings> settings;
@@ -143,6 +153,8 @@ public final class SkinService implements AutoCloseable {
             Files.createDirectories(folder);
             Files.writeString(file, yaml.saveToString());
             cache.put(key, new Entry(texture, now + ttl, false));
+        } catch (Refused refused) {
+            failed(key, stale, refused.key, source.value());
         } catch (IOException | RuntimeException exception) {
             failed(key, stale, "npc.skin-failed", source.value());
         } catch (InterruptedException exception) {
@@ -156,10 +168,18 @@ public final class SkinService implements AutoCloseable {
     }
 
     private Texture name(String name) throws IOException, InterruptedException {
-        JsonObject profile = json(request(settings.get().skinProfileUrl() + name).GET().build());
+        HttpResponse<String> found = send(request(settings.get().skinProfileUrl() + name).GET().build());
+        if (found.statusCode() != OK && found.statusCode() != NOT_FOUND) {
+            found = send(request(settings.get().skinFallbackUrl() + name).GET().build());
+        }
+        if (found.statusCode() == NOT_FOUND) throw new Refused("npc.skin-unknown");
+        if (found.statusCode() == LIMITED) throw new Refused("npc.skin-busy");
+        JsonObject profile = json(found);
         if (profile == null || !profile.has("id")) return null;
-        JsonObject session = json(request(settings.get().skinSessionUrl() + profile.get("id").getAsString()
+        HttpResponse<String> reply = send(request(settings.get().skinSessionUrl() + profile.get("id").getAsString()
                 + "?unsigned=false").GET().build());
+        if (reply.statusCode() == LIMITED) throw new Refused("npc.skin-busy");
+        JsonObject session = json(reply);
         if (session == null || !session.has("properties")) return null;
         for (JsonElement element : session.getAsJsonArray("properties")) {
             JsonObject property = element.getAsJsonObject();
@@ -172,11 +192,11 @@ public final class SkinService implements AutoCloseable {
         JsonObject body = new JsonObject();
         body.addProperty("url", url);
         body.addProperty("visibility", "unlisted");
-        JsonObject reply = json(request(settings.get().mineSkinUrl())
+        JsonObject reply = json(send(request(settings.get().mineSkinUrl())
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + settings.get().mineSkinKey())
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                .build());
+                .build()));
         if (reply == null || !reply.has("skin")) return null;
         return texture(reply.getAsJsonObject("skin").getAsJsonObject("texture").getAsJsonObject("data"));
     }
@@ -192,8 +212,11 @@ public final class SkinService implements AutoCloseable {
                 .header("User-Agent", AGENT);
     }
 
-    private JsonObject json(HttpRequest request) throws IOException, InterruptedException {
-        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
+        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static JsonObject json(HttpResponse<String> response) {
         if (response.statusCode() != OK) return null;
         try {
             JsonElement element = JsonParser.parseString(response.body());

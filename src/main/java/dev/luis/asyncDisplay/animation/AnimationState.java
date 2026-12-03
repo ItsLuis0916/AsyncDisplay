@@ -109,7 +109,7 @@ public final class AnimationState {
 
         long stagger = 0L;
         if (settings.isPerLine() && transitionMillis > 0L) {
-            Frame reference = phase == Phase.EXITING ? currentFrame() : nextFrame();
+            Frame reference = currentFrame();
             int lineCount = reference == null ? 0 : reference.lines().size();
             if (lineCount > 1) stagger = settings.rowDelayMillis() * (lineCount - 1);
         }

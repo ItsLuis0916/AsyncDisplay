@@ -1,6 +1,11 @@
 package dev.luis.asyncDisplay.rig;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.joml.Vector3f;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 public record RigSettings(String mineSkinKey,
                           String mineSkinUrl,
@@ -26,7 +31,8 @@ public record RigSettings(String mineSkinKey,
                           String cacheFolder,
                           RigMath.Head head,
                           float scaleBase,
-                          double nameGap) {
+                          double nameGap,
+                          Map<Gear, RigMath.Anchor> gear) {
 
     private static final long MINUTE = 60_000L;
 
@@ -60,7 +66,27 @@ public record RigSettings(String mineSkinKey,
                         (float) file.getDouble(root + "head.center-y", -0.25D),
                         (float) file.getDouble(root + "head.yaw", 180.0D)),
                 (float) Math.max(0.01D, file.getDouble(root + "scale-base", 0.9375D)),
-                file.getDouble(root + "name-gap", 0.125D));
+                file.getDouble(root + "name-gap", 0.125D),
+                gear(file, root + "equipment."));
+    }
+
+    private static Map<Gear, RigMath.Anchor> gear(ConfigurationSection file, String root) {
+        Map<Gear, RigMath.Anchor> result = new EnumMap<>(Gear.class);
+        for (Gear gear : Gear.values()) {
+            String path = root + gear.key() + ".";
+            RigMath.Anchor fallback = gear.fallback();
+            result.put(gear, new RigMath.Anchor(
+                    file.getString(path + "display", fallback.display()),
+                    vector(file.getDoubleList(path + "offset"), fallback.offset()),
+                    vector(file.getDoubleList(path + "rotation"), fallback.rotation()),
+                    (float) Math.max(0.01D, file.getDouble(path + "scale", fallback.scale()))));
+        }
+        return result;
+    }
+
+    private static Vector3f vector(List<Double> values, Vector3f fallback) {
+        if (values.size() != 3) return fallback;
+        return new Vector3f(values.get(0).floatValue(), values.get(1).floatValue(), values.get(2).floatValue());
     }
 
     public double nameTop(float drop, double scale) {
