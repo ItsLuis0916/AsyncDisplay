@@ -19,7 +19,10 @@ import dev.luis.asyncDisplay.editor.Capture;
 import dev.luis.asyncDisplay.editor.ModelImport;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.ValueCheck;
-import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.editor.EditorGuard;
+import dev.luis.asyncDisplay.editor.EditorMode;
+import dev.luis.asyncDisplay.editor.Grabber;
+import dev.luis.asyncDisplay.editor.ToolItems;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
 import dev.luis.asyncDisplay.life.Templates;
@@ -42,6 +45,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -67,7 +71,9 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile HologramEngine engine;
     private InteractionManager interactions;
     private ObjectService service;
-    private Wand wand;
+    private Grabber grabber;
+    private EditorMode editor;
+    private volatile Messages toolTexts;
     private Dialogs dialogs;
     private Bedrock bedrock;
     private ModelLibrary library;
@@ -80,7 +86,7 @@ public final class Main extends JavaPlugin implements Listener {
     private PacketListenerCommon packets;
 
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
-            "templates.yml");
+            "gui/editor.yml", "templates.yml");
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -111,20 +117,23 @@ public final class Main extends JavaPlugin implements Listener {
         interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis(),
                 () -> settings.textCenter());
         ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
-        wand = new Wand(this, () -> settings, () -> messages, () -> engine, service, gate);
-        dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand, templates);
-        wand.dialog(dialogs::open);
+        grabber = new Grabber(this, () -> settings, () -> messages, () -> engine, service);
+        editor = new EditorMode(this, () -> settings, () -> messages, () -> engine, service, grabber,
+                new ToolItems(this, () -> settings, () -> toolTexts), gate);
+        dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
+                templates);
+        editor.dialogs(dialogs);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
         capture = new Capture(this, () -> settings, () -> messages, service, library);
-        wand.capture(capture);
 
         getServer().getPluginManager().registerEvents(this, this);
-        getServer().getPluginManager().registerEvents(wand, this);
+        getServer().getPluginManager().registerEvents(editor, this);
+        getServer().getPluginManager().registerEvents(new EditorGuard(editor, gate, capture), this);
         getServer().getPluginManager().registerEvents(
-                new InteractListener(interactions, wand, () -> engine, gate), this);
+                new InteractListener(interactions, editor, () -> engine, gate), this);
         packets = PacketEvents.getAPI().getEventManager()
-                .registerListener(new ClickPackets(this, () -> engine, wand, gate));
+                .registerListener(new ClickPackets(this, () -> engine, editor, gate));
 
         PluginCommand command = getCommand("display");
         if (command != null) {
@@ -135,23 +144,26 @@ public final class Main extends JavaPlugin implements Listener {
 
         start();
         getServer().getOnlinePlayers().forEach(this::track);
+        getServer().getOnlinePlayers().forEach(
+                player -> player.getScheduler().run(this, task -> editor.recover(player), null));
     }
 
     @Override
     public void onDisable() {
+        if (editor != null) editor.shutdown();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         stop();
         if (skins != null) skins.close();
         trackers.values().forEach(ScheduledTask::cancel);
         trackers.clear();
-        if (wand != null) wand.clear();
+        if (grabber != null) grabber.clear();
         if (service != null) service.shutdown();
         if (bde != null) bde.close();
     }
 
     public void reload() {
         stop();
-        wand.clear();
+        grabber.clear();
         load();
         templates.reload();
         library.clear();
@@ -168,6 +180,7 @@ public final class Main extends JavaPlugin implements Listener {
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
+        toolTexts = Messages.load(this, "gui/editor.yml");
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
@@ -279,6 +292,12 @@ public final class Main extends JavaPlugin implements Listener {
         reset(event.getPlayer());
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onKick(PlayerKickEvent event) {
+        if (event.getCause() == PlayerKickEvent.Cause.FLYING_PLAYER && engine != null && settings.collisionStanding()
+                && engine.supports(event.getPlayer())) event.setCancelled(true);
+    }
+
     public Messages messages() {
         return messages;
     }
@@ -303,8 +322,8 @@ public final class Main extends JavaPlugin implements Listener {
         return templates;
     }
 
-    public Wand wand() {
-        return wand;
+    public EditorMode editor() {
+        return editor;
     }
 
     public HologramEngine engine() {

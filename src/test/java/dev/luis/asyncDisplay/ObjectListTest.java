@@ -110,7 +110,7 @@ class ObjectListTest {
         Set<String> icons = new HashSet<>();
         for (String id : List.of("button.filterholograms", "button.filternpcs",
                 "button.filtermodels", "button.search", "button.sort", "button.nearby",
-                "button.previous", "button.next", "button.create", "button.wand", "button.editor")) {
+                "button.previous", "button.next", "button.create", "button.mode", "button.editor")) {
             String icon = gui.getString("symbols." + id);
             assertNotNull(icon, id);
             assertTrue(icons.add(icon), id);

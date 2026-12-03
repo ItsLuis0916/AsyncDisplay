@@ -1,6 +1,6 @@
 # AsyncDisplay
 
-AsyncDisplay is a plugin for holograms, NPCs and display-entity models on Paper and Folia. Everything is drawn with packets only, so nothing is added to your world as a real entity. Objects are edited in game with dialogs and an editor wand, and each object is stored as its own YAML file.
+AsyncDisplay is a plugin for holograms, NPCs and display-entity models on Paper and Folia. Everything is drawn with packets only, so nothing is added to your world as a real entity. Objects are edited in game with dialogs and an editor mode, and each object is stored as its own YAML file.
 
 ## Requirements
 
@@ -16,40 +16,47 @@ AsyncDisplay is a plugin for holograms, NPCs and display-entity models on Paper 
 2. Start the server. `plugins/AsyncDisplay/` is created with its default files.
 3. Give editors the permission `asyncdisplay.admin` (operators have it by default).
 
-When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml` and `templates.yml` on load.
+When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml`, `gui/editor.yml` and `templates.yml` on load.
 
 ## Quick start
 
 1. `/display create welcome` creates a text hologram in front of you.
 2. `/display edit welcome` opens its dialog. Under **Text**, write one line per row (MiniMessage works) and save.
-3. `/display wand` gives you the editor wand.
-4. Right click the hologram to grab it, look where you want it, left click to place it.
-5. `/display undo` reverts the last change if needed.
+3. `/display editor` puts the editor tools into your hotbar.
+4. With the Move tool, right click the hologram to grab it, look where you want it, left click to place it.
+5. `/display undo` reverts the last change if needed. `/display editor` again leaves the mode.
 
 `/ad` is an alias for `/display`. Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters.
 
 ## Editor
 
-### Wand
+### Editor mode
 
-| Input | Action |
-|---|---|
-| Right click | Grab the object you look at |
-| Scroll while holding | Change distance, angle or size, depending on the mode |
-| Sneak + scroll while holding | Switch mode: Move, Rotate, Size |
-| Left click while holding | Place |
-| Sneak + right click | Open the dialog of the held or aimed object |
-| Sneak + left click | Undo |
-| Swap hands while holding | Grid on or off |
-| Sneak + swap hands (not holding) | Capture the display entities you look at into a model |
-| Drop the wand while holding | Cancel the grab |
-| Left click while recording a path | Add a waypoint |
+`/display editor` (or **Editor mode** in the menu) switches the mode on and off. While it is on, your inventory is put away and the hotbar holds nine tools:
 
-Rotating a hologram with the wand sets its billboard to `FIXED`. The wand item is `wand.material` in `config.yml` (default `BLAZE_ROD`).
+| Slot | Tool | Input |
+|---|---|---|
+| 1 | Move | Right click grabs, scroll changes the distance, left click places. Sneak + right click centres on the block |
+| 2 | Rotate | Right click grabs, scroll turns, left click places |
+| 3 | Size | Right click grabs, scroll scales, left click places |
+| 4 | Create | Right click opens the create dialog, the object appears where you look. Sneak + right click clones the aimed object. Sneak + swap hands captures display entities into a model |
+| 5 | Edit | Right click opens the aimed object |
+| 6 | Delete | Right click asks, then moves the object to the trash |
+| 7 | Undo / Redo | Left click undoes, right click redoes |
+| 8 | Grid | Right click toggles the grid, sneak + right click opens the editor settings |
+| 9 | Exit editor | Click leaves the mode |
+
+While you hold an object the scroll wheel does not change the slot. Sneak + scroll switches between Move, Rotate and Size, swap hands toggles the grid, drop cancels the grab. While a path is being recorded, a left click with a tool adds a waypoint. Rotating a hologram sets its billboard to `FIXED`.
+
+Only in this mode you can fly, every object has a small name above it (also invisible ones) and the aimed or held object glows. Your game mode stays as it is.
+
+**Your inventory** (including armor, off hand and the item on the cursor) is written to `editor/<uuid>.yml` before it is cleared. It comes back when you leave the mode, log out, die or the plugin stops, and after a crash on your next join. The file is deleted only after the inventory was restored. While the mode is on you cannot drop, move or pick up items, and the tools cannot leave your hotbar.
+
+Tool materials and item models are under `editor.tools` in `config.yml`, names and lore in `gui/editor.yml`.
 
 ### Dialogs
 
-`/display` without arguments opens the object list. From there you can create objects, take the wand, change editor settings and open any object. An object's dialog links to its pages (text, style, position, animation, reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete.
+`/display` without arguments opens the object list. From there you can create objects, switch the editor mode, change editor settings and open any object. An object's dialog links to its pages (text, style, position, animation, reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has a hover tooltip with what it does and the current value.
 
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it closes. Input that was not saved is discarded.
 
@@ -60,7 +67,7 @@ Rotating a hologram with the wand sets its billboard to `FIXED`. The wand item i
 
 ### Undo and trash
 
-- `/display undo` reverts changes, creations, deletions and imports. The history keeps `store.undo-limit` steps (default 50) in `history.yml`.
+- `/display undo` reverts changes, creations, deletions and imports. The Undo tool can also redo. The history keeps `store.undo-limit` steps (default 50) in `history.yml`.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
 
 ## Objects
@@ -153,6 +160,32 @@ Hologram frames play without a trigger (`animation.trigger` only applies to mode
 Looping hologram frames run on the shared server clock: objects with the same frame durations and transition length switch together, also after a reload; `/display play` runs one transition early and then locks back on, while `random-order: true` and `loop: false` keep their own timing.
 
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
+
+## Collision
+
+Objects can stop players from walking through them. No blocks are placed in the world: Java players get invisible shulkers as packet entities, Bedrock players get client-side barrier blocks.
+
+| Key | Meaning |
+|---|---|
+| `collision.mode` | `OFF`, `BOX` (one box around the object) or `PARTS` (a box per larger model part, merged). Default: `BOX` for models, `OFF` for NPCs and holograms (`collision.defaults` in `config.yml`). NPCs and holograms treat `PARTS` like `BOX` |
+| `collision.padding` | Blocks added on every side, negative shrinks (-0.5 to 2) |
+
+Also under **Collision** in the dialog.
+
+| `config.yml` | Meaning |
+|---|---|
+| `collision.range` | Only players this close to the object get its collision (16) |
+| `collision.max-boxes` | Most shulkers per object (24). `PARTS` uses at most a third of it as boxes |
+| `collision.min-size` | Smallest shulker edge in blocks. Shulkers are cubes of at most 3 blocks, so long thin boxes become a row of cubes |
+| `collision.min-part-size`, `collision.merge-slack` | `PARTS`: smaller parts are ignored, boxes are merged while that adds no more than this volume |
+| `collision.stand-without-kick` | Cancel the "flying is not enabled" kick for players standing on a collision |
+| `collision.bedrock.*` | `enabled`, `block`, `min-overlap` (share of a block a box must cover), `max-blocks`, `refresh-millis` |
+
+- Boxes are axis aligned. A model turned by 45 degrees gets a wider box; use `PARTS` for arches, lamps with arms and other shapes you walk under.
+- Collision uses the resting pose of a model, not its animation.
+- Bedrock collision is block sized and only replaces air. Geyser draws invisible shulkers and cannot seat them on display entities, so Bedrock does not get the shulkers.
+- A click on a collision counts as a click on the object. While you grab an object in editor mode, its collision is off for you.
+- Dialog buttons live in lists in `gui/hologram.yml`, and lists are not merged on update: delete that file once to get the **Collision** button.
 
 ## Reactions and templates
 
@@ -260,9 +293,11 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `objects/` | One YAML file per object | Reloaded live |
 | `models/` | Model JSON files | Reloaded live |
 | `templates/`, `templates.yml` | Own and built-in reaction templates | Reloaded live |
+| `editor/` | Inventories of players in editor mode | Do not edit |
 | `config.yml` | Settings and defaults for new objects | `/display reload` |
 | `messages.yml` | All messages | `/display reload` |
-| `gui/hologram.yml` | Dialog layout, labels and icons | `/display reload` |
+| `gui/hologram.yml` | Dialog layout, labels, icons and tooltips | `/display reload` |
+| `gui/editor.yml` | Editor tool names and lore | `/display reload` |
 | `trash/` | Deleted objects and templates | |
 | `skins/` | Skin cache | |
 | `history.yml` | Undo history | |
@@ -284,11 +319,11 @@ A broken object file is reported and left untouched. If a file was changed by ha
 | `/display movehere <name>` | Move an object in front of you | no |
 | `/display tp <name>` | Teleport to an object | no |
 | `/display center <name>` | Centre on its block | yes |
-| `/display grab <name>` | Grab with the editor | no |
+| `/display grab <name>` | Grab with the Move tool (turns editor mode on) | no |
 | `/display set <name> <key> [value]` | Change or remove a setting | yes |
 | `/display play <name>` | Animated hologram: skip to the next transition. Model: play its animation | yes |
 | `/display path <name> add [pause ms]` | Add a waypoint at your position | no |
-| `/display path <name> record` | Toggle waypoint recording with the wand | no |
+| `/display path <name> record` | Toggle waypoint recording (turns editor mode on) | no |
 | `/display path <name> remove [number]` | Remove a waypoint (default: last) | yes |
 | `/display path <name> clear` | Remove all waypoints | yes |
 | `/display emote <name> <wave\|swing\|sit\|look-around> [player]` | Play an NPC emote | yes |
@@ -299,7 +334,7 @@ A broken object file is reported and left untouched. If a file was changed by ha
 | `/display import <id\|file> [name]` | Import a model | no |
 | `/display import fancy [--dry]` | Import Fancy plugins and AsyncHoloAnim | yes |
 | `/display capture [radius] [name]` | Capture display entities into a model | no |
-| `/display wand` | Get the editor wand | no |
+| `/display editor` | Editor mode on or off | no |
 | `/display undo` | Undo the last change | yes |
 | `/display reload` | Reload the plugin | yes |
 | `/display debug` | Show runtime statistics | yes |
@@ -308,7 +343,7 @@ A broken object file is reported and left untouched. If a file was changed by ha
 
 | Permission | Default | Grants |
 |---|---|---|
-| `asyncdisplay.admin` | op | The command, the dialogs and the editor wand |
+| `asyncdisplay.admin` | op | The command, the dialogs and the editor mode |
 
 Viewing objects and using their click actions needs no permission.
 

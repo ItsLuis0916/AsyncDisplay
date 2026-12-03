@@ -102,6 +102,24 @@ interact:
   max-hitbox-width: 6.0
   text-center: 0.125
 
+collision:
+  range: 16
+  max-boxes: 24
+  min-size: 0.25
+  min-part-size: 0.3
+  merge-slack: 0.1
+  stand-without-kick: true
+  defaults:
+    model: BOX
+    npc: "OFF"
+    hologram: "OFF"
+  bedrock:
+    enabled: true
+    block: "minecraft:barrier"
+    min-overlap: 0.3
+    max-blocks: 64
+    refresh-millis: 2000
+
 npc:
   name-gap: 0.2
   eye-height: 0.9
@@ -223,6 +241,8 @@ npc:
         - "<white>Hello %player%"
 
 limits:
+  collision:
+    padding: [-0.5, 2]
   hitbox:
     width: [0.05, 32]
     height: [0.05, 32]
@@ -274,8 +294,31 @@ limits:
       pitch-max: [0, 2]
       radius: [0, 512]
 
-wand:
-  material: BLAZE_ROD
+editor:
+  tools:
+    move: { material: BLAZE_ROD, model: "" }
+    rotate: { material: CLOCK, model: "" }
+    scale: { material: SLIME_BALL, model: "" }
+    create: { material: NETHER_STAR, model: "" }
+    edit: { material: NAME_TAG, model: "" }
+    delete: { material: SHEARS, model: "" }
+    undo: { material: RECOVERY_COMPASS, model: "" }
+    grid: { material: AMETHYST_SHARD, model: "" }
+    exit: { material: RED_DYE, model: "" }
+  highlight:
+    color: aqua
+    every-ticks: 3
+  labels:
+    enabled: true
+    format: "<gray>{name}"
+    range: 32
+    scale: 0.45
+    offset: 0.15
+    background: "#80000000"
+  create:
+    range: 8.0
+    surface-offset: 0.3
+  landing-grace-millis: 10000
   grab-range: 24
   hit-radius: 0.7
   distance:
@@ -294,7 +337,6 @@ wand:
     max: 16.0
     step: 0.1
   actionbar-ticks: 10
-  sneak-left-undo: true
 
 dialog:
   input-width: 300

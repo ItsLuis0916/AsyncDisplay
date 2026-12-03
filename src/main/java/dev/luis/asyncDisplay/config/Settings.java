@@ -1,10 +1,15 @@
 package dev.luis.asyncDisplay.config;
 
+import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.editor.EditorTool;
 import dev.luis.asyncDisplay.model.BedrockView;
 import dev.luis.asyncDisplay.model.Lod;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.render.DisplayStyle;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,73 +66,115 @@ public record Settings(FileConfiguration file) {
         return file.getString("bedrock.object-symbol", "");
     }
 
-    public Material wandMaterial() {
-        Material material = Material.matchMaterial(file.getString("wand.material", "BLAZE_ROD"));
-        return material == null || !material.isItem() ? Material.BLAZE_ROD : material;
+    public Material toolMaterial(EditorTool tool) {
+        Material material = Material.matchMaterial(file.getString("editor.tools." + tool.id() + ".material", "STICK"));
+        return material == null || !material.isItem() || material.isAir() ? Material.STICK : material;
+    }
+
+    public NamespacedKey toolModel(EditorTool tool) {
+        String model = file.getString("editor.tools." + tool.id() + ".model", "");
+        return model.isBlank() ? null : NamespacedKey.fromString(model.toLowerCase(Locale.ROOT));
+    }
+
+    public int highlightTicks() {
+        return Math.max(1, file.getInt("editor.highlight.every-ticks", 3));
+    }
+
+    public String highlightColor() {
+        return file.getString("editor.highlight.color", "aqua").toLowerCase(Locale.ROOT);
+    }
+
+    public boolean editorLabels() {
+        return file.getBoolean("editor.labels.enabled", true);
+    }
+
+    public String editorLabelFormat() {
+        return file.getString("editor.labels.format", "<gray>{name}");
+    }
+
+    public double editorLabelOffset() {
+        return file.getDouble("editor.labels.offset", 0.15D);
+    }
+
+    public DisplayStyle editorLabelStyle() {
+        YamlConfiguration style = new YamlConfiguration();
+        style.set("style.see-through", true);
+        style.set("style.background", file.getString("editor.labels.background", "#80000000"));
+        style.set("style.view-distance", file.getDouble("editor.labels.range", 32.0D));
+        style.set("style.scale", file.getDouble("editor.labels.scale", 0.45D));
+        return DisplayStyle.read(style, 32.0F);
+    }
+
+    public double createRange() {
+        return Math.max(1.0D, file.getDouble("editor.create.range", 8.0D));
+    }
+
+    public double createSurfaceOffset() {
+        return file.getDouble("editor.create.surface-offset", 0.3D);
+    }
+
+    public long landingGraceMillis() {
+        return Math.max(0L, file.getLong("editor.landing-grace-millis", 10000L));
     }
 
     public double grabRange() {
-        return file.getDouble("wand.grab-range", 24.0D);
+        return file.getDouble("editor.grab-range", 24.0D);
     }
 
     public double hitRadius() {
-        return file.getDouble("wand.hit-radius", 0.7D);
+        return file.getDouble("editor.hit-radius", 0.7D);
     }
 
     public double distanceMin() {
-        return file.getDouble("wand.distance.min", 1.0D);
+        return file.getDouble("editor.distance.min", 1.0D);
     }
 
     public double distanceMax() {
-        return Math.max(distanceMin(), file.getDouble("wand.distance.max", 32.0D));
+        return Math.max(distanceMin(), file.getDouble("editor.distance.max", 32.0D));
     }
 
     public double distanceStep() {
-        return file.getDouble("wand.distance.step", 0.5D);
+        return file.getDouble("editor.distance.step", 0.5D);
     }
 
     public double rotateStep() {
-        return file.getDouble("wand.rotate-step", 7.5D);
+        return file.getDouble("editor.rotate-step", 7.5D);
     }
 
     public double scaleStep() {
-        return file.getDouble("wand.scale.step", 0.1D);
+        return file.getDouble("editor.scale.step", 0.1D);
     }
 
     public double scaleMin() {
-        return Math.max(0.01D, file.getDouble("wand.scale.min", 0.1D));
+        return Math.max(0.01D, file.getDouble("editor.scale.min", 0.1D));
     }
 
     public double scaleMax() {
-        return Math.max(scaleMin(), file.getDouble("wand.scale.max", 16.0D));
+        return Math.max(scaleMin(), file.getDouble("editor.scale.max", 16.0D));
     }
 
     public int actionbarTicks() {
-        return Math.max(1, file.getInt("wand.actionbar-ticks", 10));
-    }
-
-    public boolean sneakLeftUndo() {
-        return file.getBoolean("wand.sneak-left-undo", true);
+        return Math.max(1, file.getInt("editor.actionbar-ticks", 10));
     }
 
     public boolean snapEnabled() {
-        return file.getBoolean("wand.snap.enabled", false);
+        return file.getBoolean("editor.snap.enabled", false);
     }
 
     public double snapMove() {
-        return file.getDouble("wand.snap.move-step", 0.5D);
+        return file.getDouble("editor.snap.move-step", 0.5D);
     }
 
     public double snapAngle() {
-        return file.getDouble("wand.snap.rotate-step", 15.0D);
+        return file.getDouble("editor.snap.rotate-step", 15.0D);
     }
 
     public List<Double> snapMoveSteps() {
-        return steps("wand.snap.move-steps", snapMove());
+        return steps("editor.snap.move-steps", snapMove());
     }
 
     public List<Double> snapAngleSteps() {
-        return steps("wand.snap.rotate-steps", snapAngle());
+        return steps("editor.snap.rotate-steps", snapAngle());
     }
 
     private List<Double> steps(String path, double fallback) {
@@ -365,5 +412,54 @@ public record Settings(FileConfiguration file) {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    public double collisionRange() {
+        return Math.max(1.0D, file.getDouble("collision.range", 16.0D));
+    }
+
+    public int collisionMaxBoxes() {
+        return Math.max(1, Math.min(256, file.getInt("collision.max-boxes", 24)));
+    }
+
+    public double collisionMinSize() {
+        return file.getDouble("collision.min-size", 0.25D);
+    }
+
+    public double collisionMinPartSize() {
+        return Math.max(0.0D, file.getDouble("collision.min-part-size", 0.3D));
+    }
+
+    public double collisionMergeSlack() {
+        return Math.max(0.0D, file.getDouble("collision.merge-slack", 0.1D));
+    }
+
+    public boolean collisionStanding() {
+        return file.getBoolean("collision.stand-without-kick", true);
+    }
+
+    public Object collisionDefault(ObjectType type) {
+        return file.get("collision.defaults." + type.name().toLowerCase(java.util.Locale.ROOT),
+                type == ObjectType.MODEL ? "BOX" : "OFF");
+    }
+
+    public boolean collisionBedrock() {
+        return file.getBoolean("collision.bedrock.enabled", true);
+    }
+
+    public String collisionBedrockBlock() {
+        return file.getString("collision.bedrock.block", "minecraft:barrier");
+    }
+
+    public double collisionBedrockMinOverlap() {
+        return Math.max(0.0D, Math.min(1.0D, file.getDouble("collision.bedrock.min-overlap", 0.3D)));
+    }
+
+    public int collisionBedrockMaxBlocks() {
+        return Math.max(0, Math.min(512, file.getInt("collision.bedrock.max-blocks", 64)));
+    }
+
+    public long collisionBedrockRefreshMillis() {
+        return Math.max(250L, file.getLong("collision.bedrock.refresh-millis", 2000L));
     }
 }

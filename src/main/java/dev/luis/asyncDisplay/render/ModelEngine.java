@@ -626,7 +626,7 @@ final class ModelEngine {
     private void advance(Live entry, Watch watch, long now, boolean audible) {
         Playback playback = watch.playback;
         int length = playback.clip.length();
-        long elapsed = Math.max(0L, now - playback.started) / MILLIS_PER_TICK;
+        long elapsed = Math.max(0L, now - playback.started + MILLIS_PER_TICK / 2L) / MILLIS_PER_TICK;
         long target = playback.loop ? elapsed : Math.min(elapsed, length - 1L);
         long from = Math.max(playback.cursor, target - length);
 
@@ -753,6 +753,12 @@ final class ModelEngine {
         if (entry == null || entry.clip == null) return false;
         plays.add(name);
         return true;
+    }
+
+    CollisionEngine.Shape shape(String name) {
+        Live entry = live.get(name);
+        return entry == null ? null : new CollisionEngine.Shape(entry.origin.getWorld(), null,
+                entry.origin.toVector(), entry.yaw, entry.pitch, entry.scale, entry.data);
     }
 
     BoundingBox box(String name) {

@@ -79,6 +79,15 @@ public record NpcSpec(String entity,
         return seated ? (seatedHeight - height) * scale : 0.0D;
     }
 
+    public static double nameTop(double height, double gap, int lines, double row, double scale) {
+        return lines == 0 ? 0.0D : (height + lines * row) * scale + gap;
+    }
+
+    public static int followTicks(boolean rig, int rigTicks, float factor, float followed, int moveTicks) {
+        if (rig) return rigTicks;
+        return factor == followed ? moveTicks : 0;
+    }
+
     public boolean clickable() {
         return !left.isEmpty() || !right.isEmpty();
     }

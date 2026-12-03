@@ -1,0 +1,50 @@
+tools:
+  move:
+    name: "<#00B0FF><b>Move"
+    lore:
+      - "<white>Right click: <gray>grab"
+      - "<white>Scroll: <gray>distance"
+      - "<white>Left click: <gray>place"
+      - "<white>Sneak + right click: <gray>center on block"
+      - "<white>Drop: <gray>cancel the grab"
+  rotate:
+    name: "<#00B0FF><b>Rotate"
+    lore:
+      - "<white>Right click: <gray>grab"
+      - "<white>Scroll: <gray>angle, follows the grid"
+      - "<white>Left click: <gray>place"
+  scale:
+    name: "<#00B0FF><b>Size"
+    lore:
+      - "<white>Right click: <gray>grab"
+      - "<white>Scroll: <gray>bigger or smaller"
+      - "<white>Left click: <gray>place"
+  create:
+    name: "<#00B0FF><b>Create"
+    lore:
+      - "<white>Right click: <gray>new object where you look"
+      - "<white>Sneak + right click: <gray>clone the object"
+      - "<white>Sneak + swap hands: <gray>capture displays"
+  edit:
+    name: "<#00B0FF><b>Edit"
+    lore:
+      - "<white>Right click: <gray>open the object"
+  delete:
+    name: "<#FF0000><b>Delete"
+    lore:
+      - "<white>Right click: <gray>delete after asking"
+  undo:
+    name: "<#00B0FF><b>Undo / Redo"
+    lore:
+      - "<white>Left click: <gray>undo"
+      - "<white>Right click: <gray>redo"
+  grid:
+    name: "<#00B0FF><b>Grid"
+    lore:
+      - "<white>Right click: <gray>grid on or off"
+      - "<white>Sneak + right click: <gray>editor settings"
+      - "<white>Swap hands while holding: <gray>grid on or off"
+  exit:
+    name: "<#FF0000><b>Exit editor"
+    lore:
+      - "<white>Click: <gray>leave and get your inventory back"
