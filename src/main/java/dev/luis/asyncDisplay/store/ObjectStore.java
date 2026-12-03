@@ -36,7 +36,14 @@ public final class ObjectStore {
     public record Change(String name, boolean broken) {
     }
 
-    public record Undone(String name, Result result) {
+    public enum Kind {
+        CHANGE,
+        CREATE,
+        DELETE,
+        IMPORT
+    }
+
+    public record Undone(String name, Result result, Kind kind, List<String> removed, List<String> kept) {
     }
 
     private record Seen(String content, long modified, long size) {
@@ -133,6 +140,27 @@ public final class ObjectStore {
         return result;
     }
 
+    public synchronized Result putAll(Map<String, String> contents) {
+        List<UndoStack.Entry> done = new ArrayList<>();
+        Result result = Result.OK;
+        for (Map.Entry<String, String> entry : contents.entrySet()) {
+            String name = entry.getKey();
+            if (!DisplayObject.validName(name)) {
+                result = Result.INVALID;
+                break;
+            }
+            String before = knownContent(name);
+            result = apply(name, entry.getValue());
+            if (result != Result.OK) break;
+            done.add(new UndoStack.Entry(name, before, entry.getValue()));
+        }
+        if (!done.isEmpty()) {
+            undo.push(UndoStack.Entry.group(done));
+            saveHistory();
+        }
+        return result;
+    }
+
     public synchronized Result delete(String name) {
         String before = knownContent(name);
         if (before == null) return Result.MISSING;
@@ -148,8 +176,23 @@ public final class ObjectStore {
         UndoStack.Entry entry = undo.pop();
         if (entry == null) return null;
         saveHistory();
-        if (!Objects.equals(knownContent(entry.name()), entry.after())) return new Undone(entry.name(), Result.CONFLICT);
-        return new Undone(entry.name(), apply(entry.name(), entry.before()));
+        if (!entry.group().isEmpty()) return undoGroup(entry.group());
+        Kind kind = entry.before() == null ? Kind.CREATE : entry.after() == null ? Kind.DELETE : Kind.CHANGE;
+        Result result = Objects.equals(knownContent(entry.name()), entry.after())
+                ? apply(entry.name(), entry.before()) : Result.CONFLICT;
+        return new Undone(entry.name(), result, kind, List.of(), List.of());
+    }
+
+    private Undone undoGroup(List<UndoStack.Entry> changes) {
+        List<String> removed = new ArrayList<>();
+        List<String> kept = new ArrayList<>();
+        for (UndoStack.Entry change : changes) {
+            String now = knownContent(change.name());
+            if (now == null && change.before() == null) continue;
+            boolean undone = Objects.equals(now, change.after()) && apply(change.name(), change.before()) == Result.OK;
+            (undone ? removed : kept).add(change.name());
+        }
+        return new Undone("", Result.OK, Kind.IMPORT, removed, kept);
     }
 
     private String knownContent(String name) {

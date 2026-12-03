@@ -24,6 +24,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -125,6 +126,8 @@ class FancyImportTest {
         FancyReader.Plan plan = read(fixture("breeze"), name -> false);
         assertEquals(20, plan.count(ObjectType.NPC), plan.notes().toString());
         assertEquals(2, plan.skins().size(), plan.notes().toString());
+        assertTrue(plan.objects().stream().anyMatch(object ->
+                object.config().getString("skin", "").startsWith("http")), plan.notes().toString());
 
         FancyImport.seed(data, plan.skins());
         Map.Entry<String, FancyReader.Skin> entry = plan.skins().entrySet().iterator().next();
@@ -240,27 +243,35 @@ class FancyImportTest {
     }
 
     @Test
-    void importIsOneUndoStep(@TempDir Path root) throws Exception {
+    void importIsAGroupInTheUndoStack(@TempDir Path root) throws Exception {
         ObjectStore store = new ObjectStore(root, 50);
-        ImportHistory history = new ImportHistory(root);
         store.put("old", "type: HOLOGRAM\n");
-        history.add(Map.of("one", "type: HOLOGRAM\n", "two", "type: NPC\n"));
-        store.scan();
-        assertNotNull(store.get("one"));
-
+        Map<String, String> contents = new LinkedHashMap<>();
+        contents.put("one", "type: HOLOGRAM\n");
+        contents.put("two", "type: NPC\n");
+        assertEquals(ObjectStore.Result.OK, store.putAll(contents));
         store.put("old", "type: HOLOGRAM\ncontent: TEXT\n");
-        assertNull(history.undo());
-        store.undo();
+
+        ObjectStore restarted = new ObjectStore(root, 50);
+        restarted.scan();
+        assertEquals(2, restarted.undoSize() - 1);
+        ObjectStore.Undone later = restarted.undo();
+        assertEquals(ObjectStore.Kind.CHANGE, later.kind());
+        assertEquals("old", later.name());
+        assertNotNull(restarted.get("one"));
 
         Files.writeString(root.resolve("objects/two.yml"), "type: NPC\nglow:\n  enabled: true\n");
-        ImportHistory.Undone undone = history.undo();
-        assertEquals(List.of("one"), undone.removed());
-        assertEquals(List.of("two"), undone.kept());
-        store.scan();
-        assertNull(store.get("one"));
-        assertNotNull(store.get("two"));
-        assertNotNull(store.get("old"));
-        assertNull(history.undo());
+        restarted.scan();
+        ObjectStore.Undone imported = restarted.undo();
+        assertEquals(ObjectStore.Kind.IMPORT, imported.kind());
+        assertEquals(List.of("one"), imported.removed());
+        assertEquals(List.of("two"), imported.kept());
+        assertNull(restarted.get("one"));
+        assertNotNull(restarted.get("two"));
+
+        assertEquals(ObjectStore.Kind.CREATE, restarted.undo().kind());
+        assertNull(restarted.get("old"));
+        assertNull(restarted.undo());
     }
 
     private static void write(Path file, String content) throws IOException {

@@ -24,6 +24,10 @@ public record Slider(float start, float end, float step, float initial, double f
         return empty != null && Math.abs(value - empty) < SAME ? null : value;
     }
 
+    public static String shown(double value) {
+        return BigDecimal.valueOf(round(value, 3)).stripTrailingZeros().toPlainString();
+    }
+
     private static double round(double value, int places) {
         return BigDecimal.valueOf(value).setScale(places, RoundingMode.HALF_UP).doubleValue();
     }

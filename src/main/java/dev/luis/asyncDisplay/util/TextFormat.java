@@ -1,11 +1,18 @@
 package dev.luis.asyncDisplay.util;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -15,6 +22,7 @@ public final class TextFormat {
 
     private static final int PARSED_MAX = 4096;
     private static final Map<String, Component> PARSED = new ConcurrentHashMap<>();
+    private static final Map<Component, Component> BEDROCK = new ConcurrentHashMap<>();
 
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
             .character('&')
@@ -50,6 +58,56 @@ public final class TextFormat {
     private static boolean looksLikeMiniMessage(String raw) {
         int open = raw.indexOf('<');
         return open >= 0 && raw.indexOf('>', open) > open;
+    }
+
+    public static Component bedrock(Component component) {
+        if (component == null) return Component.empty();
+        Component cached = BEDROCK.get(component);
+        if (cached != null) return cached;
+        List<Component> runs = new ArrayList<>();
+        StringBuilder text = new StringBuilder();
+        Style[] current = new Style[1];
+        if (!flatten(component, Style.empty(), runs, text, current)) return component;
+        close(runs, text, current[0]);
+        Component flat = runs.size() == 1 ? runs.getFirst() : Component.text().append(runs).build();
+        if (BEDROCK.size() >= PARSED_MAX) BEDROCK.clear();
+        BEDROCK.put(component, flat);
+        return flat;
+    }
+
+    private static boolean flatten(Component node, Style inherited, List<Component> runs, StringBuilder text,
+                                   Style[] current) {
+        if (!(node instanceof TextComponent part)) return false;
+        Style style = node.style().merge(inherited, Style.Merge.Strategy.IF_ABSENT_ON_TARGET);
+        if (!part.content().isEmpty()) {
+            Style named = named(style);
+            if (!named.equals(current[0])) {
+                close(runs, text, current[0]);
+                current[0] = named;
+            }
+            text.append(part.content());
+        }
+        for (Component child : node.children()) {
+            if (!flatten(child, style, runs, text, current)) return false;
+        }
+        return true;
+    }
+
+    private static Style named(Style style) {
+        TextColor color = style.color();
+        Map<TextDecoration, TextDecoration.State> decorations = new EnumMap<>(TextDecoration.class);
+        for (TextDecoration decoration : TextDecoration.values()) {
+            TextDecoration.State state = style.decoration(decoration);
+            if (state != TextDecoration.State.NOT_SET) decorations.put(decoration, state);
+        }
+        return Style.style().color(color == null ? null : NamedTextColor.nearestTo(color))
+                .decorations(decorations).build();
+    }
+
+    private static void close(List<Component> runs, StringBuilder text, Style style) {
+        if (text.isEmpty()) return;
+        runs.add(Component.text(text.toString(), style == null ? Style.empty() : style));
+        text.setLength(0);
     }
 
     public static String plain(String raw) {

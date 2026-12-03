@@ -4,10 +4,23 @@ import java.util.Objects;
 
 public record Page(String object, String form, String path, boolean item, int index, Page parent) {
 
+    public static final String HOME = "@home";
     public static final String LIST = "@list";
+    public static final String SEARCH = "@search";
     public static final String CREATE = "@create";
     public static final String DELETE = "@delete";
     public static final String EDITOR = "@editor";
+    public static final String TEMPLATES = "@templates";
+    public static final String SAVE_TEMPLATE = "@savetemplate";
+    public static final String DELETE_TEMPLATE = "@deletetemplate";
+
+    public static boolean pinsSave(int inputs, int buttons) {
+        return inputs > 0 && buttons == 1;
+    }
+
+    public static Page home() {
+        return new Page(null, HOME, "", false, 0, null);
+    }
 
     public static Page list(int index) {
         return new Page(null, LIST, "", false, index, null);

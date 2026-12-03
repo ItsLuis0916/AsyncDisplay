@@ -3,62 +3,43 @@ symbols:
     main: "<sprite:items:item/name_tag>"
     attach: "<sprite:items:item/lead>"
     npc: "<head:entity/player/wide/steve>"
-    npclook: "<sprite:items:item/golden_helmet>"
-    npcskin: "<head:entity/player/wide/alex>"
-    npcpose: "<sprite:items:item/armor_stand>"
-    npcsize: "<sprite:items:item/spyglass>"
+    npclook: "<head:entity/player/wide/alex>"
     npcequipment: "<sprite:items:item/diamond_chestplate>"
-    npchands: "<sprite:items:item/golden_sword>"
-    npcarmor: "<sprite:items:item/iron_chestplate>"
-    npcbehaviour: "<sprite:items:item/ender_eye>"
-    npclooking: "<sprite:items:item/spyglass>"
-    npcemotes: "<sprite:items:item/cake>"
+    npcbehaviour: "<sprite:blocks:block/redstone_torch>"
+    npcemotes: "<sprite:blocks:block/jukebox_top>"
+    npcrig: "<sprite:items:item/bone>"
     npcactions: "<sprite:items:item/fire_charge>"
-    npcpath: "<sprite:items:item/minecart>"
+    npcpath: "<sprite:items:item/golden_boots>"
     model: "<sprite:items:item/armor_stand>"
-    modelstyle: "<sprite:items:item/spyglass>"
+    modelstyle: "<sprite:items:item/painting>"
     modelanimation: "<sprite:items:item/clock_00>"
-    modeltrigger: "<sprite:items:item/fire_charge>"
-    modelclip: "<sprite:items:item/music_disc_cat>"
     modelbedrock: "<sprite:blocks:block/amethyst_block>"
     text: "<sprite:items:item/writable_book>"
     item: "<sprite:items:item/golden_apple>"
     block: "<sprite:blocks:block/bricks>"
     style: "<sprite:items:item/painting>"
-    stylesize: "<sprite:items:item/spyglass>"
-    stylebackground: "<sprite:items:item/glow_ink_sac>"
-    stylevisibility: "<sprite:items:item/ender_eye>"
-    stylebedrock: "<sprite:blocks:block/amethyst_block>"
     position: "<sprite:items:item/compass_00>"
-    positionxyz: "<sprite:items:item/filled_map>"
-    rotation: "<sprite:items:item/nautilus_shell>"
     animation: "<sprite:items:item/clock_00>"
     playback: "<sprite:items:item/music_disc_cat>"
     rows: "<sprite:blocks:block/ladder>"
-    frames: "<sprite:items:item/filled_map>"
-    frame: "<sprite:items:item/map>"
+    frames: "<sprite:items:item/item_frame>"
+    frame: "<sprite:items:item/glow_item_frame>"
     transition: "<sprite:items:item/feather>"
     slide: "<sprite:items:item/phantom_membrane>"
-    timing: "<sprite:items:item/clock_00>"
+    timing: "<sprite:items:item/sugar>"
     fade: "<sprite:items:item/ghast_tear>"
     bar: "<sprite:items:item/experience_bottle>"
     barshape: "<sprite:items:item/gold_ingot>"
     barplace: "<sprite:items:item/compass_00>"
-    barlook: "<sprite:items:item/painting>"
+    barlook: "<sprite:items:item/blaze_powder>"
     barcolors: "<sprite:items:item/magenta_dye>"
-    bardots: "<sprite:items:item/slime_ball>"
+    bardots: "<sprite:items:item/gold_nugget>"
     sound: "<sprite:items:item/bell>"
-    soundplay: "<sprite:items:item/music_disc_cat>"
-    soundpitch: "<sprite:items:item/goat_horn>"
     interactive: "<sprite:items:item/fire_charge>"
     hover: "<sprite:items:item/spectral_arrow>"
-    hovereffect: "<sprite:items:item/glowstone_dust>"
-    hoverbox: "<sprite:items:item/shulker_shell>"
     switch: "<sprite:items:item/repeater>"
-    switchmotion: "<sprite:items:item/minecart>"
-    switchdirection: "<sprite:items:item/compass_00>"
     hoversound: "<sprite:items:item/goat_horn>"
-    clicksound: "<sprite:items:item/bell>"
+    clicksound: "<sprite:blocks:block/note_block>"
     pages: "<sprite:items:item/book>"
     page: "<sprite:items:item/paper>"
     line: "<sprite:items:item/light_blue_dye>"
@@ -66,6 +47,22 @@ symbols:
     lineplace: "<sprite:items:item/compass_00>"
     linebox: "<sprite:items:item/shulker_shell>"
     linehover: "<sprite:items:item/spectral_arrow>"
+    reactions: "<sprite:items:item/heart_of_the_sea>"
+    reaction: "<sprite:items:item/glow_berries>"
+    reactionwhen: "<sprite:items:item/redstone>"
+    reactioneffect: "<sprite:items:item/glowstone_dust>"
+    reactionmotion: "<sprite:items:item/rabbit_foot>"
+    reactiontiming: "<sprite:items:item/sugar>"
+    templates: "<sprite:items:item/enchanted_book>"
+    savetemplate: "<sprite:items:item/knowledge_book>"
+  trigger:
+    LOOK: "<sprite:items:item/spyglass>"
+    LOOK_AWAY: "<sprite:items:item/prismarine_crystals>"
+    NEAR: "<sprite:items:item/lantern>"
+    LEAVE: "<sprite:items:item/oak_door>"
+    LEFT_CLICK: "<sprite:items:item/iron_sword>"
+    RIGHT_CLICK: "<sprite:items:item/carrot_on_a_stick>"
+    IDLE: "<sprite:items:item/cake>"
   button:
     create: "<sprite:items:item/nether_star>"
     wand: "<sprite:items:item/blaze_rod>"
@@ -74,32 +71,50 @@ symbols:
     back: "<sprite:items:item/arrow>"
     close: "<sprite:items:item/barrier>"
     save: "<sprite:items:item/emerald>"
-    objects: "<sprite:items:item/book>"
-    refresh: "<sprite:items:item/clock_00>"
+    objects: "<sprite:blocks:block/bookshelf>"
+    refresh: "<sprite:blocks:block/sunflower_front>"
     add: "<sprite:items:item/nether_star>"
-    up: "<sprite:items:item/glowstone_dust>"
-    down: "<sprite:items:item/redstone>"
+    up: "<sprite:items:item/lime_dye>"
+    down: "<sprite:items:item/orange_dye>"
     remove: "<sprite:items:item/shears>"
     delete: "<sprite:items:item/lava_bucket>"
     grab: "<sprite:items:item/fishing_rod>"
     movehere: "<sprite:items:item/chorus_fruit>"
-    teleport: "<sprite:items:item/ender_pearl>"
-    duplicate: "<sprite:items:item/paper>"
+    teleport: "<sprite:items:item/ender_eye>"
+    duplicate: "<sprite:items:item/honeycomb>"
     undo: "<sprite:items:item/totem_of_undying>"
     play: "<sprite:items:item/firework_rocket>"
     fromhand: "<sprite:items:item/bundle>"
     trigger: "<sprite:items:item/firework_rocket>"
     copyequipment: "<sprite:items:item/bundle>"
-    addpoint: "<sprite:items:item/slime_ball>"
+    addpoint: "<sprite:items:item/nether_star>"
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     recordpoints: "<sprite:items:item/blaze_rod>"
-    wave: "<sprite:items:item/feather>"
-    swing: "<sprite:items:item/iron_sword>"
-    sit: "<sprite:items:item/saddle>"
-    look-around: "<sprite:items:item/spyglass>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
+    templates: "<sprite:items:item/enchanted_book>"
+    savetemplate: "<sprite:items:item/knowledge_book>"
+    template: "<sprite:items:item/enchanted_book>"
+    filterholograms: "<sprite:items:item/oak_sign>"
+    filternpcs: "<head:entity/player/wide/ari>"
+    filtermodels: "<sprite:items:item/brush>"
+    search: "<sprite:items:item/echo_shard>"
+    sort: "<sprite:items:item/hopper>"
+    nearby: "<sprite:items:item/recovery_compass_00>"
+  emote:
+    wave: "<sprite:items:item/pink_dye>"
+    swing: "<sprite:items:item/golden_sword>"
+    sit: "<sprite:items:item/saddle>"
+    look-around: "<sprite:items:item/spyglass>"
+    nod: "<sprite:items:item/slime_ball>"
+    point: "<sprite:items:item/stick>"
+    clap: "<sprite:items:item/rabbit_hide>"
+    cheer: "<sprite:items:item/cookie>"
+    bow: "<sprite:items:item/bow>"
+    breathe: "<sprite:items:item/wind_charge>"
+    sitting: "<sprite:blocks:block/oak_planks>"
+    other: "<sprite:items:item/music_disc_13>"
   type:
     text: "<sprite:items:item/name_tag>"
     item: "<sprite:items:item/diamond>"
@@ -108,11 +123,15 @@ symbols:
     model: "<sprite:items:item/armor_stand>"
 
 intros:
-  list:
-    - "<gray>All holograms, NPCs and models."
-    - "<gray>Click an object to edit it."
+  deletetemplate:
+    - "<gray>Your own templates. Deleted ones go to the trash folder."
   create:
     - "<gray>The object appears in front of you."
+  templates:
+    - "<gray>Click a template to add its reactions."
+  savetemplate:
+    - "<gray>All reactions of <white>{name} <gray>become a template."
+    - "<gray>Names use a-z, 0-9, _ and -."
   delete:
     - "<gray>The file goes to the trash folder."
     - "<gray>Undo brings it back."
@@ -126,9 +145,13 @@ preview:
   model: "minecraft:armor_stand"
   fallback: "minecraft:barrier"
 
-equipment-screens: [ npcequipment, npchands, npcarmor ]
-state-length: 18
+equipment-screens: [ npcequipment ]
+state-length: 32
 state-width: 250
+
+choices:
+  standard: "Standard"
+  secs: "{value} s"
 
 units:
   plain: { format: "%s: %s" }
@@ -136,6 +159,7 @@ units:
   cm: { format: "%s: %s cm", factor: 100 }
   speed: { format: "%s: %s cm/s", factor: 100 }
   blocks: { format: "%s: %s blocks" }
+  secs: { format: "%s: %s s", factor: 0.001 }
   ms: { format: "%s: %s ms" }
   seconds: { format: "%s: %s s" }
   degrees: { format: "%s: %s°" }
@@ -154,7 +178,7 @@ screens:
   main:
     title: "<#00B0FF>{name}"
     state:
-      - "<sprite:items:item/filled_map> <white>{world}"
+      - "<sprite:items:item/filled_map> <white>{world^}"
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
       - { label: "Text", form: text, when: [ TEXT ] }
@@ -165,6 +189,8 @@ screens:
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
     extra-links:
       - { label: "Attach", form: attach }
+    life-links:
+      - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
     object-actions: [ center, editor ]
 
@@ -181,118 +207,91 @@ screens:
   npc:
     title: "<#00B0FF>{name}"
     state:
-      - "<sprite:items:item/filled_map> <white>{world}"
+      - "<sprite:items:item/filled_map> <white>{world^}"
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
       - { label: "Look", form: npclook }
       - { label: "Equipment", form: npcequipment }
       - { label: "Behaviour", form: npcbehaviour }
+      - { label: "Emotes", form: npcemotes }
+      - { label: "Rig", form: npcrig }
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
-    actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+    life-links:
+      - { label: "Reactions", form: reactions }
+    actions: [ grab, movehere, teleport, duplicate, copyequipment, undo, delete ]
     object-actions: [ center, editor ]
 
   npclook:
     title: "<#00B0FF>{name} <gray>▷ Look"
     state:
-      - "<head:entity/player/wide/alex> <white>{skin|none}  <sprite:items:item/armor_stand> <white>{pose|STANDING}"
-      - "<sprite:items:item/spyglass> <white>{style.scale|1}x  <sprite:items:item/ender_eye> <white>{style.view-distance|48}"
-    links:
-      - { label: "Skin and name", form: npcskin }
-      - { label: "Pose and glow", form: npcpose }
-      - { label: "Size and click box", form: npcsize }
-
-  npcskin:
-    title: "<#00B0FF>{name} <gray>▷ Skin"
-    state:
-      - "<head:entity/player/wide/alex> <white>{skin|none}"
+      - "<gray>Skin, pose, glow, size, click box"
     fields:
-      - { key: entity, type: text, label: "Entity type", default: "minecraft:player" }
-      - { key: skin, type: text, label: "Skin: name, URL, viewer, none", default: "none" }
-      - { key: name, type: lines, label: "Name above the head", height: 56 }
-
-  npcpose:
-    title: "<#00B0FF>{name} <gray>▷ Pose"
-    state:
-      - "<sprite:items:item/armor_stand> <white>{pose|STANDING}  <sprite:items:item/glowstone_dust> <white>{glow.enabled|false}"
-    fields:
+      - { key: skin, type: text, label: "Skin: player name, viewer or none", default: "none" }
+      - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
+      - { key: name, type: lines, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
-      - { key: glow.enabled, type: bool, label: "Glowing", default: false }
-      - { key: glow.color, type: option, label: "Glow colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
-
-  npcsize:
-    title: "<#00B0FF>{name} <gray>▷ Size"
-    state:
-      - "<sprite:items:item/spyglass> <white>{style.scale|1}x  <sprite:items:item/ender_eye> <white>{style.view-distance|48}"
-    fields:
+      - { key: glow.enabled, type: bool, label: "Glow", default: false }
+      - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.view-distance, type: number, label: "View distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
-      - { key: hitbox.width, type: number, label: "Click width, 0 = auto", empty: 0, range: [ 0, 800, 5 ], unit: cm }
-      - { key: hitbox.height, type: number, label: "Click height, 0 = auto", empty: 0, range: [ 0, 800, 5 ], unit: cm }
+      - { key: hitbox.width, type: number, label: "Click box: width (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
+      - { key: hitbox.height, type: number, label: "Click box: height (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
+
+  npcrig:
+    title: "<#00B0FF>{name} <gray>▷ Rig"
+    state:
+      - "<gray>Smooth emotes. Needs a MineSkin key in the config"
+    fields:
+      - { key: rig.enabled, type: bool, label: "Rig: on", default: false }
+      - { key: rig.model, type: option, label: "Rig: arm width", default: AUTO, options: [ AUTO, WIDE, SLIM ] }
+      - { key: rig.idle, type: option, label: "Rig: idle animation", default: "breathe", clips: true }
 
   npcequipment:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
-    links:
-      - { label: "Hands", form: npchands }
-      - { label: "Armor", form: npcarmor }
-    actions: [ copyequipment ]
-
-  npchands:
-    title: "<#00B0FF>{name} <gray>▷ Hands"
+    state:
+      - "<gray>Hands, armor. Copy mine: NPC page"
     fields:
-      - { key: equipment.main-hand, type: text, label: "Main hand" }
-      - { key: equipment.off-hand, type: text, label: "Off hand" }
-    actions: [ copyequipment ]
-
-  npcarmor:
-    title: "<#00B0FF>{name} <gray>▷ Armor"
-    fields:
-      - { key: equipment.helmet, type: text, label: "Helmet" }
-      - { key: equipment.chestplate, type: text, label: "Chestplate" }
-      - { key: equipment.leggings, type: text, label: "Leggings" }
-      - { key: equipment.boots, type: text, label: "Boots" }
-    actions: [ copyequipment ]
+      - { key: equipment.main-hand, type: text, label: "Hand: main", format: id }
+      - { key: equipment.off-hand, type: text, label: "Hand: off", format: id }
+      - { key: equipment.helmet, type: text, label: "Armor: helmet", format: id }
+      - { key: equipment.chestplate, type: text, label: "Armor: chestplate", format: id }
+      - { key: equipment.leggings, type: text, label: "Armor: leggings", format: id }
+      - { key: equipment.boots, type: text, label: "Armor: boots", format: id }
 
   npcbehaviour:
     title: "<#00B0FF>{name} <gray>▷ Behaviour"
     state:
-      - "<sprite:items:item/spyglass> <white>Looking {look.enabled|false}  <sprite:items:item/cake> <white>{emote.idle|NONE}"
-    links:
-      - { label: "Looking", form: npclooking }
-      - { label: "Emotes", form: npcemotes }
-
-  npclooking:
-    title: "<#00B0FF>{name} <gray>▷ Looking"
-    state:
-      - "<sprite:items:item/spyglass> <white>{look.enabled|false}  <sprite:items:item/ender_eye> <white>{look.radius|6}"
+      - "<gray>Looking at players, then idle emote"
     fields:
-      - { key: look.enabled, type: bool, label: "Look at players", default: false }
-      - { key: look.radius, type: number, label: "Look radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
-      - { key: look.mode, type: option, label: "Turns", default: HEAD, options: [ HEAD, BODY ] }
+      - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
+      - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
+      - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
+      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true }
+      - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
   npcemotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
     state:
-      - "<sprite:items:item/cake> <white>{emote.idle|NONE}  <sprite:items:item/clock_00> <white>{emote.idle-seconds|10} s"
-    fields:
-      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, options: [ NONE, WAVE, SWING, SIT, LOOK_AROUND ] }
-      - { key: emote.idle-seconds, type: int, label: "Idle every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
-    actions: [ wave, swing, sit, look-around ]
+      - "<gray>Click an emote to play it"
+    emote-buttons: true
+    links:
+      - { label: "Rig: turn on for all emotes", form: npcrig, unrigged: true }
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
     state:
       - "<sprite:items:item/fire_charge> <white>Right {actions.right#}  <white>Left {actions.left#}"
     fields:
-      - { key: actions.right, type: lines, label: "Right: command: console: message: sound: dialog:", height: 48 }
+      - { key: actions.right, type: lines, label: "Right click: Command, Console, Message, Sound or Dialog", height: 48 }
       - { key: actions.left, type: lines, label: "Left click", height: 48 }
       - { key: actions.cooldown-millis, type: int, label: "Cooldown", default: 500, range: [ 0, 10000, 50 ], unit: ms }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"
     state:
-      - "<sprite:items:item/minecart> <white>Waypoints <#00B0FF>{path.points#}"
+      - "<sprite:items:item/golden_boots> <white>Waypoints <#00B0FF>{path.points#}"
     fields:
       - { key: path.points, type: lines, label: "Waypoints: x y z pause-ms", height: 60 }
       - { key: path.speed, type: number, label: "Speed", default: 2, range: [ 10, 1000, 10 ], unit: speed }
@@ -302,13 +301,15 @@ screens:
   model:
     title: "<#00B0FF>{name}"
     state:
-      - "<sprite:items:item/filled_map> <white>{world}"
+      - "<sprite:items:item/filled_map> <white>{world^}"
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
       - { label: "Size and range", form: modelstyle }
       - { label: "Position", form: position }
       - { label: "Animation", form: modelanimation }
       - { label: "Bedrock", form: modelbedrock }
+    life-links:
+      - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, undo, delete ]
     object-actions: [ center, editor ]
 
@@ -317,43 +318,27 @@ screens:
     state:
       - "<sprite:items:item/armor_stand> <white>{model}"
     fields:
-      - { key: model, type: text, label: "Model file in models/" }
+      - { key: model, type: text, label: "Model name" }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.view-distance, type: number, label: "View distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
 
   modelanimation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
     state:
-      - "<sprite:items:item/fire_charge> <white>{animation.trigger|NONE}  <sprite:items:item/music_disc_cat> <white>{animation.clip|first}"
-    links:
-      - { label: "Trigger", form: modeltrigger }
-      - { label: "Clip and sound", form: modelclip }
-    actions: [ trigger ]
-
-  modeltrigger:
-    title: "<#00B0FF>{name} <gray>▷ Trigger"
-    state:
-      - "<sprite:items:item/fire_charge> <white>{animation.trigger|NONE}  <white>Repeat {animation.repeat|false}"
+      - "<gray>Trigger first, then clip and sound"
     fields:
       - { key: animation.trigger, type: option, label: "Trigger", default: NONE, options: [ NONE, LOOP, CLICK, NEAR ] }
-      - { key: animation.click-button, type: option, label: "Mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
-      - { key: animation.near-radius, type: number, label: "Near radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
-      - { key: animation.repeat, type: bool, label: "Repeat for click and near", default: false }
-    actions: [ trigger ]
-
-  modelclip:
-    title: "<#00B0FF>{name} <gray>▷ Clip"
-    state:
-      - "<sprite:items:item/music_disc_cat> <white>{animation.clip|first}  <sprite:items:item/bell> <white>{animation.sound|matching}"
-    fields:
-      - { key: animation.clip, type: text, label: "Animation name, empty = first" }
-      - { key: animation.sound, type: text, label: "Sound track, empty = matching" }
+      - { key: animation.click-button, type: option, label: "Trigger: mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
+      - { key: animation.near-radius, type: number, label: "Trigger: near radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
+      - { key: animation.repeat, type: bool, label: "Trigger: repeat for click and near", default: false }
+      - { key: animation.clip, type: text, label: "Clip name (empty = first)" }
+      - { key: animation.sound, type: text, label: "Sound track (empty = matching)" }
     actions: [ trigger ]
 
   modelbedrock:
     title: "<#00B0FF>{name} <gray>▷ Bedrock"
     state:
-      - "<sprite:blocks:block/amethyst_block> <white>{bedrock.mode|SIMPLIFIED}"
+      - "<sprite:blocks:block/amethyst_block> <white>{bedrock.mode^|SIMPLIFIED}"
     fields:
       - { key: bedrock.mode, type: option, label: "Bedrock players see", default: SIMPLIFIED, options: [ SIMPLIFIED, "OFF", HOLOGRAM ] }
       - { key: bedrock.text, type: lines, label: "Replacement hologram", height: 70 }
@@ -368,100 +353,55 @@ screens:
   item:
     title: "<#00B0FF>{name} <gray>▷ Item"
     state:
-      - "<sprite:items:item/golden_apple> <white>{item}"
+      - "<sprite:items:item/golden_apple> <white>{item^}"
     fields:
-      - { key: item, type: text, label: "Item" }
+      - { key: item, type: text, label: "Item", format: id }
       - { key: item-transform, type: option, label: "Transform", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
+      - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 60 }
     actions: [ fromhand ]
 
   block:
     title: "<#00B0FF>{name} <gray>▷ Block"
     state:
-      - "<sprite:blocks:block/bricks> <white>{block}"
+      - "<sprite:blocks:block/bricks> <white>{block^}"
     fields:
-      - { key: block, type: text, label: "Block state" }
+      - { key: block, type: text, label: "Block state", format: id }
+      - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 60 }
     actions: [ fromhand ]
 
   style:
     title: "<#00B0FF>{name} <gray>▷ Style"
     state:
-      - "<sprite:items:item/spyglass> <white>{style.scale|1}x  <sprite:items:item/glow_ink_sac> <white>{style.background|transparent}"
-      - "<sprite:items:item/ender_eye> <white>{style.view-distance|48}  <sprite:items:item/painting> <white>{style.billboard|CENTER}"
-    links:
-      - { label: "Size and alignment", form: stylesize }
-      - { label: "Background and text", form: stylebackground }
-      - { label: "Visibility and shadow", form: stylevisibility }
-      - { label: "Bedrock", form: stylebedrock }
-
-  stylesize:
-    title: "<#00B0FF>{name} <gray>▷ Size"
-    state:
-      - "<sprite:items:item/spyglass> <white>{style.scale|1}x  <sprite:items:item/painting> <white>{style.billboard|CENTER}"
+      - "<gray>Size, text, background, view, ground shadow"
     fields:
-      - { key: style.billboard, type: option, label: "Billboard", default: CENTER, options: [ CENTER, FIXED, VERTICAL, HORIZONTAL ] }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
-      - { key: style.alignment, type: option, label: "Alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ] }
-
-  stylebackground:
-    title: "<#00B0FF>{name} <gray>▷ Background"
-    state:
-      - "<sprite:items:item/glow_ink_sac> <white>{style.background|transparent}"
-    fields:
+      - { key: style.billboard, type: option, label: "Facing", default: CENTER, options: [ CENTER, FIXED, VERTICAL, HORIZONTAL ] }
+      - { key: style.alignment, type: option, label: "Text: alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ] }
+      - { key: style.line-width, type: int, label: "Text: line width", default: 1000, range: [ 10, 1000, 10 ], unit: plain }
+      - { key: style.opacity, type: int, label: "Text: opacity", default: 255, range: [ 0, 255, 5 ], unit: plain }
+      - { key: style.shadow, type: bool, label: "Text: shadow", default: true }
       - { key: style.background, type: color, label: "Background", default: transparent }
-      - { key: style.opacity, type: int, label: "Text opacity", default: 255, range: [ 0, 255, 5 ], unit: plain }
-      - { key: style.line-width, type: int, label: "Line width", default: 1000, range: [ 10, 1000, 10 ], unit: plain }
-      - { key: style.shadow, type: bool, label: "Text shadow", default: true }
-
-  stylevisibility:
-    title: "<#00B0FF>{name} <gray>▷ Visibility"
-    state:
-      - "<sprite:items:item/ender_eye> <white>{style.view-distance|48}  <white>See through {style.see-through|false}"
-    fields:
-      - { key: style.view-distance, type: number, label: "View distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
-      - { key: style.see-through, type: bool, label: "See through blocks", default: false }
-      - { key: style.shadow-radius, type: number, label: "Ground shadow radius", default: 0, range: [ 0, 500, 10 ], unit: cm }
-      - { key: style.shadow-strength, type: number, label: "Ground shadow strength", default: 1, range: [ 0, 500, 5 ], unit: percent }
-
-  stylebedrock:
-    title: "<#00B0FF>{name} <gray>▷ Bedrock"
-    state:
-      - "<sprite:blocks:block/amethyst_block> <white>Rows <#00B0FF>{bedrock.text#}"
-    fields:
-      - { key: bedrock.text, type: lines, label: "Bedrock text for item and block" }
+      - { key: style.view-distance, type: number, label: "View: distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
+      - { key: style.see-through, type: bool, label: "View: through blocks", default: false }
+      - { key: style.shadow-radius, type: number, label: "Ground shadow: radius", default: 0, range: [ 0, 500, 10 ], unit: cm }
+      - { key: style.shadow-strength, type: number, label: "Ground shadow: strength", default: 1, range: [ 0, 500, 5 ], unit: percent }
 
   position:
     title: "<#00B0FF>{name} <gray>▷ Position"
     state:
-      - "<sprite:items:item/filled_map> <white>{world}  <#00B0FF>{x} {y} {z}"
-      - "<sprite:items:item/nautilus_shell> <white>{position.yaw|0}° / {position.pitch|0}°"
-    links:
-      - { label: "Coordinates", form: positionxyz }
-      - { label: "Rotation", form: rotation }
-    actions: [ movehere, teleport ]
-    object-actions: [ center ]
-
-  positionxyz:
-    title: "<#00B0FF>{name} <gray>▷ Coordinates"
-    state:
-      - "<sprite:items:item/filled_map> <white>{world}  <#00B0FF>{x} {y} {z}"
+      - "<gray>World and coordinates, then rotation"
     fields:
       - { key: position.world, type: text, label: "World" }
       - { key: position.x, type: number, label: "X" }
       - { key: position.y, type: number, label: "Y" }
       - { key: position.z, type: number, label: "Z" }
-
-  rotation:
-    title: "<#00B0FF>{name} <gray>▷ Rotation"
-    state:
-      - "<sprite:items:item/nautilus_shell> <white>{position.yaw|0}° / {position.pitch|0}°"
-    fields:
-      - { key: position.yaw, type: number, label: "Yaw", default: 0, range: [ -180, 360, 5 ], unit: degrees }
-      - { key: position.pitch, type: number, label: "Pitch", default: 0, range: [ -90, 90, 5 ], unit: degrees }
+      - { key: position.yaw, type: number, label: "Rotation: yaw", default: 0, range: [ -180, 360, 5 ], unit: degrees }
+      - { key: position.pitch, type: number, label: "Rotation: pitch", default: 0, range: [ -90, 90, 5 ], unit: degrees }
 
   animation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
     state:
-      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}  <sprite:items:item/map> <white>Frames {frames#}"
+      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}  <sprite:items:item/item_frame> <white>Frames {frames#}"
     links:
       - { label: "Playback", form: playback }
       - { label: "Rows", form: rows }
@@ -475,7 +415,7 @@ screens:
   playback:
     title: "<#00B0FF>{name} <gray>▷ Playback"
     state:
-      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}  <white>Loop {loop|true}"
+      - "<sprite:items:item/music_disc_cat> <white>Enabled {enabled|true}  <white>Loop {loop|true}"
     fields:
       - { key: enabled, type: bool, label: "Enabled", default: true }
       - { key: loop, type: bool, label: "Loop", default: true }
@@ -497,7 +437,7 @@ screens:
   frames:
     title: "<#00B0FF>{name} <gray>▷ Frames"
     state:
-      - "<sprite:items:item/map> <white>Frames <#00B0FF>{frames#}"
+      - "<sprite:items:item/item_frame> <white>Frames <#00B0FF>{frames#}"
     list:
       path: frames
       item: frame
@@ -508,7 +448,7 @@ screens:
   frame:
     title: "<#00B0FF>{name} <gray>▷ Frame"
     state:
-      - "<sprite:items:item/map> <white>Rows <#00B0FF>{text#}"
+      - "<sprite:items:item/glow_item_frame> <white>Rows <#00B0FF>{text#}"
     fields:
       - { key: text, type: lines, label: "One line per row" }
       - { key: duration-millis, type: int, label: "Duration", default: 4000, range: [ 100, 30000, 100 ], unit: ms }
@@ -516,8 +456,8 @@ screens:
   transition:
     title: "<#00B0FF>{name} <gray>▷ Transition"
     state:
-      - "<sprite:items:item/feather> <white>{transition.type|NONE}  <white>{transition.direction|UP}"
-      - "<sprite:items:item/clock_00> <white>{transition.duration-millis|400} ms  <sprite:items:item/ghast_tear> <white>Fade {transition.fade|true}"
+      - "<sprite:items:item/feather> <white>{transition.type^|NONE}  <white>{transition.direction^|UP}"
+      - "<sprite:items:item/sugar> <white>{transition.duration-millis|400} ms  <sprite:items:item/ghast_tear> <white>Fade {transition.fade|true}"
     links:
       - { label: "Slide", form: slide }
       - { label: "Timing", form: timing }
@@ -526,7 +466,7 @@ screens:
   slide:
     title: "<#00B0FF>{name} <gray>▷ Slide"
     state:
-      - "<sprite:items:item/phantom_membrane> <white>{transition.type|NONE}  <white>{transition.direction|UP}"
+      - "<sprite:items:item/phantom_membrane> <white>{transition.type^|NONE}  <white>{transition.direction^|UP}"
     fields:
       - { key: preset, type: preset, label: "Slide preset" }
       - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE ] }
@@ -536,17 +476,18 @@ screens:
   timing:
     title: "<#00B0FF>{name} <gray>▷ Timing"
     state:
-      - "<sprite:items:item/clock_00> <white>{transition.duration-millis|400} ms  <white>{transition.easing|EASE_IN_OUT}"
+      - "<sprite:items:item/sugar> <white>{transition.duration-millis|400} ms  <white>{transition.easing^|EASE_IN_OUT}"
+      - "<gray>Enter distance -5 cm = same as exit"
     fields:
       - { key: transition.duration-millis, type: int, label: "Duration", default: 400, range: [ 0, 5000, 50 ], unit: ms }
-      - { key: transition.distance, type: number, label: "Distance", default: 0.6, range: [ 0, 500, 5 ], unit: cm }
-      - { key: transition.enter-distance, type: number, label: "Enter distance, -5 = same", empty: -0.05, range: [ -5, 500, 5 ], unit: cm }
+      - { key: transition.distance, type: number, label: "Exit distance", default: 0.6, range: [ 0, 500, 5 ], unit: cm }
+      - { key: transition.enter-distance, type: number, label: "Enter distance", empty: -0.05, range: [ -5, 500, 5 ], unit: cm }
       - { key: transition.easing, type: option, label: "Easing", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
 
   fade:
     title: "<#00B0FF>{name} <gray>▷ Fade"
     state:
-      - "<sprite:items:item/ghast_tear> <white>Fade {transition.fade|true}  <white>{transition.fade-easing|LINEAR}"
+      - "<sprite:items:item/ghast_tear> <white>Fade {transition.fade|true}  <white>{transition.fade-easing^|LINEAR}"
     fields:
       - { key: transition.fade, type: bool, label: "Fade", default: true }
       - { key: transition.fade-millis, type: int, label: "Fade time, 0 = auto", default: 0, range: [ 0, 5000, 50 ], unit: ms }
@@ -556,7 +497,7 @@ screens:
   bar:
     title: "<#00B0FF>{name} <gray>▷ Progress bar"
     state:
-      - "<sprite:items:item/experience_bottle> <white>{mode|NONE}  <white>{grow|RIGHT}"
+      - "<sprite:items:item/experience_bottle> <white>{mode^|NONE}  <white>{grow^|RIGHT}"
     links:
       - { label: "Shape", form: barshape }
       - { label: "Placement", form: barplace }
@@ -567,7 +508,7 @@ screens:
   barshape:
     title: "<#00B0FF>{name} <gray>▷ Bar shape"
     state:
-      - "<sprite:items:item/gold_ingot> <white>{mode|NONE}  <white>{grow|RIGHT}"
+      - "<sprite:items:item/gold_ingot> <white>{mode^|NONE}  <white>{grow^|RIGHT}"
     fields:
       - { key: mode, type: option, label: "Mode", default: NONE, options: [ NONE, BAR, DOTS ] }
       - { key: grow, type: option, label: "Grows towards", default: RIGHT, options: [ RIGHT, LEFT, BOTH ] }
@@ -587,7 +528,7 @@ screens:
   barlook:
     title: "<#00B0FF>{name} <gray>▷ Bar behaviour"
     state:
-      - "<sprite:items:item/painting> <white>Frame colour {follow-frame-color|true}"
+      - "<sprite:items:item/blaze_powder> <white>Frame colour {follow-frame-color|true}"
     fields:
       - { key: follow-frame-color, type: bool, label: "Follow frame colour", default: true }
       - { key: text-shadow, type: bool, label: "Shadow", default: false }
@@ -596,16 +537,18 @@ screens:
   barcolors:
     title: "<#00B0FF>{name} <gray>▷ Bar colours"
     state:
-      - "<sprite:items:item/magenta_dye> <white>Box {backdrop|transparent}"
+      - "<gray>Fill <reset>{foreground*|<#B716FA><st>                    </st>}"
+      - "<gray>Track <reset>{background*|<#4D4D4D><st>                    </st>}"
+      - "<gray>Box <white>{backdrop|transparent}"
     fields:
-      - { key: foreground, type: text, label: "Fill", default: "<#B716FA><st>                    </st>" }
-      - { key: background, type: text, label: "Track", default: "<#4D4D4D><st>                    </st>" }
+      - { key: foreground, type: text, label: "Fill (MiniMessage)", default: "<#B716FA><st>                    </st>" }
+      - { key: background, type: text, label: "Track (MiniMessage)", default: "<#4D4D4D><st>                    </st>" }
       - { key: backdrop, type: color, label: "Box behind the bar", default: transparent }
 
   bardots:
     title: "<#00B0FF>{name} <gray>▷ Dots"
     state:
-      - "<sprite:items:item/slime_ball> <white>Dots <#00B0FF>{dot-count|10}"
+      - "<sprite:items:item/gold_nugget> <white>Dots <#00B0FF>{dot-count|10}"
     fields:
       - { key: dot-count, type: int, label: "Dots", default: 10, range: [ 1, 50, 1 ], unit: plain }
       - { key: dot-symbol, type: text, label: "Dot symbol", default: "⏺" }
@@ -616,28 +559,15 @@ screens:
   sound:
     title: "<#00B0FF>{name} <gray>▷ Sound"
     state:
-      - "<sprite:items:item/bell> <white>{enabled|false}  <white>{key|block.note_block.hat}"
-    links:
-      - { label: "Sound and volume", form: soundplay }
-      - { label: "Pitch and range", form: soundpitch }
-
-  soundplay:
-    title: "<#00B0FF>{name} <gray>▷ Sound and volume"
-    state:
-      - "<sprite:items:item/music_disc_cat> <white>{enabled|false}  <white>{key|block.note_block.hat}"
+      - "<gray>On, sound, volume, pitch, range"
+      - "<sprite:items:item/bell> <white>{key^|block.note_block.hat}"
     fields:
-      - { key: enabled, type: bool, label: "Enabled", default: false }
-      - { key: key, type: text, label: "Sound", default: "minecraft:block.note_block.hat" }
+      - { key: enabled, type: bool, label: "Sound on", default: false }
+      - { key: key, type: text, label: "Sound", default: "minecraft:block.note_block.hat", format: id }
       - { key: volume, type: number, label: "Volume", default: 0.35, range: [ 0, 200, 5 ], unit: percent }
-
-  soundpitch:
-    title: "<#00B0FF>{name} <gray>▷ Pitch and range"
-    state:
-      - "<sprite:items:item/goat_horn> <white>{pitch-min|1.6} to {pitch-max|2}"
-    fields:
-      - { key: pitch-min, type: number, label: "Pitch first row", default: 1.6, range: [ 0, 200, 5 ], unit: percent }
-      - { key: pitch-max, type: number, label: "Pitch last row", default: 2.0, range: [ 0, 200, 5 ], unit: percent }
-      - { key: radius, type: number, label: "Radius", default: 16, range: [ 0, 64, 1 ], unit: blocks }
+      - { key: pitch-min, type: number, label: "Pitch of first row (100% = normal)", default: 1.6, range: [ 0, 200, 5 ], unit: percent }
+      - { key: pitch-max, type: number, label: "Pitch of last row (100% = normal)", default: 2.0, range: [ 0, 200, 5 ], unit: percent }
+      - { key: radius, type: number, label: "Hearing range", default: 16, range: [ 0, 64, 1 ], unit: blocks }
 
   interactive:
     title: "<#00B0FF>{name} <gray>▷ Interaction"
@@ -658,75 +588,49 @@ screens:
   hover:
     title: "<#00B0FF>{name} <gray>▷ Hover"
     state:
-      - "<sprite:items:item/spectral_arrow> <white>{scale|1.3}x  <white>{duration-millis|120} ms"
-    links:
-      - { label: "Effect", form: hovereffect }
-      - { label: "Hit box", form: hoverbox }
-
-  hovereffect:
-    title: "<#00B0FF>{name} <gray>▷ Hover effect"
-    state:
-      - "<sprite:items:item/glowstone_dust> <white>{scale|1.3}x  <white>{duration-millis|120} ms"
+      - "<gray>Effect first, then hit box"
     fields:
-      - { key: scale, type: number, label: "Hover size", default: 1.3, range: [ 50, 300, 5 ], unit: percent }
-      - { key: duration-millis, type: int, label: "Duration", default: 120, range: [ 0, 1000, 10 ], unit: ms }
-      - { key: only-clickable, type: bool, label: "Only clickable rows", default: true }
-
-  hoverbox:
-    title: "<#00B0FF>{name} <gray>▷ Hit box"
-    state:
-      - "<sprite:items:item/shulker_shell> <white>{half-width|0.9} x {half-height|0.5}"
-    fields:
-      - { key: half-width, type: number, label: "Hit half width", default: 0.9, range: [ 0, 500, 5 ], unit: cm }
-      - { key: half-height, type: number, label: "Hit half height", default: 0.5, range: [ 0, 300, 5 ], unit: cm }
-      - { key: max-distance, type: number, label: "Reach", default: 8, range: [ 1, 32, 1 ], unit: blocks }
+      - { key: scale, type: number, label: "Effect: size", default: 1.3, range: [ 50, 300, 5 ], unit: percent }
+      - { key: duration-millis, type: int, label: "Effect: duration", default: 120, range: [ 0, 1000, 10 ], unit: ms }
+      - { key: only-clickable, type: bool, label: "Effect: only clickable rows", default: true }
+      - { key: half-width, type: number, label: "Hit box: half width", default: 0.9, range: [ 0, 500, 5 ], unit: cm }
+      - { key: half-height, type: number, label: "Hit box: half height", default: 0.5, range: [ 0, 300, 5 ], unit: cm }
+      - { key: max-distance, type: number, label: "Hit box: reach", default: 8, range: [ 1, 32, 1 ], unit: blocks }
 
   switch:
     title: "<#00B0FF>{name} <gray>▷ Page switch"
     state:
-      - "<sprite:items:item/repeater> <white>{millis|150} ms  <white>{out-direction|RIGHT} / {in-direction|LEFT}"
-    links:
-      - { label: "Motion", form: switchmotion }
-      - { label: "Direction and easing", form: switchdirection }
-
-  switchmotion:
-    title: "<#00B0FF>{name} <gray>▷ Motion"
-    state:
-      - "<sprite:items:item/minecart> <white>{millis|150} ms  <white>{distance|0.8} blocks"
+      - "<gray>Motion first, then direction and easing"
     fields:
-      - { key: millis, type: int, label: "Duration", default: 150, range: [ 0, 2000, 10 ], unit: ms }
-      - { key: distance, type: number, label: "Distance", default: 0.8, range: [ 0, 500, 5 ], unit: cm }
-      - { key: row-delay-millis, type: int, label: "Row delay", default: 0, range: [ 0, 1000, 10 ], unit: ms }
-
-  switchdirection:
-    title: "<#00B0FF>{name} <gray>▷ Direction and easing"
-    state:
-      - "<sprite:items:item/compass_00> <white>{out-direction|RIGHT} / {in-direction|LEFT}"
-    fields:
-      - { key: out-direction, type: option, label: "Out", default: RIGHT, options: [ RIGHT, LEFT ] }
-      - { key: in-direction, type: option, label: "In", default: LEFT, options: [ LEFT, RIGHT ] }
-      - { key: out-easing, type: option, label: "Out easing", default: EASE_IN_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
-      - { key: in-easing, type: option, label: "In easing", default: EASE_OUT_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
+      - { key: millis, type: int, label: "Motion: duration", default: 150, range: [ 0, 2000, 10 ], unit: ms }
+      - { key: distance, type: number, label: "Motion: distance", default: 0.8, range: [ 0, 500, 5 ], unit: cm }
+      - { key: row-delay-millis, type: int, label: "Motion: row delay", default: 0, range: [ 0, 1000, 10 ], unit: ms }
+      - { key: out-direction, type: option, label: "Direction: out", default: RIGHT, options: [ RIGHT, LEFT ] }
+      - { key: in-direction, type: option, label: "Direction: in", default: LEFT, options: [ LEFT, RIGHT ] }
+      - { key: out-easing, type: option, label: "Easing: out", default: EASE_IN_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
+      - { key: in-easing, type: option, label: "Easing: in", default: EASE_OUT_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
 
   hoversound:
     title: "<#00B0FF>{name} <gray>▷ Hover sound"
     state:
-      - "<sprite:items:item/goat_horn> <white>{enabled|false}  <white>{key|entity.chicken.egg}"
+      - "<sprite:items:item/goat_horn> <white>{enabled|false}"
+      - "<white>{key^|entity.chicken.egg}"
     fields:
       - { key: enabled, type: bool, label: "Enabled", default: false }
-      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg" }
+      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg", format: id }
       - { key: volume, type: number, label: "Volume", default: 0.3, range: [ 0, 200, 5 ], unit: percent }
-      - { key: pitch, type: number, label: "Pitch", default: 1.5, range: [ 0, 200, 5 ], unit: percent }
+      - { key: pitch, type: number, label: "Pitch (100% = normal)", default: 1.5, range: [ 0, 200, 5 ], unit: percent }
 
   clicksound:
     title: "<#00B0FF>{name} <gray>▷ Click sound"
     state:
-      - "<sprite:items:item/bell> <white>{enabled|true}  <white>{key|entity.chicken.egg}"
+      - "<sprite:blocks:block/note_block> <white>{enabled|true}"
+      - "<white>{key^|entity.chicken.egg}"
     fields:
       - { key: enabled, type: bool, label: "Enabled", default: true }
-      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg" }
+      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg", format: id }
       - { key: volume, type: number, label: "Volume", default: 0.5, range: [ 0, 200, 5 ], unit: percent }
-      - { key: pitch, type: number, label: "Pitch", default: 1.2, range: [ 0, 200, 5 ], unit: percent }
+      - { key: pitch, type: number, label: "Pitch (100% = normal)", default: 1.2, range: [ 0, 200, 5 ], unit: percent }
 
   pages:
     title: "<#00B0FF>{name} <gray>▷ Pages"
@@ -796,3 +700,68 @@ screens:
       - { key: hover-group, type: text, label: "Hover group" }
       - { key: static, type: bool, label: "Stays during page switch", default: false }
       - { key: hoverable, type: bool, label: "Hoverable", default: true }
+
+  reactions:
+    title: "<#00B0FF>{name} <gray>▷ Reactions"
+    state:
+      - "<sprite:items:item/heart_of_the_sea> <white>Reactions <#00B0FF>{reactions#}"
+      - "<gray>Only the triggering player sees them"
+    list:
+      path: reactions
+      item: reaction
+      label: reaction
+      new: { trigger: LOOK, effect: POP }
+    actions: [ templates, savetemplate ]
+
+  reaction:
+    title: "<#00B0FF>{name} <gray>▷ Reaction"
+    state:
+      - "<sprite:items:item/glow_berries> <white>{trigger^|LOOK} <gray>▷ <#00B0FF>{effect^|POP}"
+      - "<gray>Pick both and save, then set the details"
+    fields:
+      - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE ] }
+      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+    links:
+      - { label: "Trigger settings", form: reactionwhen }
+      - { label: "Content", form: reactioneffect }
+      - { label: "Size and motion", form: reactionmotion }
+      - { label: "Timing", form: reactiontiming }
+
+  reactionwhen:
+    title: "<#00B0FF>{name} <gray>▷ Trigger settings"
+    state:
+      - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|auto}"
+    fields:
+      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE ] }
+      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
+      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
+
+  reactioneffect:
+    title: "<#00B0FF>{name} <gray>▷ Content"
+    state:
+      - "<sprite:items:item/glowstone_dust> <white>{value^}"
+    fields:
+      - { key: value, type: option, emotes: true, label: "Emote", effects: [ EMOTE ] }
+      - { key: value, type: text, label: "Clip, sound, particle, command, message or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+      - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
+      - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ], effects: [ GLOW ] }
+
+  reactionmotion:
+    title: "<#00B0FF>{name} <gray>▷ Size and motion"
+    state:
+      - "<sprite:items:item/rabbit_foot> <white>For <#00B0FF>{effect^|POP}"
+    fields:
+      - { key: scale, type: number, label: "Pop size", default: 1.2, range: [ 10, 500, 5 ], unit: percent, effects: [ POP ] }
+      - { key: height, type: number, label: "Float height", default: 0.15, range: [ 0, 200, 1 ], unit: cm, effects: [ BOB ] }
+      - { key: period-millis, type: choice, label: "Float or turn period", choices: [ 0, 1, 2, 3, 4, 6, 8, 12, 20, 30, 60 ], unit: secs, effects: [ BOB, SPIN ] }
+      - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain, effects: [ PARTICLE ] }
+
+  reactiontiming:
+    title: "<#00B0FF>{name} <gray>▷ Timing"
+    state:
+      - "<sprite:items:item/sugar> <white>Delay <#00B0FF>{delay-millis|0} <white>ms"
+    fields:
+      - { key: delay-millis, type: int, label: "Delay", default: 0, empty: 0, range: [ 0, 10, 0.1 ], unit: secs }
+      - { key: duration-millis, type: int, label: "Duration, 0 = automatic", default: 0, empty: 0, range: [ 0, 60, 0.5 ], unit: secs }
+      - { key: cooldown-millis, type: int, label: "Cooldown", default: 0, empty: 0, range: [ 0, 600, 0.5 ], unit: secs }
+      - { key: cancel-on-end, type: bool, label: "Cancel delay when it ends early", default: true, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE ] }

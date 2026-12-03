@@ -4,14 +4,33 @@ players-only: "{prefix}<#FF0000>Only players can use this."
 reloaded: "{prefix}Configuration reloaded."
 
 help:
-  - "{prefix}<#00B0FF>/display <white>- object list"
+  - "{prefix}<#00B0FF>/display <white>- menu"
   - "<#00B0FF>/display create [name] [text|item|block]"
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
   - "<#00B0FF>/display set <name> <key> [value]"
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
-  - "<#00B0FF>/display list|wand|undo|reload|debug"
+  - "<#00B0FF>/display list [all|holograms|npcs|models] [search] [page]"
+  - "<#00B0FF>/display wand|undo|reload|debug"
+
+help-template:
+  - "<#00B0FF>/display template list <white>- reaction templates"
+  - "<#00B0FF>/display template save|apply <template> <object>"
+  - "<#00B0FF>/display template delete <template>"
+
+template:
+  header: "{prefix}<#00B0FF>{count} <white>templates"
+  entry: "<#00B0FF>{name} <gray>{label}"
+  saved: "{prefix}Template <#00B0FF>{name} <white>saved."
+  applied: "{prefix}<#00B0FF>{name} <white>added to <#00B0FF>{object}<white>."
+  unknown: "{prefix}<#FF0000>There is no template called {name}."
+  bad-name: "{prefix}<#FF0000>Template names use a-z, 0-9, _ and -, up to 48 characters."
+  empty: "{prefix}<#FF0000>{name} has no reactions."
+  failed: "{prefix}<#FF0000>Could not save template {name}."
+  deleted: "{prefix}<white>Template <#00B0FF>{name} <white>moved to the trash."
+  shipped: "{prefix}<#FF0000>{name} comes with the plugin and cannot be deleted."
+  delete-failed: "{prefix}<#FF0000>Could not delete template {name}."
 
 help-center:
   - "<#00B0FF>/display center <name> <white>- move to the block centre"
@@ -19,12 +38,21 @@ help-center:
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
-  - "<#00B0FF>/display emote <name> <wave|swing|sit|look-around> [player]"
+  - "<#00B0FF>/display emote <name> <emote> [player] <white>- wave, nod, point, clap, cheer, bow, and your own ones"
 
 debug:
   - "{prefix}Objects <#00B0FF>{objects} <white>rendered <#00B0FF>{rendered}"
   - "{prefix}Viewers <#00B0FF>{viewers} <white>client entities <#00B0FF>{entities}"
   - "{prefix}Last tick <#00B0FF>{micros} µs <white>undo steps <#00B0FF>{undo}"
+
+debug-packets:
+  - "{prefix}Packets: holograms <#00B0FF>{holograms} <white>NPCs <#00B0FF>{npcs} <white>reactions <#00B0FF>{reactions}"
+
+hint:
+  frames-not-list: "{prefix}<#FF0000>{name}: animation.frames is not a list, nothing animates. Add frames as animation.frames.0.text, .1.text and so on."
+  frames-disabled: "{prefix}<#00B0FF>{name}<white>: frames saved, but animation.enabled is false. They play after /display set {name} animation.enabled true"
+  frames-unused: "{prefix}<#00B0FF>{name}<white>: only text holograms play animation.frames."
+  frames-paged: "{prefix}<#00B0FF>{name}<white>: clickable pages are on, so the frames are not shown."
 
 debug-models:
   - "{prefix}Models <#00B0FF>{models} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
@@ -32,6 +60,14 @@ debug-models:
 
 debug-npcs:
   - "{prefix}NPCs <#00B0FF>{npcs} <white>viewers <#00B0FF>{viewers}"
+
+debug-rig:
+  - "{prefix}Rigs <#00B0FF>{rigs} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
+  - "{prefix}Rig packets <#00B0FF>{packets} <white>tick <#00B0FF>{micros} µs"
+
+debug-life:
+  - "{prefix}Reactive objects <#00B0FF>{objects} <white>watching <#00B0FF>{watching} <white>running <#00B0FF>{running}"
+  - "{prefix}Checks <#00B0FF>{checks} <white>changes <#00B0FF>{changes} <white>tick <#00B0FF>{micros} µs"
 
 npc:
   not-npc: "{prefix}<#FF0000>{name} is not a loaded NPC."
@@ -44,9 +80,11 @@ npc:
   emote: "{prefix}<#00B0FF>{name} <white>plays <#00B0FF>{emote}<white>."
   unknown-emote: "{prefix}<#FF0000>Use {allowed}."
   no-player: "{prefix}<#FF0000>{name} is not online."
-  skin-no-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml: {name}"
+  emote-unsupported: "{prefix}<#FF0000>{name} ({entity}) cannot show {emote}. It can show: {allowed}."
   peaceful: "{prefix}<#FF0000>{name} stays invisible: the client hides {entity} while the world is on Peaceful."
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
+  rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs a MineSkin key in the config. It stays a player NPC."
+  rig-upload-failed: "{prefix}<#FF0000>Rig skin upload failed ({name}). Retrying later, the NPC stays a player NPC."
 
 model:
   fetching: "{prefix}Loading BDEngine export <#00B0FF>{id}<white>."
@@ -65,8 +103,9 @@ capture:
   too-many: "{prefix}<#FF0000>{count} displays, the limit per model is {limit}."
 
 list:
-  header: "{prefix}<#00B0FF>{count} <white>objects"
-  entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <gray>{world} {x} {y} {z}"
+  header: "{prefix}{filter} <gray>· {count} results · page {page}/{pages}"
+  near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
+  entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
 
 object:
   created: "{prefix}<#00B0FF>{name} <white>created."
@@ -83,6 +122,7 @@ object:
   centered: "{prefix}<#00B0FF>{name} <white>centred on its block."
 
 invalid:
+  index: "{prefix}<#FF0000>{key}: list entries are numbered 0, 1, 2 without gaps. Add them one by one or write the whole list as [first, second]. Nothing saved."
   key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
   number: "{prefix}<#FF0000>{key}: {value} is not a number. Nothing saved."
   int: "{prefix}<#FF0000>{key}: {value} is not a whole number. Nothing saved."
@@ -94,8 +134,7 @@ invalid:
   model: "{prefix}<#FF0000>{key}: there is no model file {value}. Nothing saved."
   color: "{prefix}<#FF0000>{key}: {value} is not a colour. Use transparent, default, #RRGGBB or #AARRGGBB."
   entity: "{prefix}<#FF0000>{key}: {value} is not an entity type. Nothing saved."
-  skin: "{prefix}<#FF0000>{key}: use a player name, a http(s) URL, viewer or none. Nothing saved."
-  skin-key: "{prefix}<#FF0000>Skin by URL needs npc.skin.mineskin-key in config.yml. Nothing saved."
+  skin: "{prefix}<#FF0000>{key}: use a player name, viewer or none. Nothing saved."
   target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
   waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
 
@@ -114,7 +153,11 @@ store:
   scan-failed: "{prefix}<#FF0000>Could not read the objects folder: {name}"
 
 undo:
-  done: "{prefix}Last change on <#00B0FF>{name} <white>undone."
+  change: "{prefix}Last change on <#00B0FF>{name} <white>undone."
+  create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder."
+  delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back."
+  import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}"
+  kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   empty: "{prefix}<#FF0000>Nothing to undo."
 
 wand:
@@ -143,11 +186,44 @@ wand:
     scale: "Size"
 
 dialog:
-  list-title: "<#00B0FF>Objects <gray>({count}) {page}/{pages}"
+  home:
+    title: "<#00B0FF>AsyncDisplay"
+    count: "<gray>{count} objects on this server"
+    count-world: "<gray>{count} objects in this world"
+    create: "New object"
+  browse:
+    input: "<white>Name or text"
+    all: "<white>All objects"
+    search: "<white>Search: <#00B0FF>{search}"
+    world: "<gray>this world"
+    empty: "<gray>no matches"
+    page: "<gray>page {page}/{pages}"
+    separator: " <dark_gray>· "
+    no-match: "<gray>No objects match <#00B0FF>{search}"
+    nothing-near: "<gray>Nothing within <#00B0FF>{radius} m"
+    order:
+      distance: "<gray>nearest first"
+      name: "<gray>name A-Z"
+      changed: "<gray>last changed first"
+    entry: "<white>{name} <gray>· {distance} m"
+    entry-elsewhere: "<white>{name} <gray>· {world}"
+  list:
+    option: "<white>{label} <gray>({count})"
+    sort: "<white>Sort: <gray>{sort}"
+    new-search: "New search"
+    sorts:
+      distance: "Nearest"
+      name: "Name A-Z"
+      changed: "Last changed"
   create-title: "<#00B0FF>Create object"
   delete-title: "<#FF0000>Delete {name}?"
   entry: "{key}. {text}"
   entry-named: "{key}"
+  reaction: "{key}. {trigger} ▷ {effect}"
+  templates-title: "<#00B0FF>{name} <gray>▷ Templates"
+  savetemplate-title: "<#00B0FF>{name} <gray>▷ Save as template"
+  deletetemplate: "Delete a template"
+  deletetemplate-title: "<#00B0FF>Delete templates"
   state-on: "on"
   state-off: "off"
   state-none: "-"
@@ -162,6 +238,7 @@ dialog:
     snap: "Grid snapping"
     move: "Move step"
     angle: "Turn step"
+    world: "Only this world"
     move-value: "{value} block"
     angle-value: "{value}°"
   content:
@@ -169,6 +246,151 @@ dialog:
     item: "Item"
     block: "Block"
     npc: "NPC"
+  emote:
+    wave: "Wave"
+    swing: "Swing arm"
+    sit: "Sit down"
+    look-around: "Look around"
+    nod: "Nod"
+    point: "Point"
+    clap: "Clap"
+    cheer: "Cheer"
+    bow: "Bow"
+    breathe: "Breathe"
+    sitting: "Stay seated"
+  rig-only: "<gray>Only with Rig: {emotes}"
+  rig-only-choice: "{emote} (only with Rig)"
+  world:
+    nether: "Nether"
+    the_end: "The End"
+  option:
+    common:
+      none: "None"
+      left: "Left"
+      right: "Right"
+      up: "Up"
+      down: "Down"
+      forward: "Forward"
+      backward: "Backward"
+      center: "Centered"
+      linear: "Linear"
+      ease-in: "Ease in"
+      ease-out: "Ease out"
+      ease-in-out: "Ease in and out"
+      ease-in-cubic: "Strong ease in"
+      ease-out-cubic: "Strong ease out"
+      ease-in-out-cubic: "Strong ease in and out"
+      ease-out-back: "Overshoot"
+      ease-out-elastic: "Elastic"
+      ease-out-bounce: "Bounce"
+      black: "Black"
+      dark-blue: "Dark blue"
+      dark-green: "Dark green"
+      dark-aqua: "Dark aqua"
+      dark-red: "Dark red"
+      dark-purple: "Dark purple"
+      gold: "Gold"
+      gray: "Gray"
+      dark-gray: "Dark gray"
+      blue: "Blue"
+      green: "Green"
+      aqua: "Aqua"
+      red: "Red"
+      light-purple: "Light purple"
+      yellow: "Yellow"
+      white: "White"
+    pose:
+      standing: "Standing"
+      sneaking: "Sneaking"
+      sleeping: "Sleeping"
+      swimming: "Swimming"
+      sitting: "Sitting"
+    look-mode:
+      head: "Head first"
+      body: "Whole body"
+    rig-model:
+      auto: "Like the skin"
+      wide: "Wide"
+      slim: "Slim"
+    item-transform:
+      ground: "On the ground"
+      fixed: "Item frame"
+      gui: "Inventory icon"
+      head: "On the head"
+      thirdperson-righthand: "Right hand, from outside"
+      thirdperson-lefthand: "Left hand, from outside"
+      firstperson-righthand: "Right hand, own view"
+      firstperson-lefthand: "Left hand, own view"
+    style-billboard:
+      center: "To the player"
+      fixed: "Stays fixed"
+      vertical: "Turns sideways"
+      horizontal: "Tilts up and down"
+    style-alignment:
+      center: "Centered"
+    path-mode:
+      loop: "Loop"
+      bounce: "Back and forth"
+    animation-trigger:
+      none: "Off"
+      loop: "Loop"
+      click: "On click"
+      near: "Player nearby"
+    animation-click-button:
+      any: "Both"
+    click-button:
+      any: "Both"
+    bedrock-mode:
+      simplified: "Simplified model"
+      "off": "Nothing"
+      hologram: "Replacement hologram"
+    transition-type:
+      slide: "Slide"
+    preset:
+      keep: "Keep current"
+      up: "Up"
+      down: "Down"
+      left: "Left"
+      right: "Right"
+      back: "Back"
+      front: "Front"
+      bounce-up: "Out and back, up"
+      bounce-left: "Out and back, left"
+      bounce-right: "Out and back, right"
+      bounce-down: "Out and back, down"
+    mode:
+      none: "Off"
+      bar: "Bar"
+      dots: "Dots"
+    grow:
+      right: "To the right"
+      left: "To the left"
+      both: "Both sides"
+    trigger:
+      look: "Looked at"
+      look-away: "Looked away"
+      near: "Comes near"
+      leave: "Walks away"
+      left-click: "Left click"
+      right-click: "Right click"
+      idle: "Idle"
+    effect:
+      pop: "Pop"
+      glow: "Glow"
+      text: "New text"
+      bob: "Float"
+      spin: "Spin"
+      emote: "Emote"
+      animation: "Animation"
+      sound: "Sound"
+      particle: "Particles"
+      command: "Player command"
+      console: "Console command"
+      message: "Chat message"
+      dialog: "Dialog window"
+    when:
+      always: "Always"
+      alone: "When alone"
   button:
     create: "Create"
     wand: "Editor wand"
@@ -179,7 +401,7 @@ dialog:
     back: "Back"
     close: "Close"
     save: "Save"
-    objects: "All objects"
+    objects: "Main menu"
     refresh: "Refresh"
     add: "Add"
     up: "Move up"
@@ -199,12 +421,16 @@ dialog:
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
     recordpoints: "Wand records waypoints"
-    wave: "Wave"
-    swing: "Swing arm"
-    sit: "Sit down"
-    look-around: "Look around"
     center: "Center on block"
     editor: "Editor settings"
+    templates: "Add from template"
+    savetemplate: "Save as template"
+    filterholograms: "Holograms"
+    filternpcs: "NPCs"
+    filtermodels: "Models"
+    search: "Search"
+    sort: "Sort"
+    nearby: "Nearby"
 
 npc-set-keys:
   - entity
@@ -236,6 +462,9 @@ npc-set-keys:
   - attach.offset.x
   - attach.offset.y
   - attach.offset.z
+  - rig.enabled
+  - rig.model
+  - rig.idle
 
 set-keys:
   - text
@@ -269,14 +498,12 @@ import:
   none: "{prefix}<#FF0000>No FancyNpcs, FancyHolograms or AsyncHoloAnim files found in the plugins folder."
   failed: "{prefix}<#FF0000>Import failed: {reason}"
   remove-fancy: "{prefix}<#FF0000>Remove FancyNpcs, FancyHolograms and AsyncHoloAnim, or everything shows twice."
-  undone: "{prefix}Import undone, <#00B0FF>{count} <white>objects moved to the trash folder."
-  kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   reason:
     unreadable: "skipped, not readable"
     not-spawned: "skipped, spawnEntity is false"
     no-hologram: "animation skipped, there is no hologram {value}"
     version: "skipped, only version 2 is supported (found {value})"
-    skin-key: "skin left out, URL needs npc.skin.mineskin-key: {value}"
+    skin-key: "skin left out, only player names are supported: {value}"
     skin: "skin left out, no cached texture: {value}"
     attribute: "attribute left out: {value}"
     trigger: "action trigger left out: {value}"

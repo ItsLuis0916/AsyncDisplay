@@ -7,6 +7,9 @@ import com.google.gson.JsonParser;
 import dev.luis.asyncDisplay.config.Settings;
 import org.bukkit.configuration.file.YamlConfiguration;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -31,6 +34,9 @@ public final class SkinService implements AutoCloseable {
     private record Entry(Texture texture, long refreshAt, boolean loading) {
     }
 
+    private record Hat(boolean bare, long retryAt) {
+    }
+
     private static final String AGENT = "AsyncDisplay";
     private static final long HOUR = 3_600_000L;
     private static final long MINUTE = 60_000L;
@@ -40,6 +46,7 @@ public final class SkinService implements AutoCloseable {
     private final Supplier<Settings> settings;
     private final BiConsumer<String, String> failure;
     private final Map<String, Entry> cache = new ConcurrentHashMap<>();
+    private final Map<String, Hat> hats = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
     private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "AsyncDisplay-Skins");
@@ -62,6 +69,38 @@ public final class SkinService implements AutoCloseable {
         cache.put(key, new Entry(old, 0L, true));
         if (!io.isShutdown()) io.execute(() -> load(source, old));
         return old;
+    }
+
+    public boolean bareHead(Texture texture) {
+        Hat hat = hats.get(texture.value());
+        if (hat != null && System.currentTimeMillis() < hat.retryAt()) return hat.bare();
+        hats.put(texture.value(), new Hat(false, Long.MAX_VALUE));
+        if (!io.isShutdown()) io.execute(() -> inspect(texture.value()));
+        return false;
+    }
+
+    private void inspect(String value) {
+        URI source = LegacySkin.source(value, settings.get().skinTextureHost());
+        if (source == null) return;
+        try {
+            HttpResponse<byte[]> response = http.send(request(source.toString()).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            BufferedImage image = response.statusCode() == OK
+                    ? ImageIO.read(new ByteArrayInputStream(response.body())) : null;
+            hats.put(value, image == null ? retry() : new Hat(LegacySkin.hidesHat(image), Long.MAX_VALUE));
+        } catch (IOException | RuntimeException exception) {
+            hats.put(value, retry());
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private Hat retry() {
+        return new Hat(false, System.currentTimeMillis() + settings.get().skinRetryMinutes() * MINUTE);
+    }
+
+    public void warn(String message, String name) {
+        failure.accept(message, name);
     }
 
     public void forgetFailures() {
@@ -87,7 +126,7 @@ public final class SkinService implements AutoCloseable {
                 }
             }
             if (source.type() == SkinSource.Type.URL && settings.get().mineSkinKey().isBlank()) {
-                failed(key, stale, "npc.skin-no-key", source.value());
+                failed(key, stale, "npc.skin-failed", source.value());
                 return;
             }
             Texture texture = source.type() == SkinSource.Type.URL ? url(source.value()) : name(source.value());

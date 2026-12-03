@@ -1,3 +1,309 @@
 # AsyncDisplay
 
-Holograms, NPCs and display-entity models for Paper and Folia 26.x, drawn with packets only.
+AsyncDisplay is a plugin for holograms, NPCs and display-entity models on Paper and Folia. Everything is drawn with packets only, so nothing is added to your world as a real entity. Objects are edited in game with dialogs and an editor wand, and each object is stored as its own YAML file.
+
+## Requirements
+
+- Paper, Folia or Leaf 26.x (the plugin declares `api-version: 26.2`)
+- Java 25
+- [packetevents](https://github.com/retrooper/packetevents) (required)
+- PlaceholderAPI (optional, placeholders in text)
+- Floodgate, usually together with Geyser (optional, Bedrock support)
+
+## Install
+
+1. Put packetevents and the AsyncDisplay jar into `plugins/`.
+2. Start the server. `plugins/AsyncDisplay/` is created with its default files.
+3. Give editors the permission `asyncdisplay.admin` (operators have it by default).
+
+When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml` and `templates.yml` on load.
+
+## Quick start
+
+1. `/display create welcome` creates a text hologram in front of you.
+2. `/display edit welcome` opens its dialog. Under **Text**, write one line per row (MiniMessage works) and save.
+3. `/display wand` gives you the editor wand.
+4. Right click the hologram to grab it, look where you want it, left click to place it.
+5. `/display undo` reverts the last change if needed.
+
+`/ad` is an alias for `/display`. Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters.
+
+## Editor
+
+### Wand
+
+| Input | Action |
+|---|---|
+| Right click | Grab the object you look at |
+| Scroll while holding | Change distance, angle or size, depending on the mode |
+| Sneak + scroll while holding | Switch mode: Move, Rotate, Size |
+| Left click while holding | Place |
+| Sneak + right click | Open the dialog of the held or aimed object |
+| Sneak + left click | Undo |
+| Swap hands while holding | Grid on or off |
+| Sneak + swap hands (not holding) | Capture the display entities you look at into a model |
+| Drop the wand while holding | Cancel the grab |
+| Left click while recording a path | Add a waypoint |
+
+Rotating a hologram with the wand sets its billboard to `FIXED`. The wand item is `wand.material` in `config.yml` (default `BLAZE_ROD`).
+
+### Dialogs
+
+`/display` without arguments opens the object list. From there you can create objects, take the wand, change editor settings and open any object. An object's dialog links to its pages (text, style, position, animation, reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete.
+
+**Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it closes. Input that was not saved is discarded.
+
+### Grid and Center
+
+- **Editor settings** (in the dialogs) turns grid snapping on and sets the move step (default choices 1, 0.5, 0.25 blocks) and turn step (15 or 45 degrees). The setting is stored per player and applies while you hold an object.
+- `/display center <name>` (or **Center on block**) moves an object to the centre of its block.
+
+### Undo and trash
+
+- `/display undo` reverts changes, creations, deletions and imports. The history keeps `store.undo-limit` steps (default 50) in `history.yml`.
+- Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
+
+## Objects
+
+### Hologram
+
+Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`.
+
+| Key | Meaning |
+|---|---|
+| `text` | List of rows (MiniMessage) |
+| `item`, `item-transform` | Shown item and its display transform |
+| `block` | Block state |
+| `style.scale`, `style.view-distance` | Size and visibility range |
+| `style.billboard` | `CENTER`, `FIXED`, `VERTICAL`, `HORIZONTAL` |
+| `style.background` | `transparent`, `default`, `#RRGGBB` or `#AARRGGBB` |
+| `style.alignment`, `style.line-width`, `style.opacity`, `style.shadow`, `style.see-through` | Text appearance |
+| `animation.*` | Frames, transitions, progress bar, sound, hover and clickable pages (text holograms) |
+| `bedrock.text` | Replacement text for Bedrock players (item and block holograms) |
+
+Clickable page lines accept `page-next`, `page-prev`, `page:<x>`, `command:<command>` and `message:<text>`.
+
+If PlaceholderAPI is installed, placeholders are resolved per viewer. `%player%` works without it.
+
+### Model
+
+A model is a set of display parts read from a file in `models/`. See [Importing](#importing).
+
+| Key | Meaning |
+|---|---|
+| `model` | File name in `models/` without `.json` |
+| `style.scale`, `style.view-distance` | Size and visibility range |
+| `animation.trigger` | `NONE`, `LOOP`, `CLICK`, `NEAR` |
+| `animation.click-button` | `ANY`, `LEFT`, `RIGHT` |
+| `animation.near-radius` | Radius for `NEAR` |
+| `animation.repeat` | Repeat for click and near triggers |
+| `animation.clip`, `animation.sound` | Clip name (empty = first) and sound track |
+| `bedrock.mode`, `bedrock.text` | See [Bedrock](#bedrock) |
+
+### NPC
+
+`/display create <name> npc [entity]`. The default entity is a player.
+
+| Key | Meaning |
+|---|---|
+| `entity` | Entity type |
+| `skin` | Player name, `viewer` (the skin of whoever looks) or `none` |
+| `name` | Rows above the head |
+| `pose` | `STANDING`, `SNEAKING`, `SLEEPING`, `SWIMMING`, `SITTING` |
+| `glow.enabled`, `glow.color` | Glow outline |
+| `look.enabled`, `look.radius`, `look.mode` | Turn towards players (`HEAD` or `BODY`) |
+| `equipment.main-hand`, `.off-hand`, `.helmet`, `.chestplate`, `.leggings`, `.boots` | Items |
+| `actions.left`, `actions.right`, `actions.cooldown-millis` | Click actions |
+| `path.points`, `path.speed`, `path.mode` | Walk path, waypoints as `x y z pause-ms`, mode `LOOP` or `BOUNCE` |
+| `emote.idle`, `emote.idle-seconds` | `NONE`, `WAVE`, `SWING`, `SIT`, `LOOK_AROUND` |
+| `hitbox.width`, `hitbox.height` | Click box (0 = automatic) |
+
+Click actions are lines of the form `command:`, `console:`, `message:`, `sound:` or `dialog:` followed by the value. `%player%` is replaced with the player name. `console:` runs with console rights. `dialog:` takes an id from `npc.dialogs` in `config.yml` or the key of a registered dialog.
+
+`wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay invisible while the world is on Peaceful.
+
+NPCs and models can carry another object: set `attach.to` to their name, and optionally `attach.offset.x`, `.y`, `.z`.
+
+### Setting values by command
+
+`/display set <name> <key> [value]` changes one key. Leaving out the value removes the key. Values are checked, and ranges can be tightened under `limits` in `config.yml`.
+
+```
+/display set welcome style.scale 1.5
+/display set welcome style.billboard FIXED
+/display set welcome animation.frames.0.text <white>First
+/display set welcome animation.frames.1.text <white>Second
+```
+
+A number in a key is a list position, counted from 0. The next free position adds an entry, a gap is rejected. A whole list can also be written as `[first, second]`.
+
+Hologram frames play without a trigger (`animation.trigger` only applies to models). `animation.enabled` counts as `true` when it is missing. You get a hint when saved frames cannot play: `animation.enabled: false`, clickable pages switched on, an object that is not a text hologram, or `animation.frames` not being a list.
+
+From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
+
+## Reactions and templates
+
+Any object can have a `reactions` list (up to `life.max-reactions-per-object`, default 32). Reactions run per player: only the triggering player sees them.
+
+```yaml
+reactions:
+  - { trigger: LOOK, effect: POP, scale: 1.2 }
+  - { trigger: RIGHT_CLICK, effect: MESSAGE, value: "<green>Hello %player%" }
+```
+
+### Triggers
+
+| Trigger | Fires when |
+|---|---|
+| `LOOK` | A player starts looking at the object |
+| `LOOK_AWAY` | A player stops looking at it |
+| `NEAR` | A player comes within range |
+| `LEAVE` | A player leaves the range |
+| `LEFT_CLICK` | A player left clicks it |
+| `RIGHT_CLICK` | A player right clicks it |
+| `IDLE` | Continuously, or every `every-millis` |
+
+### Effects
+
+| Effect | Does | Main keys |
+|---|---|---|
+| `POP` | Scales the object up | `scale` |
+| `GLOW` | Glow colour | `color` |
+| `TEXT` | Replaces the text | `text` |
+| `BOB` | Floats up and down | `height`, `period-millis` |
+| `SPIN` | Turns | `period-millis` |
+| `EMOTE` | NPC emote: `wave`, `swing`, `sit`, `look-around` | `value` |
+| `ANIMATION` | Plays a model clip | `value` |
+| `SOUND` | Sound for the player | `value`: `sound [volume] [pitch]` |
+| `PARTICLE` | Particles around the object (particles without extra data, or dust) | `value`, `count`, `color` |
+| `COMMAND` | The player runs a command | `value` |
+| `CONSOLE` | The console runs a command | `value` |
+| `MESSAGE` | Chat message | `value` |
+| `DIALOG` | Opens a dialog | `value` |
+
+Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown. Defaults are under `life` in `config.yml`.
+
+### Templates
+
+| Built in | Effect |
+|---|---|
+| `pop-look` | Pop on look |
+| `glow-look` | Glow on look |
+| `wave-near` | NPC waves when you come closer |
+| `float` | Floats gently |
+| `spin` | Turns slowly |
+| `click-sound` | Sound on left and right click |
+
+Use **Add from template** and **Save as template** in the reactions dialog, or the `/display template` commands. Applying a template adds its reactions to the existing ones. Your own templates are saved in `templates/`; only those can be deleted with the command.
+
+## Importing
+
+### BDEngine
+
+- By export id: `/display import <6-digit id> [name]` downloads the export from block-display.com, stores it in `models/` and creates the model in front of you. Export ids expire after about 10 minutes.
+- By file: put the export JSON into `models/` and run `/display import <file name without .json> [name]`.
+
+Models published by others are subject to the Block Display License chosen by their author (BY, BY-NC, BY-ND or BY-NC-ND). Check it before use: https://block-display.com/bdl-licenses
+
+### Capture
+
+`/display capture [radius] [name]` turns the block, item and text display entities around you into a model (default radius 3, maximum 16 blocks). **The captured entities are removed from the world.** On Folia only entities in your current region are taken.
+
+### FancyNpcs, FancyHolograms, AsyncHoloAnim
+
+1. Keep the old plugin folders (`FancyNpcs`, `FancyHolograms`, `AsyncHoloAnim`) in `plugins/`.
+2. Run `/display import fancy --dry`. It reports what would be imported and what would be left out, and writes nothing.
+3. Run `/display import fancy`.
+4. Remove the old plugins, otherwise everything shows twice.
+
+Folder names and conversion settings are under `import` in `config.yml`.
+
+## Bedrock
+
+Bedrock players are detected through Floodgate. Without Floodgate, or with `bedrock.enabled: false`, they receive the same output as Java players.
+
+- Text holograms and NPC names are rendered in a separate flat layout (row spacing `bedrock.line-spacing`). Glow, bob and spin reactions are not applied to it.
+- `POP` does not scale that text on Bedrock. While a pop runs, the text changes instead: `life.bedrock.pop` is `tint` (colour `life.bedrock.pop-color`, default), `bold` or `none`. `bold` shows nothing on text that is already bold.
+- Item and block holograms show `bedrock.text` instead.
+- Models follow `bedrock.mode`:
+
+| Mode | Bedrock players see |
+|---|---|
+| `SIMPLIFIED` (default) | The model without small parts (`models.bedrock.min-size`), at most `models.bedrock.max-parts` parts |
+| `OFF` | Nothing |
+| `HOLOGRAM` | The lines from `bedrock.text` instead of the model |
+
+When a model has no part Bedrock can show, `bedrock.text` of the object or `models.bedrock.fallback-text` (white and bold by default) appears above it, with `models.bedrock.text-background` and `models.bedrock.text-shadow`. Geyser may ignore text size and background: `models.bedrock.text-scale` sets the row spacing, so use bold or more lines for a larger label.
+
+## Files
+
+All paths are relative to `plugins/AsyncDisplay/`.
+
+| Path | Content | Hand edits |
+|---|---|---|
+| `objects/` | One YAML file per object | Reloaded live |
+| `models/` | Model JSON files | Reloaded live |
+| `templates/`, `templates.yml` | Own and built-in reaction templates | Reloaded live |
+| `config.yml` | Settings and defaults for new objects | `/display reload` |
+| `messages.yml` | All messages | `/display reload` |
+| `gui/hologram.yml` | Dialog layout, labels and icons | `/display reload` |
+| `trash/` | Deleted objects and templates | |
+| `skins/` | Skin cache | |
+| `history.yml` | Undo history | |
+
+A broken object file is reported and left untouched. If a file was changed by hand while you edit the same object in game, it is reloaded and nothing is overwritten.
+
+## Commands
+
+| Command | Description | Console |
+|---|---|---|
+| `/display` | Object list dialog (help text on console) | yes |
+| `/display create` | Create dialog | no |
+| `/display create <name> [text\|item\|block]` | Create a hologram | no |
+| `/display create <name> npc [entity]` | Create an NPC | no |
+| `/display edit <name>` | Open the object's dialog | no |
+| `/display list` | List objects | yes |
+| `/display delete <name>` | Move an object to the trash | yes |
+| `/display clone <name> [new name]` | Duplicate an object | yes |
+| `/display movehere <name>` | Move an object in front of you | no |
+| `/display tp <name>` | Teleport to an object | no |
+| `/display center <name>` | Centre on its block | yes |
+| `/display grab <name>` | Grab with the editor | no |
+| `/display set <name> <key> [value]` | Change or remove a setting | yes |
+| `/display play <name>` | Animated hologram: skip to the next transition. Model: play its animation | yes |
+| `/display path <name> add [pause ms]` | Add a waypoint at your position | no |
+| `/display path <name> record` | Toggle waypoint recording with the wand | no |
+| `/display path <name> remove [number]` | Remove a waypoint (default: last) | yes |
+| `/display path <name> clear` | Remove all waypoints | yes |
+| `/display emote <name> <wave\|swing\|sit\|look-around> [player]` | Play an NPC emote | yes |
+| `/display template list` | List templates | yes |
+| `/display template save <template> <object>` | Save an object's reactions as a template | yes |
+| `/display template apply <template> <object>` | Add a template to an object | yes |
+| `/display template delete <template>` | Delete your own template | yes |
+| `/display import <id\|file> [name]` | Import a model | no |
+| `/display import fancy [--dry]` | Import Fancy plugins and AsyncHoloAnim | yes |
+| `/display capture [radius] [name]` | Capture display entities into a model | no |
+| `/display wand` | Get the editor wand | no |
+| `/display undo` | Undo the last change | yes |
+| `/display reload` | Reload the plugin | yes |
+| `/display debug` | Show runtime statistics | yes |
+
+## Permissions
+
+| Permission | Default | Grants |
+|---|---|---|
+| `asyncdisplay.admin` | op | The command, the dialogs and the editor wand |
+
+Viewing objects and using their click actions needs no permission.
+
+## Performance
+
+- Packets only: objects are client-side and cost no server entities.
+- The render tick runs asynchronously every `render.tick-period` ticks (default 1). Viewer range is checked every `render.viewer-check-ticks` ticks; placeholders refresh every `render.placeholder-refresh-millis`.
+- Models use level of detail: beyond the distances in `models.lod-levels`, small parts are not sent. `models.max-parts-per-player` (default 1500) caps the parts one player receives, `models.max-parts-per-model` (default 2000) the size of a model.
+- Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`).
+- `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
+
+## License
+
+License: not decided yet.

@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.store;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,13 @@ import java.util.Map;
 public final class YamlPaths {
 
     private static final String TEXT = "text";
+    private static final String PAGES = "pages";
+
+    public static final class Rejected extends IllegalArgumentException {
+        public Rejected(String path) {
+            super(path);
+        }
+    }
 
     private YamlPaths() {
     }
@@ -44,12 +52,14 @@ public final class YamlPaths {
         for (int i = 0; i < parts.length - 1; i++) {
             if (i > 0) prefix.append('.');
             prefix.append(parts[i]);
-            if (root.get(prefix.toString()) instanceof List<?> list) {
-                Object copy = copy(list);
-                if (!setNested(copy, parts, i + 1, value)) return false;
-                root.set(prefix.toString(), copy);
-                return true;
-            }
+            Object current = root.get(prefix.toString());
+            boolean indexed = numbered(parts[i + 1]) && !parts[i].equals(PAGES);
+            if (!(current instanceof List<?>) && !indexed) continue;
+            if (current == null && value == null) return true;
+            List<Object> list = asList(current);
+            if (list == null || !setNested(list, parts, i + 1, value)) return false;
+            root.set(prefix.toString(), list);
+            return true;
         }
         root.set(path, value);
         return true;
@@ -73,9 +83,15 @@ public final class YamlPaths {
                 }
                 return true;
             }
-            if (index == list.size()) return false;
+            if (index == list.size()) {
+                if (value == null) return true;
+                list.add(container(parts[at + 1]));
+            }
             Object child = list.get(index);
-            if (child instanceof String || child instanceof List<?> && index(parts[at + 1]) < 0) {
+            if (child instanceof String && numbered(parts[at + 1])) {
+                child = new ArrayList<Object>(List.of(child));
+                list.set(index, child);
+            } else if (child instanceof String || child instanceof List<?> && !numbered(parts[at + 1])) {
                 Map<String, Object> map = new LinkedHashMap<>();
                 map.put(TEXT, child);
                 list.set(index, map);
@@ -92,12 +108,37 @@ public final class YamlPaths {
             }
             Object child = map.get(part);
             if (child == null) {
-                child = new LinkedHashMap<String, Object>();
+                if (value == null) return true;
+                child = container(parts[at + 1]);
+                map.put(part, child);
+            } else if (child instanceof String && numbered(parts[at + 1])) {
+                child = new ArrayList<Object>(List.of(child));
                 map.put(part, child);
             }
             return setNested(child, parts, at + 1, value);
         }
         return false;
+    }
+
+    private static boolean numbered(String part) {
+        return part.matches("-?\\d+");
+    }
+
+    private static Object container(String next) {
+        return numbered(next) ? new ArrayList<>() : new LinkedHashMap<String, Object>();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> asList(Object current) {
+        if (current == null) return new ArrayList<>();
+        if (current instanceof List<?> list) return (List<Object>) copy(list);
+        if (!(current instanceof ConfigurationSection section)) return new ArrayList<>(List.of(current));
+        List<String> keys = new ArrayList<>(section.getKeys(false));
+        if (!keys.stream().allMatch(key -> key.matches("\\d{1,9}"))) return null;
+        keys.sort(Comparator.comparingInt(Integer::parseInt));
+        List<Object> list = new ArrayList<>(keys.size());
+        for (String key : keys) list.add(copy(section.get(key)));
+        return list;
     }
 
     private static Object copy(Object value) {

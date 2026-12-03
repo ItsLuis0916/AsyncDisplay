@@ -21,6 +21,11 @@ public final class Placement {
         target.write(config);
     }
 
+    public static Position settled(ObjectType type, Position at, int range, IntToDoubleFunction surface) {
+        if (type == ObjectType.HOLOGRAM) return at;
+        return new Position(at.world(), at.x(), ground(at.y(), range, surface), at.z(), at.yaw(), at.pitch());
+    }
+
     public static double ground(double y, int range, IntToDoubleFunction surface) {
         int at = (int) Math.floor(y);
         double here = surface.applyAsDouble(at);
