@@ -105,15 +105,8 @@ class FindingsTest {
 
     @Test
     void everyFormFieldHasARule() throws Exception {
-        var forms = load("gui/hologram.yml").getConfigurationSection("forms");
-        Map<String, String> bases = Map.ofEntries(
-                Map.entry("animation", "animation"), Map.entry("frame", "animation.frames.0"),
-                Map.entry("transition", "animation"), Map.entry("bar", "animation.bar"),
-                Map.entry("sound", "animation.sound"), Map.entry("interactive", "animation.interactive"),
-                Map.entry("hover", "animation.interactive.hover"), Map.entry("switch", "animation.interactive.switch"),
-                Map.entry("hoversound", "animation.interactive.hover.sound"),
-                Map.entry("clicksound", "animation.interactive.click.sound"),
-                Map.entry("line", "animation.interactive.pages.main.lines.0"));
+        var forms = load("gui/hologram.yml").getConfigurationSection("screens");
+        Map<String, String> bases = DialogLayoutTest.bases(forms);
         for (String name : forms.getKeys(false)) {
             for (Map<?, ?> field : forms.getConfigurationSection(name).getMapList("fields")) {
                 if ("preset".equals(field.get("type"))) continue;

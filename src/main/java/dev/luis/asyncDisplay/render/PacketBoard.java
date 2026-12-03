@@ -27,6 +27,7 @@ public final class PacketBoard {
     private final List<PacketDisplay> rows = new ArrayList<>();
     private final Set<UUID> viewers = new HashSet<>();
     private final Map<Integer, String> perViewerText = new ConcurrentHashMap<>();
+    private final Map<UUID, Double> lifts = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Integer, String>> sentText = new ConcurrentHashMap<>();
 
     private List<Viewer> resolved = new ArrayList<>();
@@ -107,8 +108,23 @@ public final class PacketBoard {
         for (int i = 0; i < rows.size(); i++) {
             PacketDisplay row = rows.get(i);
             row.location(rowLocation(i));
-            for (Viewer viewer : resolved) row.sendTeleport(viewer.player());
+            for (Viewer viewer : resolved) {
+                row.sendTeleport(viewer.player(), lifts.getOrDefault(viewer.player().getUniqueId(), 0.0D));
+            }
         }
+    }
+
+    public void lift(Player viewer, double offset) {
+        UUID uuid = viewer.getUniqueId();
+        if (lifts.getOrDefault(uuid, 0.0D) == offset) return;
+        if (offset == 0.0D) lifts.remove(uuid);
+        else lifts.put(uuid, offset);
+        if (viewers.contains(uuid)) place(viewer);
+    }
+
+    private void place(Player viewer) {
+        double offset = lifts.getOrDefault(viewer.getUniqueId(), 0.0D);
+        for (PacketDisplay row : rows) row.sendTeleport(viewer, offset);
     }
 
     private Location rowLocation(int index) {
@@ -127,7 +143,11 @@ public final class PacketBoard {
             prepare(display);
             rows.add(display);
             forgetRow(index);
-            for (Viewer viewer : resolved) display.spawn(viewer.player());
+            for (Viewer viewer : resolved) {
+                display.spawn(viewer.player());
+                Double offset = lifts.get(viewer.player().getUniqueId());
+                if (offset != null) display.sendTeleport(viewer.player(), offset);
+            }
         }
     }
 
@@ -285,6 +305,7 @@ public final class PacketBoard {
 
     public void sync(Map<UUID, Viewer> online, boolean checkRange) {
         viewers.removeIf(uuid -> !online.containsKey(uuid));
+        lifts.keySet().removeIf(uuid -> !online.containsKey(uuid));
         sentText.keySet().removeIf(uuid -> !viewers.contains(uuid));
 
         if (checkRange) {
@@ -299,6 +320,7 @@ public final class PacketBoard {
                     viewers.add(entry.getKey());
                     sentText.remove(entry.getKey());
                     for (PacketDisplay row : rows) row.spawn(viewer.player());
+                    if (lifts.containsKey(entry.getKey())) place(viewer.player());
                     sendPlaceholderLines(viewer.player());
                 } else if (!should && sees) {
                     viewers.remove(entry.getKey());
@@ -317,6 +339,7 @@ public final class PacketBoard {
     }
 
     public void forgetViewer(UUID uuid) {
+        lifts.remove(uuid);
         if (!viewers.remove(uuid)) return;
         sentText.remove(uuid);
         List<Viewer> remaining = new ArrayList<>(resolved.size());

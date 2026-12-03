@@ -26,12 +26,14 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,6 +60,7 @@ public final class Wand implements Listener {
         private final double center;
         private boolean rotated;
         private boolean model;
+        private Snap snap;
         private Mode mode = Mode.MOVE;
         private int ticks;
         private ScheduledTask task;
@@ -81,6 +84,9 @@ public final class Wand implements Listener {
     private final Supplier<HologramEngine> engine;
     private final ObjectService service;
     private final NamespacedKey key;
+    private final NamespacedKey snapKey;
+    private final NamespacedKey moveKey;
+    private final NamespacedKey angleKey;
     private final Map<UUID, Grab> grabs = new ConcurrentHashMap<>();
     private BiConsumer<Player, String> dialog;
     private Capture capture;
@@ -96,6 +102,9 @@ public final class Wand implements Listener {
         this.engine = engine;
         this.service = service;
         this.key = new NamespacedKey(plugin, "wand");
+        this.snapKey = new NamespacedKey(plugin, "snap");
+        this.moveKey = new NamespacedKey(plugin, "snap_move");
+        this.angleKey = new NamespacedKey(plugin, "snap_angle");
     }
 
     public void dialog(BiConsumer<Player, String> opener) {
@@ -125,6 +134,23 @@ public final class Wand implements Listener {
                 && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
+    public Snap snap(Player player) {
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        Byte on = data.get(snapKey, PersistentDataType.BYTE);
+        return new Snap(on == null ? settings.get().snapEnabled() : on == 1,
+                data.getOrDefault(moveKey, PersistentDataType.DOUBLE, settings.get().snapMove()),
+                data.getOrDefault(angleKey, PersistentDataType.DOUBLE, settings.get().snapAngle()));
+    }
+
+    public void snap(Player player, Snap snap) {
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        data.set(snapKey, PersistentDataType.BYTE, (byte) (snap.on() ? 1 : 0));
+        data.set(moveKey, PersistentDataType.DOUBLE, snap.move());
+        data.set(angleKey, PersistentDataType.DOUBLE, snap.angle());
+        Grab grab = grabs.get(player.getUniqueId());
+        if (grab != null) grab.snap = snap;
+    }
+
     public void grab(Player player, String name) {
         DisplayObject object = service.store().get(name);
         DisplayStyle style = engine.get().style(name);
@@ -143,6 +169,7 @@ public final class Wand implements Listener {
         double center = (bounds.top() + bounds.bottom()) / 2.0D;
         Grab grab = new Grab(object.name(), at, style, center);
         grab.model = object.type() != ObjectType.HOLOGRAM;
+        grab.snap = snap(player);
         Location eye = player.getEyeLocation();
         double distance = at.world().equals(player.getWorld().getName())
                 ? eye.toVector().distance(new Vector(at.x(), at.y() + center, at.z()))
@@ -167,20 +194,26 @@ public final class Wand implements Listener {
                     grab.position.yaw(), grab.position.pitch());
         }
         engine.get().preview(grab.name,
-                new HologramEngine.Preview(grab.position, grab.billboard, (float) grab.scale));
+                new HologramEngine.Preview(shown(grab), grab.billboard, (float) grab.scale));
         if (grab.ticks++ % settings.get().actionbarTicks() == 0) actionbar(player, grab);
+    }
+
+    private static Position shown(Grab grab) {
+        return grab.snap.apply(grab.position, grab.rotated);
     }
 
     private void actionbar(Player player, Grab grab) {
         String value = switch (grab.mode) {
             case MOVE -> format(grab.distance);
-            case ROTATE -> format(grab.position.yaw());
+            case ROTATE -> format(shown(grab).yaw());
             case SCALE -> format(grab.scale);
         };
         player.sendActionBar(messages.get().text("wand.actionbar",
                 "name", grab.name,
                 "mode", messages.get().raw("wand.mode." + grab.mode.name().toLowerCase(Locale.ROOT)),
-                "value", value));
+                "value", value)
+                .append(messages.get().text(grab.snap.on() ? "wand.grid-on" : "wand.grid-off",
+                        "move", number(grab.snap.move()), "angle", number(grab.snap.angle()))));
     }
 
     public void release(Player player, boolean save, Runnable then) {
@@ -195,7 +228,7 @@ public final class Wand implements Listener {
             if (then != null) then.run();
             return;
         }
-        Position position = grab.position;
+        Position position = shown(grab);
         service.edit(player, grab.name, config -> {
             engine.get().place(config, position);
             if (grab.scale != grab.startScale) config.set("style.scale", Math.round(grab.scale * 1000.0D) / 1000.0D);
@@ -299,10 +332,16 @@ public final class Wand implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
-        if (!player.isSneaking() || !isWand(player.getInventory().getItemInMainHand())) return;
+        Grab grab = grabs.get(player.getUniqueId());
+        if (grab == null && (!player.isSneaking() || !isWand(player.getInventory().getItemInMainHand()))) return;
         if (!player.hasPermission(ObjectService.PERMISSION)) return;
         event.setCancelled(true);
-        if (grabbed(player) == null) capture.aimed(player);
+        if (grab == null) {
+            capture.aimed(player);
+            return;
+        }
+        snap(player, grab.snap.toggled());
+        actionbar(player, grab);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -333,7 +372,8 @@ public final class Wand implements Listener {
                     values.distanceMin(), values.distanceMax());
             case ROTATE -> {
                 Position old = grab.position;
-                float yaw = (float) ((old.yaw() + steps * values.rotateStep()) % 360.0D);
+                float yaw = grab.snap.on() ? grab.snap.turn(old.yaw(), steps)
+                        : (float) ((old.yaw() + steps * values.rotateStep()) % 360.0D);
                 grab.position = new Position(old.world(), old.x(), old.y(), old.z(), yaw, old.pitch());
                 grab.billboard = 0;
                 grab.rotated = true;
@@ -369,6 +409,10 @@ public final class Wand implements Listener {
 
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    public static String number(double value) {
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
     private static String format(double value) {

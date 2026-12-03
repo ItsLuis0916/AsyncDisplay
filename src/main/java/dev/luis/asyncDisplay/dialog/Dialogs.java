@@ -4,53 +4,63 @@ import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.ObjectService;
+import dev.luis.asyncDisplay.editor.Snap;
 import dev.luis.asyncDisplay.editor.Wand;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
-import org.bukkit.inventory.PlayerInventory;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class Dialogs {
 
-    private record Page(String object, String form, String path, boolean item, Page parent) {
-    }
-
-    private record Field(String path, String base, String type, Object initial) {
+    private record Field(String id, String path, String base, String type, Object initial) {
     }
 
     private static final String KEEP = "-";
     private static final String NPC = "NPC";
+    private static final String OWN = "c";
 
     private final JavaPlugin plugin;
     private final Supplier<Settings> settings;
@@ -72,46 +82,105 @@ public final class Dialogs {
     }
 
     public void open(Player player, String object) {
-        if (object == null) {
-            list(player, 0);
+        if (object == null) list(player, 0);
+        else render(player, objectPage(object));
+    }
+
+    public void list(Player player, int page) {
+        render(player, Page.list(page));
+    }
+
+    public void create(Player player) {
+        render(player, Page.of(null, Page.CREATE));
+    }
+
+    public void center(CommandSender sender, String name, Consumer<ObjectStore.Result> then) {
+        DisplayObject object = service.store().get(name);
+        Position at = object == null ? null : standing(object);
+        if (at == null) {
+            messages.get().send(sender, "object.unknown", "name", name);
             return;
         }
-        DisplayObject found = service.store().get(object);
-        String form = found == null ? "main" : switch (found.type()) {
+        Position target = Snap.center(at);
+        service.edit(sender, name, config -> engine.get().place(config, target), then);
+    }
+
+    private Position standing(DisplayObject object) {
+        if (object.type() != ObjectType.NPC) return engine.get().position(object.name());
+        Position own = object.position();
+        List<String> points = object.config().getStringList("path.points");
+        WalkPath.Point first = points.isEmpty() ? null : WalkPath.parse(points.get(0));
+        return first == null ? own
+                : new Position(own.world(), first.x(), first.y(), first.z(), own.yaw(), own.pitch());
+    }
+
+    private Page objectPage(String name) {
+        DisplayObject found = service.store().get(name);
+        return Page.of(name, found == null ? "main" : rootForm(found));
+    }
+
+    private static String rootForm(DisplayObject object) {
+        return switch (object.type()) {
             case HOLOGRAM -> "main";
             case MODEL -> "model";
             case NPC -> "npc";
         };
-        show(player, new Page(object, form, "", false, null));
     }
 
-    public void list(Player player, int page) {
-        List<String> names = service.store().all().stream().map(DisplayObject::name).sorted().toList();
+    private static String kind(DisplayObject object) {
+        String kind = object.type() == ObjectType.HOLOGRAM
+                ? object.config().getString("content", "TEXT") : object.type().name();
+        return kind.toLowerCase(Locale.ROOT);
+    }
+
+    private void render(Player player, Page page) {
+        render(player, page, null);
+    }
+
+    private void render(Player player, Page page, Component status) {
+        switch (page.form()) {
+            case Page.LIST -> showList(player, page, status);
+            case Page.CREATE -> showCreate(player, page, status);
+            case Page.DELETE -> confirmDelete(player, page, status);
+            case Page.EDITOR -> showEditor(player, page, status);
+            default -> show(player, page, status);
+        }
+    }
+
+    private void showList(Player player, Page page, Component status) {
+        List<DisplayObject> objects = service.store().all().stream()
+                .sorted(Comparator.comparing(DisplayObject::name)).toList();
         int size = settings.get().dialogPageSize();
-        int pages = Math.max(1, (names.size() + size - 1) / size);
-        int current = Math.max(0, Math.min(pages - 1, page));
+        int pages = Math.max(1, (objects.size() + size - 1) / size);
+        int current = Math.max(0, Math.min(pages - 1, page.index()));
+        Page here = page.at(current);
 
         List<ActionButton> buttons = new ArrayList<>();
-        for (String name : names.subList(Math.min(names.size(), current * size),
-                Math.min(names.size(), (current + 1) * size))) {
-            buttons.add(button(player, Component.text(name), view -> open(player, name)));
+        for (DisplayObject object : objects.subList(Math.min(objects.size(), current * size),
+                Math.min(objects.size(), (current + 1) * size))) {
+            String name = object.name();
+            buttons.add(button(player, iconed("type." + kind(object), Component.text(name)),
+                    view -> render(player, Page.push(here, objectPage(name)))));
         }
-        buttons.add(button(player, label("create"), view -> create(player)));
+        buttons.add(button(player, label("create"),
+                view -> render(player, Page.push(here, Page.of(null, Page.CREATE)))));
         buttons.add(button(player, label("wand"), view -> wand.give(player)));
-        if (current > 0) buttons.add(button(player, label("previous"), view -> list(player, current - 1)));
-        if (current < pages - 1) buttons.add(button(player, label("next"), view -> list(player, current + 1)));
+        buttons.add(editorButton(player, here));
+        if (current > 0) buttons.add(button(player, label("previous"), view -> render(player, here.at(current - 1))));
+        if (current < pages - 1) buttons.add(button(player, label("next"), view -> render(player, here.at(current + 1))));
 
         Component title = messages.get().text("dialog.list-title",
-                "count", String.valueOf(names.size()), "page", String.valueOf(current + 1),
+                "count", String.valueOf(objects.size()), "page", String.valueOf(current + 1),
                 "pages", String.valueOf(pages));
-        send(player, title, List.of(), buttons);
+        send(player, here, title, intro(status, "list"), List.of(), buttons);
     }
 
-    public void create(Player player) {
+    private void showCreate(Player player, Page page, Component status) {
         List<SingleOptionDialogInput.OptionEntry> options = new ArrayList<>();
         for (String content : List.of("TEXT", "ITEM", "BLOCK", NPC)) {
+            String id = content.toLowerCase(Locale.ROOT);
             options.add(SingleOptionDialogInput.OptionEntry.create(content,
-                    messages.get().text("dialog.content." + content.toLowerCase(Locale.ROOT)), options.isEmpty()));
+                    iconed("type." + id, messages.get().text("dialog.content." + id)), options.isEmpty()));
         }
         List<DialogInput> inputs = List.of(
                 DialogInput.text("name", label("name")).width(settings.get().dialogWidth()).build(),
@@ -121,15 +190,59 @@ public final class Dialogs {
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button(player, label("create"), view -> {
             String name = text(view, "name").trim().toLowerCase(Locale.ROOT);
-            Consumer<ObjectStore.Result> then = result -> {
-                if (result == ObjectStore.Result.OK) open(player, name);
-            };
             String content = text(view, "content");
-            if (content.equals(NPC)) service.createNpc(player, name, null, inFront(player), then);
-            else service.create(player, name, content, inFront(player), then);
+            Replies replies = new Replies(player);
+            Consumer<ObjectStore.Result> then = result -> player.getScheduler().run(plugin, task -> {
+                if (result == ObjectStore.Result.OK) {
+                    render(player, Page.push(page.parent(), objectPage(name)), good(heard(replies)));
+                } else {
+                    render(player, page, bad(heard(replies)));
+                }
+            }, null);
+            if (content.equals(NPC)) service.createNpc(replies.sender(), name, null, inFront(player), then);
+            else service.create(replies.sender(), name, content, inFront(player), then);
         }));
-        buttons.add(button(player, label("back"), view -> list(player, 0)));
-        send(player, messages.get().text("dialog.create-title"), inputs, buttons);
+        if (page.parent() == null) buttons.add(objectsButton(player, page));
+        send(player, page, messages.get().text("dialog.create-title"), intro(status, "create"), inputs, buttons);
+    }
+
+    private void showEditor(Player player, Page page, Component status) {
+        Snap snap = wand.snap(player);
+        List<DialogInput> inputs = List.of(
+                DialogInput.bool("snap", messages.get().text("dialog.editor.snap")).initial(snap.on()).build(),
+                steps("move", settings.get().snapMoveSteps(), snap.move()),
+                steps("angle", settings.get().snapAngleSteps(), snap.angle()));
+        List<ActionButton> buttons = List.of(button(player, label("save"), view -> {
+            Boolean on = view.getBoolean("snap");
+            Double move = number(text(view, "move"));
+            Double angle = number(text(view, "angle"));
+            wand.snap(player, new Snap(on == null ? snap.on() : on,
+                    move == null ? snap.move() : move, angle == null ? snap.angle() : angle));
+            render(player, page, messages.get().text("dialog.status.saved"));
+        }));
+        send(player, page, iconed("button.editor", messages.get().text("dialog.editor.title")),
+                intro(status, "editor"), inputs, buttons);
+    }
+
+    private DialogInput steps(String id, List<Double> values, double current) {
+        double selected = values.contains(current) ? current : values.get(0);
+        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
+        for (double value : values) {
+            entries.add(SingleOptionDialogInput.OptionEntry.create(Wand.number(value),
+                    messages.get().text("dialog.editor." + id + "-value", "value", Wand.number(value)),
+                    value == selected));
+        }
+        return DialogInput.singleOption(id, messages.get().text("dialog.editor." + id), entries)
+                .width(settings.get().dialogWidth()).build();
+    }
+
+    private ActionButton editorButton(Player player, Page page) {
+        return button(player, label("editor"),
+                view -> render(player, Page.push(page, Page.of(null, Page.EDITOR))));
+    }
+
+    private ActionButton objectsButton(Player player, Page page) {
+        return button(player, label("objects"), view -> render(player, Page.push(page, Page.list(0))));
     }
 
     public Position inFront(Player player) {
@@ -139,17 +252,19 @@ public final class Dialogs {
         return new Position(player.getWorld().getName(), target.getX(), target.getY(), target.getZ(), yaw, 0.0F);
     }
 
-    private void show(Player player, Page page) {
+    private void show(Player player, Page page, Component status) {
         DisplayObject object = service.store().get(page.object());
         if (object == null) {
             messages.get().send(player, "object.unknown", "name", page.object());
+            Page rest = page.without(page.object());
+            if (rest != null) render(player, rest);
             return;
         }
-        ConfigurationSection form = forms.get().yaml().getConfigurationSection("forms." + page.form());
+        ConfigurationSection form = forms.get().yaml().getConfigurationSection("screens." + page.form());
         if (form == null) return;
         YamlConfiguration config = object.config();
         if (!page.path().isEmpty() && page.item() && YamlPaths.get(config, page.path()) == null) {
-            show(player, page.parent());
+            render(player, page.parent());
             return;
         }
 
@@ -161,22 +276,124 @@ public final class Dialogs {
 
         List<ActionButton> buttons = new ArrayList<>();
         if (!fields.isEmpty()) {
-            buttons.add(save(player, page, label("save"), fields, () -> show(player, page)));
+            buttons.add(button(player, label("save"), view -> edit(player, page, fields, view, null,
+                    saved -> show(player, page,
+                            saved != null ? saved : messages.get().text("dialog.status.unchanged")))));
         }
         links(player, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
-        for (String action : form.getStringList("actions")) {
-            buttons.add(action(player, page, action, fields));
+        for (String key : List.of("actions", "object-actions")) {
+            for (String action : form.getStringList(key)) {
+                buttons.add(action(player, page, action, fields));
+            }
         }
         if (page.item()) itemButtons(player, page, fields, buttons);
 
-        if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> show(player, page)));
-        buttons.add(page.parent() == null
-                ? button(player, label("objects"), view -> list(player, 0))
-                : button(player, label("back"), view -> show(player, page.parent())));
+        if (buttons.isEmpty()) buttons.add(button(player, label("refresh"), view -> show(player, page, null)));
+        boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
+        if (root && page.parent() == null) buttons.add(objectsButton(player, page));
 
-        send(player, TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name())),
-                inputs, buttons);
+        Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
+        send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
+                body(object, page, form, status), inputs, buttons);
+    }
+
+    private List<DialogBody> intro(Component status, String form, String... replacements) {
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        List<Component> lines = forms.get().yaml().getStringList("intros." + form).stream()
+                .map(line -> TextFormat.parse(Messages.fill(line, replacements)))
+                .toList();
+        if (!lines.isEmpty()) body.add(DialogBody.plainMessage(joined(lines), settings.get().dialogWidth()));
+        return body;
+    }
+
+    private static Component joined(List<Component> lines) {
+        return Component.join(JoinConfiguration.newlines(), lines);
+    }
+
+    private List<DialogBody> body(DisplayObject object, Page page, ConfigurationSection form, Component status) {
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+
+        YamlConfiguration config = object.config();
+        Position at = object.position();
+        StateLine state = new StateLine(messages.get().raw("dialog.state-on"), messages.get().raw("dialog.state-off"),
+                messages.get().raw("dialog.state-none"), forms.get().yaml().getInt("state-length"));
+        List<Component> lines = new ArrayList<>();
+        for (String line : form.getStringList("state")) {
+            lines.add(TextFormat.parse(state.fill(line, key -> switch (key) {
+                case "kind" -> kind(object);
+                case "world" -> at.world();
+                case "x" -> at.x();
+                case "y" -> at.y();
+                case "z" -> at.z();
+                default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
+            })));
+        }
+
+        ItemStack shown = preview(object);
+        if (forms.get().yaml().getStringList("equipment-screens").contains(page.form())) {
+            List<ItemStack> worn = worn(config);
+            if (!worn.isEmpty()) {
+                shown = bundle(worn);
+                lines.add(Component.join(JoinConfiguration.commas(true), worn.stream()
+                        .map(item -> Component.translatable(item.translationKey())).toList()));
+            }
+        }
+        var item = DialogBody.item(shown).showDecorations(false);
+        if (!lines.isEmpty()) {
+            item = item.description(DialogBody.plainMessage(joined(lines), forms.get().yaml().getInt("state-width")));
+        }
+        body.add(item.build());
+        return body;
+    }
+
+    private static List<ItemStack> worn(YamlConfiguration config) {
+        List<ItemStack> worn = new ArrayList<>();
+        ConfigurationSection equipment = config.getConfigurationSection("equipment");
+        if (equipment == null) return worn;
+        for (String slot : equipment.getKeys(false)) {
+            ItemStack item = HologramEngine.item(equipment.getString(slot, ""));
+            if (!item.isEmpty()) worn.add(item);
+        }
+        return worn;
+    }
+
+    private static ItemStack bundle(List<ItemStack> content) {
+        ItemStack bundle = new ItemStack(Material.BUNDLE);
+        bundle.editMeta(BundleMeta.class, meta -> meta.setItems(content));
+        return bundle;
+    }
+
+    private ItemStack preview(DisplayObject object) {
+        YamlConfiguration config = object.config();
+        String kind = kind(object);
+        ItemStack stack = switch (kind) {
+            case "item" -> HologramEngine.item(config.getString("item", ""));
+            case "block" -> stack(placed(config.getString("block", "")));
+            case "npc" -> {
+                String entity = config.getString("entity", "minecraft:player").toLowerCase(Locale.ROOT);
+                yield stack(Material.matchMaterial(entity.endsWith("player")
+                        ? forms.get().raw("preview.npc") : entity + "_spawn_egg"));
+            }
+            default -> stack(Material.matchMaterial(forms.get().raw("preview." + kind)));
+        };
+        if (!stack.isEmpty()) return stack;
+        Material fallback = Material.matchMaterial(forms.get().raw("preview.fallback"));
+        return new ItemStack(fallback == null || !fallback.isItem() ? Material.BARRIER : fallback);
+    }
+
+    private static Material placed(String block) {
+        try {
+            return Bukkit.createBlockData(block).getPlacementMaterial();
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    private static ItemStack stack(Material material) {
+        return material == null || material.isAir() || !material.isItem() ? ItemStack.empty() : new ItemStack(material);
     }
 
     private void input(YamlConfiguration config, Page page, Map<?, ?> spec, String id,
@@ -188,12 +405,17 @@ public final class Dialogs {
         Component label = TextFormat.parse(String.valueOf(spec.get("label")));
         int width = settings.get().dialogWidth();
 
+        if (spec.get("range") instanceof List<?> range && range.size() == 3) {
+            slider(spec, range, id, path, page.path(), type, label, YamlPaths.get(config, path), fields, inputs);
+            return;
+        }
         switch (type) {
             case "bool" -> {
                 boolean value = Boolean.parseBoolean(String.valueOf(current));
                 inputs.add(DialogInput.bool(id, label).initial(value).build());
-                fields.add(new Field(path, page.path(), type, value));
+                fields.add(new Field(id, path, page.path(), type, value));
             }
+            case "color" -> color(id, path, page.path(), label, stringify(current), fields, inputs);
             case "option", "preset" -> {
                 List<String> values = new ArrayList<>();
                 if (type.equals("preset")) {
@@ -212,7 +434,7 @@ public final class Dialogs {
                             value.equals(selected)));
                 }
                 inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
-                fields.add(new Field(path, page.path(), type, selected));
+                fields.add(new Field(id, path, page.path(), type, selected));
             }
             default -> {
                 String value = stringify(current);
@@ -220,12 +442,48 @@ public final class Dialogs {
                 TextDialogInput.Builder builder = DialogInput.text(id, label)
                         .width(width).maxLength(max).initial(value);
                 if (type.equals("lines")) {
-                    builder.multiline(TextDialogInput.MultilineOptions.create(null, settings.get().dialogTextHeight()));
+                    int height = spec.get("height") instanceof Number set ? set.intValue()
+                            : settings.get().dialogTextHeight();
+                    builder.multiline(TextDialogInput.MultilineOptions.create(null, height));
                 }
                 inputs.add(builder.build());
-                fields.add(new Field(path, page.path(), type, value));
+                fields.add(new Field(id, path, page.path(), type, value));
             }
         }
+    }
+
+    private void slider(Map<?, ?> spec, List<?> range, String id, String path, String base, String type,
+                        Component label, Object current, List<Field> fields, List<DialogInput> inputs) {
+        ConfigurationSection unit = forms.get().yaml().getConfigurationSection("units." + spec.get("unit"));
+        double factor = unit == null ? 1.0D : unit.getDouble("factor", 1.0D);
+        Double stored = current == null ? null : number(String.valueOf(current));
+        Double fallback = number(String.valueOf(spec.get("default")));
+        Double empty = spec.get("empty") instanceof Number none ? none.doubleValue() : null;
+        Slider slider = Slider.of(number(String.valueOf(range.get(0))), number(String.valueOf(range.get(1))),
+                number(String.valueOf(range.get(2))), factor, empty, stored, fallback == null ? 0.0D : fallback);
+        var builder = DialogInput.numberRange(id, label, slider.start(), slider.end())
+                .step(slider.step()).initial(slider.initial()).width(settings.get().dialogWidth());
+        if (unit != null) builder.labelFormat(unit.getString("format"));
+        inputs.add(builder.build());
+        fields.add(new Field(id, path, base, type, slider));
+    }
+
+    private void color(String id, String path, String base, Component label, String current,
+                       List<Field> fields, List<DialogInput> inputs) {
+        List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets");
+        List<String> values = presets.stream().map(preset -> String.valueOf(preset.get("value"))).toList();
+        ColorChoice choice = ColorChoice.of(current, values);
+        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
+        for (Map<?, ?> preset : presets) {
+            String value = String.valueOf(preset.get("value"));
+            entries.add(SingleOptionDialogInput.OptionEntry.create(value,
+                    TextFormat.parse(String.valueOf(preset.get("label"))), value.equals(choice.choice())));
+        }
+        int width = settings.get().dialogWidth();
+        inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
+        inputs.add(DialogInput.text(id + OWN, forms.get().text("colors.own"))
+                .width(width).maxLength(settings.get().dialogTextLength()).initial(choice.own()).build());
+        fields.add(new Field(id, path, base, "color", choice));
     }
 
     public static String option(Object value) {
@@ -252,9 +510,11 @@ public final class Dialogs {
         for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
-            Page next = new Page(page.object(), String.valueOf(link.get("form")), path, false, page);
-            buttons.add(save(player, page, TextFormat.parse(String.valueOf(link.get("label"))), fields,
-                    () -> show(player, next)));
+            String target = String.valueOf(link.get("form"));
+            Page next = Page.push(page, new Page(page.object(), target, path, false, 0, null));
+            buttons.add(save(player, page,
+                    iconed("form." + target, TextFormat.parse(String.valueOf(link.get("label")))), fields,
+                    saved -> show(player, next, saved)));
         }
     }
 
@@ -275,11 +535,14 @@ public final class Dialogs {
         }
 
         for (Map.Entry<String, Object> item : items.entrySet()) {
-            Component text = messages.get().text("dialog.entry",
-                    "key", map ? item.getKey() : String.valueOf(Integer.parseInt(item.getKey()) + 1),
+            Component text = map ? messages.get().text("dialog.entry-named", "key", item.getKey())
+                    : messages.get().text("dialog.entry",
+                    "key", String.valueOf(Integer.parseInt(item.getKey()) + 1),
                     "text", TextFormat.plain(String.valueOf(item.getValue())));
-            Page next = new Page(page.object(), itemForm, YamlPaths.join(path, item.getKey()), true, page);
-            buttons.add(save(player, page, text, fields, () -> show(player, next)));
+            Page next = Page.push(page,
+                    new Page(page.object(), itemForm, YamlPaths.join(path, item.getKey()), true, 0, null));
+            buttons.add(save(player, page, iconed("form." + itemForm, text), fields,
+                    saved -> show(player, next, saved)));
         }
 
         buttons.add(button(player, label("add"), view -> edit(player, page, fields, view, target -> {
@@ -295,7 +558,7 @@ public final class Dialogs {
                 YamlPaths.set(target, path + "." + size, template instanceof Map<?, ?> values
                         ? new LinkedHashMap<>(values) : template);
             }
-        }, () -> show(player, page))));
+        }, saved -> show(player, page, saved))));
     }
 
     private static String summary(Object element) {
@@ -313,8 +576,9 @@ public final class Dialogs {
             buttons.add(move(player, page, fields, "up", parent, index, -1));
             buttons.add(move(player, page, fields, "down", parent, index, 1));
         }
-        buttons.add(button(player, label("remove"), view -> service.edit(player, page.object(),
-                config -> YamlPaths.set(config, page.path(), null), result -> show(player, page.parent()))));
+        buttons.add(button(player, label("remove"), view -> change(player, page,
+                config -> YamlPaths.set(config, page.path(), null),
+                (result, status) -> render(player, page.parent(), status))));
     }
 
     private ActionButton move(Player player, Page page, List<Field> fields, String name, String parent,
@@ -324,46 +588,94 @@ public final class Dialogs {
             int target = index + by;
             if (target < 0 || target >= elements.size()) return;
             List<Object> copy = new ArrayList<>(elements);
-            java.util.Collections.swap(copy, index, target);
+            Collections.swap(copy, index, target);
             YamlPaths.set(config, parent, copy);
-        }, () -> show(player, page.parent())));
+        }, saved -> render(player, page.parent(), saved)));
     }
 
     private ActionButton action(Player player, Page page, String action, List<Field> fields) {
         String name = page.object();
         Component label = label(action);
         return switch (action) {
-            case "grab" -> save(player, page, label, fields, () -> wand.grab(player, name));
+            case "grab" -> save(player, page, label, fields, saved -> wand.grab(player, name));
             case "movehere" -> button(player, label, view -> {
                 Position target = inFront(player);
-                service.edit(player, name, config -> engine.get().place(config, target), result -> show(player, page));
+                change(player, page, config -> engine.get().place(config, target),
+                        (result, status) -> show(player, page, status));
             });
             case "copyequipment" -> button(player, label, view -> copyEquipment(player, page));
-            case "addpoint" -> save(player, page, label, fields,
-                    () -> service.addPoint(player, name, 0L, result -> show(player, page)));
-            case "removepoint" -> button(player, label,
-                    view -> service.removePoint(player, name, -1, result -> show(player, page)));
-            case "clearpoints" -> button(player, label,
-                    view -> service.clearPoints(player, name, result -> show(player, page)));
-            case "recordpoints" -> save(player, page, label, fields, () -> wand.record(player, name));
-            case "wave", "swing", "sit", "look-around" -> save(player, page, label, fields, () -> {
+            case "addpoint" -> save(player, page, label, fields, saved -> service.addPoint(player, name, 0L,
+                    result -> show(player, page,
+                            result == ObjectStore.Result.OK ? messages.get().text("dialog.status.saved") : null)));
+            case "removepoint" -> button(player, label, view -> run(player,
+                    (sender, then) -> service.removePoint(sender, name, -1, then),
+                    (result, status) -> show(player, page, status)));
+            case "clearpoints" -> button(player, label, view -> run(player,
+                    (sender, then) -> service.clearPoints(sender, name, then),
+                    (result, status) -> show(player, page, status)));
+            case "recordpoints" -> save(player, page, label, fields, saved -> wand.record(player, name));
+            case "wave", "swing", "sit", "look-around" -> save(player, page, label, fields, saved -> {
                 engine.get().emote(name, player.getUniqueId(), Emote.parse(action));
-                show(player, page);
+                show(player, page, saved);
             });
             case "teleport" -> button(player, label, view -> teleport(player, name));
-            case "duplicate" -> save(player, page, label, fields, () -> {
+            case "duplicate" -> save(player, page, label, fields, saved -> {
                 String copy = service.freeName(name);
-                service.duplicate(player, name, copy, inFront(player), result -> open(player, copy));
+                run(player, (sender, then) -> service.duplicate(sender, name, copy, inFront(player), then),
+                        (result, status) -> render(player, result == ObjectStore.Result.OK
+                                ? Page.push(page.parent(), objectPage(copy)) : page, status));
             });
-            case "delete" -> button(player, label, view -> confirmDelete(player, page));
-            case "undo" -> button(player, label, view -> service.undo(player, result -> show(player, page)));
-            case "play", "trigger" -> save(player, page, label, fields, () -> {
+            case "delete" -> button(player, label,
+                    view -> render(player, Page.push(page, Page.of(name, Page.DELETE))));
+            case "center" -> button(player, label, view -> run(player,
+                    (sender, then) -> center(sender, name, then),
+                    (result, status) -> show(player, page, status)));
+            case "editor" -> editorButton(player, page);
+            case "undo" -> button(player, label, view -> undo(player, page));
+            case "play", "trigger" -> save(player, page, label, fields, saved -> {
                 engine.get().skip(name);
-                show(player, page);
+                show(player, page, saved);
             });
             case "fromhand" -> button(player, label, view -> fromHand(player, page));
-            default -> button(player, label, view -> show(player, page));
+            default -> button(player, label, view -> show(player, page, null));
         };
+    }
+
+    private void undo(Player player, Page page) {
+        Replies replies = new Replies(player);
+        service.undo(replies.sender(), result -> player.getScheduler().run(plugin, task -> {
+            String reason = heard(replies);
+            boolean empty = reason.equals(TextFormat.plain(Messages.fill(messages.get().raw("undo.empty"),
+                    "prefix", "")));
+            show(player, page, empty ? bad(reason) : good(reason));
+        }, null));
+    }
+
+    private void run(Player player, BiConsumer<CommandSender, Consumer<ObjectStore.Result>> job,
+                     BiConsumer<ObjectStore.Result, Component> then) {
+        Replies replies = new Replies(player);
+        job.accept(replies.sender(), result -> player.getScheduler().run(plugin, task -> then.accept(result,
+                result == ObjectStore.Result.OK ? messages.get().text("dialog.status.saved") : bad(heard(replies))),
+                null));
+    }
+
+    private void change(Player player, Page page, Consumer<YamlConfiguration> change,
+                        BiConsumer<ObjectStore.Result, Component> then) {
+        run(player, (sender, done) -> service.edit(sender, page.object(), change, done), then);
+    }
+
+    private String heard(Replies replies) {
+        return replies.last(TextFormat.plain(messages.get().raw("prefix")));
+    }
+
+    private Component good(String reason) {
+        return reason.isEmpty() ? messages.get().text("dialog.status.saved")
+                : messages.get().text("dialog.status.done", "reason", StateLine.escape(reason));
+    }
+
+    private Component bad(String reason) {
+        return reason.isEmpty() ? messages.get().text("dialog.status.failed-unknown")
+                : messages.get().text("dialog.status.failed", "reason", StateLine.escape(reason));
     }
 
     private void fromHand(Player player, Page page) {
@@ -371,15 +683,15 @@ public final class Dialogs {
         if (wand.isWand(held)) held = player.getInventory().getItemInOffHand();
         boolean block = page.form().equals("block");
         if (held.isEmpty() || block && !held.getType().isBlock()) {
-            messages.get().send(player, block ? "object.no-block" : "object.no-item");
-            show(player, page);
+            String reason = messages.get().raw(block ? "object.no-block" : "object.no-item");
+            show(player, page, bad(TextFormat.plain(Messages.fill(reason, "prefix", ""))));
             return;
         }
         String value = block
                 ? held.getType().createBlockData().getAsString()
                 : held.getType().getKey() + held.getItemMeta().getAsComponentString();
-        service.edit(player, page.object(), config -> config.set(block ? "block" : "item", value),
-                result -> show(player, page));
+        change(player, page, config -> config.set(block ? "block" : "item", value),
+                (result, status) -> show(player, page, status));
     }
 
     private void copyEquipment(Player player, Page page) {
@@ -394,9 +706,8 @@ public final class Dialogs {
         Map<String, String> values = new LinkedHashMap<>();
         worn.forEach((slot, item) -> values.put(slot, item == null || item.isEmpty() || wand.isWand(item) ? null
                 : item.getType().getKey() + item.getItemMeta().getAsComponentString()));
-        service.edit(player, page.object(),
-                config -> values.forEach((slot, value) -> config.set("equipment." + slot, value)),
-                result -> show(player, page));
+        change(player, page, config -> values.forEach((slot, value) -> config.set("equipment." + slot, value)),
+                (result, status) -> show(player, page, status));
     }
 
     public void teleport(Player player, String name) {
@@ -405,7 +716,7 @@ public final class Dialogs {
             messages.get().send(player, "object.unknown", "name", name);
             return;
         }
-        org.bukkit.World world = org.bukkit.Bukkit.getWorld(position.world());
+        org.bukkit.World world = Bukkit.getWorld(position.world());
         if (world == null) {
             messages.get().send(player, "object.no-world", "world", position.world());
             return;
@@ -416,43 +727,71 @@ public final class Dialogs {
         player.teleportAsync(target);
     }
 
-    private void confirmDelete(Player player, Page page) {
-        send(player, messages.get().text("dialog.delete-title", "name", page.object()), List.of(), List.of(
-                button(player, label("delete"), view -> service.delete(player, page.object(),
-                        result -> list(player, 0))),
-                button(player, label("back"), view -> show(player, page))));
+    private void confirmDelete(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null) {
+            show(player, page, status);
+            return;
+        }
+        List<DialogBody> body = new ArrayList<>();
+        body.add(DialogBody.item(preview(object)).showDecorations(false).build());
+        body.addAll(intro(status, "delete", "name", page.object()));
+        send(player, page, iconed("type." + kind(object), messages.get().text("dialog.delete-title", "name", page.object())),
+                body, List.of(), List.of(button(player, label("delete"), view -> run(player,
+                        (sender, then) -> service.delete(sender, page.object(), then),
+                        (result, outcome) -> {
+                            if (result != ObjectStore.Result.OK) {
+                                render(player, page.parent(), outcome);
+                                return;
+                            }
+                            Page rest = page.without(page.object());
+                            render(player, rest != null && rest.form().equals(Page.LIST)
+                                    ? rest : Page.push(rest, Page.list(0)), outcome);
+                        }))));
     }
 
-    private ActionButton save(Player player, Page page, Component label, List<Field> fields, Runnable then) {
+    private ActionButton save(Player player, Page page, Component label, List<Field> fields,
+                              Consumer<Component> then) {
         return button(player, label, view -> edit(player, page, fields, view, null, then));
     }
 
     private void edit(Player player, Page page, List<Field> fields, DialogResponseView view,
-                      Consumer<YamlConfiguration> extra, Runnable then) {
+                      Consumer<YamlConfiguration> extra, Consumer<Component> then) {
         List<Consumer<YamlConfiguration>> changes = new ArrayList<>();
-        for (int i = 0; i < fields.size(); i++) {
-            Consumer<YamlConfiguration> change = change(player, fields.get(i), view, "f" + i);
+        for (Field field : fields) {
+            Consumer<YamlConfiguration> change = changed(field, view);
             if (change != null) changes.add(change);
         }
         if (extra != null) changes.add(extra);
         if (changes.isEmpty()) {
-            then.run();
+            then.accept(null);
             return;
         }
-        service.edit(player, page.object(), config -> changes.forEach(change -> change.accept(config)),
-                result -> {
-                    if (result == dev.luis.asyncDisplay.store.ObjectStore.Result.OK) then.run();
-                    else show(player, page);
-                });
+        change(player, page, config -> changes.forEach(change -> change.accept(config)), (result, status) -> {
+            if (result == ObjectStore.Result.OK) then.accept(status);
+            else show(player, page, status);
+        });
     }
 
-    private Consumer<YamlConfiguration> change(Player player, Field field, DialogResponseView view, String id) {
+    private Consumer<YamlConfiguration> changed(Field field, DialogResponseView view) {
+        if (field.initial() instanceof Slider slider) {
+            Float shown = view.getFloat(field.id());
+            if (shown == null || slider.unchanged(shown)) return null;
+            Double value = slider.stored(shown);
+            Object stored = value == null ? null
+                    : field.type().equals("int") ? (Object) Math.round(value) : value;
+            return config -> YamlPaths.set(config, field.path(), stored);
+        }
+        if (field.initial() instanceof ColorChoice choice) {
+            String value = choice.changed(view.getText(field.id()), view.getText(field.id() + OWN));
+            return value == null ? null : config -> YamlPaths.set(config, field.path(), value);
+        }
         if (field.type().equals("bool")) {
-            Boolean value = view.getBoolean(id);
+            Boolean value = view.getBoolean(field.id());
             if (value == null || value.equals(field.initial())) return null;
             return config -> YamlPaths.set(config, field.path(), value);
         }
-        String raw = view.getText(id);
+        String raw = view.getText(field.id());
         if (raw == null || raw.replace("\r", "").equals(field.initial())) return null;
         String value = raw.replace("\r", "");
 
@@ -504,7 +843,13 @@ public final class Dialogs {
     }
 
     private Component label(String key) {
-        return messages.get().text("dialog.button." + key);
+        return iconed("button." + key, messages.get().text("dialog.button." + key));
+    }
+
+    private Component iconed(String id, Component text) {
+        String icon = forms.get().yaml().getString("symbols." + id, "");
+        if (icon.isEmpty()) return text;
+        return Component.empty().append(TextFormat.parse(icon)).append(Component.space()).append(text);
     }
 
     private static String text(DialogResponseView view, String key) {
@@ -512,11 +857,14 @@ public final class Dialogs {
         return value == null ? "" : value;
     }
 
-    private void send(Player player, Component title, List<DialogInput> inputs, List<ActionButton> buttons) {
-        ActionButton close = ActionButton.builder(label("close")).width(settings.get().dialogButtonWidth()).build();
+    private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
+                      List<ActionButton> buttons) {
+        ActionButton exit = page.parent() == null
+                ? ActionButton.builder(label("close")).width(settings.get().dialogButtonWidth()).build()
+                : button(player, label("back"), view -> render(player, page.parent()));
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(title).canCloseWithEscape(true).inputs(inputs).build())
-                .type(DialogType.multiAction(buttons, close, settings.get().dialogColumns())));
+                .base(DialogBase.builder(title).canCloseWithEscape(true).body(body).inputs(inputs).build())
+                .type(DialogType.multiAction(buttons, exit, settings.get().dialogColumns())));
         player.showDialog(dialog);
     }
 }

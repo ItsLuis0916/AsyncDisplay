@@ -278,4 +278,15 @@ public final class InteractSettings {
         if (line != null && line.halfWidth() > 0.0D) return line.halfWidth();
         return hoverHalfWidth;
     }
+
+    public record Zone(double center, double halfHeight) {
+    }
+
+    public Zone zone(PageLine line, double rowStartOffset, double rowSpacing, double textCenter) {
+        double own = line.ownScale();
+        double center = rowStartOffset - line.line() * rowSpacing + line.offsetY()
+                + (textCenter + line.hitOffsetY()) * own;
+        double half = (line.hitHalfHeight() > 0.0D ? line.hitHalfHeight() : rowSpacing * hoverHalfHeight) * own;
+        return new Zone(center, half);
+    }
 }

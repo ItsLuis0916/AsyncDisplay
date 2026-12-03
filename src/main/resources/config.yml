@@ -40,10 +40,13 @@ models:
 
 create:
   distance: 3.0
+  ground-range: 64
+  ground-tolerance: 0.1
 
 interact:
   dedupe-millis: 100
   max-hitbox-width: 6.0
+  text-center: 0.125
 
 npc:
   name-gap: 0.2
@@ -61,6 +64,10 @@ npc:
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
     mineskin-url: "https://api.mineskin.org/v2/generate"
     mineskin-key: ""
+  hidden-in-peaceful: [ blaze, bogged, breeze, cave_spider, creaking, creeper, drowned, elder_guardian, enderman,
+    endermite, evoker, ghast, giant, guardian, hoglin, husk, illusioner, magma_cube, parched, phantom, piglin_brute,
+    pillager, ravager, silverfish, skeleton, slime, spider, stray, vex, vindicator, warden, witch, wither,
+    wither_skeleton, zoglin, zombie, zombie_villager, zombified_piglin ]
   pose-height:
     sneaking: 0.83
     sleeping: 0.15
@@ -151,6 +158,12 @@ wand:
     max: 32.0
     step: 0.5
   rotate-step: 7.5
+  snap:
+    enabled: false
+    move-step: 0.5
+    rotate-step: 15.0
+    move-steps: [ 1.0, 0.5, 0.25 ]
+    rotate-steps: [ 15.0, 45.0 ]
   scale:
     min: 0.1
     max: 16.0
@@ -166,6 +179,7 @@ dialog:
   text-max-length: 8000
   objects-per-page: 20
   callback-minutes: 30
+  max-inputs: 5
 
 defaults:
   text:
@@ -218,3 +232,15 @@ defaults:
       enabled: true
       radius: 6.0
       mode: HEAD
+
+import:
+  folders:
+    npcs: FancyNpcs
+    holograms: FancyHolograms
+    animations: AsyncHoloAnim
+  suffix: "-fancy"
+  look-radius: 5.0
+  linked-offset-y: 2.3
+  background-alpha: "c8"
+  skin-url: "https://skin.import/"
+  chat-lines: 15

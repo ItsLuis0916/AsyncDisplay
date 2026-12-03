@@ -99,7 +99,8 @@ public final class Main extends JavaPlugin implements Listener {
         service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
         actions = new Actions(this, () -> settings);
         skins = new SkinService(getDataFolder().toPath().resolve("skins"), () -> settings, service::warn);
-        interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis());
+        interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis(),
+                () -> settings.textCenter());
         ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
         wand = new Wand(this, () -> settings, () -> messages, () -> engine, service, gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, wand);

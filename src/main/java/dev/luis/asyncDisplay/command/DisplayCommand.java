@@ -5,6 +5,7 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.Wand;
+import dev.luis.asyncDisplay.importer.FancyImport;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -29,9 +30,9 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "grab", "set", "play", "path", "emote", "import", "capture", "wand", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "import", "capture", "wand", "undo", "reload", "debug");
     private static final List<String> NAMED =
-            List.of("edit", "delete", "clone", "movehere", "tp", "grab", "set", "play", "path", "emote");
+            List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> LINE_KEYS =
@@ -39,9 +40,11 @@ public final class DisplayCommand implements TabExecutor {
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
 
     private final Main plugin;
+    private final FancyImport fancy;
 
     public DisplayCommand(Main plugin) {
         this.plugin = plugin;
+        this.fancy = new FancyImport(plugin);
     }
 
     @Override
@@ -74,6 +77,10 @@ public final class DisplayCommand implements TabExecutor {
         }
 
         boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "wand", "import", "capture").contains(sub);
+        if (sub.equals("import") && "fancy".equals(name)) {
+            fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
+            return true;
+        }
         if (needsPlayer && player == null) {
             messages.send(sender, "players-only");
             return true;
@@ -112,6 +119,9 @@ public final class DisplayCommand implements TabExecutor {
                         result -> saved(result, sender, name));
             }
             case "tp" -> dialogs.teleport(player, name);
+            case "center" -> dialogs.center(sender, name, result -> {
+                if (result == ObjectStore.Result.OK) messages.send(sender, "object.centered", "name", name);
+            });
             case "grab" -> wand.grab(player, name);
             case "set" -> set(sender, name, args);
             case "play" -> {
@@ -133,7 +143,7 @@ public final class DisplayCommand implements TabExecutor {
                 plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
             case "wand" -> wand.give(player);
-            case "undo" -> service.undo(sender, null);
+            case "undo" -> fancy.undo(sender);
             case "reload" -> {
                 plugin.reload();
                 plugin.messages().send(sender, "reloaded");
@@ -146,6 +156,7 @@ public final class DisplayCommand implements TabExecutor {
 
     private void help(CommandSender sender) {
         plugin.messages().send(sender, "help");
+        plugin.messages().send(sender, "help-center");
         plugin.messages().send(sender, "help-npc");
     }
 
@@ -268,6 +279,10 @@ public final class DisplayCommand implements TabExecutor {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("import")) {
+            options.add("fancy");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("import") && args[1].equalsIgnoreCase("fancy")) {
+            options.add("--dry");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("create")) {
             options.addAll(CONTENTS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
