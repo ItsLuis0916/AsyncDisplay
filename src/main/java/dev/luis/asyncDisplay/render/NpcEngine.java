@@ -122,6 +122,7 @@ final class NpcEngine {
         private RigMath.Placement[] placed;
         private final EnumSet<Gear> worn = EnumSet.noneOf(Gear.class);
         private int rigShown;
+        private boolean far;
         private long rigSent;
         private float aimBody;
         private float aimHead;
@@ -490,6 +491,7 @@ final class NpcEngine {
             Seen seen = entry.viewers.get(viewing.getKey());
             if (should && seen == null) {
                 seen = new Seen(viewer.player(), viewer.bedrock());
+                seen.far = far(entry, seen, viewer);
                 entry.viewers.put(viewing.getKey(), seen);
                 resolve(entry, seen, now);
                 spawn(entry, seen, texture(entry, seen));
@@ -747,9 +749,11 @@ final class NpcEngine {
         if (check) {
             resolve(entry, seen, now);
             Texture wanted = texture(entry, seen);
-            if (wanted != null && !wanted.equals(seen.applied)) {
+            boolean far = far(entry, seen, viewer);
+            if (wanted != null && !wanted.equals(seen.applied) || far != seen.far) {
+                seen.far = far;
                 despawn(entry, seen);
-                spawn(entry, seen, wanted);
+                spawn(entry, seen, wanted == null ? seen.applied : wanted);
             } else if (seen.rig == null && rigParts(entry, seen, seen.applied) != null) {
                 despawn(entry, seen);
                 spawn(entry, seen, seen.applied);
@@ -760,7 +764,7 @@ final class NpcEngine {
         }
         if (seen.rig != null) {
             long started = System.nanoTime();
-            rigAnimate(entry, seen, viewer, now, check);
+            rigAnimate(entry, seen, viewer, now);
             rigNanos.add(System.nanoTime() - started);
             return;
         }
@@ -802,8 +806,13 @@ final class NpcEngine {
         }
     }
 
+    private boolean far(Live entry, Seen seen, Viewer viewer) {
+        return entry.rig != null && !seen.bedrock
+                && rigs.far(viewer.eye(), entry.world, entry.x, entry.y, entry.z, seen.far);
+    }
+
     private RigSkins.Parts rigParts(Live entry, Seen seen, Texture texture) {
-        if (entry.rig == null || seen.bedrock || texture == null) return null;
+        if (entry.rig == null || seen.bedrock || seen.far || texture == null) return null;
         return rigs.parts(texture, entry.rig.model(), entry.source.name());
     }
 
@@ -822,33 +831,24 @@ final class NpcEngine {
         seen.aimPitch = entry.pitch;
         rigSend(seen, RigBody.root(entry.id, entry.uuid, entry.x, entry.y, entry.z));
         rigSend(seen, RigBody.rootData(entry.id, settings.moveTicks()));
-        rigShow(entry, seen, Piece.coreCount());
+        rigShow(entry, seen);
         raise(entry, seen);
     }
 
-    private void rigShow(Live entry, Seen seen, int count) {
-        if (count == seen.rigShown) return;
-        if (count < seen.rigShown) {
-            EnumSet<Gear> hands = EnumSet.noneOf(Gear.class);
-            seen.worn.stream().filter(Gear::hand).forEach(hands::add);
-            rigSend(seen, entry.body.destroy(IntStream.concat(IntStream.range(count, seen.rigShown),
-                    hands.stream().mapToInt(RigMath::slot)).toArray()));
-            seen.worn.removeAll(hands);
-        } else {
-            RigMath.Placement[] placements = rigPlacements(entry, seen);
-            for (int i = seen.rigShown; i < count; i++) {
-                rigPart(entry, seen, i, rigs.head(seen.rig.textures().get(PIECES[i])), RigBody.NO_TRANSFORM,
-                        placements[i]);
-            }
-            entry.gear.forEach((gear, item) -> {
-                if (gear.hand() && count < PIECES.length || !seen.worn.add(gear)) return;
-                int slot = RigMath.slot(gear);
-                rigPart(entry, seen, slot, item,
-                        HologramEngine.itemTransform(rigs.settings().gear().get(gear).display()), placements[slot]);
-            });
+    private void rigShow(Live entry, Seen seen) {
+        RigMath.Placement[] placements = rigPlacements(entry, seen);
+        for (int i = 0; i < PIECES.length; i++) {
+            rigPart(entry, seen, i, rigs.head(seen.rig.textures().get(PIECES[i])), RigBody.NO_TRANSFORM,
+                    placements[i]);
         }
-        seen.rigShown = count;
-        rigSend(seen, entry.body.passengers(entry.id, slots(seen, count)));
+        entry.gear.forEach((gear, item) -> {
+            if (!seen.worn.add(gear)) return;
+            int slot = RigMath.slot(gear);
+            rigPart(entry, seen, slot, item,
+                    HologramEngine.itemTransform(rigs.settings().gear().get(gear).display()), placements[slot]);
+        });
+        seen.rigShown = PIECES.length;
+        rigSend(seen, entry.body.passengers(entry.id, slots(seen, seen.rigShown)));
     }
 
     private void rigPart(Live entry, Seen seen, int slot,
@@ -865,8 +865,7 @@ final class NpcEngine {
         return IntStream.concat(IntStream.range(0, count), seen.worn.stream().mapToInt(RigMath::slot)).toArray();
     }
 
-    private void rigAnimate(Live entry, Seen seen, Viewer viewer, long now, boolean check) {
-        if (check) rigShow(entry, seen, rigs.count(viewer.eye(), entry.world, entry.x, entry.y, entry.z));
+    private void rigAnimate(Live entry, Seen seen, Viewer viewer, long now) {
         boolean force = false;
         if (seen.emote != null) {
             Clip clip = rigs.clip(seen.emote.key());

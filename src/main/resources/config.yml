@@ -159,6 +159,7 @@ npc:
     profile-name: "AsyncDisplay"
     step-ticks: 2
     lod-distance: 24
+    lod-hysteresis: 4
     view-range: 8.0
     change-epsilon: 0.001
     max-head-pitch: 80
