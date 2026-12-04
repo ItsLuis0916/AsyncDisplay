@@ -72,11 +72,13 @@ public final class BoardRenderer {
                     ? settings.blockOffset(textRows, board.lineHeight()) - (above ? settings.rowSpacing() : 0.0D)
                     : settings.rowStartOffset() - slot * settings.rowSpacing();
             int opacity = block ? board.style().textOpacity() & 0xFF : 255;
-            renderRow(board, settings, state, index, lines.get(index), offset, opacity, now, freshPhase, refreshDue);
+            long delay = block ? 0L : settings.rowDelayMillis() * Stagger.rank(settings, frame, index);
+            renderRow(board, settings, state, index, lines.get(index), offset, opacity, delay, now, freshPhase,
+                    refreshDue);
         }
 
         if (barMode != BarMode.NONE) {
-            double slot = barRow >= 0 ? barRow : lines.size();
+            double slot = barRow >= 0 ? barRow : block ? lines.size() : Stagger.textRows(lines);
             double drop = slot * settings.rowSpacing();
             if (block) drop = above ? 0.0D : (textRows - 1) * board.lineHeight() + settings.rowSpacing();
             renderBar(board, settings, state, lines.size(), slot, drop, now, freshPhase);
@@ -98,6 +100,7 @@ public final class BoardRenderer {
                            String line,
                            double offset,
                            int opacity,
+                           long delay,
                            long now,
                            boolean freshPhase,
                            boolean refreshDue) {
@@ -119,7 +122,7 @@ public final class BoardRenderer {
                     settings.transitionDistance() * scale);
             Vector3f from = offsetBy(rest, settings.enterDirection(),
                     settings.enterDistance() * scale);
-            owned = tweens.run(key, settings, state, settings.rowDelayMillis() * index, opacity, rest, away, from, now,
+            owned = tweens.run(key, settings, state, delay, opacity, rest, away, from, now,
                     (position, alpha, duration) ->
                             board.setTransformAndOpacity(index, position, rowScale, 0, duration, alpha));
         }
@@ -142,7 +145,7 @@ public final class BoardRenderer {
         }
 
         if (!steady && state.phase() == AnimationState.Phase.EXITING
-                && state.millisInPhase(now) > settings.rowDelayMillis() * index) {
+                && state.millisInPhase(now) > delay) {
             String soundKey = key + "!snd";
             Integer played = sounded.get(soundKey);
             if (played == null || played != state.phaseSerial()) {
@@ -220,7 +223,7 @@ public final class BoardRenderer {
                     settings.transitionDistance() * boardScale);
             Vector3f from = offsetBy(rest, settings.enterDirection(),
                     settings.enterDistance() * boardScale);
-            int staggerIndex = staggerIndex(settings, slot, lineCount);
+            int staggerIndex = staggerIndex(settings, state, slot);
             tweens.run(motionKey, settings, state, settings.rowDelayMillis() * staggerIndex, 255, rest, away, from,
                     now, (position, alpha, duration) -> {
                         board.setTransformAndOpacity(trackIndex, centered(position, length),
@@ -250,9 +253,11 @@ public final class BoardRenderer {
         }
     }
 
-    private static int staggerIndex(AnimationSettings settings, double slot, int lineCount) {
-        if (!settings.isPerLine()) return 0;
-        return Math.max(0, Math.min((int) Math.round(slot), lineCount - 1));
+    static int staggerIndex(AnimationSettings settings, AnimationState state, double slot) {
+        Frame frame = state.visibleFrame();
+        if (!settings.isPerLine() || frame == null) return 0;
+        int last = Stagger.moving(settings, frame) - 1;
+        return Math.max(0, Math.min(Stagger.rank(settings, frame, (int) Math.round(slot)), last));
     }
 
     private void renderDots(PacketBoard board,
@@ -289,7 +294,7 @@ public final class BoardRenderer {
                     settings.transitionDistance() * boardScale);
             Vector3f from = offsetBy(rest, settings.enterDirection(),
                     settings.enterDistance() * boardScale);
-            int staggerIndex = staggerIndex(settings, slot, index);
+            int staggerIndex = staggerIndex(settings, state, slot);
             owned = tweens.run(motionKey, settings, state, settings.rowDelayMillis() * staggerIndex, 255, rest, away,
                     from, now, (position, alpha, duration) ->
                             board.setTransformAndOpacity(index, position, scale, 0, duration, alpha));
