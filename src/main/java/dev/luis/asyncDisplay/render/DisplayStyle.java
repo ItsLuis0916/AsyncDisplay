@@ -12,10 +12,14 @@ public record DisplayStyle(byte billboard,
                            byte textOpacity,
                            float shadowRadius,
                            float shadowStrength,
-                           float scale) {
+                           float scale,
+                           boolean doubleSided) {
 
     public static final DisplayStyle DEFAULT = new DisplayStyle(
-            (byte) 3, 0, PacketDisplay.FLAG_SHADOW, 1000, 48.0F, (byte) -1, 0.0F, 1.0F, 1.0F);
+            (byte) 3, 0, PacketDisplay.FLAG_SHADOW, 1000, 48.0F, (byte) -1, 0.0F, 1.0F, 1.0F, false);
+
+    private static final byte FIXED = 0;
+    private static final byte HORIZONTAL = 2;
 
     private static final String[] BILLBOARDS = {"FIXED", "VERTICAL", "HORIZONTAL", "CENTER"};
 
@@ -42,7 +46,12 @@ public record DisplayStyle(byte billboard,
                 (byte) Math.max(0, Math.min(255, root.getInt("style.opacity", 255))),
                 (float) root.getDouble("style.shadow-radius", 0.0D),
                 (float) root.getDouble("style.shadow-strength", 1.0D),
-                (float) Math.max(0.01D, root.getDouble("style.scale", 1.0D)));
+                (float) Math.max(0.01D, root.getDouble("style.scale", 1.0D)),
+                root.getBoolean("style.double-sided", false));
+    }
+
+    public boolean twinned() {
+        return doubleSided && (billboard == FIXED || billboard == HORIZONTAL);
     }
 
     public DisplayStyle backdrop(String raw, boolean shadow) {
@@ -51,12 +60,12 @@ public record DisplayStyle(byte billboard,
         if (shadow) flags |= PacketDisplay.FLAG_SHADOW;
         if (value.equals("default")) flags |= PacketDisplay.FLAG_DEFAULT_BACKGROUND;
         return new DisplayStyle(billboard, argb(value), (byte) flags, lineWidth, viewDistance, textOpacity,
-                shadowRadius, shadowStrength, scale);
+                shadowRadius, shadowStrength, scale, doubleSided);
     }
 
     public DisplayStyle with(byte newBillboard, float newScale) {
         return new DisplayStyle(newBillboard, backgroundArgb, textFlags, lineWidth, viewDistance, textOpacity,
-                shadowRadius, shadowStrength, newScale);
+                shadowRadius, shadowStrength, newScale, doubleSided);
     }
 
     public static byte billboard(String name) {
@@ -85,5 +94,6 @@ public record DisplayStyle(byte billboard,
         display.textOpacity(textOpacity);
         display.shadow(shadowRadius, shadowStrength);
         display.viewRange(Math.max(4.0F, viewDistance / 32.0F));
+        display.twin(twinned());
     }
 }

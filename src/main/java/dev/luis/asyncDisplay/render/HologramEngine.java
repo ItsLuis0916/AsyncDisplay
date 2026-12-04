@@ -923,7 +923,7 @@ public final class HologramEngine implements Stage {
         int entities = 0;
         for (Live entry : live.values()) {
             viewers += entry.java.viewerCount();
-            entities += entry.java.viewerCount() * entry.java.rowCount();
+            entities += entry.java.viewerCount() * entry.java.rowCount() * (entry.java.style().twinned() ? 2 : 1);
             if (entry.flat == null) continue;
             viewers += entry.flat.viewerCount();
             entities += entry.flat.viewerCount() * entry.flat.rowCount();

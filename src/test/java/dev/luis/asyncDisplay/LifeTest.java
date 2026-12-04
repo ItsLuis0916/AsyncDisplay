@@ -163,7 +163,7 @@ class LifeTest {
         Reaction pop = Reaction.read(Map.of("trigger", "look", "effect", "pop"), SETTINGS);
         assertEquals(Trigger.LOOK, pop.trigger());
         assertEquals(1.2D, pop.scale());
-        assertEquals(8.0D, pop.range());
+        assertEquals(4.5D, pop.range());
         assertEquals(1000L, reaction("CONSOLE", "value", "say x").cooldownMillis());
         assertEquals(10000L, Reaction.read(Map.of("trigger", "IDLE", "effect", "SOUND"), SETTINGS).everyMillis());
         assertEquals(0L, Reaction.read(Map.of("trigger", "IDLE", "effect", "SPIN"), SETTINGS).everyMillis());

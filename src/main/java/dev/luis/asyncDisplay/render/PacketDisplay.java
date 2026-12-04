@@ -94,6 +94,9 @@ public final class PacketDisplay {
     private boolean glowing;
     private int glowColor = -1;
     private boolean bedrock;
+    private boolean twin;
+    private int twinId;
+    private UUID twinUuid;
 
     public PacketDisplay(Location location) {
         this.location = location.clone();
@@ -123,7 +126,7 @@ public final class PacketDisplay {
             data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE,
                     (byte) Math.max(0, Math.min(255, alpha))));
         }
-        return new WrapperPlayServerEntityMetadata(entityId, data);
+        return meta(data);
     }
 
     public PacketWrapper<?> glowPacket(String color, int textAlpha) {
@@ -141,7 +144,7 @@ public final class PacketDisplay {
             data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE,
                     lit ? (byte) (textFlags & ~FLAG_DEFAULT_BACKGROUND) : textFlags));
         }
-        return new WrapperPlayServerEntityMetadata(entityId, data);
+        return meta(data);
     }
 
     public int entityId() {
@@ -187,6 +190,22 @@ public final class PacketDisplay {
 
     public void moveDuration(int ticks) {
         this.moveDuration = Math.max(0, ticks);
+    }
+
+    public void twin(boolean on) {
+        this.twin = on;
+        if (on && twinId == 0) {
+            twinId = EntityIds.next();
+            twinUuid = UUID.randomUUID();
+        }
+    }
+
+    public boolean twinned() {
+        return twin;
+    }
+
+    private PacketWrapper<?> meta(List<EntityData<?>> data) {
+        return twin ? new Twin.Metadata(entityId, twinId, data) : new WrapperPlayServerEntityMetadata(entityId, data);
     }
 
     public void bedrock(boolean bedrock) {
@@ -273,14 +292,14 @@ public final class PacketDisplay {
             case BLOCK -> EntityTypes.BLOCK_DISPLAY;
             case FALLING -> EntityTypes.FALLING_BLOCK;
         };
-        return new WrapperPlayServerSpawnEntity(
-                entityId,
-                Optional.of(uuid),
-                type,
-                new Vector3d(location.getX(), location.getY(), location.getZ()),
-                location.getPitch(), location.getYaw(), location.getYaw(),
-                kind == Kind.FALLING ? blockState : 0,
-                Optional.empty());
+        Vector3d position = new Vector3d(location.getX(), location.getY(), location.getZ());
+        int data = kind == Kind.FALLING ? blockState : 0;
+        if (twin) {
+            return new Twin.Spawn(entityId, uuid, twinId, twinUuid, type, position, location.getPitch(),
+                    location.getYaw(), data);
+        }
+        return new WrapperPlayServerSpawnEntity(entityId, Optional.of(uuid), type, position,
+                location.getPitch(), location.getYaw(), location.getYaw(), data, Optional.empty());
     }
 
     public void sendMetadata(Player player) {
@@ -288,7 +307,7 @@ public final class PacketDisplay {
     }
 
     public PacketWrapper<?> metadataPacket() {
-        return new WrapperPlayServerEntityMetadata(entityId, metadata());
+        return meta(metadata());
     }
 
     public PacketWrapper<?> posePacket(Vector3f poseTranslation, Vector3f poseScale, Quaternion4f left,
@@ -302,7 +321,7 @@ public final class PacketDisplay {
             data.add(new EntityData<>(IDX_LEFT_ROTATION, EntityDataTypes.QUATERNION, left));
             data.add(new EntityData<>(IDX_RIGHT_ROTATION, EntityDataTypes.QUATERNION, right));
         }
-        return new WrapperPlayServerEntityMetadata(entityId, data);
+        return meta(data);
     }
 
     public void sendTransform(Player player, boolean withOpacity) {
@@ -314,7 +333,7 @@ public final class PacketDisplay {
         if (withOpacity && kind == Kind.TEXT) {
             data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
         }
-        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+        send(player, meta(data));
     }
 
     public void sendText(Player player) {
@@ -330,7 +349,7 @@ public final class PacketDisplay {
             data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, shownBackground(content)));
             data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(content)));
         }
-        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+        send(player, meta(data));
     }
 
     public void sendTransformTo(Player player, Vector3f viewerTranslation, Vector3f viewerScale,
@@ -342,14 +361,14 @@ public final class PacketDisplay {
         data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, viewerScale));
         data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE,
                 (byte) Math.max(0, Math.min(255, alpha))));
-        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+        send(player, meta(data));
     }
 
     public void sendOpacity(Player player) {
         if (kind != Kind.TEXT) return;
         List<EntityData<?>> data = new ArrayList<>(1);
         data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
-        send(player, new WrapperPlayServerEntityMetadata(entityId, data));
+        send(player, meta(data));
     }
 
     public void sendTeleport(Player player) {
@@ -365,18 +384,19 @@ public final class PacketDisplay {
     }
 
     PacketWrapper<?> teleportPacket(double lift) {
-        return new WrapperPlayServerEntityTeleport(entityId,
-                new Vector3d(location.getX(), location.getY() + lift, location.getZ()),
-                location.getYaw(), location.getPitch(), false);
+        Vector3d position = new Vector3d(location.getX(), location.getY() + lift, location.getZ());
+        if (twin) return new Twin.Teleport(entityId, twinId, position, location.getYaw(), location.getPitch());
+        return new WrapperPlayServerEntityTeleport(entityId, position, location.getYaw(), location.getPitch(), false);
     }
 
     PacketWrapper<?> moveDurationPacket(int ticks) {
-        return new WrapperPlayServerEntityMetadata(entityId, List.of(new EntityData<>(IDX_POS_ROT_DURATION,
+        return meta(List.of(new EntityData<>(IDX_POS_ROT_DURATION,
                 EntityDataTypes.INT, Math.max(0, Math.min(59, ticks)))));
     }
 
     public void despawn(Player player) {
-        send(player, new WrapperPlayServerDestroyEntities(entityId));
+        send(player, twinId == 0 ? new WrapperPlayServerDestroyEntities(entityId)
+                : new WrapperPlayServerDestroyEntities(entityId, twinId));
     }
 
     public void counter(PacketCounter counter) {
@@ -396,6 +416,9 @@ public final class PacketDisplay {
         if (!reachable(player)) return;
         if (counter != null) counter.add(1L);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
+        if (!(packet instanceof Twin pair)) return;
+        if (counter != null) counter.add(1L);
+        PacketEvents.getAPI().getPlayerManager().sendPacket(player, pair.twin());
     }
 
     private List<EntityData<?>> metadata() {

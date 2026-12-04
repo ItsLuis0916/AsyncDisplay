@@ -27,7 +27,7 @@ public record Settings(FileConfiguration file) {
     }
 
     public float defaultViewDistance() {
-        return (float) file.getDouble("render.default-view-distance", 48.0D);
+        return (float) file.getDouble("render.default-view-distance", 512.0D);
     }
 
     public int moveTicks() {
