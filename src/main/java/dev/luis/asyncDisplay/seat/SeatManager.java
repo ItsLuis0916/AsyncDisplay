@@ -297,7 +297,9 @@ public final class SeatManager implements Listener {
 
     private boolean valid(Seats.Spot spot, Entity stand) {
         if (Seats.isBlock(spot.key())) {
-            Block seat = new Location(stand.getWorld(), spot.x(), spot.y() - 0.25D, spot.z()).getBlock();
+            double height = config.get().getDouble("seats.blocks.height", 0.5D);
+            Block seat = stand.getWorld().getBlockAt((int) Math.floor(spot.x()), (int) Math.round(spot.y() - height),
+                    (int) Math.floor(spot.z()));
             return blockSpot(seat, spot.yaw()) != null;
         }
         Seats.Spot now = spot(spot.key());
