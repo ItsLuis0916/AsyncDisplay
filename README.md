@@ -85,6 +85,7 @@ Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`
 | `style.billboard` | `CENTER`, `FIXED`, `VERTICAL`, `HORIZONTAL` |
 | `style.background` | `transparent`, `default`, `#RRGGBB` or `#AARRGGBB` |
 | `style.alignment`, `style.line-width`, `style.opacity`, `style.shadow`, `style.see-through` | Text appearance |
+| `style.double-sided` | `true`: a text hologram with `billboard` `FIXED` or `HORIZONTAL` is also readable from behind. A second display turned by 180 degrees shares every packet (text, placeholders, frames, pages, reactions, moves), clicks from behind hit the same page lines. Text displays are one-sided, so nothing shows through from the front. Bedrock players see one display that turns to them. |
 | `animation.*` | Frames, transitions, progress bar, sound, hover and clickable pages (text holograms) |
 | `animation.lines.per-line` | `true` (default): one display per row. `false`: one display per frame or page, see below |
 | `bedrock.visible`, `bedrock.text` | Hide from Bedrock players, or replacement rows for them, see [Bedrock](#bedrock) |
@@ -365,6 +366,8 @@ Viewing objects and using their click actions needs no permission.
 - Model animations are only sent to players within `models.animate-distance` blocks (default 48, 0 = always). A player who comes closer gets the current pose first, then the animation continues.
 
 - Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`).
+- View distance defaults to the maximum, 512 blocks (`render.default-view-distance`, `defaults.*.style.view-distance`, `npc.rig.view-range` 8.0 = 8 x 64 blocks). The send radius follows each object's `style.view-distance`; model animations (`models.animate-distance`), model LOD and rig LOD (`npc.rig.lod-distance`) keep their short limits. The player's own client render distance still applies.
+- Reactions fire up close: `LOOK` within `life.look.range` (4.5) of the object's box, `NEAR` within `life.near.radius` (3.5). A `GLOW` reaction lights the NPC or model only; labels linked to it grow with it but never get a coloured background.
 - Holograms, NPCs and models of one render tick go out as one packet bundle per player, so linked objects start their client interpolation on the same client tick.
 - `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
 

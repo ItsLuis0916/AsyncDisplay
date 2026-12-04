@@ -350,6 +350,7 @@ tooltips:
     attach-to: "follow this"
     item-transform: "held pose"
     style-billboard: "turns to player"
+    style-double-sided: "readable from behind"
     style-line-width: "wraps after, pixels"
     hitbox-width: "clickable"
     hitbox-height: "clickable"
@@ -469,7 +470,7 @@ screens:
       - { key: glow.enabled, type: bool, label: "Glow", default: false }
       - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
-      - { key: style.view-distance, type: number, label: "View distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
+      - { key: style.view-distance, type: number, label: "View distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
       - { key: hitbox.width, type: number, label: "Click box: width (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
       - { key: hitbox.height, type: number, label: "Click box: height (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
 
@@ -555,7 +556,7 @@ screens:
     fields:
       - { key: model, type: text, label: "Model name" }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
-      - { key: style.view-distance, type: number, label: "View distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
+      - { key: style.view-distance, type: number, label: "View distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
 
   modelanimation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
@@ -609,6 +610,7 @@ screens:
       - "<sprite:items:item/writable_book> <white>Rows <#00B0FF>{text#}"
     fields:
       - { key: text, type: lines, label: "One line per row, MiniMessage works" }
+      - { key: style.double-sided, type: bool, label: "Readable from behind (fixed facing)", default: false }
 
   item:
     title: "<#00B0FF>{name} <gray>▷ Item"
@@ -639,7 +641,7 @@ screens:
       - { key: style.opacity, type: int, label: "Text: opacity", default: 255, range: [ 0, 255, 5 ], unit: plain }
       - { key: style.shadow, type: bool, label: "Text: shadow", default: true }
       - { key: style.background, type: color, label: "Background", default: transparent }
-      - { key: style.view-distance, type: number, label: "View: distance", default: 48, range: [ 1, 128, 1 ], unit: blocks }
+      - { key: style.view-distance, type: number, label: "View: distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
       - { key: style.see-through, type: bool, label: "View: through blocks", default: false }
       - { key: style.shadow-radius, type: number, label: "Ground shadow: radius", default: 0, range: [ 0, 500, 10 ], unit: cm }
       - { key: style.shadow-strength, type: number, label: "Ground shadow: strength", default: 1, range: [ 0, 500, 5 ], unit: percent }

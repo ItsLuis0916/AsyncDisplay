@@ -614,7 +614,7 @@ public final class LifeEngine {
             return text == overlay.text() ? overlay
                     : new Overlay(overlay.scale(), overlay.lift(), overlay.spin(), overlay.glow(), text, overlay.ticks());
         }
-        return new Overlay(1.0F, 0.0F, 0.0F, overlay.glow(), text, overlay.ticks());
+        return text == null ? Overlay.NONE : new Overlay(1.0F, 0.0F, 0.0F, null, text, overlay.ticks());
     }
 
     static int motionStep(LifeSettings settings, long bobPeriodMillis, long spinPeriodMillis) {
