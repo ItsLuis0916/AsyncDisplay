@@ -62,6 +62,8 @@ public final class AnimationReader {
 
         entry.setScale(section.getDouble("scale", 1.0D));
         entry.setTextEffect(TextEffect.read(section.getConfigurationSection("text-effect")));
+        entry.setTransitionSound(section.getString("transition.sound"));
+        entry.setTextEffectSound(section.getString("text-effect.sound"));
         entry.setPerLine(section.getBoolean("lines.per-line", true));
         entry.setKeepUnchanged(section.getBoolean("lines.keep-unchanged", false));
 

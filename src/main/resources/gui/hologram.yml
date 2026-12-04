@@ -148,6 +148,11 @@ symbols:
     celebrate: "<sprite:items:item/baked_potato>"
     bow-deep: "<sprite:items:item/crossbow_standby>"
     dance: "<sprite:items:item/music_disc_pigstep>"
+    floss: "<sprite:items:item/music_disc_mall>"
+    dab: "<sprite:items:item/music_disc_chirp>"
+    running-man: "<sprite:items:item/music_disc_far>"
+    griddy: "<sprite:items:item/music_disc_stal>"
+    shuffle: "<sprite:items:item/music_disc_strad>"
     other: "<sprite:items:item/music_disc_13>"
   type:
     text: "<sprite:items:item/name_tag>"
@@ -620,6 +625,7 @@ screens:
       - { key: bedrock.visible, type: bool, label: "Bedrock players see this", default: true }
       - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 70 }
 
+
   collision:
     title: "<#00B0FF>{name} <gray>▷ Collision"
     state:
@@ -777,6 +783,7 @@ screens:
       - { key: transition.distance, type: number, label: "Exit distance", default: 0.6, range: [ 0, 500, 5 ], unit: cm }
       - { key: transition.enter-distance, type: number, label: "Enter distance", empty: -0.05, range: [ -5, 500, 5 ], unit: cm }
       - { key: transition.easing, type: option, label: "Easing", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
+      - { key: transition.sound, type: text, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
 
   fade:
     title: "<#00B0FF>{name} <gray>▷ Fade"
@@ -798,6 +805,7 @@ screens:
       - { key: text-effect.step-millis, type: int, label: "Step", default: 50, range: [ 20, 2000, 10 ], unit: ms }
       - { key: text-effect.width, type: int, label: "Marquee or wave width", default: 24, range: [ 4, 80, 1 ], unit: plain }
       - { key: text-effect.duration-millis, type: int, label: "Counter or gradient time", default: 1600, range: [ 100, 20000, 100 ], unit: ms }
+      - { key: text-effect.sound, type: text, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     actions: [ play ]
 
   bar:

@@ -355,7 +355,7 @@ public final class LifeEngine {
         SpatialIndex.Cells cells = null;
         Target target = subject.target;
         if (target != null) {
-            double reach = subject.idles ? Math.max(subject.reach, target.viewDistance())
+            double reach = subject.idles ? Math.max(subject.reach, idleReach(target.viewDistance(), settings.idleDistance()))
                     : subject.reach + settings.hysteresis();
             BoundingBox box = target.box();
             cells = index.cells(target.world(), box.getMinX() - reach, box.getMinZ() - reach,
@@ -364,6 +364,10 @@ public final class LifeEngine {
         if (cells == null ? subject.cells == null : cells.equals(subject.cells)) return;
         subject.cells = cells;
         dirty = true;
+    }
+
+    static double idleReach(double view, double animate) {
+        return animate <= 0.0D ? view : Math.min(view, animate);
     }
 
     static Target union(Target[] parts, Target main) {

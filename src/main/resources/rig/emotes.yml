@@ -22,6 +22,9 @@ emotes:
 
   wave:
     length: 44
+    sounds:
+      - { at: 6, sound: "minecraft:item.armor.equip_leather", volume: 0.2, pitch: 1.4 }
+      - { at: 26, sound: "minecraft:item.armor.equip_leather", volume: 0.15, pitch: 1.5 }
     fallback: wave
     bones:
       right-arm:
@@ -47,6 +50,8 @@ emotes:
 
   swing:
     length: 10
+    sounds:
+      - { at: 3, sound: "minecraft:entity.player.attack.sweep", volume: 0.12, pitch: 1.6 }
     fallback: swing
     bones:
       right-arm:
@@ -82,6 +87,11 @@ emotes:
 
   clap:
     length: 48
+    sounds:
+      - { at: 10, sound: "minecraft:entity.player.attack.nodamage", volume: 0.35, pitch: 1.5 }
+      - { at: 18, sound: "minecraft:entity.player.attack.nodamage", volume: 0.35, pitch: 1.5 }
+      - { at: 26, sound: "minecraft:entity.player.attack.nodamage", volume: 0.35, pitch: 1.5 }
+      - { at: 34, sound: "minecraft:entity.player.attack.nodamage", volume: 0.35, pitch: 1.5 }
     bones:
       right-arm:
         - { at: 0, rotate: [ 0, 0, 0 ] }
@@ -110,6 +120,8 @@ emotes:
 
   cheer:
     length: 48
+    sounds:
+      - { at: 6, sound: "minecraft:entity.player.levelup", volume: 0.12, pitch: 1.6 }
     bones:
       right-arm:
         - { at: 0, rotate: [ 0, 0, 0 ] }
@@ -145,6 +157,9 @@ emotes:
 
   bow:
     length: 50
+    sounds:
+      - { at: 10, sound: "minecraft:item.armor.equip_leather", volume: 0.2, pitch: 0.9 }
+      - { at: 40, sound: "minecraft:item.armor.equip_leather", volume: 0.15, pitch: 1.0 }
     fallback: nod
     bones:
       body:
@@ -180,6 +195,9 @@ emotes:
 
   sit:
     length: 100
+    sounds:
+      - { at: 6, sound: "minecraft:block.wool.place", volume: 0.35, pitch: 0.9 }
+      - { at: 92, sound: "minecraft:item.armor.equip_leather", volume: 0.2, pitch: 1.0 }
     fallback: sit
     bones:
       root:
@@ -226,6 +244,10 @@ emotes:
 
   hammer:
     length: 38
+    sounds:
+      - { at: 10, sound: "minecraft:block.anvil.use", volume: 0.15, pitch: 1.5 }
+      - { at: 20, sound: "minecraft:block.anvil.use", volume: 0.15, pitch: 1.5 }
+      - { at: 30, sound: "minecraft:block.anvil.use", volume: 0.15, pitch: 1.5 }
     fallback: swing
     bones:
       right-arm:
@@ -253,6 +275,9 @@ emotes:
 
   gavel:
     length: 34
+    sounds:
+      - { at: 10, sound: "minecraft:entity.armor_stand.hit", volume: 0.4, pitch: 1.0 }
+      - { at: 20, sound: "minecraft:entity.armor_stand.hit", volume: 0.4, pitch: 1.0 }
     fallback: swing
     bones:
       right-arm:
@@ -345,6 +370,8 @@ emotes:
 
   salute:
     length: 44
+    sounds:
+      - { at: 6, sound: "minecraft:item.armor.equip_generic", volume: 0.2, pitch: 1.3 }
     fallback: wave
     bones:
       right-arm:
@@ -428,6 +455,9 @@ emotes:
 
   jump:
     length: 30
+    sounds:
+      - { at: 5, sound: "minecraft:block.wool.step", volume: 0.25, pitch: 1.2 }
+      - { at: 20, sound: "minecraft:entity.player.small_fall", volume: 0.35, pitch: 1.0 }
     fallback: sneak
     bones:
       root:
@@ -486,6 +516,10 @@ emotes:
 
   cheer-jump:
     length: 44
+    sounds:
+      - { at: 5, sound: "minecraft:block.wool.step", volume: 0.25, pitch: 1.2 }
+      - { at: 11, sound: "minecraft:entity.player.levelup", volume: 0.12, pitch: 1.7 }
+      - { at: 21, sound: "minecraft:entity.player.small_fall", volume: 0.35, pitch: 1.0 }
     fallback: wave
     bones:
       root:
@@ -557,6 +591,8 @@ emotes:
 
   laugh:
     length: 52
+    sounds:
+      - { at: 8, sound: "minecraft:entity.villager.celebrate", volume: 0.2, pitch: 1.4 }
     fallback: nod
     bones:
       body:
@@ -651,6 +687,8 @@ emotes:
 
   facepalm:
     length: 54
+    sounds:
+      - { at: 8, sound: "minecraft:entity.player.attack.nodamage", volume: 0.3, pitch: 1.3 }
     fallback: nod
     bones:
       right-arm:
@@ -714,6 +752,9 @@ emotes:
 
   kneel:
     length: 110
+    sounds:
+      - { at: 16, sound: "minecraft:block.grass.step", volume: 0.3, pitch: 0.9 }
+      - { at: 100, sound: "minecraft:item.armor.equip_leather", volume: 0.15, pitch: 1.0 }
     fallback: sneak
     bones:
       root:
@@ -764,6 +805,9 @@ emotes:
 
   wave-both:
     length: 46
+    sounds:
+      - { at: 6, sound: "minecraft:item.armor.equip_leather", volume: 0.25, pitch: 1.3 }
+      - { at: 26, sound: "minecraft:item.armor.equip_leather", volume: 0.2, pitch: 1.4 }
     fallback: wave
     bones:
       right-arm:
@@ -1003,6 +1047,11 @@ emotes:
 
   sweep:
     length: 72
+    sounds:
+      - { at: 20, sound: "minecraft:block.sand.step", volume: 0.25, pitch: 1.5 }
+      - { at: 32, sound: "minecraft:block.sand.step", volume: 0.25, pitch: 1.5 }
+      - { at: 44, sound: "minecraft:block.sand.step", volume: 0.25, pitch: 1.5 }
+      - { at: 56, sound: "minecraft:block.sand.step", volume: 0.25, pitch: 1.5 }
     fallback: swing
     bones:
       right-arm:
@@ -1050,6 +1099,9 @@ emotes:
 
   sit-down:
     length: 120
+    sounds:
+      - { at: 14, sound: "minecraft:block.wool.place", volume: 0.35, pitch: 0.9 }
+      - { at: 108, sound: "minecraft:item.armor.equip_leather", volume: 0.2, pitch: 1.0 }
     fallback: sit
     bones:
       root:
@@ -1139,6 +1191,8 @@ emotes:
 
   stand-up:
     length: 24
+    sounds:
+      - { at: 6, sound: "minecraft:item.armor.equip_leather", volume: 0.25, pitch: 1.0 }
     fallback: none
     bones:
       root:
@@ -1172,6 +1226,8 @@ emotes:
 
   celebrate:
     length: 64
+    sounds:
+      - { at: 8, sound: "minecraft:entity.firework_rocket.twinkle", volume: 0.2, pitch: 1.3 }
     fallback: wave
     bones:
       right-arm:
@@ -1218,6 +1274,9 @@ emotes:
 
   bow-deep:
     length: 70
+    sounds:
+      - { at: 10, sound: "minecraft:item.armor.equip_leather", volume: 0.22, pitch: 0.85 }
+      - { at: 56, sound: "minecraft:item.armor.equip_leather", volume: 0.15, pitch: 1.0 }
     fallback: nod
     bones:
       body:
@@ -1253,6 +1312,14 @@ emotes:
 
   dance:
     length: 80
+    sounds:
+      - { at: 10, sound: "minecraft:block.note_block.basedrum", volume: 0.25, pitch: 1.0 }
+      - { at: 20, sound: "minecraft:block.note_block.snare", volume: 0.18, pitch: 1.2 }
+      - { at: 30, sound: "minecraft:block.note_block.basedrum", volume: 0.25, pitch: 1.0 }
+      - { at: 40, sound: "minecraft:block.note_block.snare", volume: 0.18, pitch: 1.2 }
+      - { at: 50, sound: "minecraft:block.note_block.basedrum", volume: 0.25, pitch: 1.0 }
+      - { at: 60, sound: "minecraft:block.note_block.snare", volume: 0.18, pitch: 1.2 }
+      - { at: 70, sound: "minecraft:block.note_block.basedrum", volume: 0.25, pitch: 1.0 }
     fallback: sneak
     bones:
       root:
@@ -1386,3 +1453,457 @@ emotes:
         - { at: 60, rotate: [ -2, 0, 0 ] }
         - { at: 70, rotate: [ 4, 0, 0 ] }
         - { at: 80, rotate: [ 0, 0, 0 ] }
+
+  floss:
+    length: 20
+    sounds:
+      - { at: 0, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 10, sound: "minecraft:block.note_block.hat", volume: 0.15, pitch: 1.4 }
+    loop: true
+    fallback: swing
+    bones:
+      root:
+        - { at: 0, move: [ 2.4, -0.5, 0 ] }
+        - { at: 10, move: [ -2.4, -0.5, 0 ] }
+      body:
+        - { at: 0, rotate: [ 0, -8, 9 ] }
+        - { at: 10, rotate: [ 0, 8, -9 ] }
+      head:
+        - { at: 0, rotate: [ 0, 6, -7 ] }
+        - { at: 10, rotate: [ 0, -6, 7 ] }
+      right-arm:
+        - { at: 0, rotate: [ 36, 0, -60 ] }
+        - { at: 10, rotate: [ -32, 0, 70 ] }
+      left-arm:
+        - { at: 0, rotate: [ -32, 0, -70 ] }
+        - { at: 10, rotate: [ 36, 0, 60 ] }
+      right-leg:
+        - { at: 0, rotate: [ -3, 0, -11.5 ] }
+        - { at: 10, rotate: [ -3, 0, 11.5 ] }
+      left-leg:
+        - { at: 0, rotate: [ -3, 0, -11.5 ] }
+        - { at: 10, rotate: [ -3, 0, 11.5 ] }
+      right-shin:
+        - { at: 0, rotate: [ 6, 0, 0 ] }
+        - { at: 10, rotate: [ 6, 0, 0 ] }
+      left-shin:
+        - { at: 0, rotate: [ 6, 0, 0 ] }
+        - { at: 10, rotate: [ 6, 0, 0 ] }
+
+  dab:
+    length: 40
+    sounds:
+      - { at: 0, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 4, sound: "minecraft:entity.player.attack.sweep", volume: 0.1, pitch: 1.7 }
+      - { at: 20, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 24, sound: "minecraft:entity.player.attack.sweep", volume: 0.1, pitch: 1.7 }
+    loop: true
+    fallback: swing
+    bones:
+      root:
+        - { at: 0, move: [ 0, -1.2, 0 ] }
+        - { at: 4, move: [ 0, -0.6, 0 ], ease: EASE_OUT_BACK }
+        - { at: 14, move: [ 0, -0.6, 0 ] }
+        - { at: 20, move: [ 0, -1.2, 0 ] }
+        - { at: 24, move: [ 0, -0.6, 0 ], ease: EASE_OUT_BACK }
+        - { at: 34, move: [ 0, -0.6, 0 ] }
+      body:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 4, rotate: [ 6, -10, 4 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ 6, -10, 4 ] }
+        - { at: 20, rotate: [ 0, 0, 0 ] }
+        - { at: 24, rotate: [ 6, 10, -4 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ 6, 10, -4 ] }
+      head:
+        - { at: 0, rotate: [ -4, 0, 0 ] }
+        - { at: 4, rotate: [ 30, 10, 0 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ 30, 10, 0 ] }
+        - { at: 20, rotate: [ -4, 0, 0 ] }
+        - { at: 24, rotate: [ 30, -10, 0 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ 30, -10, 0 ] }
+      right-arm:
+        - { at: 0, rotate: [ -10, 0, -14 ] }
+        - { at: 4, rotate: [ -12, 0, -124 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ -12, 0, -124 ] }
+        - { at: 20, rotate: [ -10, 0, -14 ] }
+        - { at: 24, rotate: [ -110, -41, -76 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ -110, -41, -76 ] }
+      left-arm:
+        - { at: 0, rotate: [ -10, 0, 14 ] }
+        - { at: 4, rotate: [ -110, 41, 76 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ -110, 41, 76 ] }
+        - { at: 20, rotate: [ -10, 0, 14 ] }
+        - { at: 24, rotate: [ -12, 0, 124 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ -12, 0, 124 ] }
+      right-forearm:
+        - { at: 0, rotate: [ -40, 0, 0 ] }
+        - { at: 4, rotate: [ 0, 0, 0 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ 0, 0, 0 ] }
+        - { at: 20, rotate: [ -40, 0, 0 ] }
+        - { at: 24, rotate: [ -36, -2, -7 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ -36, -2, -7 ] }
+      left-forearm:
+        - { at: 0, rotate: [ -40, 0, 0 ] }
+        - { at: 4, rotate: [ -36, 2, 7 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ -36, 2, 7 ] }
+        - { at: 20, rotate: [ -40, 0, 0 ] }
+        - { at: 24, rotate: [ 0, 0, 0 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ 0, 0, 0 ] }
+      right-leg:
+        - { at: 0, rotate: [ -7, 0, -3 ] }
+        - { at: 4, rotate: [ -3, 0, -4 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ -3, 0, -4 ] }
+        - { at: 20, rotate: [ -7, 0, -3 ] }
+        - { at: 24, rotate: [ -3, 0, -4 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ -3, 0, -4 ] }
+      left-leg:
+        - { at: 0, rotate: [ -7, 0, 3 ] }
+        - { at: 4, rotate: [ -3, 0, 4 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ -3, 0, 4 ] }
+        - { at: 20, rotate: [ -7, 0, 3 ] }
+        - { at: 24, rotate: [ -3, 0, 4 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ -3, 0, 4 ] }
+      right-shin:
+        - { at: 0, rotate: [ 14, 0, 0 ] }
+        - { at: 4, rotate: [ 6, 0, 0 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ 6, 0, 0 ] }
+        - { at: 20, rotate: [ 14, 0, 0 ] }
+        - { at: 24, rotate: [ 6, 0, 0 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ 6, 0, 0 ] }
+      left-shin:
+        - { at: 0, rotate: [ 14, 0, 0 ] }
+        - { at: 4, rotate: [ 6, 0, 0 ], ease: EASE_OUT_BACK }
+        - { at: 14, rotate: [ 6, 0, 0 ] }
+        - { at: 20, rotate: [ 14, 0, 0 ] }
+        - { at: 24, rotate: [ 6, 0, 0 ], ease: EASE_OUT_BACK }
+        - { at: 34, rotate: [ 6, 0, 0 ] }
+
+  running-man:
+    length: 20
+    sounds:
+      - { at: 5, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 15, sound: "minecraft:block.note_block.hat", volume: 0.15, pitch: 1.4 }
+    loop: true
+    fallback: sneak
+    bones:
+      root:
+        - { at: 0, move: [ 0, 0.4, 0 ], ease: EASE_OUT }
+        - { at: 5, move: [ 0, -1.3, 0 ], ease: EASE_IN }
+        - { at: 10, move: [ 0, 0.4, 0 ], ease: EASE_OUT }
+        - { at: 15, move: [ 0, -1.3, 0 ], ease: EASE_IN }
+      body:
+        - { at: 0, rotate: [ 6, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 10, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 6, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 10, 0, 0 ], ease: EASE_IN }
+      head:
+        - { at: 0, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -6, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -6, 0, 0 ], ease: EASE_IN }
+      right-arm:
+        - { at: 0, rotate: [ -22, 0, -8 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -62, 0, -10 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -22, 0, -8 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -62, 0, -10 ], ease: EASE_IN }
+      left-arm:
+        - { at: 0, rotate: [ -22, 0, 8 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -62, 0, 10 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -22, 0, 8 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -62, 0, 10 ], ease: EASE_IN }
+      right-forearm:
+        - { at: 0, rotate: [ -62, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -40, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -62, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -40, 0, 0 ], ease: EASE_IN }
+      left-forearm:
+        - { at: 0, rotate: [ -62, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -40, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -62, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -40, 0, 0 ], ease: EASE_IN }
+      right-leg:
+        - { at: 0, rotate: [ -78, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -26, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 6, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 26, 0, 0 ], ease: EASE_IN }
+      left-leg:
+        - { at: 0, rotate: [ 6, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 26, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -78, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -26, 0, 0 ], ease: EASE_IN }
+      right-shin:
+        - { at: 0, rotate: [ 88, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 8, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 4, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 18, 0, 0 ], ease: EASE_IN }
+      left-shin:
+        - { at: 0, rotate: [ 4, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 18, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 88, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 8, 0, 0 ], ease: EASE_IN }
+
+  griddy:
+    length: 60
+    sounds:
+      - { at: 5, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 15, sound: "minecraft:block.note_block.hat", volume: 0.15, pitch: 1.4 }
+      - { at: 25, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 35, sound: "minecraft:block.note_block.hat", volume: 0.15, pitch: 1.4 }
+      - { at: 45, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 55, sound: "minecraft:block.note_block.hat", volume: 0.15, pitch: 1.4 }
+    loop: true
+    fallback: sneak
+    bones:
+      root:
+        - { at: 0, move: [ 0, -0.2, 0 ], ease: EASE_OUT }
+        - { at: 5, move: [ 0, -1.4, 0 ], ease: EASE_IN }
+        - { at: 10, move: [ 0, -0.2, 0 ], ease: EASE_OUT }
+        - { at: 15, move: [ 0, -1.4, 0 ], ease: EASE_IN }
+        - { at: 20, move: [ 0, -0.2, 0 ], ease: EASE_OUT }
+        - { at: 25, move: [ 0, -1.4, 0 ], ease: EASE_IN }
+        - { at: 30, move: [ 0, -0.2, 0 ], ease: EASE_OUT }
+        - { at: 35, move: [ 0, -1.4, 0 ], ease: EASE_IN }
+        - { at: 40, move: [ 0, -0.2, 0 ], ease: EASE_OUT }
+        - { at: 45, move: [ 0, -1.4, 0 ], ease: EASE_IN }
+        - { at: 50, move: [ 0, -0.2, 0 ], ease: EASE_OUT }
+        - { at: 55, move: [ 0, -1.4, 0 ], ease: EASE_IN }
+      body:
+        - { at: 0, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -8, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -8, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -8, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -8, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -8, 0, 0 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -4, 0, 0 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -8, 0, 0 ], ease: EASE_IN }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -4, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 0, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -4, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ 0, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -4, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ 0, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -4, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ 0, 0, 0 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -4, 0, 0 ], ease: EASE_IN }
+        - { at: 50, rotate: [ 0, 0, 0 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -4, 0, 0 ], ease: EASE_IN }
+      right-arm:
+        - { at: 0, rotate: [ -18, 0, -10 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 42, 0, -10 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 8, 0, -10 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -70, 0, -10 ], ease: EASE_IN }
+        - { at: 20, rotate: [ -18, 0, -10 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ 42, 0, -10 ], ease: EASE_IN }
+        - { at: 30, rotate: [ 8, 0, -10 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -70, 0, -10 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -91, -32, -44 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -91, -32, -44 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -91, -32, -44 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -91, -32, -44 ], ease: EASE_IN }
+      left-arm:
+        - { at: 0, rotate: [ 8, 0, 10 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -70, 0, 10 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -18, 0, 10 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 42, 0, 10 ], ease: EASE_IN }
+        - { at: 20, rotate: [ 8, 0, 10 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -70, 0, 10 ], ease: EASE_IN }
+        - { at: 30, rotate: [ -18, 0, 10 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ 42, 0, 10 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -91, 32, 44 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -91, 32, 44 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -91, 32, 44 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -91, 32, 44 ], ease: EASE_IN }
+      right-forearm:
+        - { at: 0, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -80, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -80, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ -80, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -80, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -66, 15, 22 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -66, 15, 22 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -66, 15, 22 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -66, 15, 22 ], ease: EASE_IN }
+      left-forearm:
+        - { at: 0, rotate: [ -80, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -80, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ -80, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -80, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -66, -15, -22 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -66, -15, -22 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -66, -15, -22 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -66, -15, -22 ], ease: EASE_IN }
+      right-leg:
+        - { at: 0, rotate: [ -48, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -42, 0, -4 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -6, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -10, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ -48, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -42, 0, -4 ], ease: EASE_IN }
+        - { at: 30, rotate: [ -6, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -10, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -48, 0, 0 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -42, 0, -4 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -6, 0, 0 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -10, 0, 0 ], ease: EASE_IN }
+      left-leg:
+        - { at: 0, rotate: [ -6, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ -10, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ -48, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ -42, 0, 4 ], ease: EASE_IN }
+        - { at: 20, rotate: [ -6, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ -10, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ -48, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ -42, 0, 4 ], ease: EASE_IN }
+        - { at: 40, rotate: [ -6, 0, 0 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ -10, 0, 0 ], ease: EASE_IN }
+        - { at: 50, rotate: [ -48, 0, 0 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ -42, 0, 4 ], ease: EASE_IN }
+      right-shin:
+        - { at: 0, rotate: [ 78, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 12, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 22, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ 78, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ 12, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ 22, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ 78, 0, 0 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 50, rotate: [ 12, 0, 0 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ 22, 0, 0 ], ease: EASE_IN }
+      left-shin:
+        - { at: 0, rotate: [ 12, 0, 0 ], ease: EASE_OUT }
+        - { at: 5, rotate: [ 22, 0, 0 ], ease: EASE_IN }
+        - { at: 10, rotate: [ 78, 0, 0 ], ease: EASE_OUT }
+        - { at: 15, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 20, rotate: [ 12, 0, 0 ], ease: EASE_OUT }
+        - { at: 25, rotate: [ 22, 0, 0 ], ease: EASE_IN }
+        - { at: 30, rotate: [ 78, 0, 0 ], ease: EASE_OUT }
+        - { at: 35, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 40, rotate: [ 12, 0, 0 ], ease: EASE_OUT }
+        - { at: 45, rotate: [ 22, 0, 0 ], ease: EASE_IN }
+        - { at: 50, rotate: [ 78, 0, 0 ], ease: EASE_OUT }
+        - { at: 55, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+
+  shuffle:
+    length: 40
+    sounds:
+      - { at: 4, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 14, sound: "minecraft:block.note_block.snare", volume: 0.15, pitch: 1.2 }
+      - { at: 24, sound: "minecraft:block.note_block.basedrum", volume: 0.22, pitch: 1.0 }
+      - { at: 34, sound: "minecraft:block.note_block.snare", volume: 0.15, pitch: 1.2 }
+    loop: true
+    fallback: sneak
+    bones:
+      root:
+        - { at: 0, move: [ -1.5, 0.2, 0 ], ease: EASE_IN }
+        - { at: 4, move: [ -4, -1, 0 ], ease: EASE_OUT }
+        - { at: 10, move: [ -1.5, 0.2, 0 ], ease: EASE_IN }
+        - { at: 14, move: [ 1.5, -1, 0 ], ease: EASE_OUT }
+        - { at: 20, move: [ 4, 0.2, 0 ], ease: EASE_IN }
+        - { at: 24, move: [ 1.5, -1, 0 ], ease: EASE_OUT }
+        - { at: 30, move: [ 0, 0.2, 0 ], ease: EASE_IN }
+        - { at: 34, move: [ 0, -1, 0 ], ease: EASE_OUT }
+      body:
+        - { at: 0, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 4, rotate: [ -4, 6, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 14, rotate: [ -4, -6, 0 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 24, rotate: [ -4, 6, 0 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ -4, -6, 0 ], ease: EASE_OUT }
+      head:
+        - { at: 0, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 4, rotate: [ 2, -6, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 14, rotate: [ 2, 6, 0 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 24, rotate: [ 2, -6, 0 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ 2, 6, 0 ], ease: EASE_OUT }
+      right-arm:
+        - { at: 0, rotate: [ -10, 0, -12 ], ease: EASE_IN }
+        - { at: 4, rotate: [ -58, 0, -26 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ -10, 0, -12 ], ease: EASE_IN }
+        - { at: 14, rotate: [ 36, 0, -20 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ -10, 0, -12 ], ease: EASE_IN }
+        - { at: 24, rotate: [ -58, 0, -26 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ -10, 0, -12 ], ease: EASE_IN }
+        - { at: 34, rotate: [ 36, 0, -20 ], ease: EASE_OUT }
+      left-arm:
+        - { at: 0, rotate: [ -10, 0, 12 ], ease: EASE_IN }
+        - { at: 4, rotate: [ 36, 0, 20 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ -10, 0, 12 ], ease: EASE_IN }
+        - { at: 14, rotate: [ -58, 0, 26 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ -10, 0, 12 ], ease: EASE_IN }
+        - { at: 24, rotate: [ 36, 0, 20 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ -10, 0, 12 ], ease: EASE_IN }
+        - { at: 34, rotate: [ -58, 0, 26 ], ease: EASE_OUT }
+      right-forearm:
+        - { at: 0, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 4, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 14, rotate: [ -60, 0, 0 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 24, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ -60, 0, 0 ], ease: EASE_OUT }
+      left-forearm:
+        - { at: 0, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 4, rotate: [ -60, 0, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 14, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 24, rotate: [ -60, 0, 0 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ -60, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ -70, 0, 0 ], ease: EASE_OUT }
+      right-leg:
+        - { at: 0, rotate: [ -6, 0, 7.2 ], ease: EASE_IN }
+        - { at: 4, rotate: [ -50, 0, -8.5 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ 0, -18, 7.2 ], ease: EASE_IN }
+        - { at: 14, rotate: [ -4, 34, -7.2 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ -6, 0, -19.5 ], ease: EASE_IN }
+        - { at: 24, rotate: [ -50, 0, -35.2 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ 0, -18, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ -4, 34, 0 ], ease: EASE_OUT }
+      left-leg:
+        - { at: 0, rotate: [ 0, 18, 7.2 ], ease: EASE_IN }
+        - { at: 4, rotate: [ -4, -34, 19.5 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ -6, 0, 7.2 ], ease: EASE_IN }
+        - { at: 14, rotate: [ -50, 0, 20.8 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ 0, 18, -19.5 ], ease: EASE_IN }
+        - { at: 24, rotate: [ -4, -34, -7.2 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ -6, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ -50, 0, 28 ], ease: EASE_OUT }
+      right-shin:
+        - { at: 0, rotate: [ 30, 0, 0 ], ease: EASE_IN }
+        - { at: 4, rotate: [ 18, 0, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 14, rotate: [ 16, 0, 0 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ 30, 0, 0 ], ease: EASE_IN }
+        - { at: 24, rotate: [ 18, 0, 0 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ 16, 0, 0 ], ease: EASE_OUT }
+      left-shin:
+        - { at: 0, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 4, rotate: [ 16, 0, 0 ], ease: EASE_OUT }
+        - { at: 10, rotate: [ 30, 0, 0 ], ease: EASE_IN }
+        - { at: 14, rotate: [ 18, 0, 0 ], ease: EASE_OUT }
+        - { at: 20, rotate: [ 0, 0, 0 ], ease: EASE_IN }
+        - { at: 24, rotate: [ 16, 0, 0 ], ease: EASE_OUT }
+        - { at: 30, rotate: [ 30, 0, 0 ], ease: EASE_IN }
+        - { at: 34, rotate: [ 18, 0, 0 ], ease: EASE_OUT }

@@ -33,7 +33,8 @@ public record LifeSettings(int lookTicks,
                            int glowTextAlpha,
                            boolean glowTextTint,
                            Map<Integer, Integer> glyphWidths,
-                           Motion motion) {
+                           Motion motion,
+                           double idleDistance) {
 
     public record Motion(double pulseScale, long pulsePeriodMillis, double swayAngle, long swayPeriodMillis,
                          double floatHeight, double floatAngle, long floatPeriodMillis, double shakeAngle,
@@ -91,7 +92,8 @@ public record LifeSettings(int lookTicks,
                 Math.max(0, Math.min(255, file.getInt("life.glow-text.background-alpha", 48))),
                 file.getBoolean("life.glow-text.tint-text", false),
                 glyphs(file.getConfigurationSection("life.look.glyph-widths")),
-                Motion.read(file));
+                Motion.read(file),
+                Math.max(0.0D, file.getDouble("render.animate-distance", 48.0D)));
     }
 
     private static Map<Integer, Integer> glyphs(ConfigurationSection section) {
