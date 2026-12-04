@@ -22,6 +22,21 @@ public final class RigPose {
         return this;
     }
 
+    public RigPose blend(RigPose from, float weight) {
+        if (from == null || weight >= 1.0F) return this;
+        float keep = Math.max(0.0F, weight);
+        for (int i = 0; i < rotation.length; i++) rotation[i] = from.rotation[i] + (rotation[i] - from.rotation[i]) * keep;
+        for (int i = 0; i < move.length; i++) move[i] = from.move[i] + (move[i] - from.move[i]) * keep;
+        return this;
+    }
+
+    public RigPose copy() {
+        RigPose copy = new RigPose();
+        System.arraycopy(rotation, 0, copy.rotation, 0, rotation.length);
+        System.arraycopy(move, 0, copy.move, 0, move.length);
+        return copy;
+    }
+
     public float x(Bone bone) {
         return rotation[bone.ordinal() * AXES];
     }

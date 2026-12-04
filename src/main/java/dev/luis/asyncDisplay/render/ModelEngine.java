@@ -377,7 +377,9 @@ final class ModelEngine {
         }
         Overlay overlay = watch.overlay;
         Pose pose = overlay.transforms() ? Matrices.decompose(Matrices.placed(entry.yaw + overlay.spin(),
-                entry.pitch, entry.scale * overlay.scale(), matrix)) : pose(entry, matrix);
+                entry.pitch, entry.scale * overlay.scale(), overlay.tilt() == 0.0F ? matrix
+                        : new Matrix4f().rotateZ((float) Math.toRadians(overlay.tilt())).mul(matrix)))
+                : pose(entry, matrix);
         Vector3f translation = vector(pose.translation());
         if (overlay.lift() != 0.0F) {
             translation = new Vector3f(translation.getX(), translation.getY() + overlay.lift(), translation.getZ());

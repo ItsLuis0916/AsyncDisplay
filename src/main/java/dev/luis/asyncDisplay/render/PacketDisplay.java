@@ -266,6 +266,10 @@ public final class PacketDisplay {
         return textOpacity;
     }
 
+    public Quaternion4f leftRotation() {
+        return leftRotation;
+    }
+
     public void rotation(Quaternion4f left, Quaternion4f right) {
         this.leftRotation = left;
         this.rightRotation = right;
@@ -330,6 +334,7 @@ public final class PacketDisplay {
         data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, interpolationDuration));
         data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, translation));
         data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, scale));
+        if (leftRotation != null) data.add(new EntityData<>(IDX_LEFT_ROTATION, EntityDataTypes.QUATERNION, leftRotation));
         if (withOpacity && kind == Kind.TEXT) {
             data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
         }

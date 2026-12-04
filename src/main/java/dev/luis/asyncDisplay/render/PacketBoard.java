@@ -33,6 +33,8 @@ public final class PacketBoard {
     }
 
     private static final int STREAM_TICKS = 2;
+    private static final double DEFAULT_LINE = 0.25D;
+    private static final double LINE_PIXELS = 10.0D;
 
     private final Plugin plugin;
     private final String name;
@@ -107,6 +109,28 @@ public final class PacketBoard {
 
     public double lineHeight() {
         return lineHeight;
+    }
+
+    public double textWidth(String raw) {
+        int widest = 0;
+        for (int pixels : TextWidth.lines(TextFormat.parse(raw), glyphs)) widest = Math.max(widest, pixels);
+        double height = lineHeight > 0.0D ? lineHeight : DEFAULT_LINE;
+        return Math.min(widest, style.lineWidth()) * height / LINE_PIXELS;
+    }
+
+    public boolean within(double distance) {
+        double limit = distance * distance;
+        for (Viewer viewer : resolved) {
+            if (viewer.eye().getWorld() == origin.getWorld() && viewer.eye().distanceSquared(origin) <= limit) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void setRotation(int index, Quaternion4f rotation) {
+        if (flat) return;
+        row(index).rotation(rotation, null);
     }
 
     public int visualRows(String raw) {
@@ -215,7 +239,20 @@ public final class PacketBoard {
         float size = overlay.scale() * factor;
         return display.placedPacket(new Vector3f(at[0] * factor, at[1] * factor, at[2] * factor),
                 new Vector3f(scale.getX() * size, scale.getY() * size, scale.getZ() * size),
-                new Quaternion4f(turn[0], turn[1], turn[2], turn[3]), delay, duration, alpha);
+                combine(turn, display.leftRotation()), delay, duration, alpha);
+    }
+
+    static Quaternion4f combine(float[] turn, Quaternion4f own) {
+        if (own == null) return new Quaternion4f(turn[0], turn[1], turn[2], turn[3]);
+        float ax = turn[0];
+        float ay = turn[1];
+        float az = turn[2];
+        float aw = turn[3];
+        return new Quaternion4f(
+                aw * own.getX() + ax * own.getW() + ay * own.getZ() - az * own.getY(),
+                aw * own.getY() - ax * own.getZ() + ay * own.getW() + az * own.getX(),
+                aw * own.getZ() + ax * own.getY() - ay * own.getX() + az * own.getW(),
+                aw * own.getW() - ax * own.getX() - ay * own.getY() - az * own.getZ());
     }
 
     private boolean transformed(UUID uuid) {

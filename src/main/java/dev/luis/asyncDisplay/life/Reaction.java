@@ -22,7 +22,8 @@ public record Reaction(Trigger trigger,
                        double height,
                        int count,
                        long periodMillis,
-                       boolean cancelOnEnd) {
+                       boolean cancelOnEnd,
+                       double angle) {
 
     public static final String KEY = "reactions";
 
@@ -63,11 +64,36 @@ public record Reaction(Trigger trigger,
         if (effect == Effect.COMMAND || effect == Effect.CONSOLE) {
             cooldown = Math.max(cooldown, settings.commandCooldownMillis());
         }
-        long period = effect == Effect.SPIN ? settings.spinPeriodMillis() : settings.bobPeriodMillis();
+        LifeSettings.Motion motion = settings.motion();
+        long period = switch (effect) {
+            case SPIN -> settings.spinPeriodMillis();
+            case PULSE -> motion.pulsePeriodMillis();
+            case SWAY -> motion.swayPeriodMillis();
+            case FLOAT -> motion.floatPeriodMillis();
+            case SHAKE -> motion.shakePeriodMillis();
+            case BOUNCE -> motion.bouncePeriodMillis();
+            default -> settings.bobPeriodMillis();
+        };
+        long length = switch (effect) {
+            case SHAKE -> motion.shakeDurationMillis();
+            case BOUNCE -> motion.bounceDurationMillis();
+            default -> 0L;
+        };
+        double size = effect == Effect.PULSE ? motion.pulseScale() : settings.popScale();
+        double rise = switch (effect) {
+            case FLOAT -> motion.floatHeight();
+            case BOUNCE -> motion.bounceHeight();
+            default -> settings.bobHeight();
+        };
+        double turn = switch (effect) {
+            case FLOAT -> motion.floatAngle();
+            case SHAKE -> motion.shakeAngle();
+            default -> motion.swayAngle();
+        };
         Object when = raw.get("when");
         return new Reaction(trigger, effect,
                 (long) Math.max(0.0D, number(raw, "delay-millis", 0.0D)),
-                (long) Math.max(0.0D, number(raw, "duration-millis", 0.0D)),
+                (long) Math.max(0.0D, number(raw, "duration-millis", length)),
                 cooldown,
                 range > 0.0D ? range : fallbackRange,
                 every,
@@ -75,11 +101,13 @@ public record Reaction(Trigger trigger,
                 string(raw, "value", ""),
                 lines(raw.get("text")),
                 string(raw, "color", settings.glowColor()).toLowerCase(Locale.ROOT),
-                Math.max(0.01D, number(raw, "scale", settings.popScale())),
-                number(raw, "height", settings.bobHeight()),
+                Math.max(0.01D, number(raw, "scale", size)),
+                number(raw, "height", rise),
                 (int) Math.max(1.0D, number(raw, "count", settings.particleCount())),
-                (long) Math.max(200.0D, number(raw, "period-millis", period)),
-                !String.valueOf(raw.get("cancel-on-end")).equalsIgnoreCase("false"));
+                (long) Math.max(effect == Effect.SHAKE || effect == Effect.BOUNCE ? 100.0D : 200.0D,
+                        number(raw, "period-millis", period)),
+                !String.valueOf(raw.get("cancel-on-end")).equalsIgnoreCase("false"),
+                number(raw, "angle", turn));
     }
 
     private static double number(Map<?, ?> raw, String key, double fallback) {

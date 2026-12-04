@@ -254,10 +254,11 @@ class MenuTest {
         try {
             Emote.register(EmoteLibrary.read(List.of(load("rig/emotes.yml"))).fallbacks());
             List<Emote> all = List.of(Emote.values());
-            assertEquals(List.of(Emote.WAVE, Emote.SWING, Emote.SIT, Emote.LOOK_AROUND),
+            assertEquals(List.of(Emote.WAVE, Emote.SWING, Emote.SIT, Emote.LOOK_AROUND, Emote.NOD, Emote.SNEAK,
+                            Emote.SHAKE),
                     EmoteSupport.playable(all, false));
             assertEquals(all, EmoteSupport.playable(all, true));
-            for (String name : List.of("bow", "cheer", "clap", "point", "nod")) {
+            for (String name : List.of("bow", "cheer", "clap", "point", "dance")) {
                 assertTrue(Emote.parse(name).rigOnly(), name);
             }
         } finally {

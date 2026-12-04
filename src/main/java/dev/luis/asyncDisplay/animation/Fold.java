@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.animation;
 
+import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 
 import java.util.HashMap;
@@ -29,7 +30,20 @@ public final class Fold {
 
     public interface Sink {
         void send(int index, Vector3f translation, Vector3f scale, int duration, boolean rest);
+
+        default void send(int index, Vector3f translation, Quaternion4f rotation, Vector3f scale, int duration,
+                          boolean rest) {
+            send(index, translation, scale, duration, rest);
+        }
     }
+
+    public record Pose(Vector3f translation, Quaternion4f rotation, Vector3f scale) {
+    }
+
+    public static final Quaternion4f IDENTITY = new Quaternion4f(0.0F, 0.0F, 0.0F, 1.0F);
+    private static final double QUARTER = Math.PI / 2.0D;
+    private static final double HALF = Math.PI;
+    private static final double HIDE = 0.25D;
 
     private static final class Run {
         private Frame page;
@@ -80,22 +94,28 @@ public final class Fold {
     }
 
     public void move(String board, AnimationSettings settings, List<Part> parts, long now, Sink sink) {
+        move(board, settings, parts, 0.0D, now, sink);
+    }
+
+    public void move(String board, AnimationSettings settings, List<Part> parts, double width, long now, Sink sink) {
         Run run = runs.get(board);
         if (run == null) return;
+        TransitionType type = settings.transition();
+        Quaternion4f still = type.turns() ? IDENTITY : null;
         if (run.mode == Mode.IDLE) {
             if (!run.placing) return;
-            for (Part part : parts) sink.send(part.index(), part.rest(), part.size(), 0, true);
+            for (Part part : parts) sink.send(part.index(), part.rest(), still, part.size(), 0, true);
             return;
         }
-        TransitionType type = settings.transition();
-        Easing easing = settings.transitionEasing();
-        int leg = legTicks(settings);
         boolean exit = run.mode == Mode.EXIT;
+        Easing easing = easing(type, settings.transitionEasing(), exit);
+        int leg = legTicks(settings);
         for (Part part : parts) {
             int done = run.sent.getOrDefault(part.index(), -1);
             if (done == DONE) continue;
             if (run.swapped) {
-                sink.send(part.index(), at(type, part, part.in(), 0.0D), size(type, part, 0.0D), 0, false);
+                Pose hidden = pose(type, settings, part, false, 0.0D, width);
+                sink.send(part.index(), hidden.translation(), hidden.rotation(), hidden.scale(), 0, false);
                 continue;
             }
             long elapsed = now - run.start - part.delay();
@@ -105,8 +125,8 @@ public final class Fold {
             int end = easing == Easing.LINEAR ? leg : Math.min(leg, tick + LOOKAHEAD_TICKS);
             int duration = Math.max(1, end - tick);
             double factor = factor(easing, exit, end / (double) leg);
-            sink.send(part.index(), at(type, part, exit ? part.out() : part.in(), factor), size(type, part, factor),
-                    duration, false);
+            Pose pose = pose(type, settings, part, exit, factor, width);
+            sink.send(part.index(), pose.translation(), pose.rotation(), pose.scale(), duration, false);
             if (end < leg) {
                 run.sent.put(part.index(), tick);
                 continue;
@@ -140,6 +160,84 @@ public final class Fold {
     static double factor(Easing easing, boolean exit, double progress) {
         double t = Math.max(0.0D, Math.min(1.0D, progress));
         return Math.max(0.0D, easing.clamped(exit ? 1.0D - t : t));
+    }
+
+    static Easing easing(TransitionType type, Easing chosen, boolean exit) {
+        if (type == TransitionType.BOUNCE_IN) return exit ? Easing.EASE_IN : Easing.EASE_OUT_BACK;
+        return chosen;
+    }
+
+    public static Pose pose(TransitionType type, AnimationSettings settings, Part part, boolean exit, double factor,
+                            double width) {
+        Vector3f pivot = exit ? part.out() : part.in();
+        Vector3f rest = part.rest();
+        Vector3f size = part.size();
+        float k = (float) factor;
+        float hide = (float) Math.min(1.0D, Math.max(0.0D, factor) / HIDE);
+        float away = 1.0F - k;
+        float side = settings.transitionDirection() == Direction.LEFT ? -1.0F : 1.0F;
+        float half = (float) (width / 2.0D);
+        return switch (type) {
+            case CUBE -> {
+                double angle = (exit ? 1.0D : -1.0D) * side * away * QUARTER;
+                Vector3f center = new Vector3f(0.0F, rest.y, -half);
+                yield new Pose(turnY(rest, center, angle), quaternionY(angle), scaled(size, hide, hide));
+            }
+            case SWING -> {
+                double angle = side * away * QUARTER;
+                Vector3f hinge = new Vector3f(-half * side, rest.y, 0.0F);
+                yield new Pose(turnY(rest, hinge, angle), quaternionY(angle), scaled(size, hide, hide));
+            }
+            case DROP -> {
+                double angle = (exit ? 1.0D : -1.0D) * away * QUARTER;
+                float fall = (float) ((exit ? -1.0D : 1.0D) * settings.transitionDistance() * away);
+                Vector3f turned = turnX(rest, pivot, angle);
+                yield new Pose(new Vector3f(turned.x, turned.y + fall, turned.z), quaternionX(angle),
+                        scaled(size, hide, hide));
+            }
+            case PUSH -> {
+                float edge = (exit ? -half : half) * side;
+                yield new Pose(new Vector3f(edge + (rest.x - edge) * k, rest.y, rest.z),
+                        null, new Vector3f(size.x * Math.max(0.0F, k), size.y * hide, size.z));
+            }
+            case BOUNCE_IN -> new Pose(at(TransitionType.ZOOM, part, pivot, factor), null,
+                    new Vector3f(size.x * k, size.y * k, size.z * Math.max(0.0F, k)));
+            case SPIN_IN -> {
+                double angle = (exit ? 1.0D : -1.0D) * side * away * HALF;
+                Vector3f zoomed = at(TransitionType.ZOOM, part, pivot, factor);
+                yield new Pose(turnY(zoomed, new Vector3f(0.0F, zoomed.y, 0.0F), angle), quaternionY(angle),
+                        new Vector3f(size.x * k, size.y * k, size.z));
+            }
+            default -> new Pose(at(type, part, pivot, factor), null, size(type, part, factor));
+        };
+    }
+
+    private static Vector3f scaled(Vector3f size, float x, float y) {
+        return new Vector3f(size.x * x, size.y * y, size.z);
+    }
+
+    static Vector3f turnY(Vector3f point, Vector3f center, double angle) {
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+        float dx = point.x - center.x;
+        float dz = point.z - center.z;
+        return new Vector3f(center.x + dx * cos + dz * sin, point.y, center.z - dx * sin + dz * cos);
+    }
+
+    static Vector3f turnX(Vector3f point, Vector3f center, double angle) {
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+        float dy = point.y - center.y;
+        float dz = point.z - center.z;
+        return new Vector3f(point.x, center.y + dy * cos - dz * sin, center.z + dy * sin + dz * cos);
+    }
+
+    static Quaternion4f quaternionY(double angle) {
+        return new Quaternion4f(0.0F, (float) Math.sin(angle / 2.0D), 0.0F, (float) Math.cos(angle / 2.0D));
+    }
+
+    static Quaternion4f quaternionX(double angle) {
+        return new Quaternion4f((float) Math.sin(angle / 2.0D), 0.0F, 0.0F, (float) Math.cos(angle / 2.0D));
     }
 
     static Vector3f at(TransitionType type, Part part, Vector3f pivot, double factor) {

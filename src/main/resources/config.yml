@@ -65,6 +65,38 @@ models:
     max-radius: 16.0
     cooldown-millis: 2000
 
+text-effects:
+  animate-distance: 32
+  typewriter:
+    step-millis: 45
+    cursor: "▌"
+    color: "#FFDF25"
+  scramble:
+    step-millis: 40
+    charset: "#$%&*+=?@ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
+  marquee:
+    step-millis: 160
+    width: 24
+    gap: 4
+  wave:
+    step-millis: 100
+    width: 12
+    color: "#FFFFFF"
+    second-color: "#5A5A5A"
+  rainbow:
+    step-millis: 100
+  gradient:
+    step-millis: 100
+    duration-millis: 3000
+    color: "#00B0FF"
+    second-color: "#B24BF3"
+  counter:
+    step-millis: 50
+    duration-millis: 1600
+  blink:
+    step-millis: 500
+    second-color: "#3A3A3A"
+
 life:
   bedrock:
     pop: tint
@@ -76,6 +108,26 @@ life:
   motion-step-ticks: 3
   bob-segments: 12
   spin-segments: 24
+  motion:
+    segments: 16
+    pulse:
+      scale: 1.08
+      period-millis: 1800
+    sway:
+      angle: 6
+      period-millis: 3600
+    float:
+      height: 0.12
+      angle: 3
+      period-millis: 4400
+    shake:
+      angle: 9
+      period-millis: 300
+      duration-millis: 600
+    bounce:
+      height: 0.25
+      period-millis: 450
+      duration-millis: 1350
 
   command-cooldown-millis: 1000
   glow-text:
@@ -178,10 +230,13 @@ npc:
     name-gap: 0.125
     idle: breathe
     sitting: sitting
+    blend-ticks: 6
+    lead-ticks: 2
     walk:
       stride: 1.4
       leg-angle: 35
       arm-angle: 25
+      knee-angle: 20
     head:
       size: 0.5
       center-y: -0.25
@@ -252,6 +307,19 @@ npc:
     look-around:
       duration-ticks: 60
       angle: 60
+    nod:
+      duration-ticks: 24
+      interval-ticks: 8
+      angle: 22
+    sneak:
+      duration-ticks: 32
+      interval-ticks: 8
+    shake:
+      duration-ticks: 27
+      interval-ticks: 9
+      angle: 30
+    none:
+      duration-ticks: 40
   dialogs:
     welcome:
       title: "<#00B0FF>Welcome"
@@ -277,6 +345,7 @@ limits:
       range: [0, 128]
       scale: [0.05, 10]
       height: [0, 16]
+      angle: [0, 180]
       count: [1, 500]
       delay-millis: [0, 600000]
       duration-millis: [0, 600000]

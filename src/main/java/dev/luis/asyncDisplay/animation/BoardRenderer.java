@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.animation;
 
+import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.render.PacketBoard;
 import dev.luis.asyncDisplay.util.Placeholders;
@@ -31,6 +32,29 @@ public final class BoardRenderer {
     private final Fold folds = new Fold();
 
     private final Map<String, Long> lastRefresh = new HashMap<>();
+    private final Map<String, Frame> shownFrame = new HashMap<>();
+    private final Map<String, Long> shownSince = new HashMap<>();
+    private final Map<String, Boolean> lively = new HashMap<>();
+    private final Map<String, Effected> effected = new HashMap<>();
+
+    private static final class Effected {
+        private final String line;
+        private final TextEffect source;
+        private final TextEffect.Line split;
+        private final String body;
+        private final int length;
+        private long step;
+        private String out;
+
+        private Effected(String line, TextEffect source) {
+            this.line = line;
+            this.source = source;
+            this.split = TextEffect.split(line, source);
+            boolean animated = split.effect() != null && split.body() != null;
+            this.body = animated ? TextFormat.mini(split.body()) : split.body();
+            this.length = animated ? split.effect().length(body) : 0;
+        }
+    }
     private final Map<String, String[]> rowKeys = new HashMap<>();
 
     public BoardRenderer(LongSupplier refreshMillis) {
@@ -47,6 +71,7 @@ public final class BoardRenderer {
 
         Frame frame = state.visibleFrame();
         if (frame == null) return;
+        since(board, frame, settings, now);
 
         boolean block = settings.block(board.flat());
         List<String> lines = block ? List.of(String.join("\n", frame.lines())) : frame.lines();
@@ -139,7 +164,7 @@ public final class BoardRenderer {
             board.setTransformAndOpacity(index, rest, rowScale, 0, 0, opacity);
         }
 
-        pushLine(board, index, line, refreshDue);
+        pushLine(board, index, effect(board, settings, index, line, now), refreshDue);
 
         if (!steady && state.phase() == AnimationState.Phase.EXITING
                 && state.millisInPhase(now) > delay) {
@@ -173,6 +198,7 @@ public final class BoardRenderer {
         Fold.View view = folds.step(board.name(), state, now);
         Frame frame = view.page();
         if (frame == null) return;
+        since(board, frame, settings, now);
 
         TransitionType type = settings.transition();
         boolean block = settings.block(false);
@@ -202,6 +228,7 @@ public final class BoardRenderer {
         long[] delays = new long[total];
         double top = -Double.MAX_VALUE;
         double bottom = Double.MAX_VALUE;
+        double width = 0.0D;
         long rowDelay = type.staggers() && settings.isPerLine() ? settings.rowDelayMillis() : 0L;
 
         for (int index = 0; index < lines.size(); index++) {
@@ -217,9 +244,10 @@ public final class BoardRenderer {
             if (!lines.get(index).isBlank()) {
                 top = Math.max(top, offset * scale + height);
                 bottom = Math.min(bottom, offset * scale);
+                if (type.wide()) width = Math.max(width, board.textWidth(lines.get(index)) * scale);
             }
             board.setRowLook(index, board.style());
-            pushLine(board, index, lines.get(index), refreshDue);
+            pushLine(board, index, effect(board, settings, index, lines.get(index), now), refreshDue);
         }
 
         Vector3f barRest = null;
@@ -231,6 +259,7 @@ public final class BoardRenderer {
             double barY = (settings.rowStartOffset() + bar.offsetY() - thicknessDrift - drop) * scale;
             barRest = new Vector3f((float) (bar.offsetX() * scale), (float) barY, 0.0F);
             float barMiddle = (float) (barY + bar.thickness() * lineHeight * scale / 2.0D);
+            width = Math.max(width, bar.length() * scale);
             top = Math.max(top, barMiddle);
             bottom = Math.min(bottom, barMiddle);
             long barDelay = rowDelay * Math.max(0, Stagger.moving(settings, frame) - 1);
@@ -261,15 +290,53 @@ public final class BoardRenderer {
         if (view.exited()) board.playRowSound(settings.sound(), 0, Math.max(1, lines.size()));
 
         int textCount = lines.size();
-        folds.move(board.name(), settings, parts, now, (index, translation, size, duration, rest) -> {
-            if (rest) {
-                board.setTransformAndOpacity(index, translation, size, 0, 0, index < textCount ? opacity : 255);
-            } else {
-                board.setTransform(index, translation, size, 0, duration);
+        folds.move(board.name(), settings, parts, width, now, new Fold.Sink() {
+            @Override
+            public void send(int index, Vector3f translation, Vector3f size, int duration, boolean rest) {
+                send(index, translation, null, size, duration, rest);
+            }
+
+            @Override
+            public void send(int index, Vector3f translation, Quaternion4f rotation, Vector3f size, int duration,
+                             boolean rest) {
+                if (rotation != null) board.setRotation(index, rotation);
+                if (rest) {
+                    board.setTransformAndOpacity(index, translation, size, 0, 0, index < textCount ? opacity : 255);
+                } else {
+                    board.setTransform(index, translation, size, 0, duration);
+                }
             }
         });
 
         if (barMode == BarMode.BAR) runFill(board, state, view, bar, lines.size() + 1, barRest, scale, now);
+    }
+
+    private void since(PacketBoard board, Frame frame, AnimationSettings settings, long now) {
+        if (shownFrame.get(board.name()) != frame) {
+            shownFrame.put(board.name(), frame);
+            shownSince.put(board.name(), now);
+        }
+        lively.put(board.name(), board.within(TextEffect.animateDistance()));
+    }
+
+    String effect(PacketBoard board, AnimationSettings settings, int index, String line, long now) {
+        String key = rowKey(board.name(), index);
+        Effected row = effected.get(key);
+        if (row == null || row.source != settings.textEffect() || row.line != line && !row.line.equals(line)) {
+            row = new Effected(line, settings.textEffect());
+            effected.put(key, row);
+        }
+        TextEffect effect = row.split.effect();
+        if (effect == null || row.split.body() == null || board.flat()) return row.split.body();
+        long elapsed = now - shownSince.getOrDefault(board.name(), now);
+        boolean near = lively.getOrDefault(board.name(), true);
+        if (!near && effect.type().settles() || effect.settled(row.length, elapsed)) return row.split.body();
+        long step = near ? effect.step(elapsed) : 0L;
+        if (row.out == null || row.step != step) {
+            row.out = effect.apply(row.body, step * effect.stepMillis());
+            row.step = step;
+        }
+        return row.out;
     }
 
     private void foldBar(PacketBoard board, AnimationSettings settings, AnimationState state, Fold.View view,
@@ -538,6 +605,10 @@ public final class BoardRenderer {
         barSerial.keySet().removeIf(key -> key.startsWith(boardName + "#"));
         tweens.forget(boardName + "#");
         folds.forget(boardName);
+        shownFrame.remove(boardName);
+        shownSince.remove(boardName);
+        lively.remove(boardName);
+        effected.keySet().removeIf(key -> key.startsWith(boardName + "#"));
         sounded.keySet().removeIf(key -> key.startsWith(boardName + "#"));
     }
 }

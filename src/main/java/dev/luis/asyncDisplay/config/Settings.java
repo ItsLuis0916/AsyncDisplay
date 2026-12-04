@@ -477,9 +477,10 @@ public final class Settings {
 
     public Emote.Timing emoteTiming(Emote emote) {
         String path = "npc.emotes." + emote.key() + ".";
-        return new Emote.Timing(Math.max(1, integer(path + "duration-ticks", 40)),
-                Math.max(1, integer(path + "interval-ticks", 6)),
-                (float) real(path + "angle", 60.0D));
+        String base = "npc.emotes." + emote.baseKey() + ".";
+        return new Emote.Timing(Math.max(1, integer(path + "duration-ticks", integer(base + "duration-ticks", 40))),
+                Math.max(1, integer(path + "interval-ticks", integer(base + "interval-ticks", 6))),
+                (float) real(path + "angle", real(base + "angle", 60.0D)));
     }
 
     private static int clamp(int value, int min, int max) {

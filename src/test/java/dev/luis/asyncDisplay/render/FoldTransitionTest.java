@@ -215,7 +215,8 @@ class FoldTransitionTest {
     @Test
     void neverTwoPagesAndTheBarFoldsWithTheBoard() throws Exception {
         for (TransitionType type : List.of(TransitionType.FLIP, TransitionType.ZOOM, TransitionType.ROLL,
-                TransitionType.BLINDS)) {
+                TransitionType.BLINDS, TransitionType.CUBE, TransitionType.SWING, TransitionType.DROP,
+                TransitionType.PUSH, TransitionType.BOUNCE_IN, TransitionType.SPIN_IN)) {
             for (long[] jitter : new long[][]{{}, {0L, 14L, -9L, 6L, -12L}}) {
                 Run run = drive(type, Easing.EASE_IN_OUT, jitter);
                 assertTrue(run.cycles().size() >= 4, type + " " + run.cycles());
@@ -225,7 +226,8 @@ class FoldTransitionTest {
 
     @Test
     void foldRunsOnScheduleAndTheFillOnlyRunsWhileThePageStands() throws Exception {
-        for (TransitionType type : List.of(TransitionType.FLIP, TransitionType.ZOOM, TransitionType.ROLL)) {
+        for (TransitionType type : List.of(TransitionType.FLIP, TransitionType.ZOOM, TransitionType.ROLL,
+                TransitionType.BOUNCE_IN, TransitionType.SPIN_IN)) {
             Run run = drive(type, Easing.EASE_OUT, new long[0]);
             List<Cycle> cycles = run.cycles();
             for (int i = 0; i < cycles.size(); i++) {
@@ -317,6 +319,51 @@ class FoldTransitionTest {
                     last = shown;
                 }
             }
+        }
+    }
+
+    @Test
+    void turningTransitionsRotateMidwayAndLandSquare() {
+        for (TransitionType type : List.of(TransitionType.CUBE, TransitionType.SWING, TransitionType.DROP,
+                TransitionType.SPIN_IN)) {
+            AnimationSettings settings = tips(type, Easing.EASE_IN_OUT);
+            long base = COLORS.length * (HOLD + MOVE + 50L) * 40L;
+            AnimationState state = new AnimationState(settings, base);
+            Fold fold = new Fold();
+            Vector3f rest = new Vector3f(0.0F, 0.3F, 0.0F);
+            Vector3f size = new Vector3f(1.0F, 1.0F, 1.0F);
+            List<Fold.Part> parts = List.of(new Fold.Part(0, rest, size, rest, rest, 0L));
+            List<Object[]> sent = new ArrayList<>();
+            for (long tick = 0; tick < 2L * (HOLD + MOVE) / TICK; tick++) {
+                long now = base + tick * TICK;
+                state.advance(now);
+                fold.step("tips", state, now);
+                fold.move("tips", settings, parts, 2.0D, now, new Fold.Sink() {
+                    @Override
+                    public void send(int index, Vector3f translation, Vector3f scale, int duration, boolean placed) {
+                        throw new AssertionError(type + " lost its rotation");
+                    }
+
+                    @Override
+                    public void send(int index, Vector3f translation,
+                                     com.github.retrooper.packetevents.util.Quaternion4f rotation, Vector3f scale,
+                                     int duration, boolean placed) {
+                        sent.add(new Object[]{rotation, scale, placed});
+                    }
+                });
+            }
+            boolean turned = false;
+            for (Object[] packet : sent) {
+                com.github.retrooper.packetevents.util.Quaternion4f rotation =
+                        (com.github.retrooper.packetevents.util.Quaternion4f) packet[0];
+                Vector3f scale = (Vector3f) packet[1];
+                if (Math.abs(rotation.getW()) < 0.99F && scale.getY() > 0.3F) turned = true;
+                if ((boolean) packet[2]) assertEquals(1.0F, rotation.getW(), EPSILON, type + " rests turned");
+                if (type != TransitionType.SPIN_IN && scale.getY() > EPSILON) {
+                    assertTrue(Math.abs(rotation.getW()) > 0.5F, type + " edge-on but visible");
+                }
+            }
+            assertTrue(turned, type + " never turned");
         }
     }
 

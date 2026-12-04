@@ -14,10 +14,30 @@ public enum TransitionType {
 
     ROLL,
 
-    BLINDS;
+    BLINDS,
+
+    CUBE,
+
+    SWING,
+
+    DROP,
+
+    PUSH,
+
+    BOUNCE_IN,
+
+    SPIN_IN;
 
     public boolean folds() {
-        return this == FLIP || this == ZOOM || this == ROLL || this == BLINDS;
+        return this != NONE && this != SLIDE;
+    }
+
+    public boolean turns() {
+        return this == CUBE || this == SWING || this == DROP || this == SPIN_IN;
+    }
+
+    public boolean wide() {
+        return this == CUBE || this == SWING || this == PUSH;
     }
 
     public boolean staggers() {

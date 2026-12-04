@@ -31,6 +31,7 @@ symbols:
     slide: "<sprite:items:item/phantom_membrane>"
     timing: "<sprite:items:item/sugar>"
     fade: "<sprite:items:item/ghast_tear>"
+    texteffect: "<sprite:items:item/written_book>"
     bar: "<sprite:items:item/experience_bottle>"
     barshape: "<sprite:items:item/gold_ingot>"
     barplace: "<sprite:items:item/compass_00>"
@@ -117,6 +118,36 @@ symbols:
     bow: "<sprite:items:item/bow>"
     breathe: "<sprite:items:item/wind_charge>"
     sitting: "<sprite:blocks:block/oak_planks>"
+    sneak: "<sprite:items:item/leather_boots>"
+    shake: "<sprite:items:item/fermented_spider_eye>"
+    glance: "<sprite:items:item/apple>"
+    hammer: "<sprite:items:item/mace>"
+    gavel: "<sprite:items:item/sweet_berries>"
+    present: "<sprite:items:item/beetroot>"
+    weigh: "<sprite:items:item/copper_ingot>"
+    scout: "<sprite:items:item/map>"
+    salute: "<sprite:items:item/iron_helmet>"
+    jump: "<sprite:items:item/breeze_rod>"
+    cheer-jump: "<sprite:items:item/bread>"
+    laugh: "<sprite:items:item/glow_ink_sac>"
+    think: "<sprite:items:item/carrot>"
+    facepalm: "<sprite:items:item/pufferfish>"
+    shrug: "<sprite:items:item/string>"
+    kneel: "<sprite:items:item/iron_nugget>"
+    wave-both: "<sprite:items:item/melon_slice>"
+    point-at: "<sprite:items:item/nautilus_shell>"
+    flex: "<sprite:items:item/iron_ingot>"
+    stretch: "<sprite:items:item/egg>"
+    yawn: "<sprite:items:item/honey_bottle>"
+    arms-crossed: "<sprite:items:item/flint>"
+    lean: "<sprite:items:item/bamboo>"
+    sweep: "<sprite:items:item/wheat>"
+    sit-down: "<sprite:items:item/oak_boat>"
+    seated: "<sprite:items:item/minecart>"
+    stand-up: "<sprite:items:item/sugar_cane>"
+    celebrate: "<sprite:items:item/baked_potato>"
+    bow-deep: "<sprite:items:item/crossbow_standby>"
+    dance: "<sprite:items:item/music_disc_pigstep>"
     other: "<sprite:items:item/music_disc_13>"
   type:
     text: "<sprite:items:item/name_tag>"
@@ -297,6 +328,7 @@ tooltips:
       - "<gray>Takes the item in your hand"
       - "<white>Now: <#00B0FF>{current}"
   about:
+    texteffect: "Typewriter, marquee, wave, counter and more"
     text: "Rows of the hologram"
     item: "Shown item and transform"
     block: "Shown block"
@@ -668,6 +700,7 @@ screens:
       - { label: "Rows", form: rows }
       - { label: "Frames", form: frames }
       - { label: "Transition", form: transition }
+      - { label: "Text effect", form: texteffect }
       - { label: "Progress bar", form: bar, path: bar }
       - { label: "Sound", form: sound, path: sound }
       - { label: "Interaction", form: interactive, path: interactive }
@@ -730,7 +763,7 @@ screens:
       - "<sprite:items:item/phantom_membrane> <white>{transition.type^|NONE}  <white>{transition.direction^|UP}"
     fields:
       - { key: preset, type: preset, label: "Slide preset" }
-      - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS ] }
+      - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN ] }
       - { key: transition.direction, type: option, label: "Exit direction", default: UP, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
       - { key: transition.enter-direction, type: option, label: "Enter from", default: DOWN, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
 
@@ -754,6 +787,18 @@ screens:
       - { key: transition.fade-millis, type: int, label: "Fade time, 0 = auto", default: 0, range: [ 0, 5000, 50 ], unit: ms }
       - { key: transition.fade-portion, type: number, label: "Fade portion", default: 1, range: [ 0, 100, 5 ], unit: percent }
       - { key: transition.fade-easing, type: option, label: "Fade easing", default: LINEAR, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC ] }
+
+  texteffect:
+    title: "<#00B0FF>{name} <gray>▷ Text effect"
+    state:
+      - "<sprite:items:item/written_book> <white>{text-effect.type^|NONE}  <white>{text-effect.step-millis|auto} ms"
+      - "<gray>Plays on every row of the frame"
+    fields:
+      - { key: text-effect.type, type: option, label: "Effect", default: NONE, options: [ NONE, TYPEWRITER, SCRAMBLE, MARQUEE, WAVE, RAINBOW, GRADIENT, COUNTER, BLINK ] }
+      - { key: text-effect.step-millis, type: int, label: "Step", default: 50, range: [ 20, 2000, 10 ], unit: ms }
+      - { key: text-effect.width, type: int, label: "Marquee or wave width", default: 24, range: [ 4, 80, 1 ], unit: plain }
+      - { key: text-effect.duration-millis, type: int, label: "Counter or gradient time", default: 1600, range: [ 100, 20000, 100 ], unit: ms }
+    actions: [ play ]
 
   bar:
     title: "<#00B0FF>{name} <gray>▷ Progress bar"
@@ -981,7 +1026,7 @@ screens:
       - "<gray>Pick both and save, then set the details"
     fields:
       - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE ] }
-      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
     links:
       - { label: "Trigger settings", form: reactionwhen }
       - { label: "Content", form: reactioneffect }
@@ -1012,9 +1057,10 @@ screens:
     state:
       - "<sprite:items:item/rabbit_foot> <white>For <#00B0FF>{effect^|POP}"
     fields:
-      - { key: scale, type: number, label: "Pop size", default: 1.2, range: [ 10, 500, 5 ], unit: percent, effects: [ POP ] }
-      - { key: height, type: number, label: "Float height", default: 0.15, range: [ 0, 200, 1 ], unit: cm, effects: [ BOB ] }
-      - { key: period-millis, type: choice, label: "Float or turn period", choices: [ 0, 1, 2, 3, 4, 6, 8, 12, 20, 30, 60 ], unit: secs, effects: [ BOB, SPIN ] }
+      - { key: scale, type: number, label: "Pop or pulse size", default: 1.2, range: [ 10, 500, 1 ], unit: percent, effects: [ POP, PULSE ] }
+      - { key: height, type: number, label: "Float or bounce height", default: 0.15, range: [ 0, 200, 1 ], unit: cm, effects: [ BOB, FLOAT, BOUNCE ] }
+      - { key: angle, type: number, label: "Tilt angle", default: 6, range: [ 0, 45, 1 ], unit: degrees, effects: [ SWAY, FLOAT, SHAKE ] }
+      - { key: period-millis, type: choice, label: "Period", choices: [ 0, 0.3, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 20, 30, 60 ], unit: secs, effects: [ BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE ] }
       - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain, effects: [ PARTICLE ] }
 
   reactiontiming:
