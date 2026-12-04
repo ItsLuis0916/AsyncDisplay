@@ -31,6 +31,7 @@ import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.EntityIds;
 import dev.luis.asyncDisplay.render.HologramEngine;
+import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
@@ -60,6 +61,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class Main extends JavaPlugin implements Listener {
@@ -84,6 +86,7 @@ public final class Main extends JavaPlugin implements Listener {
     private SkinService skins;
     private Templates templates;
     private PacketListenerCommon packets;
+    private PacketListenerCommon perf;
 
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
             "gui/editor.yml", "templates.yml");
@@ -134,6 +137,7 @@ public final class Main extends JavaPlugin implements Listener {
                 new InteractListener(interactions, editor, () -> engine, gate), this);
         packets = PacketEvents.getAPI().getEventManager()
                 .registerListener(new ClickPackets(this, () -> engine, editor, gate));
+        perf = PacketEvents.getAPI().getEventManager().registerListener(new Perf());
 
         PluginCommand command = getCommand("display");
         if (command != null) {
@@ -152,6 +156,7 @@ public final class Main extends JavaPlugin implements Listener {
     public void onDisable() {
         if (editor != null) editor.shutdown();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
+        if (perf != null) PacketEvents.getAPI().getEventManager().unregisterListener(perf);
         stop();
         if (skins != null) skins.close();
         trackers.values().forEach(ScheduledTask::cancel);
@@ -177,6 +182,7 @@ public final class Main extends JavaPlugin implements Listener {
         for (String resource : MERGED) merge(resource, merged);
         reloadConfig();
         settings = new Settings(getConfig());
+        Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
@@ -256,8 +262,9 @@ public final class Main extends JavaPlugin implements Listener {
 
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
+        Consumer<ScheduledTask> body = run -> engine.viewer(view(player));
         ScheduledTask task = player.getScheduler().runAtFixedRate(this,
-                run -> engine.viewer(view(player)), null, 1L, 1L);
+                run -> Perf.main(body).accept(run), null, 1L, 1L);
         if (task == null) return;
         ScheduledTask previous = trackers.put(uuid, task);
         if (previous != null) previous.cancel();

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -96,8 +97,9 @@ public final class ObjectStore {
                 if (!DisplayObject.validName(name)) continue;
                 present.add(name);
                 try {
-                    long modified = Files.getLastModifiedTime(file).toMillis();
-                    long size = Files.size(file);
+                    BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
+                    long modified = attributes.lastModifiedTime().toMillis();
+                    long size = attributes.size();
                     Seen known = seen.get(name);
                     if (known != null && known.modified() == modified && known.size() == size) continue;
 

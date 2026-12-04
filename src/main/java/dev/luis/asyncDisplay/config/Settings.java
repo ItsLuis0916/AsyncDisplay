@@ -15,158 +15,225 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public record Settings(FileConfiguration file) {
+public final class Settings {
+
+    private final FileConfiguration file;
+    private final Map<String, Integer> ints = new ConcurrentHashMap<>();
+    private final Map<String, Long> longs = new ConcurrentHashMap<>();
+    private final Map<String, Double> doubles = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> booleans = new ConcurrentHashMap<>();
+    private final Map<String, String> strings = new ConcurrentHashMap<>();
+
+    public Settings(FileConfiguration file) {
+        this.file = file;
+    }
+
+    public FileConfiguration file() {
+        return file;
+    }
+
+    private int integer(String path, int fallback) {
+        Integer value = ints.get(path);
+        if (value == null) {
+            value = file.getInt(path, fallback);
+            ints.put(path, value);
+        }
+        return value;
+    }
+
+    private long whole(String path, long fallback) {
+        Long value = longs.get(path);
+        if (value == null) {
+            value = file.getLong(path, fallback);
+            longs.put(path, value);
+        }
+        return value;
+    }
+
+    private double real(String path, double fallback) {
+        Double value = doubles.get(path);
+        if (value == null) {
+            value = file.getDouble(path, fallback);
+            doubles.put(path, value);
+        }
+        return value;
+    }
+
+    private boolean flag(String path, boolean fallback) {
+        Boolean value = booleans.get(path);
+        if (value == null) {
+            value = file.getBoolean(path, fallback);
+            booleans.put(path, value);
+        }
+        return value;
+    }
+
+    private String text(String path, String fallback) {
+        if (fallback == null) return file.getString(path, null);
+        String value = strings.get(path);
+        if (value == null) {
+            value = file.getString(path, fallback);
+            if (value == null) return null;
+            strings.put(path, value);
+        }
+        return value;
+    }
 
     public int tickPeriod() {
-        return Math.max(1, file.getInt("render.tick-period", 1));
+        return Math.max(1, integer("render.tick-period", 1));
     }
 
     public int viewerCheckTicks() {
-        return Math.max(1, file.getInt("render.viewer-check-ticks", 5));
+        return Math.max(1, integer("render.viewer-check-ticks", 5));
     }
 
     public float defaultViewDistance() {
-        return (float) file.getDouble("render.default-view-distance", 512.0D);
+        return (float) real("render.default-view-distance", 512.0D);
     }
 
     public int moveTicks() {
-        return Math.max(0, file.getInt("render.move-interpolation-ticks", 2));
+        return Math.max(0, integer("render.move-interpolation-ticks", 2));
     }
 
     public int entityIdStart() {
-        return file.getInt("render.entity-id-start", 0x60000000);
+        return integer("render.entity-id-start", 0x60000000);
     }
 
     public long placeholderRefreshMillis() {
-        return Math.max(50L, file.getLong("render.placeholder-refresh-millis", 1000L));
+        return Math.max(50L, whole("render.placeholder-refresh-millis", 1000L));
+    }
+
+    public double placeholderDistance() {
+        return Math.max(0.0D, real("render.placeholder-distance", 48.0D));
     }
 
     public double rowHeight() {
-        return file.getDouble("render.row-height", 0.27D);
+        return real("render.row-height", 0.27D);
     }
 
     public long watchMillis() {
-        return Math.max(100L, file.getLong("store.watch-millis", 1000L));
+        return Math.max(100L, whole("store.watch-millis", 1000L));
     }
 
     public int undoLimit() {
-        return Math.max(1, file.getInt("store.undo-limit", 50));
+        return Math.max(1, integer("store.undo-limit", 50));
     }
 
     public boolean bedrockEnabled() {
-        return file.getBoolean("bedrock.enabled", true);
+        return flag("bedrock.enabled", true);
     }
 
     public double bedrockSpacing() {
-        return file.getDouble("bedrock.line-spacing", 0.28D);
+        return real("bedrock.line-spacing", 0.28D);
     }
 
     public String bedrockObjectSymbol() {
-        return file.getString("bedrock.object-symbol", "");
+        return text("bedrock.object-symbol", "");
     }
 
     public Material toolMaterial(EditorTool tool) {
-        Material material = Material.matchMaterial(file.getString("editor.tools." + tool.id() + ".material", "STICK"));
+        Material material = Material.matchMaterial(text("editor.tools." + tool.id() + ".material", "STICK"));
         return material == null || !material.isItem() || material.isAir() ? Material.STICK : material;
     }
 
     public NamespacedKey toolModel(EditorTool tool) {
-        String model = file.getString("editor.tools." + tool.id() + ".model", "");
+        String model = text("editor.tools." + tool.id() + ".model", "");
         return model.isBlank() ? null : NamespacedKey.fromString(model.toLowerCase(Locale.ROOT));
     }
 
     public int highlightTicks() {
-        return Math.max(1, file.getInt("editor.highlight.every-ticks", 3));
+        return Math.max(1, integer("editor.highlight.every-ticks", 3));
     }
 
     public String highlightColor() {
-        return file.getString("editor.highlight.color", "aqua").toLowerCase(Locale.ROOT);
+        return text("editor.highlight.color", "aqua").toLowerCase(Locale.ROOT);
     }
 
     public boolean editorLabels() {
-        return file.getBoolean("editor.labels.enabled", true);
+        return flag("editor.labels.enabled", true);
     }
 
     public String editorLabelFormat() {
-        return file.getString("editor.labels.format", "<gray>{name}");
+        return text("editor.labels.format", "<gray>{name}");
     }
 
     public double editorLabelOffset() {
-        return file.getDouble("editor.labels.offset", 0.15D);
+        return real("editor.labels.offset", 0.15D);
     }
 
     public DisplayStyle editorLabelStyle() {
         YamlConfiguration style = new YamlConfiguration();
         style.set("style.see-through", true);
-        style.set("style.background", file.getString("editor.labels.background", "#80000000"));
-        style.set("style.view-distance", file.getDouble("editor.labels.range", 32.0D));
-        style.set("style.scale", file.getDouble("editor.labels.scale", 0.45D));
+        style.set("style.background", text("editor.labels.background", "#80000000"));
+        style.set("style.view-distance", real("editor.labels.range", 32.0D));
+        style.set("style.scale", real("editor.labels.scale", 0.45D));
         return DisplayStyle.read(style, 32.0F);
     }
 
     public double createRange() {
-        return Math.max(1.0D, file.getDouble("editor.create.range", 8.0D));
+        return Math.max(1.0D, real("editor.create.range", 8.0D));
     }
 
     public double createSurfaceOffset() {
-        return file.getDouble("editor.create.surface-offset", 0.3D);
+        return real("editor.create.surface-offset", 0.3D);
     }
 
     public long landingGraceMillis() {
-        return Math.max(0L, file.getLong("editor.landing-grace-millis", 10000L));
+        return Math.max(0L, whole("editor.landing-grace-millis", 10000L));
     }
 
     public double grabRange() {
-        return file.getDouble("editor.grab-range", 24.0D);
+        return real("editor.grab-range", 24.0D);
     }
 
     public double hitRadius() {
-        return file.getDouble("editor.hit-radius", 0.7D);
+        return real("editor.hit-radius", 0.7D);
     }
 
     public double distanceMin() {
-        return file.getDouble("editor.distance.min", 1.0D);
+        return real("editor.distance.min", 1.0D);
     }
 
     public double distanceMax() {
-        return Math.max(distanceMin(), file.getDouble("editor.distance.max", 32.0D));
+        return Math.max(distanceMin(), real("editor.distance.max", 32.0D));
     }
 
     public double distanceStep() {
-        return file.getDouble("editor.distance.step", 0.5D);
+        return real("editor.distance.step", 0.5D);
     }
 
     public double rotateStep() {
-        return file.getDouble("editor.rotate-step", 7.5D);
+        return real("editor.rotate-step", 7.5D);
     }
 
     public double scaleStep() {
-        return file.getDouble("editor.scale.step", 0.1D);
+        return real("editor.scale.step", 0.1D);
     }
 
     public double scaleMin() {
-        return Math.max(0.01D, file.getDouble("editor.scale.min", 0.1D));
+        return Math.max(0.01D, real("editor.scale.min", 0.1D));
     }
 
     public double scaleMax() {
-        return Math.max(scaleMin(), file.getDouble("editor.scale.max", 16.0D));
+        return Math.max(scaleMin(), real("editor.scale.max", 16.0D));
     }
 
     public int actionbarTicks() {
-        return Math.max(1, file.getInt("editor.actionbar-ticks", 10));
+        return Math.max(1, integer("editor.actionbar-ticks", 10));
     }
 
     public boolean snapEnabled() {
-        return file.getBoolean("editor.snap.enabled", false);
+        return flag("editor.snap.enabled", false);
     }
 
     public double snapMove() {
-        return file.getDouble("editor.snap.move-step", 0.5D);
+        return real("editor.snap.move-step", 0.5D);
     }
 
     public double snapAngle() {
-        return file.getDouble("editor.snap.rotate-step", 15.0D);
+        return real("editor.snap.rotate-step", 15.0D);
     }
 
     public List<Double> snapMoveSteps() {
@@ -183,47 +250,47 @@ public record Settings(FileConfiguration file) {
     }
 
     public double spawnDistance() {
-        return file.getDouble("create.distance", 3.0D);
+        return real("create.distance", 3.0D);
     }
 
     public int dialogWidth() {
-        return clamp(file.getInt("dialog.input-width", 300), 1, 1024);
+        return clamp(integer("dialog.input-width", 300), 1, 1024);
     }
 
     public int dialogTextLength() {
-        return Math.max(32, file.getInt("dialog.text-max-length", 8000));
+        return Math.max(32, integer("dialog.text-max-length", 8000));
     }
 
     public int dialogTextHeight() {
-        return clamp(file.getInt("dialog.multiline-height", 100), 32, 512);
+        return clamp(integer("dialog.multiline-height", 100), 32, 512);
     }
 
     public int dialogButtonWidth() {
-        return clamp(file.getInt("dialog.button-width", 150), 1, 1024);
+        return clamp(integer("dialog.button-width", 150), 1, 1024);
     }
 
     public int dialogColumns() {
-        return Math.max(1, file.getInt("dialog.columns", 2));
+        return Math.max(1, integer("dialog.columns", 2));
     }
 
     public int dialogPageSize() {
-        return Math.max(1, file.getInt("dialog.objects-per-page", 20));
+        return Math.max(1, integer("dialog.objects-per-page", 20));
     }
 
     public int dialogMinutes() {
-        return Math.max(1, file.getInt("dialog.callback-minutes", 30));
+        return Math.max(1, integer("dialog.callback-minutes", 30));
     }
 
     public int maxPartsPerModel() {
-        return Math.max(1, file.getInt("models.max-parts-per-model", 2000));
+        return Math.max(1, integer("models.max-parts-per-model", 2000));
     }
 
     public int maxPartsPerPlayer() {
-        return Math.max(0, file.getInt("models.max-parts-per-player", 1500));
+        return Math.max(0, integer("models.max-parts-per-player", 1500));
     }
 
     public double animateDistance() {
-        return Math.max(0.0D, file.getDouble("models.animate-distance", 48.0D));
+        return Math.max(0.0D, real("models.animate-distance", 48.0D));
     }
 
 
@@ -238,7 +305,7 @@ public record Settings(FileConfiguration file) {
     }
 
     public int bedrockMaxParts() {
-        return Math.max(0, file.getInt("models.bedrock.max-parts", 300));
+        return Math.max(0, integer("models.bedrock.max-parts", 300));
     }
 
     public BedrockView.Rules bedrockRules() {
@@ -246,25 +313,25 @@ public record Settings(FileConfiguration file) {
                 ? file.getStringList("models.bedrock.unseen-blocks")
                 : List.of("air", "head", "skull", "banner", "sign", "bed", "chest", "shulker_box", "conduit",
                 "decorated_pot", "light", "barrier", "structure_void");
-        return new BedrockView.Rules(file.getDouble("models.bedrock.min-size", 0.4D),
-                file.getDouble("models.bedrock.max-size", 1.6D),
-                Math.max(0.0D, Math.min(1.0D, file.getDouble("models.bedrock.min-coverage", 0.5D))), unseen);
+        return new BedrockView.Rules(real("models.bedrock.min-size", 0.4D),
+                real("models.bedrock.max-size", 1.6D),
+                Math.max(0.0D, Math.min(1.0D, real("models.bedrock.min-coverage", 0.5D))), unseen);
     }
 
     public double bedrockTextGap() {
-        return file.getDouble("models.bedrock.text-gap", 0.35D);
+        return real("models.bedrock.text-gap", 0.35D);
     }
 
     public float bedrockTextScale() {
-        return (float) Math.max(0.1D, file.getDouble("models.bedrock.text-scale", 1.5D));
+        return (float) Math.max(0.1D, real("models.bedrock.text-scale", 1.5D));
     }
 
     public String bedrockTextBackground() {
-        return file.getString("models.bedrock.text-background", "#b0000000");
+        return text("models.bedrock.text-background", "#b0000000");
     }
 
     public boolean bedrockTextShadow() {
-        return file.getBoolean("models.bedrock.text-shadow", true);
+        return flag("models.bedrock.text-shadow", true);
     }
 
     public List<String> bedrockFallbackText() {
@@ -274,88 +341,88 @@ public record Settings(FileConfiguration file) {
     }
 
     public double clickReach() {
-        return Math.max(1.0D, file.getDouble("models.click.reach", 6.0D));
+        return Math.max(1.0D, real("models.click.reach", 6.0D));
     }
 
     public boolean clickCancel() {
-        return file.getBoolean("models.click.cancel-event", true);
+        return flag("models.click.cancel-event", true);
     }
 
     public long clickCooldownMillis() {
-        return Math.max(0L, file.getLong("models.click.cooldown-millis", 300L));
+        return Math.max(0L, whole("models.click.cooldown-millis", 300L));
     }
 
     public long captureCooldownMillis() {
-        return Math.max(0L, file.getLong("models.capture.cooldown-millis", 2000L));
+        return Math.max(0L, whole("models.capture.cooldown-millis", 2000L));
     }
 
     public int defaultStepTicks() {
-        return Math.max(1, file.getInt("models.default-step-ticks", 2));
+        return Math.max(1, integer("models.default-step-ticks", 2));
     }
 
     public String apiUrl() {
-        return file.getString("models.api.url", "https://www.block-display.com/server-api");
+        return text("models.api.url", "https://www.block-display.com/server-api");
     }
 
     public int apiTimeoutSeconds() {
-        return Math.max(1, file.getInt("models.api.timeout-seconds", 20));
+        return Math.max(1, integer("models.api.timeout-seconds", 20));
     }
 
     public int apiMaxBytes() {
-        return Math.max(1024, file.getInt("models.api.max-bytes", 8388608));
+        return Math.max(1024, integer("models.api.max-bytes", 8388608));
     }
 
     public double captureRadius() {
-        return Math.max(0.1D, file.getDouble("models.capture.radius", 3.0D));
+        return Math.max(0.1D, real("models.capture.radius", 3.0D));
     }
 
     public double captureMaxRadius() {
-        return Math.max(0.1D, file.getDouble("models.capture.max-radius", 16.0D));
+        return Math.max(0.1D, real("models.capture.max-radius", 16.0D));
     }
 
     public long clickDedupeMillis() {
-        return Math.max(0L, file.getLong("interact.dedupe-millis", 100L));
+        return Math.max(0L, whole("interact.dedupe-millis", 100L));
     }
 
     public double textCenter() {
-        return file.getDouble("interact.text-center", 0.125D);
+        return real("interact.text-center", 0.125D);
     }
 
     public double maxHitboxWidth() {
-        return Math.max(0.1D, file.getDouble("interact.max-hitbox-width", 6.0D));
+        return Math.max(0.1D, real("interact.max-hitbox-width", 6.0D));
     }
 
     public int skinCacheHours() {
-        return Math.max(1, file.getInt("npc.skin.cache-hours", 24));
+        return Math.max(1, integer("npc.skin.cache-hours", 24));
     }
 
     public int skinRetryMinutes() {
-        return Math.max(1, file.getInt("npc.skin.retry-minutes", 10));
+        return Math.max(1, integer("npc.skin.retry-minutes", 10));
     }
 
     public int skinTimeoutSeconds() {
-        return Math.max(1, file.getInt("npc.skin.timeout-seconds", 30));
+        return Math.max(1, integer("npc.skin.timeout-seconds", 30));
     }
 
     public String skinTextureHost() {
-        return file.getString("npc.skin.texture-host", "textures.minecraft.net");
+        return text("npc.skin.texture-host", "textures.minecraft.net");
     }
 
     public String skinFallbackUrl() {
-        return file.getString("npc.skin.profile-fallback-url",
+        return text("npc.skin.profile-fallback-url",
                 "https://api.minecraftservices.com/minecraft/profile/lookup/name/");
     }
 
     public String skinProfileUrl() {
-        return file.getString("npc.skin.profile-url", "https://api.mojang.com/users/profiles/minecraft/");
+        return text("npc.skin.profile-url", "https://api.mojang.com/users/profiles/minecraft/");
     }
 
     public String skinSessionUrl() {
-        return file.getString("npc.skin.session-url", "https://sessionserver.mojang.com/session/minecraft/profile/");
+        return text("npc.skin.session-url", "https://sessionserver.mojang.com/session/minecraft/profile/");
     }
 
     public String mineSkinUrl() {
-        return file.getString("npc.skin.mineskin-url", "https://api.mineskin.org/v2/generate");
+        return text("npc.skin.mineskin-url", "https://api.mineskin.org/v2/generate");
     }
 
     public String mineSkinKey() {
@@ -363,39 +430,39 @@ public record Settings(FileConfiguration file) {
     }
 
     public double nameGap() {
-        return file.getDouble("npc.name-gap", 0.2D);
+        return real("npc.name-gap", 0.2D);
     }
 
     public float maxHeadYaw() {
-        return (float) Math.max(0.0D, Math.min(180.0D, file.getDouble("npc.look.max-head-yaw", 60.0D)));
+        return (float) Math.max(0.0D, Math.min(180.0D, real("npc.look.max-head-yaw", 60.0D)));
     }
 
     public float bodyTurnPerTick() {
-        return (float) Math.max(0.1D, file.getDouble("npc.look.body-turn-per-tick", 10.0D));
+        return (float) Math.max(0.1D, real("npc.look.body-turn-per-tick", 10.0D));
     }
 
     public double eyeHeight() {
-        return file.getDouble("npc.eye-height", 0.9D);
+        return real("npc.eye-height", 0.9D);
     }
 
     public double sitOffset() {
-        return file.getDouble("npc.sit-offset", 0.0D);
+        return real("npc.sit-offset", 0.0D);
     }
 
     public float hitboxPadding() {
-        return (float) Math.max(0.0D, file.getDouble("npc.hitbox-padding", 0.1D));
+        return (float) Math.max(0.0D, real("npc.hitbox-padding", 0.1D));
     }
 
     public int lookTicks() {
-        return Math.max(1, file.getInt("npc.look-every-ticks", 2));
+        return Math.max(1, integer("npc.look-every-ticks", 2));
     }
 
     public double pathSpeed() {
-        return file.getDouble("npc.path-speed", 2.0D);
+        return real("npc.path-speed", 2.0D);
     }
 
     public long npcCooldownMillis() {
-        return Math.max(0L, file.getLong("npc.click-cooldown-millis", 500L));
+        return Math.max(0L, whole("npc.click-cooldown-millis", 500L));
     }
 
     public double[] npcSize(String type) {
@@ -405,14 +472,14 @@ public record Settings(FileConfiguration file) {
     }
 
     public double poseHeight(String pose) {
-        return file.getDouble("npc.pose-height." + pose.toLowerCase(Locale.ROOT), 1.0D);
+        return real("npc.pose-height." + pose.toLowerCase(Locale.ROOT), 1.0D);
     }
 
     public Emote.Timing emoteTiming(Emote emote) {
         String path = "npc.emotes." + emote.key() + ".";
-        return new Emote.Timing(Math.max(1, file.getInt(path + "duration-ticks", 40)),
-                Math.max(1, file.getInt(path + "interval-ticks", 6)),
-                (float) file.getDouble(path + "angle", 60.0D));
+        return new Emote.Timing(Math.max(1, integer(path + "duration-ticks", 40)),
+                Math.max(1, integer(path + "interval-ticks", 6)),
+                (float) real(path + "angle", 60.0D));
     }
 
     private static int clamp(int value, int min, int max) {
@@ -420,27 +487,27 @@ public record Settings(FileConfiguration file) {
     }
 
     public double collisionRange() {
-        return Math.max(1.0D, file.getDouble("collision.range", 16.0D));
+        return Math.max(1.0D, real("collision.range", 16.0D));
     }
 
     public int collisionMaxBoxes() {
-        return Math.max(1, Math.min(256, file.getInt("collision.max-boxes", 24)));
+        return Math.max(1, Math.min(256, integer("collision.max-boxes", 24)));
     }
 
     public double collisionMinSize() {
-        return file.getDouble("collision.min-size", 0.25D);
+        return real("collision.min-size", 0.25D);
     }
 
     public double collisionMinPartSize() {
-        return Math.max(0.0D, file.getDouble("collision.min-part-size", 0.3D));
+        return Math.max(0.0D, real("collision.min-part-size", 0.3D));
     }
 
     public double collisionMergeSlack() {
-        return Math.max(0.0D, file.getDouble("collision.merge-slack", 0.1D));
+        return Math.max(0.0D, real("collision.merge-slack", 0.1D));
     }
 
     public boolean collisionStanding() {
-        return file.getBoolean("collision.stand-without-kick", true);
+        return flag("collision.stand-without-kick", true);
     }
 
     public Object collisionDefault(ObjectType type) {
@@ -449,22 +516,22 @@ public record Settings(FileConfiguration file) {
     }
 
     public boolean collisionBedrock() {
-        return file.getBoolean("collision.bedrock.enabled", true);
+        return flag("collision.bedrock.enabled", true);
     }
 
     public String collisionBedrockBlock() {
-        return file.getString("collision.bedrock.block", "minecraft:barrier");
+        return text("collision.bedrock.block", "minecraft:barrier");
     }
 
     public double collisionBedrockMinOverlap() {
-        return Math.max(0.0D, Math.min(1.0D, file.getDouble("collision.bedrock.min-overlap", 0.3D)));
+        return Math.max(0.0D, Math.min(1.0D, real("collision.bedrock.min-overlap", 0.3D)));
     }
 
     public int collisionBedrockMaxBlocks() {
-        return Math.max(0, Math.min(512, file.getInt("collision.bedrock.max-blocks", 64)));
+        return Math.max(0, Math.min(512, integer("collision.bedrock.max-blocks", 64)));
     }
 
     public long collisionBedrockRefreshMillis() {
-        return Math.max(250L, file.getLong("collision.bedrock.refresh-millis", 2000L));
+        return Math.max(250L, whole("collision.bedrock.refresh-millis", 2000L));
     }
 }

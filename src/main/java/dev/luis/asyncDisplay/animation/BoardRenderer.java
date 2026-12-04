@@ -31,6 +31,7 @@ public final class BoardRenderer {
     private final Fold folds = new Fold();
 
     private final Map<String, Long> lastRefresh = new HashMap<>();
+    private final Map<String, String[]> rowKeys = new HashMap<>();
 
     public BoardRenderer(LongSupplier refreshMillis) {
         this.refreshMillis = refreshMillis;
@@ -113,7 +114,7 @@ public final class BoardRenderer {
                            boolean freshPhase,
                            boolean refreshDue) {
 
-        String key = board.name() + "#" + index;
+        String key = rowKey(board.name(), index);
 
         float scale = rowScale(board, settings);
         double offsetY = offset * scale;
@@ -152,7 +153,7 @@ public final class BoardRenderer {
     }
 
     private void pushLine(PacketBoard board, int index, String line, boolean refreshDue) {
-        String key = board.name() + "#" + index;
+        String key = rowKey(board.name(), index);
         boolean dynamic = Placeholders.has(line);
         String previous = lastText.get(key);
         if (previous == null || !previous.equals(line)) {
@@ -512,7 +513,24 @@ public final class BoardRenderer {
         return (int) Math.max(0L, Math.round(millis / 50.0D));
     }
 
+    String rowKey(String boardName, int index) {
+        String[] keys = rowKeys.get(boardName);
+        if (keys == null || keys.length <= index) {
+            String[] grown = new String[Math.max(index + 1, keys == null ? 8 : keys.length * 2)];
+            if (keys != null) System.arraycopy(keys, 0, grown, 0, keys.length);
+            keys = grown;
+            rowKeys.put(boardName, keys);
+        }
+        String key = keys[index];
+        if (key == null) {
+            key = boardName + "#" + index;
+            keys[index] = key;
+        }
+        return key;
+    }
+
     public void forget(String boardName) {
+        rowKeys.remove(boardName);
         lastSerial.remove(boardName);
         lastRefresh.remove(boardName);
         lastText.keySet().removeIf(key -> key.startsWith(boardName + "#"));

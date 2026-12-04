@@ -60,6 +60,7 @@ public final class PacketBoard {
     private Map<Integer, Integer> glyphs = Map.of();
     private double lineHeight;
     private int moveTicks;
+    private double placeholderDistance;
     private Location origin;
     private DisplayStyle style = DisplayStyle.DEFAULT;
 
@@ -110,6 +111,16 @@ public final class PacketBoard {
 
     public int visualRows(String raw) {
         return TextWidth.rows(TextFormat.parse(raw), glyphs, style.lineWidth());
+    }
+
+    public void placeholderDistance(double distance) {
+        this.placeholderDistance = distance;
+    }
+
+    boolean near(Viewer viewer) {
+        if (placeholderDistance <= 0.0D) return true;
+        double limit = placeholderDistance * Math.max(1.0D, style.scale());
+        return viewer.eye().getWorld() == origin.getWorld() && viewer.eye().distanceSquared(origin) <= limit * limit;
     }
 
     public void moveTicks(int ticks) {
@@ -200,7 +211,7 @@ public final class PacketBoard {
         Vector3f scale = base == null ? display.scale() : base.scale();
         float[] at = overlay.place(translation.getX(), translation.getY(), translation.getZ());
         float[] turn = overlay.rotation();
-        float factor = factors.getOrDefault(uuid, 1.0F);
+        float factor = factor(uuid);
         float size = overlay.scale() * factor;
         return display.placedPacket(new Vector3f(at[0] * factor, at[1] * factor, at[2] * factor),
                 new Vector3f(scale.getX() * size, scale.getY() * size, scale.getZ() * size),
@@ -232,12 +243,12 @@ public final class PacketBoard {
                 write(viewer, row, TextFormat.parse(line));
                 continue;
             }
-            viewer.getScheduler().run(plugin, task -> {
+            viewer.getScheduler().run(plugin, Perf.main(task -> {
                 Overlay current = overlays.get(viewer.getUniqueId());
                 if (current != null && current.text() == overlay.text()) {
                     write(viewer, row, TextFormat.parse(Placeholders.apply(viewer, line)));
                 }
-            }, null);
+            }), null);
         }
     }
 
@@ -296,7 +307,7 @@ public final class PacketBoard {
             PacketDisplay row = rows.get(i);
             row.location(rowLocation(i));
             for (Viewer viewer : resolved) {
-                row.sendTeleport(viewer.player(), lifts.getOrDefault(viewer.player().getUniqueId(), 0.0D));
+                row.sendTeleport(viewer.player(), lift(viewer.player().getUniqueId()));
             }
         }
     }
@@ -304,8 +315,8 @@ public final class PacketBoard {
     void follow(Player viewer, double offset, float factor, int ticks, BiConsumer<Player, PacketWrapper<?>> sink) {
         UUID uuid = viewer.getUniqueId();
         float size = flat ? 1.0F : factor;
-        boolean moved = lifts.getOrDefault(uuid, 0.0D) != offset;
-        boolean resized = factors.getOrDefault(uuid, 1.0F) != size;
+        boolean moved = lift(uuid) != offset;
+        boolean resized = factor(uuid) != size;
         if (!moved && !resized) return;
         if (offset == 0.0D) lifts.remove(uuid);
         else lifts.put(uuid, offset);
@@ -325,8 +336,18 @@ public final class PacketBoard {
         }
     }
 
+    private double lift(UUID uuid) {
+        Double lift = lifts.get(uuid);
+        return lift == null ? 0.0D : lift;
+    }
+
+    private float factor(UUID uuid) {
+        Float factor = factors.get(uuid);
+        return factor == null ? 1.0F : factor;
+    }
+
     private void place(Player viewer) {
-        double offset = lifts.getOrDefault(viewer.getUniqueId(), 0.0D);
+        double offset = lift(viewer.getUniqueId());
         for (PacketDisplay row : rows) row.sendTeleport(viewer, offset);
     }
 
@@ -437,7 +458,20 @@ public final class PacketBoard {
         PacketDisplay display = row(index);
         perViewerText.put(index, rawLine);
         display.text(Component.empty());
-        for (Viewer viewer : resolved) sendResolved(viewer.player(), index, display, rawLine);
+        List<Player> near = new ArrayList<>(resolved.size());
+        for (Viewer viewer : resolved) {
+            if (near(viewer)) near.add(viewer.player());
+        }
+        if (near.isEmpty()) return;
+        if (!Placeholders.shares(rawLine)) {
+            for (Player viewer : near) sendResolved(viewer, index, display, rawLine);
+            return;
+        }
+        Player first = near.get(0);
+        first.getScheduler().run(plugin, Perf.main(task -> {
+            String line = Placeholders.applyShared(first, rawLine);
+            for (Player viewer : near) sendResolved(viewer, index, display, line);
+        }), null);
     }
 
     public void sendViewerText(Player viewer, int index, String rawLine) {
@@ -450,7 +484,7 @@ public final class PacketBoard {
             return;
         }
         viewer.getScheduler().run(plugin,
-                task -> deliver(viewer, index, display, Placeholders.apply(viewer, rawLine)), null);
+                Perf.main(task -> deliver(viewer, index, display, Placeholders.apply(viewer, rawLine))), null);
     }
 
     private void deliver(Player viewer, int index, PacketDisplay display, String text) {
@@ -546,28 +580,66 @@ public final class PacketBoard {
             if (viewer.eye().getWorld() != at.getWorld() || viewer.eye().distanceSquared(at) > radiusSquared) continue;
             Player player = viewer.player();
             player.getScheduler().run(plugin,
-                    task -> player.playSound(at, sound.key(), sound.volume(), pitch), null);
+                    Perf.main(task -> player.playSound(at, sound.key(), sound.volume(), pitch)), null);
         }
     }
 
-    public void sync(Map<UUID, Viewer> online, boolean checkRange) {
+    public boolean wanted(Map<UUID, Viewer> online) {
+        double range = (double) style.viewDistance() * style.viewDistance();
+        for (Viewer viewer : online.values()) {
+            if (should(viewer, range)) return true;
+        }
+        return false;
+    }
+
+    private boolean should(Viewer viewer, double range) {
+        return viewer.bedrock() == flat
+                && viewer.eye().getWorld() == origin.getWorld()
+                && viewer.eye().distanceSquared(origin) <= range;
+    }
+
+    private void prune(Map<UUID, Viewer> online) {
         viewers.removeIf(uuid -> !online.containsKey(uuid));
-        lifts.keySet().removeIf(uuid -> !online.containsKey(uuid));
-        factors.keySet().removeIf(uuid -> !online.containsKey(uuid));
-        retimed.removeIf(uuid -> !online.containsKey(uuid));
         sentText.keySet().removeIf(uuid -> !viewers.contains(uuid));
         overlays.keySet().removeIf(uuid -> !viewers.contains(uuid));
         own.keySet().removeIf(uuid -> !viewers.contains(uuid));
+    }
+
+    private void pruneOffline(Map<UUID, Viewer> online) {
+        if (!lifts.isEmpty()) lifts.keySet().removeIf(uuid -> !online.containsKey(uuid));
+        if (!factors.isEmpty()) factors.keySet().removeIf(uuid -> !online.containsKey(uuid));
+        if (!retimed.isEmpty()) retimed.removeIf(uuid -> !online.containsKey(uuid));
+    }
+
+    private boolean resolve(Map<UUID, Viewer> online) {
+        if (viewers.isEmpty()) {
+            if (!resolved.isEmpty()) resolved = new ArrayList<>();
+            return false;
+        }
+        List<Viewer> current = resolved.size() == viewers.size() ? resolved : new ArrayList<>(viewers.size());
+        current.clear();
+        for (UUID uuid : viewers) {
+            Viewer viewer = online.get(uuid);
+            if (viewer != null) current.add(viewer);
+        }
+        resolved = current;
+        return current.size() < viewers.size();
+    }
+
+    public void sync(Map<UUID, Viewer> online, boolean checkRange) {
+        boolean left = resolve(online);
+        if (left) prune(online);
+        if (left || checkRange) pruneOffline(online);
 
         if (checkRange) {
+            boolean changed = false;
             double range = (double) style.viewDistance() * style.viewDistance();
             for (Map.Entry<UUID, Viewer> entry : online.entrySet()) {
                 Viewer viewer = entry.getValue();
-                boolean should = viewer.bedrock() == flat
-                        && viewer.eye().getWorld() == origin.getWorld()
-                        && viewer.eye().distanceSquared(origin) <= range;
+                boolean should = should(viewer, range);
                 boolean sees = viewers.contains(entry.getKey());
                 if (should && !sees) {
+                    changed = true;
                     viewers.add(entry.getKey());
                     sentText.remove(entry.getKey());
                     for (PacketDisplay row : rows) row.spawn(viewer.player());
@@ -575,20 +647,15 @@ public final class PacketBoard {
                     transformAll(viewer.player());
                     sendPlaceholderLines(viewer.player());
                 } else if (!should && sees) {
+                    changed = true;
                     viewers.remove(entry.getKey());
                     sentText.remove(entry.getKey());
                     drop(entry.getKey());
                     for (PacketDisplay row : rows) row.despawn(viewer.player());
                 }
             }
+            if (changed) resolve(online);
         }
-
-        List<Viewer> current = new ArrayList<>(viewers.size());
-        for (UUID uuid : viewers) {
-            Viewer viewer = online.get(uuid);
-            if (viewer != null) current.add(viewer);
-        }
-        resolved = current;
     }
 
     public void forgetViewer(UUID uuid) {

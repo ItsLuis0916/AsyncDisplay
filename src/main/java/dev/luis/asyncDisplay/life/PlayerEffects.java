@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickAction;
 import dev.luis.asyncDisplay.interact.ClickCommand;
@@ -28,7 +29,7 @@ public final class PlayerEffects implements Effects {
     @Override
     public void play(Player player, Reaction reaction, Target target) {
         if (reaction.value().isBlank() || target == null) return;
-        player.getScheduler().run(plugin, task -> run(player, reaction, target), null);
+        player.getScheduler().run(plugin, Perf.main(task -> run(player, reaction, target)), null);
     }
 
     private void run(Player player, Reaction reaction, Target target) {

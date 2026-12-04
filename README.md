@@ -360,6 +360,7 @@ A broken object file is reported and left untouched. If a file was changed by ha
 | `/display undo` | Undo the last change | yes |
 | `/display reload` | Reload the plugin | yes |
 | `/display debug` | Show runtime statistics | yes |
+| `/display debug perf [seconds] [jfr]` | Measure for a while: main and render thread time and allocations per tick, packets and bytes per player, placeholder calls. `jfr` also writes a Java Flight Recording to `debug.perf-recording-file` | yes |
 
 ## Permissions
 
@@ -380,6 +381,9 @@ Viewing objects and using their click actions needs no permission.
 - View distance defaults to the maximum, 512 blocks (`render.default-view-distance`, `defaults.*.style.view-distance`, `npc.rig.view-range` 8.0 = 8 x 64 blocks). The send radius follows each object's `style.view-distance`; model animations (`models.animate-distance`), model LOD and rig LOD (`npc.rig.lod-distance`) keep their short limits. Beyond `npc.rig.lod-distance` (24) a rig NPC is shown as one plain player entity with the full skin and no rig animation; it turns back into the rig once the viewer is closer than `lod-distance - lod-hysteresis` (20), so walking along the border never flickers. The swap happens inside one packet bundle, the label follows both forms. The player's own client render distance still applies.
 - Reactions fire up close: `LOOK` within `life.look.range` (4.5) of the object's box, `NEAR` within `life.near.radius` (3.5). A `GLOW` reaction lights the NPC or model only; labels linked to it grow with it but never get a coloured background.
 - Holograms, NPCs and models of one render tick go out as one packet bundle per player, so linked objects start their client interpolation on the same client tick.
+- Nothing renders for nobody: an object whose range holds no viewer only advances its animation clock and is checked again on the next range tick. Config values are read once per load, not per tick.
+- Placeholders refresh only for viewers within `render.placeholder-distance` blocks (default 48, times the scale, 0 = always); farther viewers keep the last value until they come closer. Placeholders listed in `render.shared-placeholders` (globs, default `server_*`, `asyncleaderboard_*_name_*`, `asyncleaderboard_*_amount_*`) are the same for everyone and are resolved once per refresh instead of once per viewer. Only list placeholders that do not depend on the player.
+- Measured on the test server (Leaf 26.2, 6 cores) with 100 viewers at the spawn: 0.36 ms of main thread per tick, nearly all of it PlaceholderAPI. Numbers, method and limits: `docs/PERFORMANCE.md`.
 - `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
 
 ## License
