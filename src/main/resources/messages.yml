@@ -20,6 +20,26 @@ help-template:
   - "<#00B0FF>/display template delete <template>"
 
 
+help-seat:
+  - "<#00B0FF>/display seat add [x y z] [yaw] <white>- make stairs or a slab sittable"
+  - "<#00B0FF>/display seat remove [x y z]"
+  - "<#00B0FF>/display seat sit <player> <object[#seat]> <white>- /display seat stand [player]"
+
+seat:
+  sat: "<gray>Sneak to stand up"
+  taken: "{prefix}<#FF0000>This seat is taken."
+  bedrock: "{prefix}<#FF0000>You cannot sit here on Bedrock."
+  failed: "{prefix}<#FF0000>You cannot sit here right now."
+  forced: "{prefix}<#00B0FF>{player} <white>sits on <#00B0FF>{seat}<white>."
+  not-free: "{prefix}<#FF0000>{seat} is taken, unknown or the player already sits."
+  not-sitting: "{prefix}<#FF0000>{player} is not sitting."
+  stood: "{prefix}<#00B0FF>{player} <white>stood up."
+  added: "{prefix}Block at <#00B0FF>{at} <white>is now a seat."
+  removed: "{prefix}Block at <#00B0FF>{at} <white>is no longer a seat."
+  no-block: "{prefix}<#FF0000>Look at a block or give x y z."
+  wrong-block: "{prefix}<#FF0000>Only upright stairs and bottom slabs can be seats ({at})."
+  unknown-block: "{prefix}<#FF0000>There is no seat at {at}."
+  save-failed: "{prefix}<#FF0000>Could not save seats.yml."
 
 template:
   header: "{prefix}<#00B0FF>{count} <white>templates"
@@ -524,6 +544,7 @@ dialog:
     nearby: "Nearby"
 
 npc-set-keys:
+  - seat
   - entity
   - skin
   - name
@@ -562,6 +583,7 @@ npc-set-keys:
   - collision.padding
 
 set-keys:
+  - seats
   - text
   - item
   - block

@@ -456,6 +456,14 @@ public final class Settings {
         return value;
     }
 
+    public double seatNpcDrop(boolean rig) {
+        return real(rig ? "seats.npc.rig-drop" : "seats.npc.plain-drop", 0.0D);
+    }
+
+    public String seatRigClip() {
+        return file.getString("seats.npc.rig-clip", "sitting");
+    }
+
     public double sitOffset() {
         return real("npc.sit-offset", 0.0D);
     }

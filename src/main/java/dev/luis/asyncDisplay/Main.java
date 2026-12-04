@@ -30,6 +30,7 @@ import dev.luis.asyncDisplay.model.BdeClient;
 import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.EntityIds;
+import dev.luis.asyncDisplay.seat.SeatManager;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
@@ -78,6 +79,7 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile Messages toolTexts;
     private Dialogs dialogs;
     private Bedrock bedrock;
+    private SeatManager seats;
     private ModelLibrary library;
     private BdeClient bde;
     private ModelImport modelImport;
@@ -130,6 +132,9 @@ public final class Main extends JavaPlugin implements Listener {
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
         capture = new Capture(this, () -> settings, () -> messages, service, library);
 
+        seats = new SeatManager(this, service.store(), this::getConfig, () -> messages,
+                uuid -> bedrock != null && bedrock.is(uuid), getDataFolder().toPath());
+        getServer().getPluginManager().registerEvents(seats, this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(editor, this);
         getServer().getPluginManager().registerEvents(new EditorGuard(editor, gate, capture), this);
@@ -155,6 +160,7 @@ public final class Main extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (editor != null) editor.shutdown();
+        if (seats != null) seats.shutdown();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         if (perf != null) PacketEvents.getAPI().getEventManager().unregisterListener(perf);
         stop();
@@ -167,9 +173,11 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     public void reload() {
+        seats.standAll();
         stop();
         grabber.clear();
         load();
+        seats.blocks().load();
         templates.reload();
         library.clear();
         skins.forgetFailures();
@@ -336,6 +344,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public Capture capture() {
         return capture;
+    }
+
+    public SeatManager seats() {
+        return seats;
     }
 
     public Templates templates() {

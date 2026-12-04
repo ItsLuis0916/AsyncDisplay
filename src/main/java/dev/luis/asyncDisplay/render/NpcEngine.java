@@ -56,6 +56,8 @@ import dev.luis.asyncDisplay.rig.RigSkins;
 import dev.luis.asyncDisplay.rig.RigSpec;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.sound.Sounds;
+import dev.luis.asyncDisplay.seat.SeatManager;
+import dev.luis.asyncDisplay.seat.Seats;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -192,6 +194,7 @@ final class NpcEngine {
         private String idle;
         private long idleSince;
         private long pooled;
+        private String seat;
     }
 
     private static final Piece[] PIECES = Piece.values();
@@ -350,6 +353,12 @@ final class NpcEngine {
         } else if (entry.path != null) {
             WalkPath.Sample sample = entry.path.at(now - entry.started);
             position = new Position(worldName, sample.x(), sample.y(), sample.z(), sample.yaw(), 0.0F);
+        } else if (entry.seat != null) {
+            Seats.Spot spot = SeatManager.resolve(entry.seat);
+            if (spot != null && spot.world().equals(worldName)) {
+                position = new Position(worldName, spot.x(), spot.y() - settings.seatNpcDrop(entry.rig != null),
+                        spot.z(), spot.yaw(), 0.0F);
+            }
         }
         float scale = preview == null ? spec.style().scale() : preview.scale();
 
@@ -370,10 +379,11 @@ final class NpcEngine {
             entry.y = jump ? position.y() : entry.y + dy;
             entry.z = jump ? position.z() : entry.z + dz;
         }
+        boolean turned = !fresh && entry.seat != null && entry.yaw != position.yaw();
         entry.yaw = position.yaw();
         entry.pitch = position.pitch();
         entry.held = preview != null;
-        boolean moved = dx != 0.0D || dy != 0.0D || dz != 0.0D;
+        boolean moved = turned || dx != 0.0D || dy != 0.0D || dz != 0.0D;
         if (entry.rig != null) {
             entry.walking = moved && !jump && preview == null && entry.path != null;
             if (entry.walking) entry.walked += Math.sqrt(dx * dx + dz * dz);
@@ -451,6 +461,7 @@ final class NpcEngine {
                 if (gear != null) entry.gear.put(gear, SpigotConversionUtil.fromBukkitItemStack(item));
             });
         }
+        entry.seat = spec.points().size() > 1 ? null : Seats.normalize(object.config().getString(Seats.KEY));
         entry.started = now;
         entry.idled = now;
         entry.idle = rig.idle();
@@ -595,7 +606,7 @@ final class NpcEngine {
         }
         if (entry.living && entry.scale * seen.factor != 1.0F) outbox.add(player, scale(entry, seen.factor));
         seen.lift = 0.0D;
-        if (spec.pose() == NpcPose.SITTING) seat(entry, seen, true);
+        if (sitting(entry)) seat(entry, seen, true);
         raise(entry, seen);
         if (seen.overlay.glow() != null) glow(entry, seen);
     }
@@ -792,7 +803,7 @@ final class NpcEngine {
             return;
         }
 
-        boolean sit = spec.pose() == NpcPose.SITTING;
+        boolean sit = sitting(entry);
         float offset = 0.0F;
         float nod = 0.0F;
         boolean crouch = false;
@@ -865,6 +876,16 @@ final class NpcEngine {
         double dy = viewer.eye().getY() - entry.y;
         double dz = viewer.eye().getZ() - entry.z;
         return dx * dx + dy * dy + dz * dz > distance * distance;
+    }
+
+    private static boolean sitting(Live entry) {
+        return entry.spec.pose() == NpcPose.SITTING || entry.seat != null;
+    }
+
+    private String sitClip(Live entry) {
+        if (entry.seat == null) return rigs.settings().sitting();
+        String clip = settings.seatRigClip();
+        return rigs.clip(clip) == null ? rigs.settings().sitting() : clip;
     }
 
     private boolean far(Live entry, Seen seen, Viewer viewer) {
@@ -1002,7 +1023,7 @@ final class NpcEngine {
         Clip clip = seen.emote == null ? null : rigs.clip(seen.emote.key());
         long since = clip == null ? now - entry.idleSince : now - seen.emoteStarted;
         if (clip == null) {
-            clip = rigs.clip(entry.spec.pose() == NpcPose.SITTING ? rigs.settings().sitting() : entry.idle);
+            clip = rigs.clip(sitting(entry) ? sitClip(entry) : entry.idle);
         }
         long lead = rigs.settings().leadTicks() * MILLIS_PER_TICK;
         double tick = Math.max(0L, since + lead) / (double) MILLIS_PER_TICK;
