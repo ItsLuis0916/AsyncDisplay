@@ -6,7 +6,23 @@ public enum TransitionType {
 
     NONE,
 
-    SLIDE;
+    SLIDE,
+
+    FLIP,
+
+    ZOOM,
+
+    ROLL,
+
+    BLINDS;
+
+    public boolean folds() {
+        return this == FLIP || this == ZOOM || this == ROLL || this == BLINDS;
+    }
+
+    public boolean staggers() {
+        return this == SLIDE || this == BLINDS;
+    }
 
     public static TransitionType parse(String raw, TransitionType fallback) {
         if (raw == null || raw.isBlank()) return fallback;

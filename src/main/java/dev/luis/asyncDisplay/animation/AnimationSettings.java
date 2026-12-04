@@ -212,6 +212,7 @@ public final class AnimationSettings {
     }
 
     public long exitTailMillis() {
+        if (transition.folds()) return Fold.GAP_MILLIS;
         return transition != TransitionType.NONE && fade && fadeFull ? Tweens.TAIL_MILLIS : 0L;
     }
 

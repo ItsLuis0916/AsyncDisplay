@@ -730,7 +730,7 @@ screens:
       - "<sprite:items:item/phantom_membrane> <white>{transition.type^|NONE}  <white>{transition.direction^|UP}"
     fields:
       - { key: preset, type: preset, label: "Slide preset" }
-      - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE ] }
+      - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS ] }
       - { key: transition.direction, type: option, label: "Exit direction", default: UP, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
       - { key: transition.enter-direction, type: option, label: "Enter from", default: DOWN, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
 
