@@ -136,6 +136,26 @@ sounds:
       sound: ""
       every: 2
 
+seats:
+  enabled: true
+  reach: 4.5
+  hit-radius: 0.55
+  require-empty-hand: true
+  mount-offset: 0.0
+  max-per-object: 16
+  target-range: 6
+  check-ticks: 10
+  max-drift: 0.05
+  bedrock: true
+  blocks:
+    stairs: true
+    slabs: true
+    height: 0.5
+  npc:
+    rig-clip: sitting
+    rig-drop: 0.0
+    plain-drop: 0.0
+
 
 life:
   bedrock:
@@ -369,6 +389,11 @@ npc:
 limits:
   collision:
     padding: [-0.5, 2]
+  seats:
+    "*":
+      offset:
+        "*": [-5, 5]
+      yaw: [-180, 360]
   hitbox:
     width: [0.05, 32]
     height: [0.05, 32]

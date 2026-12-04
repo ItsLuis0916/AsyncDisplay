@@ -26,6 +26,8 @@ import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Stage;
 import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.seat.SeatManager;
+import dev.luis.asyncDisplay.seat.Seats;
 import dev.luis.asyncDisplay.model.ModelLibrary;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.SkinService;
@@ -265,6 +267,8 @@ public final class HologramEngine implements Stage {
     public boolean clickTarget(Player player, String name, boolean leftClick) {
         DisplayObject object = store.get(name);
         if (object == null) return false;
+        SeatManager seats = SeatManager.get();
+        if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
         boolean handled = switch (object.type()) {
             case HOLOGRAM -> interactions.click(player, leftClick) | carried(name, player, leftClick);
             case MODEL -> models.click(name, player, leftClick);
@@ -909,7 +913,7 @@ public final class HologramEngine implements Stage {
         entry.link = attach != null && Attach.linked(object.config());
 
         entry.area = area(spec);
-        entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
+        entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config()) || Seats.present(object);
         touch(entry, name);
         entry.state =spec.animation() == null ? null : new AnimationState(spec.animation(), now);
         entry.dirty = true;
