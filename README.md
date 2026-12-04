@@ -166,6 +166,17 @@ Looping hologram frames run on the shared server clock: objects with the same fr
 
 With `transition.fade: true` the old text slides out and fades out completely before the new text comes in (`transition.fade-full: true`, the default). Text opacity is a signed byte on the client, so the fade crosses 50 % with one snap and the exit phase is 250 ms longer; `fade-full: false` restores the old half fade. `lines.keep-unchanged: true` keeps rows whose text is the same in both frames in place. With `per-line: true` each row slides on its own: rows start `lines.row-delay-millis` apart, counted only over rows that move (rows that are blank or, with `keep-unchanged`, the same in every frame take no slot), and the whole old page is gone before the first new row comes in. With `bar.row: -1` the bar sits under the last row that has text, trailing blank rows do not push it down; `bar.thickness` scales its height (4 reads well from 5 to 8 blocks), `bar.offset-y` moves it. The time bar (`bar.mode: BAR`) grows from the middle to both edges (`bar.grow: BOTH`, the default); `RIGHT` and `LEFT` grow from one edge.
 
+`transition.type` can also fold the whole board with scale alone, without touching the text opacity, so glyphs and their shadow stay solid and the client interpolates every step at its own frame rate:
+
+| Type | Look |
+|---|---|
+| `FLIP` | The board squashes to a line in its middle and opens again with the new page, like a card turning over |
+| `ZOOM` | The board shrinks to a point in its middle and grows back with the new page |
+| `ROLL` | The page rolls up into its top edge and the new one unrolls from the bottom edge (`transition.direction: DOWN` turns it around) |
+| `BLINDS` | Every row folds on its own, `lines.row-delay-millis` apart, the old page is gone before the first new row opens |
+
+`transition.duration-millis` is the whole fold, half to close and half to open, and `transition.easing` shapes the opening; closing plays the same curve backwards (`EASE_OUT` gives a card that keeps turning through its edge, `EASE_IN_OUT` a soft stop at both ends). The text changes only while the board is closed, the bar folds with the board and its time only starts running once the new page stands. A fold keeps the board closed for 50 ms longer than half the duration, so 600 ms folds switch on the same clock as a 400 ms slide with `fade-full`.
+
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
 ## Collision

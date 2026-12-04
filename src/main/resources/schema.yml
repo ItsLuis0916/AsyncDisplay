@@ -203,7 +203,7 @@ options:
   - keys: [bedrock.mode]
     values: [SIMPLIFIED, "OFF", HOLOGRAM]
   - keys: [animation.transition.type]
-    values: [NONE, SLIDE]
+    values: [NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS]
   - keys: [animation.transition.direction, animation.transition.enter-direction, animation.interactive.switch.out-direction, animation.interactive.switch.in-direction]
     values: [UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD]
   - keys: [animation.transition.easing, animation.transition.fade-easing, animation.interactive.switch.easing, animation.interactive.switch.out-easing, animation.interactive.switch.in-easing]

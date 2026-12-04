@@ -228,7 +228,8 @@ public final class AnimationState {
     }
 
     private long stagger(Frame frame) {
-        if (!settings.isPerLine() || transitionLength() <= 0L || frame == null) return 0L;
+        if (!settings.isPerLine() || !settings.transition().staggers() || transitionLength() <= 0L
+                || frame == null) return 0L;
         return settings.rowDelayMillis() * Math.max(0, Stagger.moving(settings, frame) - 1);
     }
 
@@ -260,6 +261,15 @@ public final class AnimationState {
         double raw = (double) (now - phaseStart) / (double) Math.max(1L, length);
         if (raw <= 0.0D) return 0.0D;
         return Math.min(1.0D, raw);
+    }
+
+    public long holdLeft(long now) {
+        Frame frame = currentFrame();
+        if (frame == null || phase == Phase.EXITING) return 0L;
+        long length = holdMillis < 0L ? frame.durationMillis() : holdMillis;
+        long elapsed = now - phaseStart;
+        if (phase == Phase.ENTERING) elapsed -= transitionLength() / 2L + stagger(frame);
+        return Math.max(0L, length - elapsed);
     }
 
     public long millisInPhase(long now) {
