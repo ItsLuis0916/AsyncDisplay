@@ -35,6 +35,7 @@ import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.IdlePool;
 import dev.luis.asyncDisplay.npc.LegacySkin;
 import dev.luis.asyncDisplay.npc.LookTurn;
 import dev.luis.asyncDisplay.npc.NpcPose;
@@ -47,6 +48,7 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.rig.Clip;
+import dev.luis.asyncDisplay.rig.RigPose;
 import dev.luis.asyncDisplay.rig.Gear;
 import dev.luis.asyncDisplay.rig.Piece;
 import dev.luis.asyncDisplay.rig.RigMath;
@@ -65,6 +67,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -76,6 +79,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
@@ -88,7 +92,7 @@ final class NpcEngine {
     private record Facing(float body, float head, float pitch) {
     }
 
-    private record Request(String name, UUID viewer, Emote emote) {
+    private record Request(String name, UUID viewer, List<Emote> chain) {
     }
 
     interface Follower {
@@ -111,6 +115,11 @@ final class NpcEngine {
         private Emote emote;
         private long emoteStarted;
         private long emoteTick;
+        private final ArrayDeque<Emote> queue = new ArrayDeque<>();
+        private RigPose pose;
+        private RigPose from;
+        private long blendStarted;
+        private boolean sneaking;
         private Overlay overlay = Overlay.NONE;
         private double lift;
         private float factor = 1.0F;
@@ -177,6 +186,9 @@ final class NpcEngine {
         private RigBody body;
         private boolean walking;
         private double walked;
+        private String idle;
+        private long idleSince;
+        private long pooled;
     }
 
     private static final Piece[] PIECES = Piece.values();
@@ -285,7 +297,7 @@ final class NpcEngine {
             if (entry == null) continue;
             for (Map.Entry<UUID, Seen> seen : entry.viewers.entrySet()) {
                 if (request.viewer() == null || request.viewer().equals(seen.getKey())) {
-                    start(seen.getValue(), request.emote(), now);
+                    start(seen.getValue(), request.chain(), now);
                 }
             }
         }
@@ -385,9 +397,10 @@ final class NpcEngine {
         if (spec.idle() != null && now - entry.idled >= spec.idleMillis()) {
             entry.idled = now;
             for (Seen seen : entry.viewers.values()) {
-                if (seen.emote == null) start(seen, spec.idle(), now);
+                if (seen.emote == null) start(seen, List.of(spec.idle()), now);
             }
         }
+        if (spec.pool() != null && now >= entry.pooled) pool(entry, spec.pool(), now);
         for (Map.Entry<UUID, Seen> viewing : entry.viewers.entrySet()) {
             Viewer viewer = online.get(viewing.getKey());
             if (viewer != null) animate(entry, viewing.getValue(), viewer, now, check);
@@ -435,6 +448,9 @@ final class NpcEngine {
         }
         entry.started = now;
         entry.idled = now;
+        entry.idle = rig.idle();
+        entry.idleSince = now;
+        if (spec.pool() != null) entry.pooled = now + spec.pool().gap(ThreadLocalRandom.current().nextDouble());
         entry.scale = spec.style().scale();
         double[] size = settings.npcSize(type.name());
         entry.width = spec.width() > 0.0D ? spec.width() : size[0];
@@ -666,9 +682,9 @@ final class NpcEngine {
         NpcSpec spec = entry.spec;
         byte flags = 0;
         if (spec.glowing()) flags |= FLAG_GLOW;
-        if (spec.pose() == NpcPose.SNEAKING) flags |= FLAG_SNEAK;
+        if (spec.pose() == NpcPose.SNEAKING || seen.sneaking) flags |= FLAG_SNEAK;
         if (spec.pose() == NpcPose.SWIMMING) flags |= FLAG_SWIM;
-        EntityPose pose = switch (spec.pose()) {
+        EntityPose pose = seen.sneaking ? EntityPose.CROUCHING : switch (spec.pose()) {
             case SNEAKING -> EntityPose.CROUCHING;
             case SLEEPING -> EntityPose.SLEEPING;
             case SWIMMING -> EntityPose.SWIMMING;
@@ -771,16 +787,20 @@ final class NpcEngine {
 
         boolean sit = spec.pose() == NpcPose.SITTING;
         float offset = 0.0F;
+        float nod = 0.0F;
+        boolean crouch = false;
         if (seen.emote != null) {
             long tick = Math.max(0L, now - seen.emoteStarted) / MILLIS_PER_TICK;
             Emote.Frame frame = seen.emote.frame(timings.computeIfAbsent(seen.emote, settings::emoteTiming),
                     seen.emoteTick, tick);
             seen.emoteTick = tick;
             if (frame.done()) {
-                seen.emote = null;
+                next(seen, now);
             } else {
                 sit |= frame.sit();
                 offset = frame.yawOffset();
+                nod = frame.pitchOffset();
+                crouch = frame.sneak();
                 if (frame.swing() && entry.living) {
                     outbox.add(seen.player, new WrapperPlayServerEntityAnimation(entry.id,
                             WrapperPlayServerEntityAnimation.EntityAnimationType.SWING_MAIN_ARM));
@@ -788,13 +808,14 @@ final class NpcEngine {
             }
         }
         seat(entry, seen, sit);
+        sneak(entry, seen, crouch);
         grow(entry, seen);
 
         if (ticks % lookTicks >= settings.tickPeriod()) return;
         Facing facing = face(entry, seen, viewer, offset);
         float body = facing.body();
         float head = facing.head();
-        float pitch = facing.pitch();
+        float pitch = facing.pitch() + nod;
         if (angle(body) != seen.body || angle(pitch) != seen.pitch) {
             seen.body = angle(body);
             seen.pitch = angle(pitch);
@@ -870,7 +891,7 @@ final class NpcEngine {
         if (seen.emote != null) {
             Clip clip = rigs.clip(seen.emote.key());
             if (clip == null || clip.done((now - seen.emoteStarted) / MILLIS_PER_TICK)) {
-                seen.emote = null;
+                next(seen, now);
                 force = true;
             }
         }
@@ -911,7 +932,8 @@ final class NpcEngine {
         float target = 0.0F;
         float pitch = entry.pitch;
         boolean looking = false;
-        if (spec.look() && !entry.held && viewer.eye().getWorld() == entry.world) {
+        Clip.Face facing = facing(entry, seen);
+        if ((spec.look() || facing != Clip.Face.NONE) && !entry.held && viewer.eye().getWorld() == entry.world) {
             double dx = viewer.eye().getX() - entry.x;
             double dy = viewer.eye().getY() - (entry.y + entry.height * entry.scale * eyeHeight);
             double dz = viewer.eye().getZ() - entry.z;
@@ -927,6 +949,8 @@ final class NpcEngine {
             seen.turn = 0.0F;
         } else if (looking && spec.lookBody()) {
             seen.turn = target;
+        } else if (looking && facing == Clip.Face.BODY) {
+            seen.turn = LookTurn.body(seen.turn, target, true, 0.0F, step);
         } else {
             seen.turn = LookTurn.body(seen.turn, target, looking, maxHeadYaw, step);
         }
@@ -936,14 +960,60 @@ final class NpcEngine {
 
     private RigMath.Placement[] rigPlacements(Live entry, Seen seen) {
         Clip clip = seen.emote == null ? null : rigs.clip(seen.emote.key());
-        long since = clip == null ? now - entry.started : now - seen.emoteStarted;
+        long since = clip == null ? now - entry.idleSince : now - seen.emoteStarted;
         if (clip == null) {
-            clip = rigs.clip(entry.spec.pose() == NpcPose.SITTING ? rigs.settings().sitting() : entry.rig.idle());
+            clip = rigs.clip(entry.spec.pose() == NpcPose.SITTING ? rigs.settings().sitting() : entry.idle);
         }
-        double tick = Math.max(0L, since) / (double) MILLIS_PER_TICK;
-        seen.drop = rigs.drop(clip, tick);
-        return rigs.placements(clip, tick, entry.walking, entry.walked, seen.aimBody, seen.aimHead, seen.aimPitch,
-                entry.scale * seen.factor, seen.rig.slim(), maxHeadYaw);
+        long lead = rigs.settings().leadTicks() * MILLIS_PER_TICK;
+        double tick = Math.max(0L, since + lead) / (double) MILLIS_PER_TICK;
+        RigPose pose = rigs.sample(clip, tick);
+        if (seen.from != null) {
+            float weight = RigAnimator.blend(now + lead - seen.blendStarted, rigs.settings().blendTicks());
+            if (weight >= 1.0F) seen.from = null;
+            else pose.blend(seen.from, weight);
+        }
+        seen.pose = pose.copy();
+        seen.drop = Math.min(0.0F, pose.moveY());
+        return rigs.placements(pose, entry.walking, entry.walked, seen.aimBody, seen.aimHead, seen.aimPitch,
+                entry.scale * seen.factor, seen.rig.slim(), maxHeadYaw, seen.overlay.tilt());
+    }
+
+    private Clip.Face facing(Live entry, Seen seen) {
+        if (seen.emote == null) return Clip.Face.NONE;
+        if (entry.rig != null) {
+            Clip clip = rigs.clip(seen.emote.key());
+            if (clip != null) return clip.face();
+        }
+        return rigs.face(seen.emote.key());
+    }
+
+    private void pool(Live entry, IdlePool pool, long now) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        entry.pooled = now + pool.gap(random.nextDouble());
+        Emote pick = pool.pick(random.nextDouble());
+        if (pick == null) return;
+        Clip clip = entry.rig == null ? null : rigs.clip(pick.key());
+        if (clip != null && clip.loop()) {
+            if (clip.name().equals(entry.idle)) return;
+            entry.idle = clip.name();
+            entry.idleSince = now;
+            for (Seen seen : entry.viewers.values()) {
+                if (seen.emote != null || seen.pose == null) continue;
+                seen.from = seen.pose.copy();
+                seen.blendStarted = now;
+            }
+            return;
+        }
+        if (clip == null && pick.loop()) return;
+        for (Seen seen : entry.viewers.values()) {
+            if (seen.emote == null) start(seen, List.of(pick), now);
+        }
+    }
+
+    private void sneak(Live entry, Seen seen, boolean crouch) {
+        if (seen.sneaking == crouch || !entry.living) return;
+        seen.sneaking = crouch;
+        outbox.add(seen.player, new WrapperPlayServerEntityMetadata(entry.id, metadata(entry, seen)));
     }
 
     private static boolean glowing(Live entry, Seen seen) {
@@ -968,7 +1038,31 @@ final class NpcEngine {
         return (byte) Math.round(degrees * 256.0F / 360.0F);
     }
 
-    private static void start(Seen seen, Emote emote, long now) {
+    private static void start(Seen seen, List<Emote> chain, long now) {
+        if (chain.isEmpty()) return;
+        seen.queue.clear();
+        seen.queue.addAll(chain.subList(1, chain.size()));
+        begin(seen, chain.get(0), now);
+    }
+
+    private static void next(Seen seen, long now) {
+        Emote following = seen.queue.poll();
+        if (following == null) {
+            seen.emote = null;
+            if (seen.pose != null) {
+                seen.from = seen.pose.copy();
+                seen.blendStarted = now;
+            }
+            return;
+        }
+        begin(seen, following, now);
+    }
+
+    private static void begin(Seen seen, Emote emote, long now) {
+        if (seen.pose != null) {
+            seen.from = seen.pose.copy();
+            seen.blendStarted = now;
+        }
         seen.emote = emote;
         seen.emoteStarted = now;
         seen.emoteTick = -1L;
@@ -1042,9 +1136,9 @@ final class NpcEngine {
         return true;
     }
 
-    boolean emote(String name, UUID viewer, Emote emote) {
-        if (!live.containsKey(name)) return false;
-        requests.add(new Request(name, viewer, emote));
+    boolean emote(String name, UUID viewer, List<Emote> chain) {
+        if (!live.containsKey(name) || chain.isEmpty()) return false;
+        requests.add(new Request(name, viewer, List.copyOf(chain)));
         return true;
     }
 

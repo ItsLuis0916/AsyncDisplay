@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.render;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import dev.luis.asyncDisplay.animation.Easing;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.LookTurn;
@@ -123,14 +124,25 @@ final class RigAnimator implements AutoCloseable {
         });
     }
 
-    float drop(Clip clip, double tick) {
-        return clip == null ? 0.0F : Math.min(0.0F, clip.sample(tick, new RigPose()).moveY());
-    }
-
-    RigMath.Placement[] placements(Clip clip, double tick, boolean walking, double walked, float body, float head,
-                                   float pitch, float scale, boolean slim, float maxHeadYaw) {
+    RigPose sample(Clip clip, double tick) {
         RigPose pose = new RigPose();
         if (clip != null) clip.sample(tick, pose);
+        return pose;
+    }
+
+    Clip.Face face(String name) {
+        Clip clip = clips.get(name);
+        return clip == null ? Clip.Face.NONE : clip.face();
+    }
+
+    static float blend(long elapsedMillis, int ticks) {
+        if (ticks <= 0) return 1.0F;
+        double t = Math.max(0L, elapsedMillis) / (double) (ticks * MILLIS_PER_TICK);
+        return t >= 1.0D ? 1.0F : (float) Easing.EASE_IN_OUT.clamped(t);
+    }
+
+    RigMath.Placement[] placements(RigPose pose, boolean walking, double walked, float body, float head,
+                                   float pitch, float scale, boolean slim, float maxHeadYaw, float tilt) {
         if (walking) {
             float swing = (float) Math.sin(walked / settings.stride() * 2.0D * Math.PI);
             float leg = swing * settings.legAngle();
@@ -138,8 +150,11 @@ final class RigAnimator implements AutoCloseable {
             pose.rotate(Bone.RIGHT_LEG, leg, 0.0F, 0.0F)
                     .rotate(Bone.LEFT_LEG, -leg, 0.0F, 0.0F)
                     .rotate(Bone.RIGHT_ARM, -arm, 0.0F, 0.0F)
-                    .rotate(Bone.LEFT_ARM, arm, 0.0F, 0.0F);
+                    .rotate(Bone.LEFT_ARM, arm, 0.0F, 0.0F)
+                    .rotate(Bone.RIGHT_SHIN, Math.max(0.0F, swing) * settings.kneeAngle(), 0.0F, 0.0F)
+                    .rotate(Bone.LEFT_SHIN, Math.max(0.0F, -swing) * settings.kneeAngle(), 0.0F, 0.0F);
         }
+        if (tilt != 0.0F) pose.rotate(Bone.ROOT, 0.0F, 0.0F, tilt);
         float own = pose.y(Bone.HEAD);
         float turned = LookTurn.clamp(own - LookTurn.wrap(head - body), maxHeadYaw);
         pose.rotate(Bone.HEAD, LookTurn.clamp(pitch, settings.maxPitch()), turned - own, 0.0F);

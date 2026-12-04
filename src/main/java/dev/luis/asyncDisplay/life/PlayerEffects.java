@@ -42,7 +42,7 @@ public final class PlayerEffects implements Effects {
             case CONSOLE -> actions.run(player, new ClickCommand(ClickAction.CONSOLE, reaction.value()));
             case MESSAGE -> actions.run(player, new ClickCommand(ClickAction.MESSAGE, reaction.value()));
             case DIALOG -> actions.run(player, new ClickCommand(ClickAction.DIALOG, reaction.value()));
-            case POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION -> {
+            case POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, PULSE, SWAY, FLOAT, SHAKE, BOUNCE -> {
             }
         }
     }

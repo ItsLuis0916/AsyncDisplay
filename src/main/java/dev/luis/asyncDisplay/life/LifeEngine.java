@@ -572,8 +572,19 @@ public final class LifeEngine {
         int bob = presence.timeline.top(Effect.Channel.LIFT, reactions);
         int spin = presence.timeline.top(Effect.Channel.SPIN, reactions);
 
+        int pulse = presence.timeline.top(Effect.Channel.PULSE, reactions);
+        int sway = presence.timeline.top(Effect.Channel.SWAY, reactions);
+        int floating = presence.timeline.top(Effect.Channel.FLOAT, reactions);
+        int shake = presence.timeline.top(Effect.Channel.SHAKE, reactions);
+        int bounce = presence.timeline.top(Effect.Channel.BOUNCE, reactions);
+        boolean quick = shake >= 0 || bounce >= 0;
+        long wave = Long.MAX_VALUE;
+        for (int slot : new int[]{pulse, sway, floating}) {
+            if (slot >= 0) wave = Math.min(wave, reactions.get(slot).periodMillis());
+        }
+
         int stepTicks = motionStep(settings, bob < 0 ? 0L : reactions.get(bob).periodMillis(),
-                spin < 0 ? 0L : reactions.get(spin).periodMillis());
+                spin < 0 ? 0L : reactions.get(spin).periodMillis(), wave == Long.MAX_VALUE ? 0L : wave, quick);
         long step = stepTicks * MILLIS_PER_TICK;
         long ahead = (now / step + 1L) * step;
         float scale = pop < 0 ? 1.0F : (float) reactions.get(pop).scale();
@@ -584,17 +595,46 @@ public final class LifeEngine {
             lift = (float) (reaction.height() * (1.0D - Math.cos(2.0D * Math.PI * phase)) / 2.0D);
         }
         float turn = spin < 0 ? 0.0F : (float) (360.0D * phase(ahead, reactions.get(spin).periodMillis()));
+        float tilt = 0.0F;
+        if (pulse >= 0) {
+            Reaction reaction = reactions.get(pulse);
+            double phase = phase(ahead, reaction.periodMillis());
+            scale *= (float) (1.0D + (reaction.scale() - 1.0D) * (1.0D - Math.cos(2.0D * Math.PI * phase)) / 2.0D);
+        }
+        if (sway >= 0) {
+            Reaction reaction = reactions.get(sway);
+            tilt += (float) (reaction.angle() * Math.sin(2.0D * Math.PI * phase(ahead, reaction.periodMillis())));
+        }
+        if (floating >= 0) {
+            Reaction reaction = reactions.get(floating);
+            double phase = phase(ahead, reaction.periodMillis());
+            lift += (float) (reaction.height() * (1.0D - Math.cos(2.0D * Math.PI * phase)) / 2.0D);
+            tilt += (float) (reaction.angle() * Math.sin(2.0D * Math.PI * phase));
+        }
+        if (shake >= 0) {
+            Reaction reaction = reactions.get(shake);
+            double since = ahead - presence.timeline.startedAt(shake);
+            tilt += (float) (reaction.angle() * Math.sin(2.0D * Math.PI * since / reaction.periodMillis())
+                    * decay(since, reaction.durationMillis()));
+        }
+        if (bounce >= 0) {
+            Reaction reaction = reactions.get(bounce);
+            double since = ahead - presence.timeline.startedAt(bounce);
+            lift += (float) (reaction.height() * Math.abs(Math.sin(Math.PI * since / reaction.periodMillis()))
+                    * decay(since, reaction.durationMillis()));
+        }
         String color = glow < 0 ? null : reactions.get(glow).color();
         List<String> lines = text < 0 ? null : reactions.get(text).text();
         String owner = text < 0 ? null : subject.owners[text];
 
         Overlay old = presence.applied;
-        if (old.scale() == scale && old.lift() == lift && old.spin() == turn
+        if (old.scale() == scale && old.lift() == lift && old.spin() == turn && old.tilt() == tilt
                 && (color == null ? old.glow() == null : color.equals(old.glow()))
                 && (lines == null ? old.text() == null : lines.equals(old.text()))
                 && Objects.equals(owner, presence.owner)) return;
-        int ticks = bob >= 0 || spin >= 0 ? stepTicks + 1 : settings.transitionTicks();
-        Overlay next = new Overlay(scale, lift, turn, color, lines, ticks);
+        boolean moving = bob >= 0 || spin >= 0 || pulse >= 0 || sway >= 0 || floating >= 0 || quick;
+        int ticks = moving ? stepTicks + 1 : settings.transitionTicks();
+        Overlay next = new Overlay(scale, lift, turn, color, lines, ticks, tilt);
         presence.applied = next;
         presence.owner = owner;
         changes++;
@@ -612,9 +652,25 @@ public final class LifeEngine {
         List<String> text = owner ? overlay.text() : null;
         if (root) {
             return text == overlay.text() ? overlay
-                    : new Overlay(overlay.scale(), overlay.lift(), overlay.spin(), overlay.glow(), text, overlay.ticks());
+                    : new Overlay(overlay.scale(), overlay.lift(), overlay.spin(), overlay.glow(), text, overlay.ticks(),
+                    overlay.tilt());
         }
         return text == null ? Overlay.NONE : new Overlay(1.0F, 0.0F, 0.0F, null, text, overlay.ticks());
+    }
+
+    static int motionStep(LifeSettings settings, long bobPeriodMillis, long spinPeriodMillis, long waveMillis,
+                          boolean quick) {
+        if (quick) return 1;
+        int base = motionStep(settings, bobPeriodMillis, spinPeriodMillis);
+        if (waveMillis <= 0L) return base;
+        int wave = (int) Math.max(1L, waveMillis / MILLIS_PER_TICK / settings.motion().segments());
+        return bobPeriodMillis <= 0L && spinPeriodMillis <= 0L ? wave : Math.min(base, wave);
+    }
+
+    static double decay(double since, long durationMillis) {
+        if (durationMillis <= 0L) return 1.0D;
+        double left = 1.0D - since / durationMillis;
+        return left <= 0.0D ? 0.0D : left * left;
     }
 
     static int motionStep(LifeSettings settings, long bobPeriodMillis, long spinPeriodMillis) {
@@ -644,7 +700,7 @@ public final class LifeEngine {
                 }
                 effects.play(presence.player, reaction, at);
             }
-            case POP, GLOW, TEXT, BOB, SPIN -> {
+            case POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE -> {
             }
         }
     }

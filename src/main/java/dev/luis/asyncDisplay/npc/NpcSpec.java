@@ -32,7 +32,8 @@ public record NpcSpec(String entity,
                       double width,
                       double height,
                       boolean bedrockVisible,
-                      List<String> bedrockText) {
+                      List<String> bedrockText,
+                      IdlePool pool) {
 
     public static final List<String> SLOTS =
             List.of("main-hand", "off-hand", "helmet", "chestplate", "leggings", "boots");
@@ -68,7 +69,8 @@ public record NpcSpec(String entity,
                 root.getDouble("hitbox.width", 0.0D),
                 root.getDouble("hitbox.height", 0.0D),
                 root.getBoolean("bedrock.visible", true),
-                lines(root, "bedrock.text"));
+                lines(root, "bedrock.text"),
+                IdlePool.read(root));
     }
 
     public double bodyHeight(double typeHeight, double poseFactor) {

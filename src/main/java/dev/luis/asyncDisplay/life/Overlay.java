@@ -2,16 +2,20 @@ package dev.luis.asyncDisplay.life;
 
 import java.util.List;
 
-public record Overlay(float scale, float lift, float spin, String glow, List<String> text, int ticks) {
+public record Overlay(float scale, float lift, float spin, String glow, List<String> text, int ticks, float tilt) {
 
-    public static final Overlay NONE = new Overlay(1.0F, 0.0F, 0.0F, null, null, 0);
+    public static final Overlay NONE = new Overlay(1.0F, 0.0F, 0.0F, null, null, 0, 0.0F);
+
+    public Overlay(float scale, float lift, float spin, String glow, List<String> text, int ticks) {
+        this(scale, lift, spin, glow, text, ticks, 0.0F);
+    }
 
     public boolean moves(Overlay other) {
-        return scale != other.scale || lift != other.lift || spin != other.spin;
+        return scale != other.scale || lift != other.lift || spin != other.spin || tilt != other.tilt;
     }
 
     public boolean transforms() {
-        return scale != 1.0F || lift != 0.0F || spin != 0.0F;
+        return scale != 1.0F || lift != 0.0F || spin != 0.0F || tilt != 0.0F;
     }
 
     public boolean plain() {
@@ -23,15 +27,25 @@ public record Overlay(float scale, float lift, float spin, String glow, List<Str
     }
 
     public float[] place(float x, float y, float z) {
+        double roll = Math.toRadians(tilt);
+        float rollCos = (float) Math.cos(roll);
+        float rollSin = (float) Math.sin(roll);
+        float rx = x * rollCos - y * rollSin;
+        float ry = x * rollSin + y * rollCos;
         double angle = Math.toRadians(spin);
         float cos = (float) Math.cos(angle);
         float sin = (float) Math.sin(angle);
-        return new float[]{(x * cos + z * sin) * scale, y * scale + lift, (z * cos - x * sin) * scale};
+        return new float[]{(rx * cos + z * sin) * scale, ry * scale + lift, (z * cos - rx * sin) * scale};
     }
 
     public float[] rotation() {
         double half = Math.toRadians(spin) / 2.0D;
-        return new float[]{0.0F, (float) Math.sin(half), 0.0F, (float) Math.cos(half)};
+        double roll = Math.toRadians(tilt) / 2.0D;
+        float yw = (float) Math.cos(half);
+        float yy = (float) Math.sin(half);
+        float zw = (float) Math.cos(roll);
+        float zz = (float) Math.sin(roll);
+        return new float[]{yy * zz, yy * zw, yw * zz, yw * zw};
     }
 
     public String line(int row, int rows) {

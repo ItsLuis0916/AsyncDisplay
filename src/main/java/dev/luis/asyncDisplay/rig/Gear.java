@@ -7,8 +7,8 @@ public enum Gear {
     HELMET(Bone.HEAD, "fixed", 0.0F, 29.5F, 4.7F, 0.0F, 0.55F),
     HEADWEAR(Bone.HEAD, "head", 0.0F, 28.0F, 0.0F, 0.0F, 0.625F),
     CHESTPLATE(Bone.BODY, "fixed", 0.0F, 18.0F, 2.8F, 0.0F, 0.72F),
-    MAIN_HAND(Bone.RIGHT_ARM, "thirdperson_righthand", -6.0F, 12.0F, 2.0F, 90.0F, 1.0F),
-    OFF_HAND(Bone.LEFT_ARM, "thirdperson_lefthand", 6.0F, 12.0F, 2.0F, 90.0F, 1.0F);
+    MAIN_HAND(Bone.RIGHT_FOREARM, "thirdperson_righthand", -6.0F, 12.0F, 2.0F, 90.0F, 1.0F),
+    OFF_HAND(Bone.LEFT_FOREARM, "thirdperson_lefthand", 6.0F, 12.0F, 2.0F, 90.0F, 1.0F);
 
     private final Bone bone;
     private final String display;
@@ -43,7 +43,7 @@ public enum Gear {
     }
 
     public boolean hand() {
-        return bone == Bone.RIGHT_ARM || bone == Bone.LEFT_ARM;
+        return bone == Bone.RIGHT_FOREARM || bone == Bone.LEFT_FOREARM;
     }
 
     public String key() {

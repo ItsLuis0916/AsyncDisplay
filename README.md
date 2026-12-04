@@ -134,12 +134,36 @@ A model is a set of display parts read from a file in `models/`. See [Importing]
 | `equipment.main-hand`, `.off-hand`, `.helmet`, `.chestplate`, `.leggings`, `.boots` | Items. A rig NPC shows hands, helmet and chestplate as item displays (placement under `npc.rig.equipment` in config.yml), no leggings or boots |
 | `actions.left`, `actions.right`, `actions.cooldown-millis` | Click actions |
 | `path.points`, `path.speed`, `path.mode` | Walk path, waypoints as `x y z pause-ms`, mode `LOOP` or `BOUNCE` |
-| `emote.idle`, `emote.idle-seconds` | `NONE`, `WAVE`, `SWING`, `SIT`, `LOOK_AROUND` |
+| `emote.idle`, `emote.idle-seconds` | Emote played every few seconds, or `NONE` |
+| `emote.idle-pool.emotes`, `emote.idle-pool.gap-seconds` | Calm emotes picked at random by weight, every `[min, max]` seconds (see below) |
+| `rig.enabled`, `rig.idle`, `rig.model` | Rig NPC (item displays with elbows and knees), its base loop and `AUTO`/`WIDE`/`SLIM` |
 | `hitbox.width`, `hitbox.height` | Click box (0 = automatic) |
 
 Click actions are lines of the form `command:`, `console:`, `message:`, `sound:` or `dialog:` followed by the value. `%player%` is replaced with the player name. `console:` runs with console rights. `dialog:` takes an id from `npc.dialogs` in `config.yml` or the key of a registered dialog.
 
 `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay invisible while the world is on Peaceful.
+
+#### Emotes
+
+Rig NPCs play the clips in `rig/emotes.yml`: `breathe`, `wave`, `swing`, `nod`, `point`, `clap`, `cheer`, `bow`, `look-around`, `sit`, `sitting`, and since the animation pack `dance`, `jump`, `cheer-jump`, `laugh`, `think`, `facepalm`, `shrug`, `salute`, `kneel`, `wave-both`, `point-at`, `flex`, `stretch`, `yawn`, `arms-crossed`, `lean`, `sweep`, `sit-down`, `seated`, `stand-up`, `celebrate`, `bow-deep`, `glance`, `shake`, `sneak`, `hammer`, `gavel`, `present`, `weigh` and `scout`. Forearms and shins are own bones (`right-forearm`, `left-forearm`, `right-shin`, `left-shin`), so arms bend at the elbow and legs at the knee; old clips look the same.
+
+- **Chains:** `/display emote <npc> wave>bow-deep` or a reaction `{ effect: EMOTE, value: "wave>bow" }` (a list works too) plays the emotes one after another.
+- **Blend:** every switch (emote to emote, emote to idle, idle to idle) blends the poses over `npc.rig.blend-ticks` (6) instead of jumping. Poses are sampled `npc.rig.lead-ticks` (2) ahead so the client reaches each keyframe on time.
+- **Idle pool:** instead of always `breathe`, pick calm emotes by weight. A looping clip (`arms-crossed`, `lean`, `seated`) becomes the new base loop, a one-shot clip plays once.
+
+```yaml
+emote:
+  idle-pool:
+    gap-seconds: [6, 14]
+    emotes:
+      - { emote: arms-crossed, weight: 3 }
+      - { emote: lean, weight: 2 }
+      - "look-around:1"
+```
+
+- **Facing:** a clip with `face: head` (`glance`) turns the head to the player for its length, `face: body` (`point-at`) turns the whole body, even without `look.enabled`.
+- **Without a rig** every clip has a `fallback`: `wave`, `swing`, `sit`, `look-around`, `nod` (head nods), `sneak` (crouches) or `shake` (shakes the head). Timing per fallback under `npc.emotes.<name>` in `config.yml`.
+- Walking bends the knees by `npc.rig.walk.knee-angle` (20).
 
 NPCs and models can carry another object: set `attach.to` to their name, and optionally `attach.offset.x`, `.y`, `.z`. An attached hologram keeps its place when the carrier pops or bobs: it moves and grows with it in the same packet bundle.
 
@@ -164,6 +188,30 @@ Hologram frames play without a trigger (`animation.trigger` only applies to mode
 
 Looping hologram frames run on the shared server clock: objects with the same frame durations and transition length switch together, also after a reload; `/display play` runs one transition early and then locks back on, while `random-order: true` and `loop: false` keep their own timing.
 
+#### Text effects
+
+`animation.text-effect` animates the letters of every row; a row that starts with `<fx:type[:number][:#colour:#colour]>` gets its own effect (the number is the step in ms, the marquee width or the counter time).
+
+| Type | Look |
+|---|---|
+| `TYPEWRITER` | Letters appear one after another, with a cursor while typing |
+| `SCRAMBLE` | Random letters settle into the text from the left |
+| `MARQUEE` | A long row runs through `width` letters |
+| `WAVE` | A bright band runs over the letters (`color`, `second-color`) |
+| `RAINBOW` | Moving rainbow |
+| `GRADIENT` | Gradient that slides back and forth over `duration-millis` |
+| `COUNTER` | Numbers count up from zero over `duration-millis`, separators stay |
+| `BLINK` | The row switches between its colours and `second-color` |
+
+```yaml
+animation:
+  text-effect: { type: TYPEWRITER, step-millis: 45 }
+  frames:
+    - ["<b>TOP MONEY", "<fx:counter:1800><white>Steve <gray>▶ <green>12,500"]
+```
+
+Effects start again with every frame, only change text when a step changes, and play only while a player is within `text-effects.animate-distance` (32); farther away the row stands still. Defaults per type under `text-effects` in `config.yml`. Effects work on rows without placeholders.
+
 With `transition.fade: true` the old text slides out and fades out completely before the new text comes in (`transition.fade-full: true`, the default). Text opacity is a signed byte on the client, so the fade crosses 50 % with one snap and the exit phase is 250 ms longer; `fade-full: false` restores the old half fade. `lines.keep-unchanged: true` keeps rows whose text is the same in both frames in place. With `per-line: true` each row slides on its own: rows start `lines.row-delay-millis` apart, counted only over rows that move (rows that are blank or, with `keep-unchanged`, the same in every frame take no slot), and the whole old page is gone before the first new row comes in. With `bar.row: -1` the bar sits under the last row that has text, trailing blank rows do not push it down; `bar.thickness` scales its height (4 reads well from 5 to 8 blocks), `bar.offset-y` moves it. The time bar (`bar.mode: BAR`) grows from the middle to both edges (`bar.grow: BOTH`, the default); `RIGHT` and `LEFT` grow from one edge.
 
 `transition.type` can also fold the whole board with scale alone, without touching the text opacity, so glyphs and their shadow stay solid and the client interpolates every step at its own frame rate:
@@ -174,6 +222,14 @@ With `transition.fade: true` the old text slides out and fades out completely be
 | `ZOOM` | The board shrinks to a point in its middle and grows back with the new page |
 | `ROLL` | The page rolls up into its top edge and the new one unrolls from the bottom edge (`transition.direction: DOWN` turns it around) |
 | `BLINDS` | Every row folds on its own, `lines.row-delay-millis` apart, the old page is gone before the first new row opens |
+| `CUBE` | The page turns away around its vertical axis like the side of a cube, the new one turns in from the other side (`transition.direction: LEFT` mirrors it) |
+| `SWING` | The board swings open on its left edge like a door and closes with the new page (`RIGHT`: right edge) |
+| `DROP` | The old page tips forward and falls by `transition.distance`, the new one drops in from above |
+| `PUSH` | The old page is squeezed out to one side, the new one grows in from the other |
+| `BOUNCE_IN` | The page shrinks away, the new one pops up with an overshoot |
+| `SPIN_IN` | The page spins half a turn while it shrinks, the new one spins in |
+
+Turning types end edge-on and shrink in the last quarter, so two pages are never visible at once.
 
 `transition.duration-millis` is the whole fold, half to close and half to open, and `transition.easing` shapes the opening; closing plays the same curve backwards (`EASE_OUT` gives a card that keeps turning through its edge, `EASE_IN_OUT` a soft stop at both ends). The text changes only while the board is closed, the bar folds with the board and its time only starts running once the new page stands. A fold keeps the board closed for 50 ms longer than half the duration, so 600 ms folds switch on the same clock as a 400 ms slide with `fade-full`.
 
@@ -236,7 +292,12 @@ reactions:
 | `TEXT` | Replaces the text | `text` |
 | `BOB` | Floats up and down | `height`, `period-millis` |
 | `SPIN` | Turns | `period-millis` |
-| `EMOTE` | NPC emote: `wave`, `swing`, `sit`, `look-around` | `value` |
+| `PULSE` | Grows and shrinks softly | `scale`, `period-millis` |
+| `SWAY` | Tilts left and right | `angle`, `period-millis` |
+| `FLOAT` | Floats and tilts a little | `height`, `angle`, `period-millis` |
+| `SHAKE` | A short wobble that dies down | `angle`, `period-millis`, `duration-millis` |
+| `BOUNCE` | Hops, lower each time | `height`, `period-millis`, `duration-millis` |
+| `EMOTE` | NPC emote, or a chain `wave>bow` | `value` |
 | `ANIMATION` | Plays a model clip | `value` |
 | `SOUND` | Sound for the player | `value`: `sound [volume] [pitch]` |
 | `PARTICLE` | Particles around the object (particles without extra data, or dust) | `value`, `count`, `color` |
@@ -248,6 +309,8 @@ reactions:
 Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown. Defaults are under `life` in `config.yml`.
 
 `POP` on a player or mob NPC without a rig changes the scale attribute, which the client does not interpolate. It grows in small eased steps over `life.defaults.attribute-scale-ticks` (default 8); rigged NPCs, models and holograms interpolate on the client over `life.defaults.transition-ticks`.
+
+`PULSE`, `SWAY` and `FLOAT` are continuous like `BOB` (use `trigger: IDLE` with `when: ALWAYS`, or `LOOK`); `SHAKE` and `BOUNCE` play once per trigger, for example on a click or `IDLE` with `every-millis`. They work on holograms, models and rig NPCs (a rig tilts as a whole). Defaults under `life.motion` in `config.yml`; waves send one keyframe per `life.motion.segments` of their period, shakes and bounces one per tick, all a step ahead.
 
 `BOB` and `SPIN` send one keyframe per `life.bob-segments` (default 12) or `life.spin-segments` (default 24) of their period, never more often than `life.motion-step-ticks`; the client interpolates in between.
 
@@ -261,6 +324,12 @@ Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldow
 | `float` | Floats gently |
 | `spin` | Turns slowly |
 | `click-sound` | Sound on left and right click |
+| `pulse`, `sway`, `float-sway` | Breathes, sways, floats and tilts |
+| `shake-click`, `bounce-click` | Shakes or bounces when clicked |
+| `pulse-look` | Pulses while you look at it |
+| `glance-near` | NPC glances at you when you come closer |
+| `nod-click` | NPC nods when clicked |
+| `greet-chain` | NPC waves, then bows |
 
 Use **Add from template** and **Save as template** in the reactions dialog, or the `/display template` commands. Applying a template adds its reactions to the existing ones. Your own templates are saved in `templates/`; only those can be deleted with the command.
 

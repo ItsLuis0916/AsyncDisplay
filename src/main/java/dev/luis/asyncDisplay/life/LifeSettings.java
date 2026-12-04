@@ -32,7 +32,33 @@ public record LifeSettings(int lookTicks,
                            String glowColor,
                            int glowTextAlpha,
                            boolean glowTextTint,
-                           Map<Integer, Integer> glyphWidths) {
+                           Map<Integer, Integer> glyphWidths,
+                           Motion motion) {
+
+    public record Motion(double pulseScale, long pulsePeriodMillis, double swayAngle, long swayPeriodMillis,
+                         double floatHeight, double floatAngle, long floatPeriodMillis, double shakeAngle,
+                         long shakePeriodMillis, long shakeDurationMillis, double bounceHeight,
+                         long bouncePeriodMillis, long bounceDurationMillis, int segments) {
+
+        static Motion read(ConfigurationSection file) {
+            String root = "life.motion.";
+            return new Motion(
+                    file.getDouble(root + "pulse.scale", 1.08D),
+                    Math.max(200L, file.getLong(root + "pulse.period-millis", 1800L)),
+                    file.getDouble(root + "sway.angle", 6.0D),
+                    Math.max(200L, file.getLong(root + "sway.period-millis", 3600L)),
+                    file.getDouble(root + "float.height", 0.12D),
+                    file.getDouble(root + "float.angle", 3.0D),
+                    Math.max(200L, file.getLong(root + "float.period-millis", 4400L)),
+                    file.getDouble(root + "shake.angle", 9.0D),
+                    Math.max(100L, file.getLong(root + "shake.period-millis", 300L)),
+                    Math.max(100L, file.getLong(root + "shake.duration-millis", 600L)),
+                    file.getDouble(root + "bounce.height", 0.25D),
+                    Math.max(100L, file.getLong(root + "bounce.period-millis", 450L)),
+                    Math.max(100L, file.getLong(root + "bounce.duration-millis", 1350L)),
+                    Math.max(4, file.getInt(root + "segments", 16)));
+        }
+    }
 
     public static LifeSettings read(ConfigurationSection file) {
         return new LifeSettings(
@@ -64,7 +90,8 @@ public record LifeSettings(int lookTicks,
                 file.getString("life.defaults.glow-color", "aqua"),
                 Math.max(0, Math.min(255, file.getInt("life.glow-text.background-alpha", 48))),
                 file.getBoolean("life.glow-text.tint-text", false),
-                glyphs(file.getConfigurationSection("life.look.glyph-widths")));
+                glyphs(file.getConfigurationSection("life.look.glyph-widths")),
+                Motion.read(file));
     }
 
     private static Map<Integer, Integer> glyphs(ConfigurationSection section) {

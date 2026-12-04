@@ -15,6 +15,12 @@ public final class Clip {
     public record Key(int at, float x, float y, float z, Easing easing) {
     }
 
+    public enum Face {
+        NONE,
+        HEAD,
+        BODY
+    }
+
     private static final Key ZERO = new Key(0, 0.0F, 0.0F, 0.0F, Easing.LINEAR);
 
     private final String name;
@@ -23,15 +29,22 @@ public final class Clip {
     private final String fallback;
     private final Map<Bone, List<Key>> rotations;
     private final List<Key> moves;
+    private final Face face;
 
     public Clip(String name, int length, boolean loop, String fallback, Map<Bone, List<Key>> rotations,
                 List<Key> moves) {
+        this(name, length, loop, fallback, rotations, moves, Face.NONE);
+    }
+
+    public Clip(String name, int length, boolean loop, String fallback, Map<Bone, List<Key>> rotations,
+                List<Key> moves, Face face) {
         this.name = name;
         this.length = Math.max(1, length);
         this.loop = loop;
         this.fallback = fallback;
         this.rotations = rotations;
         this.moves = moves;
+        this.face = face == null ? Face.NONE : face;
     }
 
     public static Clip read(String name, ConfigurationSection section, Easing defaultEasing, String defaultFallback) {
@@ -45,7 +58,21 @@ public final class Clip {
                 section.getBoolean("loop", false),
                 section.getString("fallback", defaultFallback),
                 rotations,
-                keys(section, "bones." + Bone.ROOT.key(), "move", defaultEasing));
+                keys(section, "bones." + Bone.ROOT.key(), "move", defaultEasing),
+                face(section.getString("face")));
+    }
+
+    private static Face face(String raw) {
+        if (raw == null) return Face.NONE;
+        try {
+            return Face.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            return Face.NONE;
+        }
+    }
+
+    public Face face() {
+        return face;
     }
 
     private static List<Key> keys(ConfigurationSection section, String path, String field, Easing defaultEasing) {

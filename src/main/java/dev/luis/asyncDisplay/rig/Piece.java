@@ -8,13 +8,13 @@ public enum Piece {
     BODY_UPPER(Bone.BODY, Limb.BODY, 0, 6, 18.0F, true),
     BODY_LOWER(Bone.BODY, Limb.BODY, 6, 12, 12.0F, true),
     RIGHT_ARM_UPPER(Bone.RIGHT_ARM, Limb.RIGHT_ARM, 0, 6, 18.0F, false),
-    RIGHT_ARM_LOWER(Bone.RIGHT_ARM, Limb.RIGHT_ARM, 6, 12, 12.0F, false),
+    RIGHT_ARM_LOWER(Bone.RIGHT_FOREARM, Limb.RIGHT_ARM, 6, 12, 12.0F, false),
     LEFT_ARM_UPPER(Bone.LEFT_ARM, Limb.LEFT_ARM, 0, 6, 18.0F, false),
-    LEFT_ARM_LOWER(Bone.LEFT_ARM, Limb.LEFT_ARM, 6, 12, 12.0F, false),
+    LEFT_ARM_LOWER(Bone.LEFT_FOREARM, Limb.LEFT_ARM, 6, 12, 12.0F, false),
     RIGHT_LEG_UPPER(Bone.RIGHT_LEG, Limb.RIGHT_LEG, 0, 6, 6.0F, false),
-    RIGHT_LEG_LOWER(Bone.RIGHT_LEG, Limb.RIGHT_LEG, 6, 12, 0.0F, false),
+    RIGHT_LEG_LOWER(Bone.RIGHT_SHIN, Limb.RIGHT_LEG, 6, 12, 0.0F, false),
     LEFT_LEG_UPPER(Bone.LEFT_LEG, Limb.LEFT_LEG, 0, 6, 6.0F, false),
-    LEFT_LEG_LOWER(Bone.LEFT_LEG, Limb.LEFT_LEG, 6, 12, 0.0F, false);
+    LEFT_LEG_LOWER(Bone.LEFT_SHIN, Limb.LEFT_LEG, 6, 12, 0.0F, false);
 
     private static final float SHOULDER = 4.0F;
 

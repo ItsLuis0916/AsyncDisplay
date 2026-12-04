@@ -104,7 +104,7 @@ public final class ValueCheck {
 
     private static Problem emote(String path, String text) {
         List<String> allowed = Emote.choices("NONE", List.of(Emote.values()));
-        return allowed.get(0).equalsIgnoreCase(text) || Emote.parse(text) != null
+        return allowed.get(0).equalsIgnoreCase(text) || !Emote.chain(text).isEmpty()
                 ? null : new Problem("invalid.option", path, text, String.join(", ", allowed));
     }
 

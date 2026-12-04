@@ -286,7 +286,8 @@ public final class DisplayCommand implements TabExecutor {
     }
 
     private void emote(CommandSender sender, String name, String[] args) {
-        Emote emote = args.length > 2 ? Emote.parse(args[2]) : null;
+        List<Emote> chain = args.length > 2 ? Emote.chain(args[2]) : List.of();
+        Emote emote = chain.isEmpty() ? null : chain.get(0);
         if (emote == null) {
             plugin.messages().send(sender, "npc.unknown-emote", "allowed",
                     String.join(", ", Arrays.stream(Emote.values()).map(Emote::key).toList()));
@@ -301,14 +302,15 @@ public final class DisplayCommand implements TabExecutor {
         if (object != null && object.type() == ObjectType.NPC) {
             String entity = EmoteSupport.entity(object.config());
             List<Emote> supported = EmoteSupport.supported(entity, plugin.getConfig());
-            if (!supported.contains(emote)) {
-                plugin.messages().send(sender, "npc.emote-unsupported", "name", name, "emote", emote.key(),
+            for (Emote step : chain) {
+                if (supported.contains(step)) continue;
+                plugin.messages().send(sender, "npc.emote-unsupported", "name", name, "emote", step.key(),
                         "entity", entity, "allowed", EmoteSupport.keys(supported));
                 return;
             }
         }
-        boolean done = plugin.engine().emote(name, target == null ? null : target.getUniqueId(), emote);
-        plugin.messages().send(sender, done ? "npc.emote" : "npc.not-npc", "name", name, "emote", emote.key());
+        boolean done = plugin.engine().emote(name, target == null ? null : target.getUniqueId(), chain);
+        plugin.messages().send(sender, done ? "npc.emote" : "npc.not-npc", "name", name, "emote", args[2]);
     }
 
     private void saved(ObjectStore.Result result, CommandSender sender, String name) {
