@@ -71,6 +71,7 @@ final class Outbox {
 
     private static void write(Player player, List<PacketWrapper<?>> raw) {
         List<PacketWrapper<?>> packets = expand(raw);
+        if (Perf.on()) Perf.packet(player, PacketDisplay.reachable(player), packets.size() + (packets.size() > 1 ? 2 : 0));
         User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
         if (user == null) return;
         try {

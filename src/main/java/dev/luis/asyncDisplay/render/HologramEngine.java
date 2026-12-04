@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.render;
 
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
@@ -124,6 +125,9 @@ public final class HologramEngine implements Stage {
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
     private final Map<String, Preview> previews = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<UUID> resets = new ConcurrentLinkedQueue<>();
+    private final Map<String, World> worlds = new HashMap<>();
+    private volatile Map<String, List<Live>> children = Map.of();
+    private boolean attachments = true;
 
     private long ticks;
     private volatile long lastTickNanos;
@@ -147,7 +151,7 @@ public final class HologramEngine implements Stage {
 
     private void followAttached(String npc, Player viewer, double raise, float factor, int span,
                                 BiConsumer<Player, PacketWrapper<?>> sink) {
-        for (Live entry : live.values()) {
+        for (Live entry : children.getOrDefault(npc, List.of())) {
             if (entry.attach == null || !entry.attach.to().equals(npc)) continue;
             double offset = entry.attach.lift(factor, raise);
             entry.java.follow(viewer, offset, factor, span, sink);
@@ -452,6 +456,17 @@ public final class HologramEngine implements Stage {
 
     public synchronized void tick() {
         if (stopped) return;
+        if (!Perf.on()) {
+            run();
+            return;
+        }
+        long bytes = Perf.allocated();
+        long started = System.nanoTime();
+        run();
+        Perf.async(System.nanoTime() - started, Perf.allocated() - bytes);
+    }
+
+    private void run() {
         long now = System.currentTimeMillis();
         ticks += settings.tickPeriod();
         List<UUID> reborn = ViewerReset.drain(resets);
@@ -469,13 +484,13 @@ public final class HologramEngine implements Stage {
 
         boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
         rejoined = !reborn.isEmpty();
-        ViewerReset.guard(() -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
-        ViewerReset.guard(() -> holograms(now, snapshot, rangeTick));
-        ViewerReset.guard(() -> models.tick(snapshot, previews, reborn, now, rangeTick));
-        ViewerReset.guard(() -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
-        ViewerReset.guard(() -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
-        ViewerReset.guard(() -> marks(snapshot, reborn, rangeTick));
-        ViewerReset.guard(wire::flush);
+        Perf.stage(0, () -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
+        Perf.stage(1, () -> holograms(now, snapshot, rangeTick));
+        Perf.stage(2, () -> models.tick(snapshot, previews, reborn, now, rangeTick));
+        Perf.stage(3, () -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
+        Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        Perf.stage(5, () -> marks(snapshot, reborn, rangeTick));
+        Perf.stage(6, wire::flush);
         packets.roll();
         reactions.roll();
         models.packets().roll();
@@ -556,6 +571,7 @@ public final class HologramEngine implements Stage {
 
     private void holograms(long now, Map<UUID, Viewer> snapshot, boolean rangeTick) {
         long started = System.nanoTime();
+        if (rangeTick) worlds.clear();
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
             DisplayObject kept = store.get(entry.getKey());
@@ -573,8 +589,25 @@ public final class HologramEngine implements Stage {
                 if (broken != null) drop(object.name(), broken);
             }
         }
+        if (attachments) {
+            attachments = false;
+            children = children();
+        }
         packets.add(outbox.flush());
         lastTickNanos = System.nanoTime() - started;
+    }
+
+    private Map<String, List<Live>> children() {
+        return group(live.values(), entry -> entry.attach == null ? null : entry.attach.to());
+    }
+
+    static <T> Map<String, List<T>> group(Iterable<T> items, Function<T, String> parent) {
+        Map<String, List<T>> found = new HashMap<>();
+        for (T item : items) {
+            String key = parent.apply(item);
+            if (key != null) found.computeIfAbsent(key, ignored -> new ArrayList<>()).add(item);
+        }
+        return found;
     }
 
     public PacketStats packetStats() {
@@ -587,7 +620,7 @@ public final class HologramEngine implements Stage {
         Preview preview = previews.get(name);
         Attach attach = entry != null && entry.source == object ? entry.attach : attach(object);
         Position position = preview == null ? anchored(object, attach, ATTACH_DEPTH) : preview.position();
-        World world = Bukkit.getWorld(position.world());
+        World world = world(position.world());
         if (world == null) {
             if (entry != null) {
                 live.remove(name);
@@ -603,8 +636,11 @@ public final class HologramEngine implements Stage {
 
         DisplayStyle style = preview == null ? spec.style() : spec.style().with(preview.billboard(), preview.scale());
         boolean restyle = !style.equals(entry.java.style());
-        restyle(entry.java, style, position, world, restyle);
-        if (entry.flat != null) restyle(entry.flat, style, position, world, restyle);
+        boolean moved = !position.equals(entry.placed) || entry.java.origin().getWorld() != world;
+        if (restyle || moved) {
+            restyle(entry.java, style, position, world, restyle);
+            if (entry.flat != null) restyle(entry.flat, style, position, world, restyle);
+        }
         if (restyle) {
             renderer.forget(name);
             renderer.forget(name + BEDROCK_SUFFIX);
@@ -613,6 +649,14 @@ public final class HologramEngine implements Stage {
         }
 
         boolean check = rangeTick || entry.dirty;
+        if (entry.dirty || !position.equals(entry.placed)) {
+            entry.placed = position;
+            entry.target = target(entry, position, world, style);
+        }
+        if (idle(entry, preview, check, snapshot)) {
+            if (spec.framed()) entry.state.advance(now);
+            return;
+        }
         boolean replaced = spec.animated() && !spec.bedrockText().isEmpty();
         PacketBoard moving = replaced ? null : entry.flat;
         if (spec.paged()) {
@@ -634,10 +678,6 @@ public final class HologramEngine implements Stage {
             if (still != null) still.sync(snapshot, check);
             if (entry.flat != null) entry.flat.sync(snapshot, check);
         }
-        if (entry.dirty || !position.equals(entry.placed)) {
-            entry.placed = position;
-            entry.target = target(entry, position, world, style);
-        }
         boolean linked = life.clicks(name) || carrierClicks(name);
         if (linked != entry.linked) {
             entry.linked = linked;
@@ -645,6 +685,21 @@ public final class HologramEngine implements Stage {
         }
         if (entry.hit != null && (check || preview != null || attach != null)) hitbox(entry, position, style);
         entry.dirty = false;
+    }
+
+    private boolean idle(Live entry, Preview preview, boolean check, Map<UUID, Viewer> snapshot) {
+        if (entry.dirty || preview != null || entry.java.viewerCount() > 0) return false;
+        if (entry.flat != null && entry.flat.viewerCount() > 0) return false;
+        if (!check) return true;
+        return !entry.java.wanted(snapshot) && (entry.flat == null || !entry.flat.wanted(snapshot));
+    }
+
+    private World world(String name) {
+        World world = worlds.get(name);
+        if (world != null) return world;
+        world = Bukkit.getWorld(name);
+        if (world != null) worlds.put(name, world);
+        return world;
     }
 
     private static Attach attach(DisplayObject object) {
@@ -818,6 +873,7 @@ public final class HologramEngine implements Stage {
         entry.source = object;
         entry.spec = spec;
         entry.attach = attach;
+        attachments = true;
         entry.link = attach != null && Attach.linked(object.config());
 
         entry.area = area(spec);
@@ -852,6 +908,7 @@ public final class HologramEngine implements Stage {
     private PacketBoard board(String name, org.bukkit.Location origin, boolean flat) {
         PacketBoard board = new PacketBoard(plugin, name, origin, flat, settings.bedrockSpacing());
         board.moveTicks(settings.moveTicks());
+        board.placeholderDistance(settings.placeholderDistance());
         board.metrics(lifeSettings.glyphWidths(), lineHeight());
         board.counter(packets);
         board.bedrockPop(BedrockPop.read(settings.file()));
@@ -909,6 +966,7 @@ public final class HologramEngine implements Stage {
     }
 
     private void drop(String name, Live entry) {
+        attachments = true;
         entry.java.remove();
         if (entry.flat != null) entry.flat.remove();
         if (entry.hit != null) entry.hit.remove(outbox);

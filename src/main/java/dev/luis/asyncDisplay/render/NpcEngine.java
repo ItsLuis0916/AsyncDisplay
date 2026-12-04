@@ -516,7 +516,7 @@ final class NpcEngine {
                 && now - seen.resolvedAt >= settings.placeholderRefreshMillis()) {
             seen.resolvedAt = now;
             seen.player.getScheduler().run(plugin,
-                    task -> seen.resolved = SkinSource.parse(Placeholders.apply(seen.player, source.value())), null);
+                    Perf.main(task -> seen.resolved = SkinSource.parse(Placeholders.apply(seen.player, source.value()))), null);
         }
     }
 

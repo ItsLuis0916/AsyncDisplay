@@ -16,6 +16,7 @@ import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.Bukkit;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.HologramEngine;
+import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import org.bukkit.command.Command;
@@ -161,7 +162,10 @@ public final class DisplayCommand implements TabExecutor {
                 plugin.reload();
                 plugin.messages().send(sender, "reloaded");
             }
-            case "debug" -> debug(sender);
+            case "debug" -> {
+                if ("perf".equals(name)) perf(sender, args.length > 2 ? args[2] : null, args.length > 3);
+                else debug(sender);
+            }
             default -> help(sender);
         }
     }
@@ -321,6 +325,73 @@ public final class DisplayCommand implements TabExecutor {
         }
         Object value = yaml.get("v");
         return value == null ? raw : value;
+    }
+
+    private void perf(CommandSender sender, String raw, boolean record) {
+        int fallback = plugin.getConfig().getInt("debug.perf-seconds", 30);
+        int limit = plugin.getConfig().getInt("debug.perf-max-seconds", 600);
+        Double parsed = raw == null ? Double.valueOf(fallback) : Dialogs.number(raw);
+        if (parsed == null || parsed < 1.0D || parsed > limit) {
+            plugin.messages().send(sender, "object.bad-number", "value", String.valueOf(raw));
+            return;
+        }
+        if (Perf.on()) {
+            plugin.messages().send(sender, "perf-busy");
+            return;
+        }
+        int seconds = parsed.intValue();
+        CommandSender target = sender instanceof Player ? sender : Bukkit.getConsoleSender();
+        long first = Bukkit.getCurrentTick();
+        Perf.start();
+        jdk.jfr.Recording recording = record ? record() : null;
+        plugin.messages().send(sender, "perf-started", "seconds", String.valueOf(seconds));
+        Bukkit.getGlobalRegionScheduler().runDelayed(plugin, task -> {
+            Perf.Report report = Perf.stop(Bukkit.getCurrentTick() - first);
+            if (recording != null) recording.close();
+            plugin.messages().send(target, "perf",
+                    "seconds", fixed(report.seconds(), 1),
+                    "ticks", String.valueOf(report.serverTicks()),
+                    "our-ticks", String.valueOf(report.ourTicks()),
+                    "main", fixed(report.mainMicrosPerTick(), 1),
+                    "main-kb", fixed(report.mainBytesPerTick() / 1024.0D, 1),
+                    "tasks", String.valueOf(report.mainTasks()),
+                    "async", fixed(report.asyncMicrosPerTick(), 1),
+                    "async-max", String.valueOf(report.asyncMaxMicros()),
+                    "async-kb", fixed(report.asyncBytesPerTick() / 1024.0D, 1),
+                    "real", String.valueOf(report.realPlayers()),
+                    "fake", String.valueOf(report.fakePlayers()),
+                    "max-packets", fixed(report.maxPacketsPerSecond(), 1),
+                    "avg-packets", fixed(report.avgPacketsPerSecond(), 1),
+                    "fake-packets", fixed(report.fakeMaxPacketsPerSecond(), 1),
+                    "max-kb", fixed(report.maxBytesPerSecond() / 1024.0D, 1),
+                    "avg-kb", fixed(report.avgBytesPerSecond() / 1024.0D, 1),
+                    "placeholders", fixed(report.placeholdersPerSecond(), 1));
+            plugin.messages().send(target, "perf-stages",
+                    "npcs", fixed(report.stageMicrosPerTick()[0], 1),
+                    "holograms", fixed(report.stageMicrosPerTick()[1], 1),
+                    "models", fixed(report.stageMicrosPerTick()[2], 1),
+                    "collisions", fixed(report.stageMicrosPerTick()[3], 1),
+                    "life", fixed(report.stageMicrosPerTick()[4], 1),
+                    "marks", fixed(report.stageMicrosPerTick()[5], 1),
+                    "wire", fixed(report.stageMicrosPerTick()[6], 1));
+        }, seconds * 20L);
+    }
+
+    private jdk.jfr.Recording record() {
+        try {
+            jdk.jfr.Recording recording = new jdk.jfr.Recording(jdk.jfr.Configuration.getConfiguration(
+                    plugin.getConfig().getString("debug.perf-recording-settings", "profile")));
+            recording.setDestination(plugin.getDataFolder().toPath().resolve(
+                    plugin.getConfig().getString("debug.perf-recording-file", "perf.jfr")));
+            recording.start();
+            return recording;
+        } catch (java.io.IOException | java.text.ParseException | IllegalStateException | SecurityException exception) {
+            return null;
+        }
+    }
+
+    private static String fixed(double value, int digits) {
+        return String.format(Locale.ROOT, "%." + digits + "f", value);
     }
 
     private void debug(CommandSender sender) {
