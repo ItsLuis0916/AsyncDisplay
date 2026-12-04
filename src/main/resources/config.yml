@@ -1,7 +1,7 @@
 render:
   tick-period: 1
   viewer-check-ticks: 5
-  default-view-distance: 512
+  default-view-distance: 128
   move-interpolation-ticks: 2
   placeholder-refresh-millis: 1000
   placeholder-distance: 48
@@ -11,7 +11,7 @@ render:
   - asyncleaderboard_*_amount_*
   row-height: 0.27
   send-view-distance: 0
-  animate-distance: 48
+  animate-distance: 32
   entity-id-start: 1610612736
 
 store:
@@ -35,7 +35,7 @@ debug:
 models:
   max-parts-per-model: 2000
   max-parts-per-player: 1500
-  animate-distance: 48.0
+  animate-distance: 32.0
 
   lod-levels:
     - { distance: 24, min-volume: 0.002 }
@@ -263,7 +263,7 @@ npc:
     step-ticks: 2
     lod-distance: 24
     lod-hysteresis: 4
-    view-range: 16.0
+    view-range: 4.0
     change-epsilon: 0.001
     max-head-pitch: 80
     scale-base: 0.9375
@@ -495,7 +495,7 @@ defaults:
     style:
       billboard: CENTER
       scale: 1.0
-      view-distance: 512
+      view-distance: 128
       background: transparent
       shadow: true
   item:
@@ -504,17 +504,17 @@ defaults:
     style:
       billboard: VERTICAL
       scale: 1.0
-      view-distance: 512
+      view-distance: 128
   block:
     block: "minecraft:stone"
     style:
       billboard: FIXED
       scale: 1.0
-      view-distance: 512
+      view-distance: 128
   model:
     style:
       scale: 1.0
-      view-distance: 512
+      view-distance: 128
     animation:
       trigger: NONE
       repeat: false
@@ -531,7 +531,7 @@ defaults:
     style:
       billboard: CENTER
       scale: 1.0
-      view-distance: 512
+      view-distance: 128
       background: transparent
       shadow: true
     look:
