@@ -21,6 +21,7 @@ import dev.luis.asyncDisplay.model.Pose;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
+import dev.luis.asyncDisplay.seat.Seats;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -266,7 +267,8 @@ final class ModelEngine {
         for (ModelPart part : data.parts()) entry.parts.add(display(entry, part));
         entry.area = area(entry);
         if (spec.trigger() == ModelSpec.Trigger.CLICK
-                || object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config())) entry.hit = new HitBox(targets, object.name());
+                || object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config())
+                || Seats.present(object)) entry.hit = new HitBox(targets, object.name());
         bedrock(entry);
         return entry;
     }

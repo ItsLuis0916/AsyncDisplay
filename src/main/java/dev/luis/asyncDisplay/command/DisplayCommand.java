@@ -17,6 +17,9 @@ import org.bukkit.Bukkit;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.render.Perf;
+import dev.luis.asyncDisplay.seat.SeatBlocks;
+import dev.luis.asyncDisplay.seat.SeatManager;
+import dev.luis.asyncDisplay.seat.Seats;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import org.bukkit.command.Command;
@@ -35,12 +38,13 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "import", "capture", "editor", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
+    private static final List<String> SEAT_ACTIONS = List.of("add", "remove", "sit", "stand");
     private static final List<String> LINE_KEYS =
             List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points",
                     "animation.frames");
@@ -121,6 +125,7 @@ public final class DisplayCommand implements TabExecutor {
             }
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
+            case "seat" -> seat(sender, player, args);
             case "emote" -> emote(sender, name, args);
             case "edit" -> dialogs.open(player, name);
             case "list" -> list(sender, args);
@@ -175,6 +180,90 @@ public final class DisplayCommand implements TabExecutor {
         plugin.messages().send(sender, "help-center");
         plugin.messages().send(sender, "help-npc");
         plugin.messages().send(sender, "help-template");
+        plugin.messages().send(sender, "help-seat");
+    }
+
+    private void seat(CommandSender sender, Player player, String[] args) {
+        Messages messages = plugin.messages();
+        SeatManager seats = plugin.seats();
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        switch (action) {
+            case "add", "remove" -> {
+                if (player == null) messages.send(sender, "players-only");
+                else seatBlock(player, action.equals("add"), Arrays.copyOfRange(args, 2, args.length));
+            }
+            case "sit" -> {
+                Player target = args.length > 3 ? Bukkit.getPlayerExact(args[2]) : null;
+                if (target == null) {
+                    messages.send(sender, "help-seat");
+                    return;
+                }
+                String key = Seats.normalize(args[3]);
+                target.getScheduler().run(plugin, task -> messages.send(sender,
+                        seats.force(target, key) ? "seat.forced" : "seat.not-free",
+                        "player", target.getName(), "seat", key), null);
+            }
+            case "stand" -> {
+                Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : player;
+                if (target == null) {
+                    messages.send(sender, "help-seat");
+                    return;
+                }
+                boolean sitting = seats.seatOf(target.getUniqueId()) != null;
+                if (sitting) seats.end(target.getUniqueId());
+                messages.send(sender, sitting ? "seat.stood" : "seat.not-sitting", "player", target.getName());
+            }
+            default -> messages.send(sender, "help-seat");
+        }
+    }
+
+    private void seatBlock(Player player, boolean add, String[] rest) {
+        int length = rest.length;
+        boolean yawGiven = add && (length == 1 || length == 4);
+        boolean coordinates = length == 3 || add && length == 4;
+        if (length > 0 && !yawGiven && !coordinates) {
+            plugin.messages().send(player, "help-seat");
+            return;
+        }
+        double[] numbers = new double[length];
+        for (int i = 0; i < length; i++) {
+            Double number = Dialogs.number(rest[i]);
+            if (number == null) {
+                plugin.messages().send(player, "object.bad-number", "value", rest[i]);
+                return;
+            }
+            numbers[i] = number;
+        }
+        org.bukkit.World world = player.getWorld();
+        org.bukkit.block.Block aimed = coordinates ? null
+                : player.getTargetBlockExact(plugin.getConfig().getInt("seats.target-range", 6));
+        if (!coordinates && aimed == null) {
+            plugin.messages().send(player, "seat.no-block");
+            return;
+        }
+        int x = coordinates ? (int) Math.floor(numbers[0]) : aimed.getX();
+        int y = coordinates ? (int) Math.floor(numbers[1]) : aimed.getY();
+        int z = coordinates ? (int) Math.floor(numbers[2]) : aimed.getZ();
+        float yaw = yawGiven ? (float) numbers[length - 1] : Float.NaN;
+        Bukkit.getRegionScheduler().run(plugin, world, x >> 4, z >> 4, task -> seatStore(player, add,
+                new SeatBlocks.Entry(world.getName(), x, y, z, yaw), world.getBlockAt(x, y, z)));
+    }
+
+    private void seatStore(Player player, boolean add, SeatBlocks.Entry entry, org.bukkit.block.Block block) {
+        SeatManager seats = plugin.seats();
+        String at = entry.x() + " " + entry.y() + " " + entry.z();
+        if (add && seats.shape(block, 0.0F) == null) {
+            plugin.messages().send(player, "seat.wrong-block", "at", at);
+            return;
+        }
+        if (add) {
+            seats.blocks().put(entry);
+        } else if (seats.blocks().remove(entry.key()) == null) {
+            plugin.messages().send(player, "seat.unknown-block", "at", at);
+            return;
+        }
+        seats.saveBlocks(player);
+        plugin.messages().send(player, add ? "seat.added" : "seat.removed", "at", at);
     }
 
     private void template(CommandSender sender, String[] args) {
@@ -454,6 +543,14 @@ public final class DisplayCommand implements TabExecutor {
         } else if (args.length == 4 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")
                 && !args[1].equalsIgnoreCase("delete")) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("seat")) {
+            options.addAll(SEAT_ACTIONS);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("seat")
+                && (args[1].equalsIgnoreCase("sit") || args[1].equalsIgnoreCase("stand"))) {
+            Bukkit.getOnlinePlayers().forEach(online -> options.add(online.getName()));
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("seat") && args[1].equalsIgnoreCase("sit")) {
+            plugin.service().store().all().stream().filter(object -> !plugin.seats().spots(object).isEmpty())
+                    .forEach(object -> options.add(object.name()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("import")) {
             options.add("fancy");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("import") && args[1].equalsIgnoreCase("fancy")) {

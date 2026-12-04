@@ -50,6 +50,8 @@ types:
     - hitbox.width
     - hitbox.height
     - collision.padding
+    - seats.*.offset.*
+    - seats.*.yaw
     - reactions.*.range
     - reactions.*.scale
     - reactions.*.height
@@ -143,6 +145,7 @@ types:
     - animation.sound.key
     - animation.transition.sound
     - animation.text-effect.sound
+    - seat
     - animation.frames.*
     - animation.frames.*.*
     - animation.frames.*.text

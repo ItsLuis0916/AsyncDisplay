@@ -504,6 +504,7 @@ screens:
       - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
       - { key: name, type: lines, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
+      - { key: seat, type: text, label: "Sits on: object or object#1 (empty = nowhere)", default: "" }
       - { key: glow.enabled, type: bool, label: "Glow", default: false }
       - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }

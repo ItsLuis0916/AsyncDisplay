@@ -356,6 +356,34 @@ nothing is drawn outside them. `render.send-view-distance` (0 = server setting, 
 (measured on the test server: view-distance 8 = objects up to ~100 blocks, send-view-distance 16 = up to ~230 blocks).
 Animation only runs where a player can tell what happens: `render.animate-distance` and `models.animate-distance` (32), text effects (32) and rig emotes (`npc.rig.lod-distance`, 24). Beyond that boards hold their page, idle motions and NPC looks pause and a rig NPC is a plain player entity.
 
+## Seats
+
+Models and item/block holograms can have seats; a sofa gets one entry per place:
+
+```yaml
+seats:
+  - { offset: [-0.6, 0.5, 0], yaw: 0 }   # seat surface, turns and scales with the object
+  - { offset: [0.6, 0.5, 0], yaw: 0 }    # yaw = facing relative to the object
+```
+
+By command: `/display set sofa seats [{offset: [0, 0.5, 0], yaw: 0}]`.
+
+Right-click the object (empty hand, `seats.require-empty-hand`) to sit on the free place you aim at, else the nearest
+free one; sneak to stand up. One player per seat. Teleport, death, world change, quit, `/display reload` and a moved or
+deleted seat stand the player up.
+
+Stairs and bottom slabs: `/display seat add [x y z] [yaw]` (default: the block you look at; stairs face away from their
+back, slabs take your direction), `/display seat remove [x y z]`. Stored in `seats.yml`.
+`/display seat sit <player> <object[#n]>` and `/display seat stand [player]` do it by command; `n` counts from 0.
+
+The mount is an invisible marker armor stand that is never saved. A real entity, not a packet mount: the server knows the
+player sits, so everyone (late joiners and Bedrock through Geyser too) sees it, sneak dismounts the vanilla way and
+nothing flickers. `seats.bedrock: false` refuses Bedrock players with a message.
+
+NPCs sit with `seat: <object>` or `seat: <object>#1`; the NPC takes that place, players cannot sit there. NPCs with a
+walk path ignore `seat`. Rig NPCs play `seats.npc.rig-clip` (`sitting`) lowered by `seats.npc.rig-drop`; for bent knees
+use `seated` with `rig-drop: 0.23`.
+
 ## Importing
 
 ### BDEngine
@@ -445,6 +473,10 @@ A broken object file is reported and left untouched. If a file was changed by ha
 | `/display template save <template> <object>` | Save an object's reactions as a template | yes |
 | `/display template apply <template> <object>` | Add a template to an object | yes |
 | `/display template delete <template>` | Delete your own template | yes |
+| `/display seat add [x y z] [yaw]` | Make stairs or a bottom slab sittable | no |
+| `/display seat remove [x y z]` | Remove a block seat | no |
+| `/display seat sit <player> <object[#n]>` | Seat a player | yes |
+| `/display seat stand [player]` | Stand a player up | yes |
 | `/display import <id\|file> [name]` | Import a model | no |
 | `/display import fancy [--dry]` | Import Fancy plugins and AsyncHoloAnim | yes |
 | `/display capture [radius] [name]` | Capture display entities into a model | no |
