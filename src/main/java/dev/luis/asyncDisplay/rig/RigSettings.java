@@ -64,7 +64,7 @@ public record RigSettings(String mineSkinKey,
                 (float) file.getDouble(root + "walk.arm-angle", 25.0D),
                 (float) file.getDouble(root + "max-head-pitch", 80.0D),
                 (float) Math.max(1.0E-5D, file.getDouble(root + "change-epsilon", 0.001D)),
-                (float) Math.max(0.1D, file.getDouble(root + "view-range", 16.0D)),
+                (float) Math.max(0.1D, file.getDouble(root + "view-range", 4.0D)),
                 file.getString(root + "cache-folder", "skins/rig"),
                 new RigMath.Head(
                         (float) Math.max(0.01D, file.getDouble(root + "head.size", 0.5D)),

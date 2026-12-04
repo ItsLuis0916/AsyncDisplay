@@ -124,14 +124,14 @@ class SoundViewTest {
     }
 
     @Test
-    void viewDistanceReachesTheClientMaximum() throws Exception {
+    void viewDistanceStaysAtTheChosenDefault() throws Exception {
         YamlConfiguration config = bundled("config.yml");
         assertEquals(512, config.getIntegerList("limits.style.view-distance").get(1));
         RigSettings rig = RigSettings.read(config, "textures.minecraft.net");
-        assertEquals(512.0D, rig.viewRange() * 64.0D * 0.5D, 1.0E-6D);
+        assertEquals(128.0D, rig.viewRange() * 64.0D * 0.5D, 1.0E-6D);
         assertTrue(rig.far(30 * 30, false));
-        assertEquals(48.0D, config.getDouble("render.animate-distance"));
-        assertEquals(48.0D, dev.luis.asyncDisplay.life.LifeSettings.read(config).idleDistance());
+        assertEquals(32.0D, config.getDouble("render.animate-distance"));
+        assertEquals(32.0D, dev.luis.asyncDisplay.life.LifeSettings.read(config).idleDistance());
 
         assertEquals(0, config.getInt("render.send-view-distance"));
         assertEquals(0, HologramEngine.sendChunks(0, 8));
