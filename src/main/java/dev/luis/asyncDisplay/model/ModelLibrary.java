@@ -3,6 +3,8 @@ package dev.luis.asyncDisplay.model;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -46,9 +48,12 @@ public final class ModelLibrary {
             Cached known = entry.getValue();
             Path file = file(entry.getKey());
             try {
-                if (Files.isRegularFile(file)
-                        ? Files.getLastModifiedTime(file).toMillis() == known.modified() && Files.size(file) == known.size()
+                BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
+                if (attributes.isRegularFile()
+                        ? attributes.lastModifiedTime().toMillis() == known.modified() && attributes.size() == known.size()
                         : known.modified() < 0L) continue;
+            } catch (NoSuchFileException missing) {
+                if (known.modified() < 0L) continue;
             } catch (IOException exception) {
                 continue;
             }

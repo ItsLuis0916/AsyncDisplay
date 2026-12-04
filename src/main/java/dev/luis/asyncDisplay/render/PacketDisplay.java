@@ -413,7 +413,9 @@ public final class PacketDisplay {
     }
 
     void send(Player player, PacketWrapper<?> packet) {
-        if (!reachable(player)) return;
+        boolean reachable = reachable(player);
+        Perf.packet(player, reachable, packet instanceof Twin ? 2 : 1);
+        if (!reachable) return;
         if (counter != null) counter.add(1L);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
         if (!(packet instanceof Twin pair)) return;

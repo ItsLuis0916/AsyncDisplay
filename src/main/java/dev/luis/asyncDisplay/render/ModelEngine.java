@@ -703,9 +703,9 @@ final class ModelEngine {
     private void play(Live entry, Player player, List<Clip.Sound> sounds) {
         if (sounds.isEmpty()) return;
         Location at = entry.origin.clone();
-        player.getScheduler().run(plugin, task -> {
+        player.getScheduler().run(plugin, Perf.main(task -> {
             for (Clip.Sound sound : sounds) player.playSound(at, sound.key(), sound.volume(), sound.pitch());
-        }, null);
+        }), null);
     }
 
     private void replacement(Live entry, Map<UUID, Viewer> online, boolean check, long now) {

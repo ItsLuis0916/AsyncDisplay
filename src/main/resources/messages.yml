@@ -45,6 +45,23 @@ debug:
   - "{prefix}Viewers <#00B0FF>{viewers} <white>client entities <#00B0FF>{entities}"
   - "{prefix}Last tick <#00B0FF>{micros} µs <white>undo steps <#00B0FF>{undo}"
 
+perf-started:
+  - "{prefix}Measuring for <#00B0FF>{seconds} s<white>, the result follows here."
+
+perf-busy:
+  - "{prefix}<#FF0000>A measurement is already running."
+
+perf:
+  - "{prefix}Perf <#00B0FF>{seconds} s <white>server ticks <#00B0FF>{ticks} <white>render ticks <#00B0FF>{our-ticks}"
+  - "{prefix}Main thread <#00B0FF>{main} µs/tick <white>alloc <#00B0FF>{main-kb} KB/tick <white>tasks <#00B0FF>{tasks}"
+  - "{prefix}Render thread <#00B0FF>{async} µs/tick <white>max <#00B0FF>{async-max} µs <white>alloc <#00B0FF>{async-kb} KB/tick"
+  - "{prefix}Players real <#00B0FF>{real} <white>fake <#00B0FF>{fake} <white>placeholders <#00B0FF>{placeholders}/s"
+  - "{prefix}Packets/s max <#00B0FF>{max-packets} <white>avg <#00B0FF>{avg-packets} <white>fake max <#00B0FF>{fake-packets}"
+  - "{prefix}All bytes/s max <#00B0FF>{max-kb} KB <white>avg <#00B0FF>{avg-kb} KB"
+
+perf-stages:
+  - "{prefix}Stages µs/tick: NPCs <#00B0FF>{npcs} <white>holograms <#00B0FF>{holograms} <white>models <#00B0FF>{models} <white>collisions <#00B0FF>{collisions} <white>life <#00B0FF>{life} <white>editor <#00B0FF>{marks} <white>send <#00B0FF>{wire}"
+
 debug-packets:
   - "{prefix}Packets: holograms <#00B0FF>{holograms} <white>NPCs <#00B0FF>{npcs} <white>reactions <#00B0FF>{reactions}"
 
