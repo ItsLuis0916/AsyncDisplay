@@ -142,7 +142,7 @@ class LinkGroupTest {
         assertEquals(npc.tick(), label.tick());
         assertEquals(1.18F, npc.overlay().scale());
         assertEquals("yellow", npc.overlay().glow());
-        assertEquals("yellow", label.overlay().glow());
+        assertNull(label.overlay().glow());
         assertEquals(npc.overlay().ticks(), label.overlay().ticks());
         assertEquals(1.0F, label.overlay().scale());
         assertEquals(List.of("Hi"), label.overlay().text());
@@ -167,7 +167,8 @@ class LinkGroupTest {
         LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
         });
         run(engine, stage, objects(true), watcher(UUID.randomUUID(), world, 1.2D), 0, 10);
-        assertEquals("yellow", stage.last("npc_label").overlay().glow());
+        assertEquals("yellow", stage.last("npc").overlay().glow());
+        assertNull(stage.last("npc_label").overlay().glow());
         assertEquals(stage.last("npc").tick(), stage.last("npc_label").tick());
     }
 

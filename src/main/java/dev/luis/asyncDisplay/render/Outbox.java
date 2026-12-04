@@ -57,7 +57,20 @@ final class Outbox {
         return sent;
     }
 
-    private static void write(Player player, List<PacketWrapper<?>> packets) {
+    static List<PacketWrapper<?>> expand(List<PacketWrapper<?>> packets) {
+        List<PacketWrapper<?>> all = null;
+        for (int i = 0; i < packets.size(); i++) {
+            PacketWrapper<?> packet = packets.get(i);
+            if (all == null && packet instanceof Twin) all = new ArrayList<>(packets.subList(0, i));
+            if (all == null) continue;
+            all.add(packet);
+            if (packet instanceof Twin pair) all.add(pair.twin());
+        }
+        return all == null ? packets : all;
+    }
+
+    private static void write(Player player, List<PacketWrapper<?>> raw) {
+        List<PacketWrapper<?>> packets = expand(raw);
         User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
         if (user == null) return;
         try {

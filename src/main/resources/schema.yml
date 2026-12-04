@@ -84,6 +84,7 @@ types:
     - attach.link
     - style.shadow
     - style.see-through
+    - style.double-sided
     - animation.enabled
     - animation.loop
     - animation.random-order

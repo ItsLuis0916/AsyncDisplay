@@ -1,7 +1,7 @@
 render:
   tick-period: 1
   viewer-check-ticks: 5
-  default-view-distance: 48
+  default-view-distance: 512
   move-interpolation-ticks: 2
   placeholder-refresh-millis: 1000
   row-height: 0.27
@@ -71,7 +71,7 @@ life:
     background-alpha: 48
     tint-text: false
   look:
-    range: 8.0
+    range: 4.5
     hold-padding: 0.15
     char-width: 0.15
     min-width: 0.5
@@ -82,7 +82,7 @@ life:
       "5": "fk*(){}<>"
       "7": "@~"
   near:
-    radius: 5.0
+    radius: 3.5
     hysteresis: 1.0
   idle:
     radius: 12.0
@@ -159,7 +159,7 @@ npc:
     profile-name: "AsyncDisplay"
     step-ticks: 2
     lod-distance: 24
-    view-range: 4.0
+    view-range: 8.0
     change-epsilon: 0.001
     max-head-pitch: 80
     scale-base: 0.9375
@@ -374,7 +374,7 @@ defaults:
     style:
       billboard: CENTER
       scale: 1.0
-      view-distance: 48
+      view-distance: 512
       background: transparent
       shadow: true
   item:
@@ -383,17 +383,17 @@ defaults:
     style:
       billboard: VERTICAL
       scale: 1.0
-      view-distance: 48
+      view-distance: 512
   block:
     block: "minecraft:stone"
     style:
       billboard: FIXED
       scale: 1.0
-      view-distance: 48
+      view-distance: 512
   model:
     style:
       scale: 1.0
-      view-distance: 48
+      view-distance: 512
     animation:
       trigger: NONE
       repeat: false
@@ -410,7 +410,7 @@ defaults:
     style:
       billboard: CENTER
       scale: 1.0
-      view-distance: 48
+      view-distance: 512
       background: transparent
       shadow: true
     look:

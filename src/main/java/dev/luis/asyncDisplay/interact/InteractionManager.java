@@ -276,7 +276,7 @@ public final class InteractionManager {
         if (eye.getWorld() != origin.getWorld()) return -1;
 
         Plane plane = Plane.hit(eye.getDirection(), origin.toVector().subtract(eye.toVector()),
-                board.style().billboard(), origin.getYaw());
+                board.style().billboard(), origin.getYaw(), !board.flat() && board.style().twinned());
         if (plane == null) return -1;
         double distance = plane.distance();
         double localX = plane.x();

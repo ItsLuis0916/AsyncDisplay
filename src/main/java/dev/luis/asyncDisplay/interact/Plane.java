@@ -9,6 +9,10 @@ public record Plane(double distance, double x, double y) {
     private static final double FLAT = 1.0E-6D;
 
     public static Plane hit(Vector look, Vector toOrigin, byte billboard, float originYaw) {
+        return hit(look, toOrigin, billboard, originYaw, false);
+    }
+
+    public static Plane hit(Vector look, Vector toOrigin, byte billboard, float originYaw, boolean twoSided) {
         boolean centered = billboard == BILLBOARD_CENTER;
         double yaw = Math.toRadians(originYaw);
         Vector facing = centered ? look.clone()
@@ -29,6 +33,7 @@ public record Plane(double distance, double x, double y) {
         if (Math.abs(denominator) < FLAT) return null;
         double distance = toOrigin.dot(normal) / denominator;
         Vector hit = look.clone().multiply(distance).subtract(toOrigin);
-        return new Plane(distance, hit.dot(right), hit.dot(up));
+        double across = hit.dot(right);
+        return new Plane(distance, twoSided && denominator > 0.0D ? -across : across, hit.dot(up));
     }
 }

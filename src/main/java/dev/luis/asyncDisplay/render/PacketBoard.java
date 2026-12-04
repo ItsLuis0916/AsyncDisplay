@@ -362,6 +362,7 @@ public final class PacketBoard {
         if (flat) {
             display.billboard((byte) 3);
             display.bedrock(true);
+            display.twin(false);
         }
         content.accept(display);
     }
@@ -379,8 +380,17 @@ public final class PacketBoard {
     public void refreshRows() {
         sentText.clear();
         for (PacketDisplay row : rows) {
+            boolean twinned = row.twinned();
             prepare(row);
-            for (Viewer viewer : resolved) row.sendMetadata(viewer.player());
+            boolean respawn = twinned != row.twinned();
+            for (Viewer viewer : resolved) {
+                if (respawn) {
+                    row.despawn(viewer.player());
+                    row.spawn(viewer.player());
+                } else {
+                    row.sendMetadata(viewer.player());
+                }
+            }
         }
         relocate();
         for (Viewer viewer : resolved) {
