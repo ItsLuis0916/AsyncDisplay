@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.rig;
 
 import dev.luis.asyncDisplay.animation.Easing;
+import dev.luis.asyncDisplay.sound.SoundTrack;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ public final class Clip {
     private final Map<Bone, List<Key>> rotations;
     private final List<Key> moves;
     private final Face face;
+    private SoundTrack sounds = SoundTrack.EMPTY;
 
     public Clip(String name, int length, boolean loop, String fallback, Map<Bone, List<Key>> rotations,
                 List<Key> moves) {
@@ -53,13 +55,19 @@ public final class Clip {
             List<Key> keys = keys(section, "bones." + bone.key(), "rotate", defaultEasing);
             if (!keys.isEmpty()) rotations.put(bone, keys);
         }
-        return new Clip(name.toLowerCase(Locale.ROOT),
+        Clip clip = new Clip(name.toLowerCase(Locale.ROOT),
                 section.getInt("length", 40),
                 section.getBoolean("loop", false),
                 section.getString("fallback", defaultFallback),
                 rotations,
                 keys(section, "bones." + Bone.ROOT.key(), "move", defaultEasing),
                 face(section.getString("face")));
+        clip.sounds = SoundTrack.read(section.getMapList("sounds"));
+        return clip;
+    }
+
+    public SoundTrack sounds() {
+        return sounds;
     }
 
     private static Face face(String raw) {

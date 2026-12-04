@@ -333,6 +333,29 @@ Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldow
 
 Use **Add from template** and **Save as template** in the reactions dialog, or the `/display template` commands. Applying a template adds its reactions to the existing ones. Your own templates are saved in `templates/`; only those can be deleted with the command.
 
+## Sounds
+
+Every animation plays a quiet vanilla sound, only for players within `sounds.radius` (16) and never more than
+`sounds.max-per-second` (8) per player with `sounds.min-gap-millis` (60) between two sounds, so a wall of boards cannot spam.
+Fake players get none. Sound values are `"<key> [volume] [pitch]"`; `none` switches one off.
+
+- NPC emotes: `sounds:` per clip in `rig/emotes.yml`, `- { at: 10, sound: "minecraft:block.anvil.use", volume: 0.15, pitch: 1.5 }`
+  (tick inside the clip, loops repeat). `sounds.emotes: false` mutes all of them.
+- Transitions: `sounds.transitions.types.<TYPE>` is the default per type (FLIP page turn, SLIDE toast, ZOOM spyglass, PUSH piston, ...),
+  `animation.transition.sound` overrides or mutes it per object.
+- Text effects: `sounds.text-effects.<effect>.sound` and `.every` (TYPEWRITER every 2nd letter, COUNTER every 2nd step, SCRAMBLE once,
+  BLINK off by default), `animation.text-effect.sound` per object.
+- Reactions: effect `SOUND`; the templates `pop-look`, `glow-look`, `pulse-look`, `shake-click`, `bounce-click`, `click-sound` bring one.
+
+## View distance
+
+`style.view-distance` goes up to 512 (the client's largest render distance, 32 chunks) and is the default for every object.
+A display entity is drawn up to `view-range x 64 x Entity Distance`; the plugin sends `view-distance / 32`, so 512 holds even at
+50 % entity distance. Player NPCs render up to 640 blocks on the client. The real limit is the chunks the client has loaded:
+nothing is drawn outside them. `render.send-view-distance` (0 = server setting, max 32) raises the chunk send radius per real player
+(measured on the test server: view-distance 8 = objects up to ~100 blocks, send-view-distance 16 = up to ~230 blocks).
+`render.animate-distance` (48) keeps the work small: beyond it boards hold their page, idle motions and NPC looks pause.
+
 ## Importing
 
 ### BDEngine

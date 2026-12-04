@@ -5,6 +5,8 @@ import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.Fade;
 import dev.luis.asyncDisplay.animation.SoundSettings;
+import dev.luis.asyncDisplay.sound.SoundCue;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.life.TextWidth;
 import dev.luis.asyncDisplay.util.Placeholders;
@@ -619,6 +621,12 @@ public final class PacketBoard {
             player.getScheduler().run(plugin,
                     Perf.main(task -> player.playSound(at, sound.key(), sound.volume(), pitch)), null);
         }
+    }
+
+    public void playCue(SoundCue cue) {
+        if (cue == null) return;
+        Sounds sounds = Sounds.get();
+        for (Viewer viewer : resolved) sounds.playNear(viewer.player(), viewer.eye(), origin, cue);
     }
 
     public boolean wanted(Map<UUID, Viewer> online) {

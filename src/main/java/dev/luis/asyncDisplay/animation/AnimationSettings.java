@@ -45,6 +45,8 @@ public final class AnimationSettings {
     private long rowDelayMillis = 60L;
 
     private TextEffect textEffect;
+    private String transitionSound;
+    private String textEffectSound;
 
     private final BarSettings bar = new BarSettings();
     private final SoundSettings sound = new SoundSettings();
@@ -107,6 +109,22 @@ public final class AnimationSettings {
 
     public void setTextEffect(TextEffect textEffect) {
         this.textEffect = textEffect;
+    }
+
+    public String transitionSound() {
+        return transitionSound;
+    }
+
+    public void setTransitionSound(String transitionSound) {
+        this.transitionSound = transitionSound;
+    }
+
+    public String textEffectSound() {
+        return textEffectSound;
+    }
+
+    public void setTextEffectSound(String textEffectSound) {
+        this.textEffectSound = textEffectSound;
     }
 
     public BarSettings bar() {

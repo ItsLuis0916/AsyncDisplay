@@ -445,6 +445,17 @@ public final class Settings {
         return real("npc.eye-height", 0.9D);
     }
 
+    private double boardAnimate = Double.NaN;
+
+    public double boardAnimateDistance() {
+        double value = boardAnimate;
+        if (Double.isNaN(value)) {
+            value = Math.max(0.0D, real("render.animate-distance", 48.0D));
+            boardAnimate = value;
+        }
+        return value;
+    }
+
     public double sitOffset() {
         return real("npc.sit-offset", 0.0D);
     }

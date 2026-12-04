@@ -174,6 +174,7 @@ public final class Main extends JavaPlugin implements Listener {
         library.clear();
         skins.forgetFailures();
         start();
+        getServer().getOnlinePlayers().forEach(this::reach);
     }
 
     private void load() {
@@ -279,6 +280,18 @@ public final class Main extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         track(event.getPlayer());
+        reach(event.getPlayer());
+    }
+
+    private void reach(Player player) {
+        int chunks = HologramEngine.sendChunks(getConfig().getInt("render.send-view-distance", 0),
+                getServer().getViewDistance());
+        if (chunks <= 0) return;
+        player.getScheduler().run(this, task -> {
+            if (!player.isOnline() || !HologramEngine.real(player)) return;
+            if (player.getViewDistance() < chunks) player.setViewDistance(chunks);
+            player.setSendViewDistance(chunks);
+        }, null);
     }
 
     @EventHandler

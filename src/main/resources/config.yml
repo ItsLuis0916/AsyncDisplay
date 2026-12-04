@@ -10,6 +10,8 @@ render:
   - asyncleaderboard_*_name_*
   - asyncleaderboard_*_amount_*
   row-height: 0.27
+  send-view-distance: 0
+  animate-distance: 48
   entity-id-start: 1610612736
 
 store:
@@ -96,6 +98,44 @@ text-effects:
   blink:
     step-millis: 500
     second-color: "#3A3A3A"
+
+sounds:
+  enabled: true
+  category: NEUTRAL
+  master-volume: 1.0
+  radius: 16
+  min-gap-millis: 60
+  max-per-second: 8
+  emotes: true
+  transitions:
+    enabled: true
+    types:
+      SLIDE: "minecraft:ui.toast.in 0.35 1.2"
+      FLIP: "minecraft:item.book.page_turn 0.45 1.1"
+      ZOOM: "minecraft:item.spyglass.use 0.4 1.3"
+      ROLL: "minecraft:item.book.page_turn 0.4 0.8"
+      BLINDS: "minecraft:block.bamboo_wood_trapdoor.close 0.25 1.5"
+      CUBE: "minecraft:block.copper_bulb.turn_on 0.3 1.2"
+      SWING: "minecraft:entity.player.attack.sweep 0.15 1.7"
+      DROP: "minecraft:block.wool.fall 0.6 0.9"
+      PUSH: "minecraft:block.piston.extend 0.12 1.7"
+      BOUNCE_IN: "minecraft:entity.slime.jump_small 0.3 1.4"
+      SPIN_IN: "minecraft:entity.player.attack.sweep 0.15 1.9"
+  text-effects:
+    enabled: true
+    typewriter:
+      sound: "minecraft:block.bamboo_wood_button.click_on 0.2 1.8"
+      every: 2
+    counter:
+      sound: "minecraft:block.note_block.hat 0.15 1.6"
+      every: 2
+    scramble:
+      sound: "minecraft:block.sculk_sensor.clicking 0.25 1.6"
+      every: 1
+    blink:
+      sound: ""
+      every: 2
+
 
 life:
   bedrock:
@@ -223,7 +263,7 @@ npc:
     step-ticks: 2
     lod-distance: 24
     lod-hysteresis: 4
-    view-range: 8.0
+    view-range: 16.0
     change-epsilon: 0.001
     max-head-pitch: 80
     scale-base: 0.9375

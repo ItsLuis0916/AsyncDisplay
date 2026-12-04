@@ -54,6 +54,8 @@ import dev.luis.asyncDisplay.rig.Piece;
 import dev.luis.asyncDisplay.rig.RigMath;
 import dev.luis.asyncDisplay.rig.RigSkins;
 import dev.luis.asyncDisplay.rig.RigSpec;
+import dev.luis.asyncDisplay.sound.SoundCue;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -115,6 +117,7 @@ final class NpcEngine {
         private Emote emote;
         private long emoteStarted;
         private long emoteTick;
+        private long soundTick = -1L;
         private final ArrayDeque<Emote> queue = new ArrayDeque<>();
         private RigPose pose;
         private RigPose from;
@@ -401,6 +404,8 @@ final class NpcEngine {
             }
         }
         if (spec.pool() != null && now >= entry.pooled) pool(entry, spec.pool(), now);
+        if (!check && !moved && !resized && preview == null && entry.path == null
+                && allBeyond(entry, online, settings.boardAnimateDistance())) return;
         for (Map.Entry<UUID, Seen> viewing : entry.viewers.entrySet()) {
             Viewer viewer = online.get(viewing.getKey());
             if (viewer != null) animate(entry, viewing.getValue(), viewer, now, check);
@@ -762,6 +767,7 @@ final class NpcEngine {
 
     private void animate(Live entry, Seen seen, Viewer viewer, long now, boolean check) {
         NpcSpec spec = entry.spec;
+        emoteSounds(entry, seen, viewer, now);
         if (check) {
             resolve(entry, seen, now);
             Texture wanted = texture(entry, seen);
@@ -778,6 +784,7 @@ final class NpcEngine {
                 glow(entry, seen);
             }
         }
+        if (!check && seen.rig == null && beyond(entry, viewer, settings.boardAnimateDistance())) return;
         if (seen.rig != null) {
             long started = System.nanoTime();
             rigAnimate(entry, seen, viewer, now);
@@ -825,6 +832,39 @@ final class NpcEngine {
             seen.head = angle(head);
             outbox.add(seen.player, new WrapperPlayServerEntityHeadLook(entry.id, head));
         }
+    }
+
+    private void emoteSounds(Live entry, Seen seen, Viewer viewer, long now) {
+        if (seen.emote == null) return;
+        Sounds sounds = Sounds.get();
+        if (!sounds.emotes()) return;
+        Clip clip = rigs.clip(seen.emote.key());
+        if (clip == null || clip.sounds().isEmpty()) return;
+        long tick = Math.max(0L, now - seen.emoteStarted) / MILLIS_PER_TICK;
+        long last = seen.soundTick;
+        if (tick <= last) return;
+        seen.soundTick = tick;
+        Location at = new Location(entry.world, entry.x, entry.y + entry.height * entry.scale / 2.0D, entry.z);
+        for (SoundCue cue : clip.sounds().due(last, tick, clip.length(), clip.loop())) {
+            sounds.playNear(seen.player, viewer.eye(), at, cue);
+        }
+    }
+
+    private static boolean allBeyond(Live entry, Map<UUID, Viewer> online, double distance) {
+        if (distance <= 0.0D || entry.viewers.isEmpty()) return false;
+        for (UUID uuid : entry.viewers.keySet()) {
+            Viewer viewer = online.get(uuid);
+            if (viewer == null || !beyond(entry, viewer, distance)) return false;
+        }
+        return true;
+    }
+
+    private static boolean beyond(Live entry, Viewer viewer, double distance) {
+        if (distance <= 0.0D || viewer.eye().getWorld() != entry.world) return false;
+        double dx = viewer.eye().getX() - entry.x;
+        double dy = viewer.eye().getY() - entry.y;
+        double dz = viewer.eye().getZ() - entry.z;
+        return dx * dx + dy * dy + dz * dz > distance * distance;
     }
 
     private boolean far(Live entry, Seen seen, Viewer viewer) {
@@ -1066,6 +1106,7 @@ final class NpcEngine {
         seen.emote = emote;
         seen.emoteStarted = now;
         seen.emoteTick = -1L;
+        seen.soundTick = -1L;
     }
 
     private void names(Live entry, Map<UUID, Viewer> online, long now, boolean check, boolean dirty) {
