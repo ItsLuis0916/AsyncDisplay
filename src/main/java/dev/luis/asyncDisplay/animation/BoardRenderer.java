@@ -6,6 +6,7 @@ import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,8 @@ public final class BoardRenderer {
 
     private final Tweens tweens = new Tweens();
 
+    private final Fold folds = new Fold();
+
     private final Map<String, Long> lastRefresh = new HashMap<>();
 
     public BoardRenderer(LongSupplier refreshMillis) {
@@ -34,10 +37,15 @@ public final class BoardRenderer {
     }
 
     public void render(PacketBoard board, AnimationSettings settings, AnimationState state, long now) {
+        boolean refreshDue = now - lastRefresh.getOrDefault(board.name(), 0L) >= refreshMillis.getAsLong();
+        if (settings.transition().folds() && !board.flat()) {
+            renderFold(board, settings, state, now, refreshDue);
+            if (refreshDue) lastRefresh.put(board.name(), now);
+            return;
+        }
+
         Frame frame = state.visibleFrame();
         if (frame == null) return;
-
-        boolean refreshDue = now - lastRefresh.getOrDefault(board.name(), 0L) >= refreshMillis.getAsLong();
 
         boolean block = settings.block(board.flat());
         List<String> lines = block ? List.of(String.join("\n", frame.lines())) : frame.lines();
@@ -130,19 +138,7 @@ public final class BoardRenderer {
             board.setTransformAndOpacity(index, rest, rowScale, 0, 0, opacity);
         }
 
-        boolean dynamic = Placeholders.has(line);
-        String previous = lastText.get(key);
-
-        if (previous == null || !previous.equals(line)) {
-            if (dynamic) {
-                board.setPlaceholderText(index, line);
-            } else {
-                board.setText(index, TextFormat.parse(line));
-            }
-            lastText.put(key, line);
-        } else if (dynamic && refreshDue) {
-            board.setPlaceholderText(index, line);
-        }
+        pushLine(board, index, line, refreshDue);
 
         if (!steady && state.phase() == AnimationState.Phase.EXITING
                 && state.millisInPhase(now) > delay) {
@@ -153,6 +149,173 @@ public final class BoardRenderer {
                 board.playRowSound(settings.sound(), index, lineCountOf(state));
             }
         }
+    }
+
+    private void pushLine(PacketBoard board, int index, String line, boolean refreshDue) {
+        String key = board.name() + "#" + index;
+        boolean dynamic = Placeholders.has(line);
+        String previous = lastText.get(key);
+        if (previous == null || !previous.equals(line)) {
+            if (dynamic) {
+                board.setPlaceholderText(index, line);
+            } else {
+                board.setText(index, TextFormat.parse(line));
+            }
+            lastText.put(key, line);
+        } else if (dynamic && refreshDue) {
+            board.setPlaceholderText(index, line);
+        }
+    }
+
+    private void renderFold(PacketBoard board, AnimationSettings settings, AnimationState state, long now,
+                            boolean refreshDue) {
+        Fold.View view = folds.step(board.name(), state, now);
+        Frame frame = view.page();
+        if (frame == null) return;
+
+        TransitionType type = settings.transition();
+        boolean block = settings.block(false);
+        List<String> lines = block ? List.of(String.join("\n", frame.lines())) : frame.lines();
+        BarSettings bar = settings.bar();
+        BarMode barMode = bar.mode();
+        int barRows = switch (barMode) {
+            case NONE -> 0;
+            case DOTS -> 1;
+            case BAR -> 2;
+        };
+        int total = lines.size() + barRows;
+        if (board.rowCount() != total) lastText.keySet().removeIf(key -> key.startsWith(board.name() + "#"));
+        board.ensureRows(total);
+        board.trimTo(total);
+
+        float scale = rowScale(board, settings);
+        double lineHeight = board.lineHeight() > 0.0D ? board.lineHeight() : ROW_HEIGHT;
+        int barRow = barMode == BarMode.NONE ? -1 : resolveBarRow(settings, lines.size());
+        int textRows = block ? board.visualRows(lines.getFirst()) : lines.size();
+        boolean above = block && barRow == 0;
+        int opacity = block ? board.style().textOpacity() & 0xFF : 255;
+
+        Vector3f[] rests = new Vector3f[total];
+        Vector3f[] sizes = new Vector3f[total];
+        float[] middles = new float[total];
+        long[] delays = new long[total];
+        double top = -Double.MAX_VALUE;
+        double bottom = Double.MAX_VALUE;
+        long rowDelay = type.staggers() && settings.isPerLine() ? settings.rowDelayMillis() : 0L;
+
+        for (int index = 0; index < lines.size(); index++) {
+            double slot = barRow >= 0 && index >= barRow ? index + 1 : index;
+            double offset = block
+                    ? settings.blockOffset(textRows, board.lineHeight()) - (above ? settings.rowSpacing() : 0.0D)
+                    : settings.rowStartOffset() - slot * settings.rowSpacing();
+            double height = (block ? textRows : 1) * lineHeight * scale;
+            rests[index] = new Vector3f(0.0F, (float) (offset * scale), 0.0F);
+            sizes[index] = new Vector3f(scale, scale, scale);
+            middles[index] = (float) (offset * scale + height / 2.0D);
+            delays[index] = rowDelay * Stagger.rank(settings, frame, index);
+            if (!lines.get(index).isBlank()) {
+                top = Math.max(top, offset * scale + height);
+                bottom = Math.min(bottom, offset * scale);
+            }
+            board.setRowLook(index, board.style());
+            pushLine(board, index, lines.get(index), refreshDue);
+        }
+
+        Vector3f barRest = null;
+        if (barMode != BarMode.NONE) {
+            double slot = barRow >= 0 ? barRow : block ? lines.size() : Stagger.textRows(lines);
+            double drop = slot * settings.rowSpacing();
+            if (block) drop = above ? 0.0D : (textRows - 1) * board.lineHeight() + settings.rowSpacing();
+            double thicknessDrift = (bar.thickness() - 1.0D) * ROW_HEIGHT * 0.5D;
+            double barY = (settings.rowStartOffset() + bar.offsetY() - thicknessDrift - drop) * scale;
+            barRest = new Vector3f((float) (bar.offsetX() * scale), (float) barY, 0.0F);
+            float barMiddle = (float) (barY + bar.thickness() * lineHeight * scale / 2.0D);
+            top = Math.max(top, barMiddle);
+            bottom = Math.min(bottom, barMiddle);
+            long barDelay = rowDelay * Math.max(0, Stagger.moving(settings, frame) - 1);
+            for (int index = lines.size(); index < total; index++) {
+                middles[index] = barMiddle;
+                delays[index] = barDelay;
+            }
+            foldBar(board, settings, state, view, frame, lines.size(), barRest, scale, rests, sizes, now);
+        }
+
+        if (top < bottom) {
+            top = 0.0D;
+            bottom = 0.0D;
+        }
+        boolean down = settings.transitionDirection() == Direction.DOWN;
+        float center = (float) ((top + bottom) / 2.0D);
+        float out = type == TransitionType.ROLL ? (float) (down ? bottom : top) : center;
+        float in = type == TransitionType.ROLL ? (float) (down ? top : bottom) : center;
+
+        List<Fold.Part> parts = new ArrayList<>(total);
+        for (int index = 0; index < total; index++) {
+            boolean own = type == TransitionType.BLINDS;
+            Vector3f pivotOut = new Vector3f(0.0F, own ? middles[index] : out, 0.0F);
+            Vector3f pivotIn = new Vector3f(0.0F, own ? middles[index] : in, 0.0F);
+            parts.add(new Fold.Part(index, rests[index], sizes[index], pivotOut, pivotIn, delays[index]));
+        }
+
+        if (view.exited()) board.playRowSound(settings.sound(), 0, Math.max(1, lines.size()));
+
+        int textCount = lines.size();
+        folds.move(board.name(), settings, parts, now, (index, translation, size, duration, rest) -> {
+            if (rest) {
+                board.setTransformAndOpacity(index, translation, size, 0, 0, index < textCount ? opacity : 255);
+            } else {
+                board.setTransform(index, translation, size, 0, duration);
+            }
+        });
+
+        if (barMode == BarMode.BAR) runFill(board, state, view, bar, lines.size() + 1, barRest, scale, now);
+    }
+
+    private void foldBar(PacketBoard board, AnimationSettings settings, AnimationState state, Fold.View view,
+                         Frame frame, int index, Vector3f rest, float scale, Vector3f[] rests, Vector3f[] sizes,
+                         long now) {
+        BarSettings bar = settings.bar();
+        String frameColor = bar.followFrameColor() ? firstColorOf(frame) : null;
+        if (bar.mode() == BarMode.DOTS) {
+            double progress = view.mode() == Fold.Mode.IDLE ? state.holdProgress(now)
+                    : view.mode() == Fold.Mode.EXIT ? 1.0D : 0.0D;
+            pushText(board, index, board.name() + "#bar",
+                    BarRenderer.renderDots(bar, progress, bar.dotCount(), frameColor));
+            board.setRowLook(index, board.style().backdrop(bar.backdrop(), bar.textShadow()));
+            rests[index] = rest;
+            sizes[index] = new Vector3f(scale, scale, scale);
+            return;
+        }
+        String fill = frameColor == null ? bar.foreground() : TextFormat.recolor(bar.foreground(), frameColor);
+        pushText(board, index, board.name() + "#bartrack", bar.background());
+        pushText(board, index + 1, board.name() + "#barfill", fill);
+        board.setRowLook(index, board.style().backdrop(bar.backdrop(), bar.textShadow()));
+        board.setRowLook(index + 1, board.style().backdrop("transparent", bar.textShadow()));
+
+        float thickness = (float) bar.thickness() * scale;
+        float length = (float) bar.length() * scale;
+        float fraction = switch (view.mode()) {
+            case IDLE -> (float) state.holdProgress(now);
+            case EXIT -> 1.0F;
+            case GROW -> 0.0F;
+        };
+        rests[index] = centered(rest, length);
+        sizes[index] = new Vector3f(length, thickness, 1.0F);
+        rests[index + 1] = anchored(rest, fraction, bar, scale);
+        sizes[index + 1] = scaleX(fraction, thickness, length);
+    }
+
+    private void runFill(PacketBoard board, AnimationState state, Fold.View view, BarSettings bar, int fillIndex,
+                         Vector3f rest, float scale, long now) {
+        if (view.mode() != Fold.Mode.IDLE || view.placing()) return;
+        String key = board.name() + "#barfill!fold";
+        Integer seen = barSerial.get(key);
+        if (seen != null && seen == view.landings()) return;
+        barSerial.put(key, view.landings());
+        float thickness = (float) bar.thickness() * scale;
+        float length = (float) bar.length() * scale;
+        board.setTransform(fillIndex, anchored(rest, 1.0F, bar, scale), scaleX(1.0F, thickness, length), 0,
+                ticks(state.holdLeft(now)));
     }
 
     static boolean steady(AnimationSettings settings, AnimationState state, int index, String line) {
@@ -356,6 +519,7 @@ public final class BoardRenderer {
         armed.keySet().removeIf(key -> key.startsWith(boardName + "#"));
         barSerial.keySet().removeIf(key -> key.startsWith(boardName + "#"));
         tweens.forget(boardName + "#");
+        folds.forget(boardName);
         sounded.keySet().removeIf(key -> key.startsWith(boardName + "#"));
     }
 }

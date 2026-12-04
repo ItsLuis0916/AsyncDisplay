@@ -359,6 +359,10 @@ dialog:
       parts: "Box per part"
     transition-type:
       slide: "Slide"
+      flip: "Flip"
+      zoom: "Zoom"
+      roll: "Roll"
+      blinds: "Blinds"
     preset:
       keep: "Keep current"
       up: "Up"
