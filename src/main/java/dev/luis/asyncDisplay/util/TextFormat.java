@@ -58,6 +58,12 @@ public final class TextFormat {
         return parsed;
     }
 
+    public static String mini(String raw) {
+        if (raw == null || raw.isEmpty() || looksLikeMiniMessage(raw)) return raw;
+        if (raw.indexOf('&') < 0 && raw.indexOf('§') < 0) return raw;
+        return MINI.serialize(LEGACY.deserialize(raw));
+    }
+
     private static boolean looksLikeMiniMessage(String raw) {
         int open = raw.indexOf('<');
         return open >= 0 && raw.indexOf('>', open) > open;

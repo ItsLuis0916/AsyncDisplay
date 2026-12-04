@@ -16,23 +16,30 @@ public final class Emote {
         SWING,
         SIT,
         LOOK_AROUND,
+        NOD,
+        SNEAK,
+        SHAKE,
         NONE
     }
 
     public record Timing(int durationTicks, int intervalTicks, float angle) {
     }
 
-    public record Frame(boolean swing, boolean sit, float yawOffset, boolean done) {
+    public record Frame(boolean swing, boolean sit, float yawOffset, float pitchOffset, boolean sneak, boolean done) {
     }
 
-    private static final Frame DONE = new Frame(false, false, 0.0F, true);
+    private static final Frame DONE = new Frame(false, false, 0.0F, 0.0F, false, true);
+    private static final String CHAIN = "[>,]";
 
     public static final Emote WAVE = new Emote("WAVE", Kind.WAVE);
     public static final Emote SWING = new Emote("SWING", Kind.SWING);
     public static final Emote SIT = new Emote("SIT", Kind.SIT);
     public static final Emote LOOK_AROUND = new Emote("LOOK_AROUND", Kind.LOOK_AROUND);
+    public static final Emote NOD = new Emote("NOD", Kind.NOD);
+    public static final Emote SNEAK = new Emote("SNEAK", Kind.SNEAK);
+    public static final Emote SHAKE = new Emote("SHAKE", Kind.SHAKE);
 
-    private static final List<Emote> BUILT_IN = List.of(WAVE, SWING, SIT, LOOK_AROUND);
+    private static final List<Emote> BUILT_IN = List.of(WAVE, SWING, SIT, LOOK_AROUND, NOD, SNEAK, SHAKE);
     private static volatile Map<String, Emote> extra = Map.of();
     private static volatile Set<String> loops = Set.of();
 
@@ -73,6 +80,18 @@ public final class Emote {
         return found != null ? found : extra.get(value);
     }
 
+    public static List<Emote> chain(String raw) {
+        if (raw == null) return List.of();
+        List<Emote> result = new ArrayList<>();
+        for (String part : raw.replace("[", "").replace("]", "").split(CHAIN)) {
+            if (part.isBlank()) continue;
+            Emote emote = parse(part);
+            if (emote == null) return List.of();
+            result.add(emote);
+        }
+        return List.copyOf(result);
+    }
+
     private static Emote builtIn(String name) {
         for (Emote emote : BUILT_IN) {
             if (emote.name.equals(name)) return emote;
@@ -108,6 +127,10 @@ public final class Emote {
         return choices;
     }
 
+    public String baseKey() {
+        return kind.name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
     public boolean loop() {
         return loops.contains(name);
     }
@@ -117,7 +140,8 @@ public final class Emote {
     }
 
     public boolean needsArm() {
-        return kind != Kind.SIT && kind != Kind.LOOK_AROUND;
+        return kind != Kind.SIT && kind != Kind.LOOK_AROUND && kind != Kind.NOD && kind != Kind.SNEAK
+                && kind != Kind.SHAKE;
     }
 
     public Frame frame(Timing timing, long previousTick, long tick) {
@@ -126,12 +150,19 @@ public final class Emote {
         boolean swing = switch (kind) {
             case WAVE -> previousTick < 0L || tick / interval > previousTick / interval;
             case SWING -> previousTick < 0L;
-            case SIT, LOOK_AROUND, NONE -> false;
+            case SIT, LOOK_AROUND, NOD, SNEAK, SHAKE, NONE -> false;
         };
-        float offset = kind == Kind.LOOK_AROUND
-                ? (float) (Math.sin(2.0D * Math.PI * tick / timing.durationTicks()) * timing.angle())
+        float fade = (float) Math.sin(Math.PI * tick / timing.durationTicks());
+        float offset = switch (kind) {
+            case LOOK_AROUND -> (float) (Math.sin(2.0D * Math.PI * tick / timing.durationTicks()) * timing.angle());
+            case SHAKE -> (float) (Math.sin(2.0D * Math.PI * tick / interval) * timing.angle()) * fade;
+            default -> 0.0F;
+        };
+        float pitch = kind == Kind.NOD
+                ? (float) ((1.0D - Math.cos(2.0D * Math.PI * tick / interval)) / 2.0D * timing.angle()) * fade
                 : 0.0F;
-        return new Frame(swing, kind == Kind.SIT, offset, false);
+        boolean sneak = kind == Kind.SNEAK && tick / interval % 2L == 0L;
+        return new Frame(swing, kind == Kind.SIT, offset, pitch, sneak, false);
     }
 
     @Override

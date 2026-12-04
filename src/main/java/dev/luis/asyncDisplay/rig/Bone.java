@@ -12,7 +12,11 @@ public enum Bone {
     RIGHT_ARM(BODY, -5.0F, 22.0F, 0.0F),
     LEFT_ARM(BODY, 5.0F, 22.0F, 0.0F),
     RIGHT_LEG(ROOT, -1.9F, 12.0F, 0.0F),
-    LEFT_LEG(ROOT, 1.9F, 12.0F, 0.0F);
+    LEFT_LEG(ROOT, 1.9F, 12.0F, 0.0F),
+    RIGHT_FOREARM(RIGHT_ARM, -6.0F, 18.0F, 0.0F),
+    LEFT_FOREARM(LEFT_ARM, 6.0F, 18.0F, 0.0F),
+    RIGHT_SHIN(RIGHT_LEG, -1.9F, 6.0F, 0.0F),
+    LEFT_SHIN(LEFT_LEG, 1.9F, 6.0F, 0.0F);
 
     private final Bone parent;
     private final float x;

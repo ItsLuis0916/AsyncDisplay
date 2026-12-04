@@ -6,6 +6,11 @@ public enum Effect {
     TEXT(Channel.TEXT),
     BOB(Channel.LIFT),
     SPIN(Channel.SPIN),
+    PULSE(Channel.PULSE),
+    SWAY(Channel.SWAY),
+    FLOAT(Channel.FLOAT),
+    SHAKE(Channel.SHAKE),
+    BOUNCE(Channel.BOUNCE),
     EMOTE(Channel.ONCE),
     ANIMATION(Channel.ONCE),
     SOUND(Channel.ONCE),
@@ -21,6 +26,11 @@ public enum Effect {
         TEXT,
         LIFT,
         SPIN,
+        PULSE,
+        SWAY,
+        FLOAT,
+        SHAKE,
+        BOUNCE,
         ONCE
     }
 
@@ -28,6 +38,11 @@ public enum Effect {
 
     Effect(Channel channel) {
         this.channel = channel;
+    }
+
+    public boolean motion() {
+        return channel == Channel.PULSE || channel == Channel.SWAY || channel == Channel.FLOAT
+                || channel == Channel.SHAKE || channel == Channel.BOUNCE;
     }
 
     public Channel channel() {

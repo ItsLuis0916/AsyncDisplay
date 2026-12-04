@@ -90,6 +90,10 @@ public final class Timeline {
         return best;
     }
 
+    public long startedAt(int slot) {
+        return startAt[slot];
+    }
+
     public boolean idle() {
         return pending == 0L && running == 0L;
     }

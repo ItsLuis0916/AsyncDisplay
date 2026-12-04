@@ -20,6 +20,7 @@ import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.life.Panel;
 import dev.luis.asyncDisplay.life.TextWidth;
+import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.life.PlayerEffects;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Stage;
@@ -144,6 +145,7 @@ public final class HologramEngine implements Stage {
         this.models = new ModelEngine(plugin, settings, store, library, targets, wire);
         this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets, wire);
         this.lifeSettings = LifeSettings.read(settings.file());
+        TextEffect.configure(settings.file());
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
         npcs.followers(this::followAttached);
@@ -342,8 +344,8 @@ public final class HologramEngine implements Stage {
 
     @Override
     public void gesture(String name, UUID viewer, String emote) {
-        Emote parsed = Emote.parse(emote);
-        if (parsed != null) npcs.emote(name, viewer, parsed);
+        List<Emote> chain = Emote.chain(emote);
+        if (!chain.isEmpty()) npcs.emote(name, viewer, chain);
     }
 
     @Override
@@ -363,7 +365,11 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean emote(String name, UUID viewer, Emote emote) {
-        return npcs.emote(name, viewer, emote);
+        return npcs.emote(name, viewer, List.of(emote));
+    }
+
+    public boolean emote(String name, UUID viewer, List<Emote> chain) {
+        return npcs.emote(name, viewer, chain);
     }
 
     public Position position(String name) {

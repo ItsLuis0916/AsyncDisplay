@@ -33,7 +33,10 @@ public record RigSettings(String mineSkinKey,
                           RigMath.Head head,
                           float scaleBase,
                           double nameGap,
-                          Map<Gear, RigMath.Anchor> gear) {
+                          Map<Gear, RigMath.Anchor> gear,
+                          int blendTicks,
+                          int leadTicks,
+                          float kneeAngle) {
 
     private static final long MINUTE = 60_000L;
 
@@ -69,7 +72,10 @@ public record RigSettings(String mineSkinKey,
                         (float) file.getDouble(root + "head.yaw", 180.0D)),
                 (float) Math.max(0.01D, file.getDouble(root + "scale-base", 0.9375D)),
                 file.getDouble(root + "name-gap", 0.125D),
-                gear(file, root + "equipment."));
+                gear(file, root + "equipment."),
+                Math.max(0, file.getInt(root + "blend-ticks", 6)),
+                Math.max(0, file.getInt(root + "lead-ticks", 2)),
+                (float) file.getDouble(root + "walk.knee-angle", 0.0D));
     }
 
     private static Map<Gear, RigMath.Anchor> gear(ConfigurationSection file, String root) {

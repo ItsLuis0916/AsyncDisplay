@@ -53,6 +53,7 @@ types:
     - reactions.*.range
     - reactions.*.scale
     - reactions.*.height
+    - reactions.*.angle
   int:
     - reactions.*.count
     - reactions.*.delay-millis
@@ -76,6 +77,10 @@ types:
     - animation.interactive.switch.row-delay-millis
     - animation.interactive.click.cooldown-millis
     - animation.interactive.pages.*.lines.*.line
+    - animation.text-effect.step-millis
+    - animation.text-effect.width
+    - animation.text-effect.duration-millis
+    - animation.text-effect.gap
   bool:
     - reactions.*.cancel-on-end
     - glow.enabled
@@ -105,6 +110,7 @@ types:
     - animation.interactive.pages.*.lines.*.static
   emote:
     - emote.idle
+    - emote.idle-pool.emotes.*
   entity:
     - entity
   skin:
@@ -126,6 +132,8 @@ types:
     - actions.right.*
     - position.world
     - rig.idle
+    - animation.text-effect.charset
+    - animation.text-effect.cursor
     - text
     - text.*
     - bedrock.text
@@ -165,13 +173,15 @@ types:
     - model
   color:
     - style.background
+    - animation.text-effect.color
+    - animation.text-effect.second-color
     - animation.bar.backdrop
 
 options:
   - keys: [reactions.*.trigger]
     values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE]
   - keys: [reactions.*.effect]
-    values: [POP, GLOW, TEXT, BOB, SPIN, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG]
+    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG]
   - keys: [reactions.*.when]
     values: [ALWAYS, ALONE]
   - keys: [reactions.*.color]
@@ -203,11 +213,13 @@ options:
   - keys: [bedrock.mode]
     values: [SIMPLIFIED, "OFF", HOLOGRAM]
   - keys: [animation.transition.type]
-    values: [NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS]
+    values: [NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN]
   - keys: [animation.transition.direction, animation.transition.enter-direction, animation.interactive.switch.out-direction, animation.interactive.switch.in-direction]
     values: [UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD]
   - keys: [animation.transition.easing, animation.transition.fade-easing, animation.interactive.switch.easing, animation.interactive.switch.out-easing, animation.interactive.switch.in-easing]
     values: [LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE]
+  - keys: [animation.text-effect.type]
+    values: [NONE, TYPEWRITER, SCRAMBLE, MARQUEE, WAVE, RAINBOW, GRADIENT, COUNTER, BLINK]
   - keys: [animation.bar.mode]
     values: [NONE, BAR, DOTS]
   - keys: [animation.bar.grow]

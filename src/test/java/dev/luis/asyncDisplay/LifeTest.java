@@ -174,7 +174,9 @@ class LifeTest {
         Files.writeString(root.resolve("templates.yml"), resource("templates.yml").saveToString());
         Templates templates = new Templates(root);
         templates.reload();
-        assertEquals(List.of("pop-look", "glow-look", "wave-near", "float", "spin", "click-sound"),
+        assertEquals(List.of("pop-look", "glow-look", "wave-near", "float", "spin", "click-sound", "pulse", "sway",
+                        "float-sway", "shake-click", "bounce-click", "pulse-look", "glance-near", "nod-click",
+                        "greet-chain"),
                 templates.all().stream().map(Templates.Template::name).toList());
         ValueCheck check = new ValueCheck(resource("schema.yml"),
                 resource("config.yml").getConfigurationSection("limits"), raw -> true, raw -> true, raw -> true);

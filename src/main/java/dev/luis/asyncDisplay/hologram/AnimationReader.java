@@ -8,6 +8,7 @@ import dev.luis.asyncDisplay.animation.Direction;
 import dev.luis.asyncDisplay.animation.Easing;
 import dev.luis.asyncDisplay.animation.Frame;
 import dev.luis.asyncDisplay.animation.SoundSettings;
+import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.animation.TransitionType;
 import dev.luis.asyncDisplay.interact.ClickButton;
 import dev.luis.asyncDisplay.interact.HoloPage;
@@ -60,6 +61,7 @@ public final class AnimationReader {
         entry.setFadeEasing(Easing.parse(section.getString("transition.fade-easing"), Easing.LINEAR));
 
         entry.setScale(section.getDouble("scale", 1.0D));
+        entry.setTextEffect(TextEffect.read(section.getConfigurationSection("text-effect")));
         entry.setPerLine(section.getBoolean("lines.per-line", true));
         entry.setKeepUnchanged(section.getBoolean("lines.keep-unchanged", false));
 

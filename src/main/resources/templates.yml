@@ -24,3 +24,42 @@ templates:
     reactions:
       - { trigger: RIGHT_CLICK, effect: SOUND, value: "block.note_block.bell 1 1.2", cooldown-millis: 300 }
       - { trigger: LEFT_CLICK, effect: SOUND, value: "block.note_block.bell 1 0.9", cooldown-millis: 300 }
+  pulse:
+    label: "Breathes gently"
+    reactions:
+      - { trigger: IDLE, effect: PULSE, scale: 1.06, period-millis: 2000, when: ALWAYS }
+  sway:
+    label: "Sways side to side"
+    reactions:
+      - { trigger: IDLE, effect: SWAY, angle: 5, period-millis: 3600, when: ALWAYS }
+  float-sway:
+    label: "Floats and tilts"
+    reactions:
+      - { trigger: IDLE, effect: FLOAT, height: 0.12, angle: 3, period-millis: 4400, when: ALWAYS }
+  shake-click:
+    label: "Shakes when clicked"
+    reactions:
+      - { trigger: RIGHT_CLICK, effect: SHAKE, cooldown-millis: 700 }
+      - { trigger: LEFT_CLICK, effect: SHAKE, cooldown-millis: 700 }
+  bounce-click:
+    label: "Bounces when clicked"
+    reactions:
+      - { trigger: RIGHT_CLICK, effect: BOUNCE, cooldown-millis: 1400 }
+      - { trigger: LEFT_CLICK, effect: BOUNCE, cooldown-millis: 1400 }
+  pulse-look:
+    label: "Pulses while you look"
+    reactions:
+      - { trigger: LOOK, effect: PULSE, scale: 1.1, period-millis: 1200 }
+  glance-near:
+    label: "Glances at you when you come closer"
+    reactions:
+      - { trigger: NEAR, effect: EMOTE, value: glance, range: 5.0, cooldown-millis: 6000 }
+  nod-click:
+    label: "Nods when clicked"
+    reactions:
+      - { trigger: RIGHT_CLICK, effect: EMOTE, value: nod, cooldown-millis: 1500 }
+      - { trigger: LEFT_CLICK, effect: EMOTE, value: nod, cooldown-millis: 1500 }
+  greet-chain:
+    label: "Waves, then bows"
+    reactions:
+      - { trigger: NEAR, effect: EMOTE, value: "wave>bow", range: 5.0, cooldown-millis: 8000 }

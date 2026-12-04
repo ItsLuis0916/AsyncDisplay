@@ -41,7 +41,7 @@ public final class EmoteSupport {
         wanted.add(Emote.parse(object.getString("emote.idle")));
         for (Map<?, ?> reaction : object.getMapList(Reaction.KEY)) {
             if ("EMOTE".equalsIgnoreCase(String.valueOf(reaction.get("effect")))) {
-                wanted.add(Emote.parse(String.valueOf(reaction.get("value"))));
+                wanted.addAll(Emote.chain(String.valueOf(reaction.get("value"))));
             }
         }
         wanted.remove(null);
