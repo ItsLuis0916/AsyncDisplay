@@ -129,8 +129,8 @@ class Fix18Test {
         HologramSpec spec = HologramSpec.read("far", new YamlConfiguration(), settings.defaultViewDistance());
         assertEquals(512.0F, spec.style().viewDistance());
 
-        assertEquals(512.0D, RigSettings.read(config, "textures.minecraft.net").viewRange() * 64.0D, 1.0E-6D);
-        assertEquals(512.0D, RigSettings.read(new YamlConfiguration(), "textures.minecraft.net").viewRange() * 64.0D, 1.0E-6D);
+        assertEquals(512.0D, RigSettings.read(config, "textures.minecraft.net").viewRange() * 32.0D, 1.0E-6D);
+        assertEquals(512.0D, RigSettings.read(new YamlConfiguration(), "textures.minecraft.net").viewRange() * 32.0D, 1.0E-6D);
 
         List<Lod.Level> levels = List.of(new Lod.Level(24, 0.002), new Lod.Level(40, 0.03));
         assertEquals(1, Lod.visible(new float[]{1.0F, 0.001F}, 500.0D, spec.style().viewDistance(), levels, 0.0D, 100));

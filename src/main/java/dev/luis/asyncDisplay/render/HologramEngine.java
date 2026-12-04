@@ -22,6 +22,7 @@ import dev.luis.asyncDisplay.life.Panel;
 import dev.luis.asyncDisplay.life.TextWidth;
 import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.life.PlayerEffects;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Stage;
 import dev.luis.asyncDisplay.life.Target;
@@ -146,6 +147,7 @@ public final class HologramEngine implements Stage {
         this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets, wire);
         this.lifeSettings = LifeSettings.read(settings.file());
         TextEffect.configure(settings.file());
+        Sounds.install(plugin, settings.file(), HologramEngine::real);
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
         npcs.followers(this::followAttached);
@@ -177,8 +179,17 @@ public final class HologramEngine implements Stage {
         online.put(viewer.player().getUniqueId(), viewer);
     }
 
+    public static boolean real(Player player) {
+        return PacketDisplay.reachable(player);
+    }
+
+    public static int sendChunks(int configured, int server) {
+        return configured <= server ? 0 : Math.min(32, configured);
+    }
+
     public void quit(UUID uuid) {
         online.remove(uuid);
+        Sounds.get().forget(uuid);
         interactions.forget(uuid);
     }
 
@@ -663,15 +674,20 @@ public final class HologramEngine implements Stage {
             if (spec.framed()) entry.state.advance(now);
             return;
         }
+        if (!check && preview == null && attach == null && distant(entry)
+                && (!spec.framed() || renderer.resting(entry.java, entry.state))) return;
         boolean replaced = spec.animated() && !spec.bedrockText().isEmpty();
         PacketBoard moving = replaced ? null : entry.flat;
         if (spec.paged()) {
             renderPaged(entry.java, spec, snapshot, check, now);
             if (moving != null) renderPaged(moving, spec, snapshot, check, now);
         } else if (spec.framed()) {
-            entry.state.advance(now);
-            renderFramed(entry.java, spec, entry.state, snapshot, check, now);
-            if (moving != null) renderFramed(moving, spec, entry.state, snapshot, check, now);
+            boolean hold = !entry.dirty && frozen(entry.java, settings.boardAnimateDistance())
+                    && (moving == null || !moving.within(settings.boardAnimateDistance()))
+                    && renderer.resting(entry.java, entry.state);
+            if (!hold) entry.state.advance(now);
+            renderFramed(entry.java, spec, entry.state, snapshot, check, now, hold);
+            if (moving != null) renderFramed(moving, spec, entry.state, snapshot, check, now, hold);
         }
         if (!spec.animated() || replaced) {
             PacketBoard still = spec.animated() ? null : entry.java;
@@ -691,6 +707,12 @@ public final class HologramEngine implements Stage {
         }
         if (entry.hit != null && (check || preview != null || attach != null)) hitbox(entry, position, style);
         entry.dirty = false;
+    }
+
+    private boolean distant(Live entry) {
+        double distance = settings.boardAnimateDistance();
+        if (distance <= 0.0D || entry.java.rowCount() == 0) return false;
+        return !entry.java.within(distance) && (entry.flat == null || !entry.flat.within(distance));
     }
 
     private boolean idle(Live entry, Preview preview, boolean check, Map<UUID, Viewer> snapshot) {
@@ -728,10 +750,14 @@ public final class HologramEngine implements Stage {
     }
 
     private void renderFramed(PacketBoard board, HologramSpec spec, AnimationState state,
-                              Map<UUID, Viewer> snapshot, boolean check, long now) {
+                              Map<UUID, Viewer> snapshot, boolean check, long now, boolean hold) {
         board.flatTop(0.0D);
-        renderer.render(board, spec.animation(), state, now);
+        if (!hold) renderer.render(board, spec.animation(), state, now);
         board.sync(snapshot, check);
+    }
+
+    static boolean frozen(PacketBoard board, double animateDistance) {
+        return animateDistance > 0.0D && board.rowCount() > 0 && board.viewerCount() > 0 && !board.within(animateDistance);
     }
 
     private void renderStatic(PacketBoard board, HologramSpec spec, DisplayStyle style, boolean dirty) {

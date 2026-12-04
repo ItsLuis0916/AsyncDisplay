@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.animation;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.render.PacketBoard;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
@@ -36,6 +37,7 @@ public final class BoardRenderer {
     private final Map<String, Long> shownSince = new HashMap<>();
     private final Map<String, Boolean> lively = new HashMap<>();
     private final Map<String, Effected> effected = new HashMap<>();
+    private final Map<String, Long> effectSounded = new HashMap<>();
 
     private static final class Effected {
         private final String line;
@@ -94,6 +96,9 @@ public final class BoardRenderer {
         Integer seen = lastSerial.get(board.name());
         boolean freshPhase = seen == null || seen != state.phaseSerial();
         lastSerial.put(board.name(), state.phaseSerial());
+        if (freshPhase && seen != null && state.phase() == AnimationState.Phase.EXITING) {
+            board.playCue(Sounds.get().transition(settings.transition().name(), settings.transitionSound()));
+        }
 
         int barRow = barMode == BarMode.NONE ? -1 : resolveBarRow(settings, lines.size());
 
@@ -287,7 +292,10 @@ public final class BoardRenderer {
             parts.add(new Fold.Part(index, rests[index], sizes[index], pivotOut, pivotIn, delays[index]));
         }
 
-        if (view.exited()) board.playRowSound(settings.sound(), 0, Math.max(1, lines.size()));
+        if (view.exited()) {
+            board.playRowSound(settings.sound(), 0, Math.max(1, lines.size()));
+            board.playCue(Sounds.get().transition(type.name(), settings.transitionSound()));
+        }
 
         int textCount = lines.size();
         folds.move(board.name(), settings, parts, width, now, new Fold.Sink() {
@@ -333,10 +341,31 @@ public final class BoardRenderer {
         if (!near && effect.type().settles() || effect.settled(row.length, elapsed)) return row.split.body();
         long step = near ? effect.step(elapsed) : 0L;
         if (row.out == null || row.step != step) {
+            if (near) effectSound(board, settings, effect, step, row.out == null, now);
             row.out = effect.apply(row.body, step * effect.stepMillis());
             row.step = step;
         }
         return row.out;
+    }
+
+    private void effectSound(PacketBoard board, AnimationSettings settings, TextEffect effect, long step,
+                             boolean first, long now) {
+        Sounds.Effect kind = switch (effect.type()) {
+            case TYPEWRITER -> Sounds.Effect.TYPEWRITER;
+            case COUNTER -> Sounds.Effect.COUNTER;
+            case SCRAMBLE -> Sounds.Effect.SCRAMBLE;
+            case BLINK -> Sounds.Effect.BLINK;
+            default -> null;
+        };
+        if (kind == null) return;
+        Sounds.EffectSound sound = Sounds.get().effect(kind, settings.textEffectSound());
+        if (sound == null) return;
+        boolean due = kind == Sounds.Effect.SCRAMBLE ? first : step % sound.every() == 0;
+        if (!due) return;
+        Long last = effectSounded.get(board.name());
+        if (last != null && last == now) return;
+        effectSounded.put(board.name(), now);
+        board.playCue(sound.cue());
     }
 
     private void foldBar(PacketBoard board, AnimationSettings settings, AnimationState state, Fold.View view,
@@ -594,6 +623,14 @@ public final class BoardRenderer {
             keys[index] = key;
         }
         return key;
+    }
+
+    public boolean resting(PacketBoard board, AnimationState state) {
+        if (state.phase() != AnimationState.Phase.HOLDING || !folds.idle(board.name())) return false;
+        for (int index = 0; index < board.rowCount(); index++) {
+            if (tweens.has(rowKey(board.name(), index))) return false;
+        }
+        return true;
     }
 
     public void forget(String boardName) {

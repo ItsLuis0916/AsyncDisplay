@@ -4,6 +4,8 @@ import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickAction;
 import dev.luis.asyncDisplay.interact.ClickCommand;
+import dev.luis.asyncDisplay.sound.SoundCue;
+import dev.luis.asyncDisplay.sound.Sounds;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -48,17 +50,7 @@ public final class PlayerEffects implements Effects {
     }
 
     private static void sound(Player player, Location at, String value) {
-        String[] parts = value.trim().split("\\s+");
-        player.playSound(at, parts[0], number(parts, 1), number(parts, 2));
-    }
-
-    private static float number(String[] parts, int index) {
-        if (index >= parts.length) return 1.0F;
-        try {
-            return Float.parseFloat(parts[index]);
-        } catch (NumberFormatException exception) {
-            return 1.0F;
-        }
+        Sounds.get().play(player, at, SoundCue.parse(value));
     }
 
     private static void particle(Player player, Location center, BoundingBox box, Reaction reaction) {

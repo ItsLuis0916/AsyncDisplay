@@ -62,6 +62,11 @@ public final class Fold {
 
     private final Map<String, Run> runs = new HashMap<>();
 
+    public boolean idle(String board) {
+        Run run = runs.get(board);
+        return run == null || run.mode == Mode.IDLE;
+    }
+
     public View step(String board, AnimationState state, long now) {
         Run run = runs.computeIfAbsent(board, ignored -> new Run());
         Frame current = state.currentFrame();

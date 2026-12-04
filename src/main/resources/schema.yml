@@ -141,6 +141,8 @@ types:
     - animation.clip
     - animation.sound
     - animation.sound.key
+    - animation.transition.sound
+    - animation.text-effect.sound
     - animation.frames.*
     - animation.frames.*.*
     - animation.frames.*.text
