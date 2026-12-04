@@ -20,6 +20,7 @@ public record RigSettings(String mineSkinKey,
                           String profileName,
                           int stepTicks,
                           double lodDistance,
+                          double lodHysteresis,
                           String idle,
                           String sitting,
                           double stride,
@@ -52,6 +53,7 @@ public record RigSettings(String mineSkinKey,
                 file.getString(root + "profile-name", "AsyncDisplay"),
                 Math.max(1, file.getInt(root + "step-ticks", 2)),
                 Math.max(0.0D, file.getDouble(root + "lod-distance", 24.0D)),
+                Math.max(0.0D, file.getDouble(root + "lod-hysteresis", 4.0D)),
                 file.getString(root + "idle", "breathe"),
                 file.getString(root + "sitting", "sitting"),
                 Math.max(0.1D, file.getDouble(root + "walk.stride", 1.4D)),
@@ -91,6 +93,12 @@ public record RigSettings(String mineSkinKey,
 
     public double nameTop(float drop, double scale) {
         return RigMath.top(drop) * scaleBase * scale + nameGap;
+    }
+
+    public boolean far(double distanceSquared, boolean wasFar) {
+        if (lodDistance <= 0.0D) return false;
+        double limit = wasFar ? Math.max(0.0D, lodDistance - lodHysteresis) : lodDistance;
+        return distanceSquared > limit * limit;
     }
 
     public boolean uploads() {

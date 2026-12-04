@@ -12,7 +12,6 @@ import dev.luis.asyncDisplay.rig.Bone;
 import dev.luis.asyncDisplay.rig.Clip;
 import dev.luis.asyncDisplay.rig.EmoteLibrary;
 import dev.luis.asyncDisplay.rig.MineSkinClient;
-import dev.luis.asyncDisplay.rig.Piece;
 import dev.luis.asyncDisplay.rig.RigMath;
 import dev.luis.asyncDisplay.rig.RigPose;
 import dev.luis.asyncDisplay.rig.RigSettings;
@@ -47,7 +46,6 @@ final class RigAnimator implements AutoCloseable {
     private static final String THREAD = "AsyncDisplay-Rig";
     private static final String TEXTURES = "textures";
     private static final long MILLIS_PER_TICK = 50L;
-    private static final Piece[] PIECES = Piece.values();
 
     private final RigSettings settings;
     private final EmoteLibrary clips;
@@ -103,14 +101,12 @@ final class RigAnimator implements AutoCloseable {
         return skins.parts(texture, model, name);
     }
 
-    int count(Location eye, World world, double x, double y, double z) {
-        if (settings.lodDistance() <= 0.0D) return PIECES.length;
-        if (eye.getWorld() != world) return Piece.coreCount();
+    boolean far(Location eye, World world, double x, double y, double z, boolean wasFar) {
+        if (eye.getWorld() != world) return wasFar;
         double dx = eye.getX() - x;
         double dy = eye.getY() - y;
         double dz = eye.getZ() - z;
-        double limit = settings.lodDistance() * settings.lodDistance();
-        return dx * dx + dy * dy + dz * dz > limit ? Piece.coreCount() : PIECES.length;
+        return settings.far(dx * dx + dy * dy + dz * dz, wasFar);
     }
 
     ItemStack head(Texture texture) {

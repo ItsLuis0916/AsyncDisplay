@@ -229,7 +229,7 @@ public final class AnimationState {
 
     private long stagger(Frame frame) {
         if (!settings.isPerLine() || transitionLength() <= 0L || frame == null) return 0L;
-        return settings.rowDelayMillis() * Math.max(0, frame.lines().size() - 1);
+        return settings.rowDelayMillis() * Math.max(0, Stagger.moving(settings, frame) - 1);
     }
 
     public double phaseProgress(long now) {
