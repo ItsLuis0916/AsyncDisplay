@@ -93,7 +93,7 @@ public record LifeSettings(int lookTicks,
                 file.getBoolean("life.glow-text.tint-text", false),
                 glyphs(file.getConfigurationSection("life.look.glyph-widths")),
                 Motion.read(file),
-                Math.max(0.0D, file.getDouble("render.animate-distance", 48.0D)));
+                Math.max(0.0D, file.getDouble("render.animate-distance", 32.0D)));
     }
 
     private static Map<Integer, Integer> glyphs(ConfigurationSection section) {

@@ -349,12 +349,12 @@ Fake players get none. Sound values are `"<key> [volume] [pitch]"`; `none` switc
 
 ## View distance
 
-`style.view-distance` goes up to 512 (the client's largest render distance, 32 chunks) and is the default for every object.
+`style.view-distance` defaults to 128 blocks (`render.default-view-distance`, `npc.rig.view-range` 4.0, 128 blocks even at 50 % entity distance) and goes up to 512 (the client's largest render distance, 32 chunks) for objects that need it.
 A display entity is drawn up to `view-range x 64 x Entity Distance`; the plugin sends `view-distance / 32`, so 512 holds even at
 50 % entity distance. Player NPCs render up to 640 blocks on the client. The real limit is the chunks the client has loaded:
 nothing is drawn outside them. `render.send-view-distance` (0 = server setting, max 32) raises the chunk send radius per real player
 (measured on the test server: view-distance 8 = objects up to ~100 blocks, send-view-distance 16 = up to ~230 blocks).
-`render.animate-distance` (48) keeps the work small: beyond it boards hold their page, idle motions and NPC looks pause.
+Animation only runs where a player can tell what happens: `render.animate-distance` and `models.animate-distance` (32), text effects (32) and rig emotes (`npc.rig.lod-distance`, 24). Beyond that boards hold their page, idle motions and NPC looks pause and a rig NPC is a plain player entity.
 
 ## Importing
 
@@ -470,7 +470,7 @@ Viewing objects and using their click actions needs no permission.
 - Model animations are only sent to players within `models.animate-distance` blocks (default 48, 0 = always). A player who comes closer gets the current pose first, then the animation continues.
 
 - Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`).
-- View distance defaults to the maximum, 512 blocks (`render.default-view-distance`, `defaults.*.style.view-distance`, `npc.rig.view-range` 8.0 = 8 x 64 blocks). The send radius follows each object's `style.view-distance`; model animations (`models.animate-distance`), model LOD and rig LOD (`npc.rig.lod-distance`) keep their short limits. Beyond `npc.rig.lod-distance` (24) a rig NPC is shown as one plain player entity with the full skin and no rig animation; it turns back into the rig once the viewer is closer than `lod-distance - lod-hysteresis` (20), so walking along the border never flickers. The swap happens inside one packet bundle, the label follows both forms. The player's own client render distance still applies.
+- View distance defaults to 128 blocks (`render.default-view-distance`, `defaults.*.style.view-distance`, `npc.rig.view-range` 4.0), up to 512 per object. The send radius follows each object's `style.view-distance`; model animations (`models.animate-distance`), model LOD and rig LOD (`npc.rig.lod-distance`) keep their short limits. Beyond `npc.rig.lod-distance` (24) a rig NPC is shown as one plain player entity with the full skin and no rig animation; it turns back into the rig once the viewer is closer than `lod-distance - lod-hysteresis` (20), so walking along the border never flickers. The swap happens inside one packet bundle, the label follows both forms. The player's own client render distance still applies.
 - Reactions fire up close: `LOOK` within `life.look.range` (4.5) of the object's box, `NEAR` within `life.near.radius` (3.5). A `GLOW` reaction lights the NPC or model only; labels linked to it grow with it but never get a coloured background.
 - Holograms, NPCs and models of one render tick go out as one packet bundle per player, so linked objects start their client interpolation on the same client tick.
 - Nothing renders for nobody: an object whose range holds no viewer only advances its animation clock and is checked again on the next range tick. Config values are read once per load, not per tick.

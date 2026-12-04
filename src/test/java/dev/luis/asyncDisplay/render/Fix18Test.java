@@ -116,26 +116,26 @@ class Fix18Test {
     }
 
     @Test
-    void everythingIsVisibleFromTheMaximumDistance() throws Exception {
+    void everythingDefaultsToTheChosenViewDistance() throws Exception {
         YamlConfiguration config = bundled();
         Settings settings = new Settings(config);
-        assertEquals(512.0F, settings.defaultViewDistance());
-        assertEquals(512.0F, new Settings(new YamlConfiguration()).defaultViewDistance());
+        assertEquals(128.0F, settings.defaultViewDistance());
+        assertEquals(128.0F, new Settings(new YamlConfiguration()).defaultViewDistance());
         for (String type : List.of("text", "item", "block", "model", "npc")) {
-            assertEquals(512, config.getInt("defaults." + type + ".style.view-distance"), type);
+            assertEquals(128, config.getInt("defaults." + type + ".style.view-distance"), type);
         }
         assertEquals(512, config.getIntegerList("limits.style.view-distance").get(1));
 
         HologramSpec spec = HologramSpec.read("far", new YamlConfiguration(), settings.defaultViewDistance());
-        assertEquals(512.0F, spec.style().viewDistance());
+        assertEquals(128.0F, spec.style().viewDistance());
 
-        assertEquals(512.0D, RigSettings.read(config, "textures.minecraft.net").viewRange() * 32.0D, 1.0E-6D);
-        assertEquals(512.0D, RigSettings.read(new YamlConfiguration(), "textures.minecraft.net").viewRange() * 32.0D, 1.0E-6D);
+        assertEquals(128.0D, RigSettings.read(config, "textures.minecraft.net").viewRange() * 32.0D, 1.0E-6D);
+        assertEquals(128.0D, RigSettings.read(new YamlConfiguration(), "textures.minecraft.net").viewRange() * 32.0D, 1.0E-6D);
 
         List<Lod.Level> levels = List.of(new Lod.Level(24, 0.002), new Lod.Level(40, 0.03));
-        assertEquals(1, Lod.visible(new float[]{1.0F, 0.001F}, 500.0D, spec.style().viewDistance(), levels, 0.0D, 100));
-        assertEquals(0, Lod.visible(new float[]{1.0F}, 513.0D, spec.style().viewDistance(), levels, 0.0D, 100));
-        assertEquals(48.0D, config.getDouble("models.animate-distance"));
+        assertEquals(1, Lod.visible(new float[]{1.0F, 0.001F}, 120.0D, spec.style().viewDistance(), levels, 0.0D, 100));
+        assertEquals(0, Lod.visible(new float[]{1.0F}, 129.0D, spec.style().viewDistance(), levels, 0.0D, 100));
+        assertEquals(32.0D, config.getDouble("models.animate-distance"));
         assertEquals(24, config.getInt("npc.rig.lod-distance"));
     }
 

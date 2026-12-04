@@ -90,7 +90,7 @@ public final class Settings {
     }
 
     public float defaultViewDistance() {
-        return (float) real("render.default-view-distance", 512.0D);
+        return (float) real("render.default-view-distance", 128.0D);
     }
 
     public int moveTicks() {
@@ -290,7 +290,7 @@ public final class Settings {
     }
 
     public double animateDistance() {
-        return Math.max(0.0D, real("models.animate-distance", 48.0D));
+        return Math.max(0.0D, real("models.animate-distance", 32.0D));
     }
 
 
@@ -450,7 +450,7 @@ public final class Settings {
     public double boardAnimateDistance() {
         double value = boardAnimate;
         if (Double.isNaN(value)) {
-            value = Math.max(0.0D, real("render.animate-distance", 48.0D));
+            value = Math.max(0.0D, real("render.animate-distance", 32.0D));
             boardAnimate = value;
         }
         return value;
