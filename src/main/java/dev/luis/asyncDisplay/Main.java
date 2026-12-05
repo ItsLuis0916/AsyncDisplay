@@ -52,7 +52,9 @@ import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import dev.luis.asyncDisplay.store.FolderWatch;
 import java.io.File;
+import java.nio.file.Path;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -96,6 +98,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
+    private FolderWatch folderWatch;
     private final AtomicBoolean ticking = new AtomicBoolean();
     private final Map<UUID, ScheduledTask> trackers = new ConcurrentHashMap<>();
 
@@ -260,7 +263,11 @@ public final class Main extends JavaPlugin implements Listener {
                 }
             });
         }, 1L, period);
+        Path root = getDataFolder().toPath();
+        folderWatch = new FolderWatch(List.of(root, root.resolve("objects"), root.resolve("models"),
+                root.resolve("templates")), System::currentTimeMillis, () -> settings.fullScanMillis());
         watcher = getServer().getAsyncScheduler().runAtFixedRate(this, task -> {
+            if (!folderWatch.due()) return;
             service.poll();
             library.refresh();
             templates.reload();
@@ -271,6 +278,7 @@ public final class Main extends JavaPlugin implements Listener {
     private void stop() {
         if (ticker != null) ticker.cancel();
         if (watcher != null) watcher.cancel();
+        if (folderWatch != null) folderWatch.close();
         if (engine != null) engine.shutdown();
         ticking.set(false);
     }
