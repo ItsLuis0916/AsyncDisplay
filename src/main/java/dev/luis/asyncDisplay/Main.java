@@ -7,6 +7,7 @@ import dev.luis.asyncDisplay.command.DisplayCommand;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.config.YamlMerge;
+import dev.luis.asyncDisplay.rig.MineSkinKey;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickGate;
 import dev.luis.asyncDisplay.interact.ClickPackets;
@@ -190,6 +191,7 @@ public final class Main extends JavaPlugin implements Listener {
         Map<String, Integer> merged = new LinkedHashMap<>();
         for (String resource : MERGED) merge(resource, merged);
         reloadConfig();
+        getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
@@ -201,6 +203,14 @@ public final class Main extends JavaPlugin implements Listener {
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
                 raw -> HologramEngine.entity(raw) != null, this::attachable, false);
+    }
+
+    private String mineSkinKey() {
+        try {
+            return MineSkinKey.load(getDataFolder().toPath(), getConfig());
+        } catch (IOException exception) {
+            return getConfig().getString(MineSkinKey.KEY, "");
+        }
     }
 
     private void merge(String resource, Map<String, Integer> merged) {

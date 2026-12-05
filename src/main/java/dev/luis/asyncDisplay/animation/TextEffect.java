@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public record TextEffect(Type type, long stepMillis, int width, String first, String second, long durationMillis,
-                         String charset, String cursor, int gap) {
+                         String charset, String cursor, int gap, long updateMillis, int colorSteps) {
 
     public enum Type {
         TYPEWRITER,
@@ -29,7 +29,7 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
     public record Line(TextEffect effect, String body) {
     }
 
-    private record Glyph(String text, String before) {
+    record Glyph(String text, String before) {
     }
 
     private static final String PREFIX = "<fx:";
@@ -40,17 +40,31 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
     private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
 
     private static final float RAINBOW_SATURATION = 0.75F;
+    private static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
 
     private static volatile ConfigurationSection defaults;
     private static volatile double animateDistance = 32.0D;
+    private static volatile double viewCos = Math.cos(Math.toRadians(75.0D));
+    private static volatile double viewNear = 6.0D;
 
     public static void configure(ConfigurationSection file) {
         defaults = file.getConfigurationSection("text-effects");
         animateDistance = Math.max(0.0D, file.getDouble("text-effects.animate-distance", 32.0D));
+        double cone = file.getDouble("text-effects.view-cone-degrees", 75.0D);
+        viewCos = cone <= 0.0D || cone >= 180.0D ? -2.0D : Math.cos(Math.toRadians(cone));
+        viewNear = Math.max(0.0D, file.getDouble("text-effects.view-always-within", 6.0D));
     }
 
     public static double animateDistance() {
         return animateDistance;
+    }
+
+    public static double viewCos() {
+        return viewCos;
+    }
+
+    public static double viewNear() {
+        return viewNear;
     }
 
     public static TextEffect read(ConfigurationSection section) {
@@ -66,7 +80,9 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
                 Math.max(1L, section.getLong("duration-millis", base.durationMillis())),
                 section.getString("charset", base.charset()),
                 section.getString("cursor", base.cursor()),
-                Math.max(0, section.getInt("gap", base.gap())));
+                Math.max(0, section.getInt("gap", base.gap())),
+                Math.max(0L, section.getLong("update-millis", base.updateMillis())),
+                Math.max(0, section.getInt("color-steps", base.colorSteps())));
     }
 
     public static TextEffect defaults(Type type) {
@@ -86,7 +102,25 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
                 Math.max(1L, root == null ? duration : root.getLong(path + "duration-millis", duration)),
                 root == null ? charset : root.getString(path + "charset", charset),
                 root == null ? cursor : root.getString(path + "cursor", cursor),
-                Math.max(0, root == null ? 4 : root.getInt(path + "gap", 4)));
+                Math.max(0, root == null ? 4 : root.getInt(path + "gap", 4)),
+                Math.max(0L, root == null ? fallbackUpdate(type) : root.getLong(path + "update-millis", fallbackUpdate(type))),
+                Math.max(0, root == null ? fallbackSteps(type) : root.getInt(path + "color-steps", fallbackSteps(type))));
+    }
+
+    private static int fallbackSteps(Type type) {
+        return switch (type) {
+            case WAVE -> 12;
+            case RAINBOW -> 16;
+            case GRADIENT -> 8;
+            default -> 0;
+        };
+    }
+
+    private static long fallbackUpdate(Type type) {
+        return switch (type) {
+            case WAVE, RAINBOW, GRADIENT -> 200L;
+            default -> 0L;
+        };
     }
 
     private static long fallbackStep(Type type) {
@@ -165,11 +199,19 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         if (!colors.isEmpty()) first = colors.get(0);
         if (colors.size() > 1) second = colors.get(1);
         return new Line(new TextEffect(type, step, width, first, second, duration, base.charset(), base.cursor(),
-                base.gap()), body);
+                base.gap(), base.updateMillis(), base.colorSteps()), body);
     }
 
     public long step(long elapsed) {
         return Math.max(0L, elapsed) / stepMillis;
+    }
+
+    public long interval() {
+        return Math.max(stepMillis, updateMillis);
+    }
+
+    public long frame(long elapsed) {
+        return Math.max(0L, elapsed) / interval();
     }
 
     public int length(String body) {
@@ -188,17 +230,23 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
 
     public String apply(String body, long elapsed) {
         if (body == null || body.isEmpty()) return body;
+        return apply(glyphs(body), body, elapsed);
+    }
+
+    String apply(List<Glyph> glyphs, String body, long elapsed) {
+        if (body == null || body.isEmpty()) return body;
         long step = step(elapsed);
         long quantized = step * stepMillis;
+        double shift = Math.max(0L, elapsed) / (double) stepMillis;
         return switch (type) {
-            case TYPEWRITER -> typewriter(body, (int) Math.min(Integer.MAX_VALUE, step));
-            case SCRAMBLE -> scramble(body, step);
-            case MARQUEE -> marquee(body, step);
-            case WAVE -> wave(body, step);
-            case RAINBOW -> rainbow(body, step);
-            case GRADIENT -> gradient(body, quantized);
-            case COUNTER -> counter(body, quantized);
-            case BLINK -> step % 2L == 0L ? body : tint(body, second);
+            case TYPEWRITER -> typewriter(glyphs, (int) Math.min(Integer.MAX_VALUE, step));
+            case SCRAMBLE -> scramble(glyphs, step);
+            case MARQUEE -> marquee(glyphs, body, step);
+            case WAVE -> wave(glyphs, shift);
+            case RAINBOW -> rainbow(glyphs, shift);
+            case GRADIENT -> gradient(glyphs, Math.max(0L, elapsed));
+            case COUNTER -> counter(glyphs, quantized);
+            case BLINK -> step % 2L == 0L ? body : tint(glyphs, second);
         };
     }
 
@@ -227,14 +275,13 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         return glyphs;
     }
 
-    private static int visible(List<Glyph> glyphs) {
+    static int visible(List<Glyph> glyphs) {
         int count = 0;
         for (Glyph glyph : glyphs) if (!glyph.text().isEmpty()) count++;
         return count;
     }
 
-    private String typewriter(String body, int shown) {
-        List<Glyph> glyphs = glyphs(body);
+    private String typewriter(List<Glyph> glyphs, int shown) {
         int total = visible(glyphs);
         StringBuilder out = new StringBuilder();
         int count = 0;
@@ -248,8 +295,7 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         return out.toString();
     }
 
-    private String scramble(String body, long step) {
-        List<Glyph> glyphs = glyphs(body);
+    private String scramble(List<Glyph> glyphs, long step) {
         StringBuilder out = new StringBuilder();
         int index = 0;
         for (Glyph glyph : glyphs) {
@@ -267,9 +313,9 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         return out.toString();
     }
 
-    private String marquee(String body, long step) {
-        List<Glyph> glyphs = new ArrayList<>();
-        for (Glyph glyph : glyphs(body)) if (!glyph.text().isEmpty()) glyphs.add(glyph);
+    private String marquee(List<Glyph> all, String body, long step) {
+        List<Glyph> glyphs = new ArrayList<>(all.size());
+        for (Glyph glyph : all) if (!glyph.text().isEmpty()) glyphs.add(glyph);
         if (glyphs.size() <= width) return body;
         List<String> history = new ArrayList<>(glyphs.size());
         StringBuilder seen = new StringBuilder();
@@ -296,74 +342,91 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         return out.toString();
     }
 
-    private String wave(String body, long step) {
-        List<Glyph> glyphs = glyphs(body);
+    private String wave(List<Glyph> glyphs, double step) {
         int total = Math.max(1, visible(glyphs));
-        int[] from = rgb(first);
-        int[] to = rgb(second);
-        StringBuilder out = new StringBuilder();
+        int from = rgb(first);
+        int to = rgb(second);
+        StringBuilder out = new StringBuilder(glyphs.size() * 10);
         int index = 0;
+        int last = -1;
         for (Glyph glyph : glyphs) {
             out.append(glyph.before());
             if (glyph.text().isEmpty()) continue;
             double phase = (index - step) / (double) Math.max(width, Math.min(total, width * 2));
             double mix = (1.0D + Math.cos(2.0D * Math.PI * phase)) / 2.0D;
-            out.append('<').append(hex(from, to, mix)).append('>').append(glyph.text());
+            last = paint(out, glyph, mix(from, to, steps(mix)), last);
             index++;
         }
         return out.toString();
     }
 
-    private String gradient(String body, long elapsed) {
+    private String gradient(List<Glyph> glyphs, long elapsed) {
         long period = Math.max(stepMillis * 2L, durationMillis);
         double phase = Math.floorMod(elapsed, period) / (double) period;
-        List<Glyph> glyphs = glyphs(body);
         int total = Math.max(1, visible(glyphs));
-        int[] from = rgb(first);
-        int[] to = rgb(second);
-        StringBuilder out = new StringBuilder();
+        int from = rgb(first);
+        int to = rgb(second);
+        StringBuilder out = new StringBuilder(glyphs.size() * 10);
         int index = 0;
+        int last = -1;
         for (Glyph glyph : glyphs) {
             out.append(glyph.before());
             if (glyph.text().isEmpty()) continue;
             double at = (index / (double) total + phase) % 1.0D;
             double mix = at < 0.5D ? at * 2.0D : (1.0D - at) * 2.0D;
-            out.append('<').append(hex(from, to, mix)).append('>').append(glyph.text());
+            last = paint(out, glyph, mix(from, to, steps(mix)), last);
             index++;
         }
         return out.toString();
     }
 
-    private String rainbow(String body, long step) {
-        List<Glyph> glyphs = glyphs(body);
+    private String rainbow(List<Glyph> glyphs, double step) {
         int span = Math.max(width, visible(glyphs));
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(glyphs.size() * 10);
         int index = 0;
+        int last = -1;
         for (Glyph glyph : glyphs) {
             out.append(glyph.before());
             if (glyph.text().isEmpty()) continue;
-            float hue = (float) (((index - step) / (double) span) % 1.0D);
-            int rgb = java.awt.Color.HSBtoRGB(hue < 0.0F ? hue + 1.0F : hue, RAINBOW_SATURATION, 1.0F);
-            out.append(String.format(Locale.ROOT, "<#%06X>", rgb & 0xFFFFFF)).append(glyph.text());
+            double turn = ((index - step) / span) % 1.0D;
+            float hue = (float) steps(turn < 0.0D ? turn + 1.0D : turn);
+            last = paint(out, glyph, java.awt.Color.HSBtoRGB(hue, RAINBOW_SATURATION, 1.0F) & 0xFFFFFF, last);
             index++;
         }
         return out.toString();
     }
 
-    private String tint(String body, String color) {
-        StringBuilder out = new StringBuilder();
-        for (Glyph glyph : glyphs(body)) {
+    private String tint(List<Glyph> glyphs, String color) {
+        int rgb = rgb(color);
+        StringBuilder out = new StringBuilder(glyphs.size() * 10);
+        int last = -1;
+        for (Glyph glyph : glyphs) {
             out.append(glyph.before());
-            if (!glyph.text().isEmpty()) out.append('<').append(color).append('>').append(glyph.text());
+            if (!glyph.text().isEmpty()) last = paint(out, glyph, rgb, last);
         }
         return out.toString();
     }
 
-    private String counter(String body, long elapsed) {
+    private double steps(double value) {
+        if (colorSteps <= 1) return value;
+        return Math.round(value * colorSteps) / (double) colorSteps;
+    }
+
+    private static int paint(StringBuilder out, Glyph glyph, int rgb, int last) {
+        if (rgb != last || !glyph.before().isEmpty()) {
+            out.append('<');
+            hex(out, rgb);
+            out.append('>');
+        }
+        out.append(glyph.text());
+        return rgb;
+    }
+
+    private String counter(List<Glyph> glyphs, long elapsed) {
         double progress = Math.min(1.0D, Math.max(0.0D, elapsed / (double) durationMillis));
         double eased = Easing.EASE_OUT_CUBIC.clamped(progress);
         StringBuilder out = new StringBuilder();
-        for (Glyph glyph : glyphs(body)) {
+        for (Glyph glyph : glyphs) {
             out.append(glyph.before());
             out.append(glyph.text());
         }
@@ -421,15 +484,19 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         return text;
     }
 
-    private static int[] rgb(String hex) {
-        int value = Integer.parseInt(hex.substring(1), 16);
-        return new int[]{value >> 16 & 0xFF, value >> 8 & 0xFF, value & 0xFF};
+    private static int rgb(String hex) {
+        return Integer.parseInt(hex.substring(1), 16);
     }
 
-    private static String hex(int[] from, int[] to, double mix) {
-        int r = (int) Math.round(from[0] + (to[0] - from[0]) * mix);
-        int g = (int) Math.round(from[1] + (to[1] - from[1]) * mix);
-        int b = (int) Math.round(from[2] + (to[2] - from[2]) * mix);
-        return String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
+    private static int mix(int from, int to, double mix) {
+        int r = (int) Math.round((from >> 16 & 0xFF) + ((to >> 16 & 0xFF) - (from >> 16 & 0xFF)) * mix);
+        int g = (int) Math.round((from >> 8 & 0xFF) + ((to >> 8 & 0xFF) - (from >> 8 & 0xFF)) * mix);
+        int b = (int) Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * mix);
+        return r << 16 | g << 8 | b;
+    }
+
+    static void hex(StringBuilder out, int rgb) {
+        out.append('#');
+        for (int shift = 20; shift >= 0; shift -= 4) out.append(HEX_DIGITS[rgb >> shift & 0xF]);
     }
 }

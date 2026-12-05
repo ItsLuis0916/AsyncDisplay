@@ -463,6 +463,7 @@ public final class DisplayCommand implements TabExecutor {
                     "life", fixed(report.stageMicrosPerTick()[4], 1),
                     "marks", fixed(report.stageMicrosPerTick()[5], 1),
                     "wire", fixed(report.stageMicrosPerTick()[6], 1));
+            plugin.messages().send(target, "perf-effects", effectCounts(report));
         }, seconds * 20L);
     }
 
@@ -477,6 +478,23 @@ public final class DisplayCommand implements TabExecutor {
         } catch (java.io.IOException | java.text.ParseException | IllegalStateException | SecurityException exception) {
             return null;
         }
+    }
+
+    private static String[] effectCounts(Perf.Report report) {
+        List<String> pairs = new ArrayList<>();
+        double chars = 0.0D;
+        for (dev.luis.asyncDisplay.animation.TextEffect.Type type : dev.luis.asyncDisplay.animation.TextEffect.Type.values()) {
+            pairs.add(type.name().toLowerCase(Locale.ROOT));
+            pairs.add(fixed(report.effectUpdatesPerSecond()[type.ordinal()], 1));
+            chars += report.effectCharsPerSecond()[type.ordinal()];
+        }
+        pairs.add("chars");
+        pairs.add(fixed(chars, 0));
+        pairs.add("sent");
+        pairs.add(fixed(report.effectSentPerSecond(), 1));
+        pairs.add("culled");
+        pairs.add(fixed(report.effectCulledPerSecond(), 1));
+        return pairs.toArray(String[]::new);
     }
 
     private static String fixed(double value, int digits) {
