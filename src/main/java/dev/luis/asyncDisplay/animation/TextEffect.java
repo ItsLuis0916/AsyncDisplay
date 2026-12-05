@@ -72,24 +72,47 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
     public static TextEffect defaults(Type type) {
         ConfigurationSection root = defaults;
         String path = type.name().toLowerCase(Locale.ROOT) + ".";
+        String first = fallbackFirst(type);
+        String second = fallbackSecond(type);
+        int width = type == Type.WAVE ? 12 : 24;
+        long duration = type == Type.GRADIENT ? 3000L : 1600L;
+        String charset = "#$%&*+=?@ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
+        String cursor = type == Type.TYPEWRITER ? "▌" : "";
         return new TextEffect(type,
                 Math.max(1L, root == null ? fallbackStep(type) : root.getLong(path + "step-millis", fallbackStep(type))),
-                Math.max(1, root == null ? 24 : root.getInt(path + "width", 24)),
-                root == null ? "#FFFFFF" : root.getString(path + "color", "#FFFFFF"),
-                root == null ? "#5A5A5A" : root.getString(path + "second-color", "#5A5A5A"),
-                Math.max(1L, root == null ? 1600L : root.getLong(path + "duration-millis", 1600L)),
-                root == null ? "#$%&*+=?@ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
-                        : root.getString(path + "charset", "#$%&*+=?@ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"),
-                root == null ? "" : root.getString(path + "cursor", ""),
+                Math.max(1, root == null ? width : root.getInt(path + "width", width)),
+                root == null ? first : color(root.getString(path + "color"), first),
+                root == null ? second : color(root.getString(path + "second-color"), second),
+                Math.max(1L, root == null ? duration : root.getLong(path + "duration-millis", duration)),
+                root == null ? charset : root.getString(path + "charset", charset),
+                root == null ? cursor : root.getString(path + "cursor", cursor),
                 Math.max(0, root == null ? 4 : root.getInt(path + "gap", 4)));
     }
 
     private static long fallbackStep(Type type) {
         return switch (type) {
-            case TYPEWRITER, SCRAMBLE, COUNTER -> 50L;
-            case MARQUEE -> 150L;
+            case TYPEWRITER -> 45L;
+            case SCRAMBLE -> 40L;
+            case COUNTER -> 50L;
+            case MARQUEE -> 160L;
             case WAVE, RAINBOW, GRADIENT -> 100L;
             case BLINK -> 500L;
+        };
+    }
+
+    private static String fallbackFirst(Type type) {
+        return switch (type) {
+            case TYPEWRITER -> "#FFDF25";
+            case GRADIENT -> "#00B0FF";
+            default -> "#FFFFFF";
+        };
+    }
+
+    private static String fallbackSecond(Type type) {
+        return switch (type) {
+            case GRADIENT -> "#B24BF3";
+            case BLINK -> "#3A3A3A";
+            default -> "#5A5A5A";
         };
     }
 
