@@ -670,7 +670,7 @@ public final class LifeEngine {
     }
 
     static Overlay part(Overlay overlay, boolean root, boolean owner) {
-        if (overlay.plain()) return Overlay.NONE;
+        if (overlay.plain()) return overlay;
         List<String> text = owner ? overlay.text() : null;
         if (root) {
             return text == overlay.text() ? overlay
