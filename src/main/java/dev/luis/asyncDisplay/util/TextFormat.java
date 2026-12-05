@@ -24,6 +24,7 @@ public final class TextFormat {
     private static final int PARSED_MAX = 4096;
     private static final Map<String, Component> PARSED = new ConcurrentHashMap<>();
     private static final Map<Component, Component> BEDROCK = new ConcurrentHashMap<>();
+    private static final Map<String, Component> FLAT = new ConcurrentHashMap<>();
 
     private static volatile Component objectSymbol = Component.empty();
 
@@ -48,14 +49,57 @@ public final class TextFormat {
         Component cached = PARSED.get(raw);
         if (cached != null) return cached;
 
-        Component component = looksLikeMiniMessage(raw)
-                ? MINI.deserialize(raw)
-                : LEGACY.deserialize(raw);
-
-        Component parsed = component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        Component parsed = read(raw);
         if (PARSED.size() >= PARSED_MAX) PARSED.clear();
         PARSED.put(raw, parsed);
         return parsed;
+    }
+
+    private static Component read(String raw) {
+        Component component = looksLikeMiniMessage(raw)
+                ? MINI.deserialize(raw)
+                : LEGACY.deserialize(raw);
+        return component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    }
+
+    public static Component parseFlat(String raw) {
+        if (raw == null || raw.isEmpty()) return Component.empty();
+        Component cached = FLAT.get(raw);
+        if (cached != null) return cached;
+        Component flat = flat(read(raw));
+        if (FLAT.size() >= PARSED_MAX) FLAT.clear();
+        FLAT.put(raw, flat);
+        return flat;
+    }
+
+    static Component flat(Component root) {
+        if (!(root instanceof TextComponent text)) return root;
+        List<Component> runs = new ArrayList<>();
+        StringBuilder pending = new StringBuilder();
+        Style[] current = new Style[1];
+        for (Component child : root.children()) {
+            if (!runs(child, Style.empty(), runs, pending, current)) return root;
+        }
+        if (!pending.isEmpty()) runs.add(Component.text(pending.toString(), current[0]));
+        return Component.text(text.content(), root.style()).children(runs);
+    }
+
+    private static boolean runs(Component node, Style inherited, List<Component> runs, StringBuilder pending,
+                                Style[] current) {
+        if (!(node instanceof TextComponent part)) return false;
+        Style style = node.style().merge(inherited, Style.Merge.Strategy.IF_ABSENT_ON_TARGET);
+        if (!part.content().isEmpty()) {
+            if (!style.equals(current[0])) {
+                if (!pending.isEmpty()) runs.add(Component.text(pending.toString(), current[0]));
+                pending.setLength(0);
+                current[0] = style;
+            }
+            pending.append(part.content());
+        }
+        for (Component child : node.children()) {
+            if (!runs(child, style, runs, pending, current)) return false;
+        }
+        return true;
     }
 
     public static String mini(String raw) {

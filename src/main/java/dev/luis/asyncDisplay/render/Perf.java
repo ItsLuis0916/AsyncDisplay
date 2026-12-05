@@ -21,7 +21,9 @@ public final class Perf extends PacketListenerAbstract {
                          double mainBytesPerTick, long mainTasks, double asyncMicrosPerTick, long asyncMaxMicros,
                          double asyncBytesPerTick, int realPlayers, int fakePlayers, double maxPacketsPerSecond,
                          double avgPacketsPerSecond, double fakeMaxPacketsPerSecond, double maxBytesPerSecond,
-                         double avgBytesPerSecond, double placeholdersPerSecond, double[] stageMicrosPerTick) {
+                         double avgBytesPerSecond, double placeholdersPerSecond, double[] stageMicrosPerTick,
+                         double[] effectUpdatesPerSecond, double[] effectCharsPerSecond, double effectSentPerSecond,
+                         double effectCulledPerSecond) {
     }
 
     private static final com.sun.management.ThreadMXBean THREADS = threads();
@@ -37,10 +39,15 @@ public final class Perf extends PacketListenerAbstract {
     private static final AtomicLong asyncMax = new AtomicLong();
     private static final LongAdder placeholders = new LongAdder();
     private static final int STAGES = 7;
-    private static final LongAdder[] stages = adders();
+    private static final LongAdder[] stages = adders(STAGES);
     private static final Map<UUID, LongAdder> real = new ConcurrentHashMap<>();
     private static final Map<UUID, LongAdder> fake = new ConcurrentHashMap<>();
     private static final Map<UUID, LongAdder> bytes = new ConcurrentHashMap<>();
+    private static final int EFFECTS = 16;
+    private static final LongAdder[] effectUpdates = adders(EFFECTS);
+    private static final LongAdder[] effectChars = adders(EFFECTS);
+    private static final LongAdder effectSent = new LongAdder();
+    private static final LongAdder effectCulled = new LongAdder();
 
     public Perf() {
         super(PacketListenerPriority.MONITOR);
@@ -65,6 +72,10 @@ public final class Perf extends PacketListenerAbstract {
         asyncMax.set(0L);
         placeholders.reset();
         for (LongAdder stage : stages) stage.reset();
+        for (LongAdder count : effectUpdates) count.reset();
+        for (LongAdder count : effectChars) count.reset();
+        effectSent.reset();
+        effectCulled.reset();
         real.clear();
         fake.clear();
         bytes.clear();
@@ -82,13 +93,31 @@ public final class Perf extends PacketListenerAbstract {
                 asyncNanos.sum() / 1000.0D / ours, asyncMax.get() / 1000L, asyncBytes.sum() / (double) ours,
                 real.size(), fake.size(), max(real) / seconds, avg(real) / seconds, max(fake) / seconds,
                 max(only(bytes)) / seconds, avg(only(bytes)) / seconds, placeholders.sum() / seconds,
-                perTick(ours));
+                perTick(ours), perSecond(effectUpdates, seconds), perSecond(effectChars, seconds),
+                effectSent.sum() / seconds, effectCulled.sum() / seconds);
     }
 
-    private static LongAdder[] adders() {
-        LongAdder[] all = new LongAdder[STAGES];
-        for (int i = 0; i < STAGES; i++) all[i] = new LongAdder();
+    private static LongAdder[] adders(int size) {
+        LongAdder[] all = new LongAdder[size];
+        for (int i = 0; i < size; i++) all[i] = new LongAdder();
         return all;
+    }
+
+    private static double[] perSecond(LongAdder[] counts, double seconds) {
+        double[] all = new double[counts.length];
+        for (int i = 0; i < counts.length; i++) all[i] = counts[i].sum() / seconds;
+        return all;
+    }
+
+    public static void effect(int type, int chars) {
+        if (!on || type < 0 || type >= EFFECTS) return;
+        effectUpdates[type].increment();
+        effectChars[type].add(chars);
+    }
+
+    static void effectSend(boolean sent) {
+        if (!on) return;
+        (sent ? effectSent : effectCulled).increment();
     }
 
     private static double[] perTick(long ticks) {
