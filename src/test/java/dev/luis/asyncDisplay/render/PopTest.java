@@ -1,0 +1,138 @@
+package dev.luis.asyncDisplay.render;
+
+import dev.luis.asyncDisplay.hologram.HologramSpec;
+import dev.luis.asyncDisplay.life.Overlay;
+import org.bukkit.Location;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PopTest {
+
+    private static final float EPS = 1.0E-5F;
+
+    private static Player player(UUID uuid) {
+        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> uuid;
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> null;
+                });
+    }
+
+    private static PacketBoard board(boolean flat) throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString("style: {billboard: FIXED, scale: 1.5, background: transparent}");
+        PacketBoard board = new PacketBoard(null, "pop", new Location(null, 0.0D, 64.0D, 0.0D), flat, 0.28D);
+        board.style(DisplayStyle.read(config, 48.0F));
+        board.metrics(Map.of(), 0.25D);
+        return board;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T field(Object owner, String name) throws ReflectiveOperationException {
+        Field field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (T) field.get(owner);
+    }
+
+    private static double rowY(PacketBoard board, int index) throws ReflectiveOperationException {
+        List<PacketDisplay> rows = field(board, "rows");
+        Location at = field(rows.get(index), "location");
+        return at.getY();
+    }
+
+    private static Overlay pop(float scale, int ticks) {
+        return new Overlay(scale, 0.0F, 0.0F, null, null, ticks);
+    }
+
+    @Test
+    void popGrowsTheBoardAroundItsMiddleSoEveryEdgeMoves() {
+        Overlay pop = pop(1.08F, 4);
+        float pivot = -2.0F;
+        assertEquals(pivot, pop.place(0.0F, pivot, 0.0F, pivot)[1], EPS, "the middle stays");
+        assertTrue(pop.place(0.0F, 0.375F, 0.0F, pivot)[1] > 0.375F, "the top edge moves up");
+        assertTrue(pop.place(0.0F, -4.125F, 0.0F, pivot)[1] < -4.125F, "the bottom edge moves down");
+        float[] upper = pop.place(0.0F, -0.375F, 0.0F, pivot);
+        float[] lower = pop.place(0.0F, -0.75F, 0.0F, pivot);
+        assertEquals(0.375F * 1.08F, upper[1] - lower[1], EPS, "row spacing grows with the letters");
+        float[] side = pop.place(0.5F, -1.0F, 0.25F, 0.0F);
+        assertEquals(0.54F, side[0], EPS);
+        assertEquals(-1.08F, side[1], EPS);
+        assertEquals(0.27F, side[2], EPS);
+        assertEquals(pop.place(0.5F, -1.0F, 0.25F, 0.0F)[1], pop.place(0.5F, -1.0F, 0.25F)[1], EPS);
+    }
+
+    @Test
+    void growAndShrinkBothKeepTheirInterpolationWindowForLaterTextUpdates() throws Exception {
+        PacketBoard board = board(false);
+        UUID uuid = UUID.randomUUID();
+        Player player = player(uuid);
+        Set<UUID> viewers = field(board, "viewers");
+        viewers.add(uuid);
+        List<Object> sent = new ArrayList<>();
+
+        board.show(player, pop(1.08F, 4), (viewer, packet) -> sent.add(packet));
+        int grow = board.settlingTicks(uuid);
+        assertTrue(grow >= 1 && grow <= 4, "grow window " + grow);
+
+        board.show(player, pop(1.0F, 4), (viewer, packet) -> sent.add(packet));
+        int shrink = board.settlingTicks(uuid);
+        assertTrue(shrink >= 1 && shrink <= 4, "shrink window " + shrink);
+
+        board.show(player, pop(1.08F, 0), (viewer, packet) -> sent.add(packet));
+        assertEquals(0, board.settlingTicks(uuid), "an instant change leaves nothing to resume");
+        assertTrue(sent.isEmpty(), "no rows, no packets");
+    }
+
+    @Test
+    void theLiftMovesEveryRowOfJavaAndBedrockBoards() throws Exception {
+        PacketBoard java = board(false);
+        java.ensureRows(2);
+        assertEquals(64.0D, rowY(java, 0), EPS);
+        java.base(4.125D);
+        assertEquals(68.125D, rowY(java, 0), EPS);
+        assertEquals(68.125D, rowY(java, 1), EPS);
+        java.ensureRows(3);
+        assertEquals(68.125D, rowY(java, 2), EPS, "rows added later sit on the lifted base");
+
+        PacketBoard bedrock = board(true);
+        bedrock.ensureRows(2);
+        double before = rowY(bedrock, 1);
+        bedrock.base(1.0D);
+        assertEquals(before + 1.0D, rowY(bedrock, 1), EPS);
+    }
+
+    @Test
+    void animatedTextIsLiftedByItsDepthAndStaticContentKeepsItsAnchor() throws Exception {
+        YamlConfiguration animated = new YamlConfiguration();
+        animated.loadFromString("""
+                content: TEXT
+                text: [a, b]
+                animation:
+                  enabled: true
+                  frames:
+                  - [a, b, c]
+                """);
+        HologramSpec framed = HologramSpec.read("a", animated, 48.0F);
+        assertTrue(framed.animated());
+        assertEquals(0.75D, HologramEngine.anchor(framed, new HologramEngine.Bounds(-0.75D, 0.375D)), EPS);
+
+        YamlConfiguration still = new YamlConfiguration();
+        still.loadFromString("content: TEXT\ntext: [a, b]\n");
+        assertEquals(0.0D, HologramEngine.anchor(HologramSpec.read("s", still, 48.0F),
+                new HologramEngine.Bounds(0.0D, 0.75D)), EPS);
+    }
+}

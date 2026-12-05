@@ -39,6 +39,7 @@ public final class PacketBoard {
     private static final int STREAM_TICKS = 2;
     private static final double DEFAULT_LINE = 0.25D;
     private static final double LINE_PIXELS = 10.0D;
+    private static final long TICK_NANOS = 50_000_000L;
 
     private final Plugin plugin;
     private final String name;
@@ -54,6 +55,7 @@ public final class PacketBoard {
     private final Map<UUID, BitSet> stale = new ConcurrentHashMap<>();
 
     private final Map<UUID, Overlay> overlays = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> settling = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Integer, Base>> own = new ConcurrentHashMap<>();
     private final Set<UUID> distant = ConcurrentHashMap.newKeySet();
     private final Map<Integer, Component> farText = new ConcurrentHashMap<>();
@@ -71,6 +73,8 @@ public final class PacketBoard {
     private Consumer<PacketDisplay> content = display -> {
     };
     private double flatTop;
+    private double base;
+    private float pivot;
     private Map<Integer, Integer> glyphs = Map.of();
     private double lineHeight;
     private int moveTicks;
@@ -298,6 +302,8 @@ public final class PacketBoard {
         else overlays.put(uuid, next);
         if (!viewers.contains(uuid)) return;
         if (!flat && old.moves(next)) {
+            if (next.ticks() > 0) settling.put(uuid, System.nanoTime() + next.ticks() * TICK_NANOS);
+            else settling.remove(uuid);
             for (int i = 0; i < rows.size(); i++) {
                 sink.accept(viewer, placedPacket(uuid, i, next, 0, next.ticks(), null));
             }
@@ -321,7 +327,7 @@ public final class PacketBoard {
         Base base = bases == null ? null : bases.get(index);
         Vector3f translation = base == null ? display.translation() : base.translation();
         Vector3f scale = base == null ? display.scale() : base.scale();
-        float[] at = overlay.place(translation.getX(), translation.getY(), translation.getZ());
+        float[] at = overlay.place(translation.getX(), translation.getY(), translation.getZ(), pivot);
         float[] turn = overlay.rotation();
         float factor = factor(uuid);
         float size = overlay.scale() * factor;
@@ -395,6 +401,32 @@ public final class PacketBoard {
     private void drop(UUID uuid) {
         overlays.remove(uuid);
         own.remove(uuid);
+        settling.remove(uuid);
+    }
+
+    int settlingTicks(UUID uuid) {
+        Long end = settling.get(uuid);
+        if (end == null) return 0;
+        long left = end - System.nanoTime();
+        if (left > 0L) return (int) ((left + TICK_NANOS - 1L) / TICK_NANOS);
+        settling.remove(uuid, end);
+        return 0;
+    }
+
+    private void resettle(Player viewer, int index) {
+        if (flat || index >= rows.size()) return;
+        int left = settlingTicks(viewer.getUniqueId());
+        if (left > 0) placed(viewer, index, overlays.getOrDefault(viewer.getUniqueId(), Overlay.NONE), 0, left, null);
+    }
+
+    public void pivot(float pivot) {
+        this.pivot = pivot;
+    }
+
+    public void base(double lift) {
+        if (base == lift) return;
+        base = lift;
+        relocate();
     }
 
     public void content(Consumer<PacketDisplay> content) {
@@ -477,7 +509,8 @@ public final class PacketBoard {
     }
 
     private Location rowLocation(int index) {
-        return flat ? origin.clone().add(0.0D, flatTop - index * flatSpacing * style.scale(), 0.0D) : origin;
+        if (flat) return origin.clone().add(0.0D, base + flatTop - index * flatSpacing * style.scale(), 0.0D);
+        return base == 0.0D ? origin : origin.clone().add(0.0D, base, 0.0D);
     }
 
     private PacketDisplay row(int index) {
@@ -636,12 +669,10 @@ public final class PacketBoard {
     private void sendRow(Player viewer, int index, PacketDisplay display) {
         if (replaced(viewer)) return;
         Component far = distant.isEmpty() || !distant.contains(viewer.getUniqueId()) ? null : farText.get(index);
-        if (far != null) {
-            write(viewer, display, far);
-            return;
-        }
-        if (!restyled(viewer.getUniqueId())) display.sendText(viewer);
+        if (far != null) write(viewer, display, far);
+        else if (!restyled(viewer.getUniqueId())) display.sendText(viewer);
         else write(viewer, display, display.text());
+        resettle(viewer, index);
     }
 
     private void unstale(int index) {
@@ -710,6 +741,7 @@ public final class PacketBoard {
         String shown = lod.on() && distant.contains(viewer.getUniqueId()) ? lod.shorten(text, this::visualRows) : text;
         if (shown.equals(sent.put(index, shown)) || replaced(viewer)) return;
         write(viewer, display, TextFormat.parse(shown));
+        resettle(viewer, index);
     }
 
     private void forgetRow(int index) {
@@ -779,7 +811,8 @@ public final class PacketBoard {
         if (bases != null) bases.remove(index);
         Overlay overlay = overlays.get(uuid);
         if (transformed(uuid)) {
-            placed(viewer, index, overlay == null ? Overlay.NONE : overlay, delay, duration, alpha);
+            int span = duration == 0 ? settlingTicks(uuid) : duration;
+            placed(viewer, index, overlay == null ? Overlay.NONE : overlay, delay, span, alpha);
             return;
         }
         BitSet moved = held.get(uuid);
@@ -844,6 +877,7 @@ public final class PacketBoard {
         away.removeIf(uuid -> !viewers.contains(uuid));
         overlays.keySet().removeIf(uuid -> !viewers.contains(uuid));
         own.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        settling.keySet().removeIf(uuid -> !viewers.contains(uuid));
     }
 
     private void pruneOffline(Map<UUID, Viewer> online) {
@@ -945,6 +979,7 @@ public final class PacketBoard {
         distant.clear();
         overlays.clear();
         own.clear();
+        settling.clear();
         resolved = new ArrayList<>();
     }
 
