@@ -150,6 +150,10 @@ public final class Settings {
         return Math.max(100L, whole("store.watch-millis", 1000L));
     }
 
+    public long fullScanMillis() {
+        return Math.max(1000L, whole("store.full-scan-millis", 30000L));
+    }
+
     public int undoLimit() {
         return Math.max(1, integer("store.undo-limit", 50));
     }
