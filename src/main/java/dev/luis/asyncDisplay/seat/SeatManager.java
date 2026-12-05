@@ -43,7 +43,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -213,6 +217,32 @@ public final class SeatManager implements Listener {
         }
         mount(player, spot);
         return true;
+    }
+
+    public void force(CommandSender sender, Player target, String key) {
+        if (owned.test(target)) {
+            forced(sender, target, key, force(target, key));
+            return;
+        }
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        if (target.getScheduler().run(plugin, task -> done.complete(force(target, key)),
+                () -> done.complete(false)) == null) done.complete(false);
+        if (sender instanceof Player) {
+            done.thenAccept(sat -> forced(sender, target, key, sat));
+            return;
+        }
+        try {
+            forced(sender, target, key,
+                    done.get(config.get().getLong("commands.console-wait-millis", 1500L), TimeUnit.MILLISECONDS));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException ignored) {
+            done.thenAccept(sat -> forced(sender, target, key, sat));
+        }
+    }
+
+    private void forced(CommandSender sender, Player target, String key, boolean sat) {
+        messages.get().send(sender, sat ? "seat.forced" : "seat.not-free", "player", target.getName(), "seat", key);
     }
 
     public boolean force(Player player, String key) {
