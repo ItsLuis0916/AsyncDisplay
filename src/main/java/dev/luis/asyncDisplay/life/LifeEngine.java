@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.render.Viewer;
+import dev.luis.asyncDisplay.render.ViewCone;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -43,6 +44,7 @@ public final class LifeEngine {
         private long inside;
         private Overlay applied = Overlay.NONE;
         private String owner;
+        private boolean away;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -214,7 +216,7 @@ public final class LifeEngine {
             }
             for (Map.Entry<UUID, Presence> watched : subject.presences.entrySet()) {
                 Presence presence = watched.getValue();
-                play(subject, watched.getKey(), presence, now);
+                play(subject, watched.getKey(), online.get(watched.getKey()), presence, now);
                 watching++;
                 running += presence.timeline.active();
             }
@@ -560,7 +562,7 @@ public final class LifeEngine {
         }
     }
 
-    private void play(Subject subject, UUID viewer, Presence presence, long now) {
+    private void play(Subject subject, UUID viewer, Viewer seen, Presence presence, long now) {
         if (presence.timeline.idle() && presence.applied.plain()) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
@@ -637,12 +639,28 @@ public final class LifeEngine {
                 && (lines == null ? old.text() == null : lines.equals(old.text()))
                 && Objects.equals(owner, presence.owner)) return;
         boolean moving = bob >= 0 || spin >= 0 || pulse >= 0 || sway >= 0 || floating >= 0 || quick;
+        boolean still = (color == null ? old.glow() == null : color.equals(old.glow()))
+                && (lines == null ? old.text() == null : lines.equals(old.text()))
+                && Objects.equals(owner, presence.owner);
+        if (moving && still && seen != null && behind(subject, seen, presence)) return;
         int ticks = moving ? stepTicks + 1 : settings.transitionTicks();
         Overlay next = new Overlay(scale, lift, turn, color, lines, ticks, tilt);
         presence.applied = next;
         presence.owner = owner;
         changes++;
         send(subject, viewer, next, owner);
+    }
+
+    private static boolean behind(Subject subject, Viewer viewer, Presence presence) {
+        Target target = subject.target;
+        if (target == null) return false;
+        BoundingBox box = target.box();
+        double radius = Math.sqrt(box.getWidthX() * box.getWidthX() + box.getHeight() * box.getHeight()
+                + box.getWidthZ() * box.getWidthZ()) / 2.0D;
+        boolean sees = ViewCone.sees(viewer.eye(), target.world(), box.getCenterX(), box.getCenterY(),
+                box.getCenterZ(), radius, !presence.away);
+        presence.away = !sees;
+        return !sees;
     }
 
     private void send(Subject subject, UUID viewer, Overlay overlay, String owner) {

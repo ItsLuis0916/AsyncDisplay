@@ -16,7 +16,7 @@ class RendererForgetTest {
     @Test
     void forgettingABoardClearsEveryPerBoardMap() throws Exception {
         BoardRenderer renderer = new BoardRenderer(() -> 1000L);
-        Set<String> perBoard = Set.of("rowKeys", "lastSerial", "lastRefresh", "shownFrame", "shownSince", "lively",
+        Set<String> perBoard = Set.of("rowKeys", "lastSerial", "lastRefresh", "shownFrame", "shownSince", "lively", "layouts",
                 "effectSounded");
         Set<String> perRow = Set.of("lastText", "armed", "barSerial", "effected", "sounded");
         List<Field> maps = new ArrayList<>();

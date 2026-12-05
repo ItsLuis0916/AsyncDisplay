@@ -136,7 +136,7 @@ class Fix18Test {
         assertEquals(1, Lod.visible(new float[]{1.0F, 0.001F}, 120.0D, spec.style().viewDistance(), levels, 0.0D, 100));
         assertEquals(0, Lod.visible(new float[]{1.0F}, 129.0D, spec.style().viewDistance(), levels, 0.0D, 100));
         assertEquals(32.0D, config.getDouble("models.animate-distance"));
-        assertEquals(24, config.getInt("npc.rig.lod-distance"));
+        assertEquals(16, config.getInt("npc.rig.lod-distance"));
     }
 
     @Test

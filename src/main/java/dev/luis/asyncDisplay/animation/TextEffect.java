@@ -163,6 +163,10 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         return raw != null && COLOR.matcher(raw.trim()).matches() ? raw.trim() : fallback;
     }
 
+    public static boolean inline(String line) {
+        return line != null && line.startsWith(PREFIX);
+    }
+
     public static Line split(String line, TextEffect fallback) {
         if (line == null || !line.startsWith(PREFIX)) return new Line(fallback, line);
         int end = line.indexOf('>');

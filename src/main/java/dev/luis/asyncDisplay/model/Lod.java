@@ -22,4 +22,12 @@ public final class Lod {
         while (count < limit && volumesDescending[count] >= (float) minimum) count++;
         return count;
     }
+
+    public static int held(float[] volumesDescending, double distance, double viewDistance, List<Level> levels,
+                           int budget, int shown, double hysteresis) {
+        int count = visible(volumesDescending, distance, viewDistance, levels, 0.0D, budget);
+        if (count >= shown || hysteresis <= 0.0D || distance > viewDistance) return count;
+        int kept = visible(volumesDescending, Math.max(0.0D, distance - hysteresis), viewDistance, levels, 0.0D, budget);
+        return Math.max(count, Math.min(shown, kept));
+    }
 }
