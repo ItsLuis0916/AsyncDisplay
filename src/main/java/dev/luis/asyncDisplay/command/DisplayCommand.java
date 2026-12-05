@@ -194,14 +194,12 @@ public final class DisplayCommand implements TabExecutor {
             }
             case "sit" -> {
                 Player target = args.length > 3 ? Bukkit.getPlayerExact(args[2]) : null;
-                if (target == null) {
+                String key = target == null ? null : Seats.normalize(args[3]);
+                if (key == null) {
                     messages.send(sender, "help-seat");
                     return;
                 }
-                String key = Seats.normalize(args[3]);
-                target.getScheduler().run(plugin, task -> messages.send(sender,
-                        seats.force(target, key) ? "seat.forced" : "seat.not-free",
-                        "player", target.getName(), "seat", key), null);
+                seats.force(sender, target, key);
             }
             case "stand" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : player;

@@ -645,6 +645,7 @@ public final class BoardRenderer {
         shownFrame.remove(boardName);
         shownSince.remove(boardName);
         lively.remove(boardName);
+        effectSounded.remove(boardName);
         effected.keySet().removeIf(key -> key.startsWith(boardName + "#"));
         sounded.keySet().removeIf(key -> key.startsWith(boardName + "#"));
     }

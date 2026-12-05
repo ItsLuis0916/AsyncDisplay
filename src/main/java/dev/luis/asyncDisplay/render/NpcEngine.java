@@ -195,6 +195,7 @@ final class NpcEngine {
         private long idleSince;
         private long pooled;
         private String seat;
+        private boolean mounted;
     }
 
     private static final Piece[] PIECES = Piece.values();
@@ -348,17 +349,15 @@ final class NpcEngine {
 
         NpcSpec spec = entry.spec;
         Position position = object.position();
+        Seats.Spot spot = mount(entry, worldName);
         if (preview != null) {
             position = preview.position();
         } else if (entry.path != null) {
             WalkPath.Sample sample = entry.path.at(now - entry.started);
             position = new Position(worldName, sample.x(), sample.y(), sample.z(), sample.yaw(), 0.0F);
-        } else if (entry.seat != null) {
-            Seats.Spot spot = SeatManager.resolve(entry.seat);
-            if (spot != null && spot.world().equals(worldName)) {
-                position = new Position(worldName, spot.x(), spot.y() - settings.seatNpcDrop(entry.rig != null),
-                        spot.z(), spot.yaw(), 0.0F);
-            }
+        } else if (spot != null) {
+            position = new Position(worldName, spot.x(), spot.y() - settings.seatNpcDrop(entry.rig != null),
+                    spot.z(), spot.yaw(), 0.0F);
         }
         float scale = preview == null ? spec.style().scale() : preview.scale();
 
@@ -878,12 +877,18 @@ final class NpcEngine {
         return dx * dx + dy * dy + dz * dz > distance * distance;
     }
 
+    private static Seats.Spot mount(Live entry, String world) {
+        Seats.Spot spot = entry.seat == null ? null : SeatManager.resolve(entry.seat);
+        entry.mounted = spot != null && spot.world().equals(world);
+        return entry.mounted ? spot : null;
+    }
+
     private static boolean sitting(Live entry) {
-        return entry.spec.pose() == NpcPose.SITTING || entry.seat != null;
+        return entry.spec.pose() == NpcPose.SITTING || entry.mounted;
     }
 
     private String sitClip(Live entry) {
-        if (entry.seat == null) return rigs.settings().sitting();
+        if (!entry.mounted) return rigs.settings().sitting();
         String clip = settings.seatRigClip();
         return rigs.clip(clip) == null ? rigs.settings().sitting() : clip;
     }
