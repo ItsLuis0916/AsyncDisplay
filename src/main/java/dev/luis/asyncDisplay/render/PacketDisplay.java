@@ -222,7 +222,15 @@ public final class PacketDisplay {
     }
 
     byte shownFlags(Component content) {
-        return bedrock && content.equals(Component.empty()) ? (byte) (textFlags & ~FLAG_DEFAULT_BACKGROUND) : textFlags;
+        return shownFlags(content, textFlags);
+    }
+
+    private byte shownFlags(Component content, byte flags) {
+        return bedrock && content.equals(Component.empty()) ? (byte) (flags & ~FLAG_DEFAULT_BACKGROUND) : flags;
+    }
+
+    private byte flags(boolean plain) {
+        return plain ? (byte) (textFlags & ~FLAG_SHADOW) : textFlags;
     }
 
     public void billboard(byte billboard) {
@@ -289,6 +297,31 @@ public final class PacketDisplay {
         sendMetadata(player);
     }
 
+    public void spawn(Player player, Component shownText, boolean plain) {
+        send(player, spawnPacket());
+        sendMetadata(player, shownText, plain);
+    }
+
+    public void sendMetadata(Player player, Component shownText, boolean plain) {
+        send(player, meta(metadata(shownText == null ? text : shownText, flags(plain))));
+    }
+
+    public PacketWrapper<?> flagsPacket(boolean plain) {
+        if (kind != Kind.TEXT || (textFlags & FLAG_SHADOW) == 0) return null;
+        return meta(List.of(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(text, flags(plain)))));
+    }
+
+    public void sendCatchUp(Player player, int ticks) {
+        List<EntityData<?>> data = new ArrayList<>(6);
+        data.add(new EntityData<>(IDX_INTERPOLATION_DELAY, EntityDataTypes.INT, 0));
+        data.add(new EntityData<>(IDX_TRANSFORM_DURATION, EntityDataTypes.INT, Math.max(0, ticks)));
+        data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, translation));
+        data.add(new EntityData<>(IDX_SCALE, EntityDataTypes.VECTOR3F, scale));
+        if (leftRotation != null) data.add(new EntityData<>(IDX_LEFT_ROTATION, EntityDataTypes.QUATERNION, leftRotation));
+        if (kind == Kind.TEXT) data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
+        send(player, meta(data));
+    }
+
     public PacketWrapper<?> spawnPacket() {
         EntityType type = switch (kind) {
             case TEXT -> EntityTypes.TEXT_DISPLAY;
@@ -311,7 +344,7 @@ public final class PacketDisplay {
     }
 
     public PacketWrapper<?> metadataPacket() {
-        return meta(metadata());
+        return meta(metadata(text, textFlags));
     }
 
     public PacketWrapper<?> posePacket(Vector3f poseTranslation, Vector3f poseScale, Quaternion4f left,
@@ -428,7 +461,7 @@ public final class PacketDisplay {
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, pair.twin());
     }
 
-    private List<EntityData<?>> metadata() {
+    private List<EntityData<?>> metadata(Component value, byte flags) {
         if (kind == Kind.FALLING) {
             return List.of(new EntityData<>(IDX_NO_GRAVITY, EntityDataTypes.BOOLEAN, true));
         }
@@ -449,12 +482,12 @@ public final class PacketDisplay {
         if (glowColor != -1) data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, glowColor));
         switch (kind) {
             case TEXT -> {
-                Component content = shown(text);
+                Component content = shown(value);
                 data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, content));
                 data.add(new EntityData<>(IDX_LINE_WIDTH, EntityDataTypes.INT, lineWidth));
                 data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, shownBackground(content)));
                 data.add(new EntityData<>(IDX_TEXT_OPACITY, EntityDataTypes.BYTE, textOpacity));
-                data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(content)));
+                data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(content, flags)));
             }
             case ITEM -> {
                 data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ITEMSTACK, item));

@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class PacketBoard {
 
@@ -54,6 +55,13 @@ public final class PacketBoard {
 
     private final Map<UUID, Overlay> overlays = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Integer, Base>> own = new ConcurrentHashMap<>();
+    private final Set<UUID> distant = ConcurrentHashMap.newKeySet();
+    private final Map<Integer, Component> farText = new ConcurrentHashMap<>();
+    private final Set<UUID> away = new HashSet<>();
+    private final Map<UUID, BitSet> held = new ConcurrentHashMap<>();
+    private Predicate<UUID> admit = uuid -> true;
+    private TextLod lod = TextLod.OFF;
+    private boolean pausable;
     private PacketCounter counter;
     private BedrockPop pop = BedrockPop.OFF;
     private int glowAlpha;
@@ -153,6 +161,82 @@ public final class PacketBoard {
 
     public void moveTicks(int ticks) {
         this.moveTicks = ticks;
+    }
+
+    public void admit(Predicate<UUID> admit) {
+        this.admit = admit == null ? uuid -> true : admit;
+    }
+
+    public void lod(TextLod lod) {
+        this.lod = flat || lod == null ? TextLod.OFF : lod;
+    }
+
+    public void pausable(boolean on) {
+        pausable = on;
+        if (on) return;
+        away.clear();
+        held.clear();
+    }
+
+    public boolean far(UUID viewer) {
+        return distant.contains(viewer);
+    }
+
+    private boolean paused(Viewer viewer) {
+        if (!pausable || !ViewCone.enabled()) return false;
+        UUID uuid = viewer.player().getUniqueId();
+        boolean was = away.contains(uuid);
+        double height = lineHeight > 0.0D ? lineHeight : DEFAULT_LINE;
+        double radius = Math.max(1.0D, rows.size() * height * style.scale());
+        boolean sees = ViewCone.sees(viewer.eye(), origin.getWorld(), origin.getX(), origin.getY(), origin.getZ(),
+                radius, !was);
+        if (sees == was) {
+            if (sees) away.remove(uuid);
+            else away.add(uuid);
+        }
+        return !sees;
+    }
+
+    private void spawnRow(Player viewer, int index) {
+        PacketDisplay row = rows.get(index);
+        if (distant.contains(viewer.getUniqueId())) row.spawn(viewer, farText.get(index), lod.shadow());
+        else row.spawn(viewer);
+    }
+
+    private void metaRow(Player viewer, int index) {
+        PacketDisplay row = rows.get(index);
+        if (distant.contains(viewer.getUniqueId())) row.sendMetadata(viewer, farText.get(index), lod.shadow());
+        else row.sendMetadata(viewer);
+    }
+
+    private void relod(Viewer viewer) {
+        UUID uuid = viewer.player().getUniqueId();
+        boolean was = distant.contains(uuid);
+        boolean far = viewer.eye().getWorld() == origin.getWorld()
+                && lod.far(viewer.eye().distanceSquared(origin), style.scale(), was);
+        if (far == was) return;
+        if (far) distant.add(uuid);
+        else distant.remove(uuid);
+        Player player = viewer.player();
+        for (int i = 0; i < rows.size(); i++) {
+            PacketDisplay row = rows.get(i);
+            if (lod.shadow()) {
+                PacketWrapper<?> flags = row.flagsPacket(far);
+                if (flags != null) row.send(player, flags);
+            }
+            if (farText.containsKey(i)) {
+                sendRow(player, i, row);
+                continue;
+            }
+            String raw = perViewerText.get(i);
+            if (raw != null && near(viewer)) sendResolved(player, i, row, raw);
+        }
+    }
+
+    private Component farOf(String raw) {
+        if (!lod.on()) return null;
+        String shortened = lod.shorten(raw, this::visualRows);
+        return shortened.equals(raw) ? null : TextFormat.parse(shortened);
     }
 
     public void counter(PacketCounter counter) {
@@ -409,7 +493,7 @@ public final class PacketBoard {
             rows.add(display);
             forgetRow(index);
             for (Viewer viewer : resolved) {
-                display.spawn(viewer.player());
+                spawnRow(viewer.player(), index);
                 Double offset = lifts.get(viewer.player().getUniqueId());
                 if (offset != null) display.sendTeleport(viewer.player(), offset);
                 reapply(viewer.player());
@@ -433,6 +517,7 @@ public final class PacketBoard {
         while (rows.size() > keep) {
             int index = rows.size() - 1;
             perViewerText.remove(index);
+            farText.remove(index);
             forgetRow(index);
             unstale(index);
             PacketDisplay display = rows.remove(index);
@@ -442,16 +527,18 @@ public final class PacketBoard {
 
     public void refreshRows() {
         sentText.clear();
-        for (PacketDisplay row : rows) {
+        held.clear();
+        for (int i = 0; i < rows.size(); i++) {
+            PacketDisplay row = rows.get(i);
             boolean twinned = row.twinned();
             prepare(row);
             boolean respawn = twinned != row.twinned();
             for (Viewer viewer : resolved) {
                 if (respawn) {
                     row.despawn(viewer.player());
-                    row.spawn(viewer.player());
+                    spawnRow(viewer.player(), i);
                 } else {
-                    row.sendMetadata(viewer.player());
+                    metaRow(viewer.player(), i);
                 }
             }
         }
@@ -463,18 +550,38 @@ public final class PacketBoard {
     }
 
     public void setText(int index, Component text) {
+        setText(index, text, null);
+    }
+
+    private void setText(int index, Component text, Component far) {
         PacketDisplay display = row(index);
         display.text(text);
         perViewerText.remove(index);
+        if (far == null) farText.remove(index);
+        else farText.put(index, far);
         forgetRow(index);
-        unstale(index);
-        for (Viewer viewer : resolved) sendRow(viewer.player(), display);
+        if (!pausable) {
+            unstale(index);
+            for (Viewer viewer : resolved) sendRow(viewer.player(), index, display);
+            return;
+        }
+        for (Viewer viewer : resolved) {
+            UUID uuid = viewer.player().getUniqueId();
+            if (paused(viewer)) {
+                stale.computeIfAbsent(uuid, ignored -> new BitSet()).set(index);
+                continue;
+            }
+            BitSet waiting = stale.get(uuid);
+            if (waiting != null) waiting.clear(index);
+            sendRow(viewer.player(), index, display);
+        }
     }
 
     public void setEffectText(int index, Component text, double viewCos, double viewNear) {
         PacketDisplay display = row(index);
         display.text(text);
         perViewerText.remove(index);
+        farText.remove(index);
         forgetRow(index);
         for (Viewer viewer : resolved) {
             UUID uuid = viewer.player().getUniqueId();
@@ -486,17 +593,25 @@ public final class PacketBoard {
             }
             BitSet rows = stale.get(uuid);
             if (rows != null) rows.clear(index);
-            sendRow(viewer.player(), display);
+            sendRow(viewer.player(), index, display);
         }
     }
 
     public void flushStale(double viewCos, double viewNear) {
-        if (stale.isEmpty()) return;
+        if (stale.isEmpty() && held.isEmpty()) return;
         for (Viewer viewer : resolved) {
-            BitSet rows = stale.get(viewer.player().getUniqueId());
+            UUID uuid = viewer.player().getUniqueId();
+            BitSet moved = held.get(uuid);
+            if (moved != null && !moved.isEmpty() && !paused(viewer)) {
+                for (int index = moved.nextSetBit(0); index >= 0 && index < this.rows.size(); index = moved.nextSetBit(index + 1)) {
+                    this.rows.get(index).sendCatchUp(viewer.player(), ViewCone.resumeTicks());
+                }
+                moved.clear();
+            }
+            BitSet rows = stale.get(uuid);
             if (rows == null || rows.isEmpty() || !facing(viewer, viewCos, viewNear)) continue;
             for (int index = rows.nextSetBit(0); index >= 0 && index < this.rows.size(); index = rows.nextSetBit(index + 1)) {
-                sendRow(viewer.player(), this.rows.get(index));
+                sendRow(viewer.player(), index, this.rows.get(index));
             }
             rows.clear();
         }
@@ -518,8 +633,13 @@ public final class PacketBoard {
         return dot >= viewCos * Math.sqrt(distance);
     }
 
-    private void sendRow(Player viewer, PacketDisplay display) {
+    private void sendRow(Player viewer, int index, PacketDisplay display) {
         if (replaced(viewer)) return;
+        Component far = distant.isEmpty() || !distant.contains(viewer.getUniqueId()) ? null : farText.get(index);
+        if (far != null) {
+            write(viewer, display, far);
+            return;
+        }
         if (!restyled(viewer.getUniqueId())) display.sendText(viewer);
         else write(viewer, display, display.text());
     }
@@ -548,12 +668,13 @@ public final class PacketBoard {
 
     private void line(int index, String raw, boolean dirty) {
         if (Placeholders.has(raw)) setPlaceholderText(index, raw);
-        else if (dirty) setText(index, TextFormat.parse(raw));
+        else if (dirty) setText(index, TextFormat.parse(raw), farOf(raw));
     }
 
     public void setPlaceholderText(int index, String rawLine) {
         PacketDisplay display = row(index);
         perViewerText.put(index, rawLine);
+        farText.remove(index);
         display.text(Component.empty());
         List<Player> near = new ArrayList<>(resolved.size());
         for (Viewer viewer : resolved) {
@@ -586,8 +707,9 @@ public final class PacketBoard {
 
     private void deliver(Player viewer, int index, PacketDisplay display, String text) {
         Map<Integer, String> sent = sentText.computeIfAbsent(viewer.getUniqueId(), ignored -> new ConcurrentHashMap<>());
-        if (text.equals(sent.put(index, text)) || replaced(viewer)) return;
-        write(viewer, display, TextFormat.parse(text));
+        String shown = lod.on() && distant.contains(viewer.getUniqueId()) ? lod.shorten(text, this::visualRows) : text;
+        if (shown.equals(sent.put(index, shown)) || replaced(viewer)) return;
+        write(viewer, display, TextFormat.parse(shown));
     }
 
     private void forgetRow(int index) {
@@ -625,7 +747,7 @@ public final class PacketBoard {
         display.backgroundArgb(look.backgroundArgb());
         forgetRow(index);
         for (Viewer viewer : resolved) {
-            display.sendMetadata(viewer.player());
+            metaRow(viewer.player(), index);
             reapply(viewer.player());
         }
     }
@@ -647,16 +769,27 @@ public final class PacketBoard {
         display.scale(scale);
         display.interpolation(delay, duration);
         display.textOpacity((byte) Math.max(0, Math.min(255, alpha)));
-        for (Viewer viewer : resolved) transform(viewer.player(), index, delay, duration, (Integer) alpha);
+        for (Viewer viewer : resolved) transform(viewer, index, delay, duration, (Integer) alpha);
     }
 
-    private void transform(Player viewer, int index, int delay, int duration, Integer alpha) {
+    private void transform(Viewer seen, int index, int delay, int duration, Integer alpha) {
+        Player viewer = seen.player();
         UUID uuid = viewer.getUniqueId();
         Map<Integer, Base> bases = own.get(uuid);
         if (bases != null) bases.remove(index);
         Overlay overlay = overlays.get(uuid);
-        if (!transformed(uuid)) rows.get(index).sendTransform(viewer, alpha != null);
-        else placed(viewer, index, overlay == null ? Overlay.NONE : overlay, delay, duration, alpha);
+        if (transformed(uuid)) {
+            placed(viewer, index, overlay == null ? Overlay.NONE : overlay, delay, duration, alpha);
+            return;
+        }
+        BitSet moved = held.get(uuid);
+        if (paused(seen)) {
+            if (moved == null) held.put(uuid, moved = new BitSet());
+            moved.set(index);
+            return;
+        }
+        if (moved != null) moved.clear(index);
+        rows.get(index).sendTransform(viewer, alpha != null);
     }
 
     public void setTransform(int index, Vector3f translation, Vector3f scale, int delay, int duration) {
@@ -665,7 +798,7 @@ public final class PacketBoard {
         display.translation(translation);
         display.scale(scale);
         display.interpolation(delay, duration);
-        for (Viewer viewer : resolved) transform(viewer.player(), index, delay, duration, null);
+        for (Viewer viewer : resolved) transform(viewer, index, delay, duration, null);
     }
 
     public void playRowSound(SoundSettings sound, int index, int rowCount) {
@@ -698,13 +831,17 @@ public final class PacketBoard {
     private boolean should(Viewer viewer, double range) {
         return viewer.bedrock() == flat
                 && viewer.eye().getWorld() == origin.getWorld()
-                && viewer.eye().distanceSquared(origin) <= range;
+                && viewer.eye().distanceSquared(origin) <= range
+                && admit.test(viewer.player().getUniqueId());
     }
 
     private void prune(Map<UUID, Viewer> online) {
         viewers.removeIf(uuid -> !online.containsKey(uuid));
         sentText.keySet().removeIf(uuid -> !viewers.contains(uuid));
         stale.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        held.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        distant.removeIf(uuid -> !viewers.contains(uuid));
+        away.removeIf(uuid -> !viewers.contains(uuid));
         overlays.keySet().removeIf(uuid -> !viewers.contains(uuid));
         own.keySet().removeIf(uuid -> !viewers.contains(uuid));
     }
@@ -736,6 +873,9 @@ public final class PacketBoard {
         if (left || checkRange) pruneOffline(online);
 
         if (checkRange) {
+            if (lod.on()) {
+                for (Viewer viewer : resolved) relod(viewer);
+            }
             boolean changed = false;
             double range = (double) style.viewDistance() * style.viewDistance();
             for (Map.Entry<UUID, Viewer> entry : online.entrySet()) {
@@ -747,7 +887,11 @@ public final class PacketBoard {
                     viewers.add(entry.getKey());
                     sentText.remove(entry.getKey());
                     stale.remove(entry.getKey());
-                    for (PacketDisplay row : rows) row.spawn(viewer.player());
+                    held.remove(entry.getKey());
+                    away.remove(entry.getKey());
+                    if (lod.far(viewer.eye().distanceSquared(origin), style.scale(), false)) distant.add(entry.getKey());
+                    else distant.remove(entry.getKey());
+                    for (int i = 0; i < rows.size(); i++) spawnRow(viewer.player(), i);
                     if (lifts.containsKey(entry.getKey())) place(viewer.player());
                     transformAll(viewer.player());
                     sendPlaceholderLines(viewer.player());
@@ -756,6 +900,9 @@ public final class PacketBoard {
                     viewers.remove(entry.getKey());
                     sentText.remove(entry.getKey());
                     stale.remove(entry.getKey());
+                    held.remove(entry.getKey());
+                    away.remove(entry.getKey());
+                    distant.remove(entry.getKey());
                     drop(entry.getKey());
                     for (PacketDisplay row : rows) row.despawn(viewer.player());
                 }
@@ -770,6 +917,9 @@ public final class PacketBoard {
         retimed.remove(uuid);
         drop(uuid);
         stale.remove(uuid);
+        held.remove(uuid);
+        away.remove(uuid);
+        distant.remove(uuid);
         if (!viewers.remove(uuid)) return;
         sentText.remove(uuid);
         List<Viewer> remaining = new ArrayList<>(resolved.size());
@@ -790,6 +940,9 @@ public final class PacketBoard {
         viewers.clear();
         sentText.clear();
         stale.clear();
+        held.clear();
+        away.clear();
+        distant.clear();
         overlays.clear();
         own.clear();
         resolved = new ArrayList<>();
@@ -799,5 +952,6 @@ public final class PacketBoard {
         despawnAll();
         rows.clear();
         perViewerText.clear();
+        farText.clear();
     }
 }

@@ -13,6 +13,25 @@ render:
   send-view-distance: 0
   animate-distance: 32
   entity-id-start: 1610612736
+  entity-budget: 120
+  budget:
+    always-within: 8
+    behind-weight: 0.35
+    hysteresis: 0.3
+    changes-per-check: 6
+  text-lod-distance: 40
+  text-lod:
+    hysteresis: 4
+    lines: 2
+    shadow-off: true
+  pause-behind:
+    enabled: true
+    hysteresis-degrees: 10
+    resume-ticks: 3
+  merge-lines:
+    enabled: true
+    spacing-tolerance: 0.03
+  fold-cache: true
 
 store:
   watch-millis: 1000
@@ -38,8 +57,10 @@ models:
   animate-distance: 32.0
 
   lod-levels:
-    - { distance: 24, min-volume: 0.002 }
+    - { distance: 16, min-volume: 0.002 }
+    - { distance: 28, min-volume: 0.01 }
     - { distance: 40, min-volume: 0.03 }
+  lod-hysteresis: 3
   bedrock:
     max-parts: 300
     min-size: 0.4
@@ -289,8 +310,8 @@ npc:
     cache-folder: "skins/rig"
     profile-name: "AsyncDisplay"
     step-ticks: 2
-    lod-distance: 24
-    lod-hysteresis: 4
+    lod-distance: 16
+    lod-hysteresis: 3
     view-range: 4.0
     change-epsilon: 0.001
     max-head-pitch: 80
