@@ -35,6 +35,7 @@ render:
 
 store:
   watch-millis: 1000
+  full-scan-millis: 30000
   undo-limit: 50
 
 bedrock:

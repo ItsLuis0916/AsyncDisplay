@@ -519,6 +519,8 @@ Viewing objects and using their click actions needs no permission.
 - Measured on the test server (Leaf 26.2, 6 cores) with 100 viewers at the spawn: 0.36 ms of main thread per tick, nearly all of it PlaceholderAPI. Numbers, method and limits: `docs/PERFORMANCE.md`.
 - `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
 
+- Object, model and template files are watched with the operating system's file events: the folders are only read when something changed, plus one full check every `store.full-scan-millis` (30 s). `store.watch-millis` (1 s) is how often the events are looked at.
+
 ## License
 
 License: not decided yet.
