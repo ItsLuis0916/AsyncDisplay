@@ -69,6 +69,8 @@ models:
 
 text-effects:
   animate-distance: 32
+  view-cone-degrees: 75
+  view-always-within: 6
   typewriter:
     step-millis: 45
     cursor: "▌"
@@ -82,13 +84,19 @@ text-effects:
     gap: 4
   wave:
     step-millis: 100
+    update-millis: 200
+    color-steps: 12
     width: 12
     color: "#FFFFFF"
     second-color: "#5A5A5A"
   rainbow:
     step-millis: 100
+    update-millis: 200
+    color-steps: 16
   gradient:
     step-millis: 100
+    update-millis: 200
+    color-steps: 8
     duration-millis: 3000
     color: "#00B0FF"
     second-color: "#B24BF3"
@@ -269,7 +277,7 @@ npc:
     profile-fallback-url: "https://api.minecraftservices.com/minecraft/profile/lookup/name/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
   rig:
-    mineskin-key: ""
+    mineskin-key-file: mineskin.key
     mineskin-url: "https://api.mineskin.org/v2/generate"
     user-agent: "AsyncDisplay"
     visibility: unlisted

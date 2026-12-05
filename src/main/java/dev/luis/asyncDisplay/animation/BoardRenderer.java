@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.animation;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.render.PacketBoard;
+import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -44,6 +45,7 @@ public final class BoardRenderer {
         private final TextEffect source;
         private final TextEffect.Line split;
         private final String body;
+        private final List<TextEffect.Glyph> glyphs;
         private final int length;
         private long step;
         private String out;
@@ -54,7 +56,8 @@ public final class BoardRenderer {
             this.split = TextEffect.split(line, source);
             boolean animated = split.effect() != null && split.body() != null;
             this.body = animated ? TextFormat.mini(split.body()) : split.body();
-            this.length = animated ? split.effect().length(body) : 0;
+            this.glyphs = animated && body != null ? TextEffect.glyphs(body) : List.of();
+            this.length = TextEffect.visible(glyphs);
         }
     }
     private final Map<String, String[]> rowKeys = new HashMap<>();
@@ -187,8 +190,12 @@ public final class BoardRenderer {
         boolean dynamic = Placeholders.has(line);
         String previous = lastText.get(key);
         if (previous == null || !previous.equals(line)) {
+            TextEffect effect = animated(board, key);
             if (dynamic) {
                 board.setPlaceholderText(index, line);
+            } else if (effect != null) {
+                Perf.effect(effect.type().ordinal(), line.length());
+                board.setEffectText(index, TextFormat.parseFlat(line), TextEffect.viewCos(), TextEffect.viewNear());
             } else {
                 board.setText(index, TextFormat.parse(line));
             }
@@ -327,6 +334,12 @@ public final class BoardRenderer {
         lively.put(board.name(), board.within(TextEffect.animateDistance()));
     }
 
+    private TextEffect animated(PacketBoard board, String key) {
+        if (board.flat()) return null;
+        Effected row = effected.get(key);
+        return row == null || row.split.body() == null ? null : row.split.effect();
+    }
+
     String effect(PacketBoard board, AnimationSettings settings, int index, String line, long now) {
         String key = rowKey(board.name(), index);
         Effected row = effected.get(key);
@@ -339,11 +352,12 @@ public final class BoardRenderer {
         long elapsed = now - shownSince.getOrDefault(board.name(), now);
         boolean near = lively.getOrDefault(board.name(), true);
         if (!near && effect.type().settles() || effect.settled(row.length, elapsed)) return row.split.body();
-        long step = near ? effect.step(elapsed) : 0L;
-        if (row.out == null || row.step != step) {
-            if (near) effectSound(board, settings, effect, step, row.out == null, now);
-            row.out = effect.apply(row.body, step * effect.stepMillis());
-            row.step = step;
+        long frame = near ? effect.frame(elapsed) : 0L;
+        if (row.out == null || row.step != frame) {
+            long at = frame * effect.interval();
+            if (near) effectSound(board, settings, effect, effect.step(at), row.out == null, now);
+            row.out = effect.apply(row.glyphs, row.body, at);
+            row.step = frame;
         }
         return row.out;
     }

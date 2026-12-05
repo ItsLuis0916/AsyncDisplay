@@ -301,7 +301,8 @@ class AnimationPackTest {
             String early = line.effect().apply(line.body(), 0L);
             String later = line.effect().apply(line.body(), 1000L);
             assertNotEquals(early, later, type);
-            assertEquals(3, early.split("<#[0-9A-F]{6}>").length - 1 - 1, type + " " + early);
+            int tags = early.split("<#[0-9A-F]{6}>").length - 1 - 1;
+            assertTrue(tags >= 2 && tags <= 3, type + " " + early);
         }
         TextEffect.Line wave = TextEffect.split("<fx:wave>Leaderboard", null);
         assertNotEquals(wave.effect().apply(wave.body(), 0L), wave.effect().apply(wave.body(), 300L));

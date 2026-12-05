@@ -679,7 +679,10 @@ public final class HologramEngine implements Stage {
             return;
         }
         if (!check && preview == null && attach == null && distant(entry)
-                && (!spec.framed() || renderer.resting(entry.java, entry.state))) return;
+                && (!spec.framed() || renderer.resting(entry.java, entry.state))) {
+            entry.java.flushStale(TextEffect.viewCos(), TextEffect.viewNear());
+            return;
+        }
         boolean replaced = spec.animated() && !spec.bedrockText().isEmpty();
         PacketBoard moving = replaced ? null : entry.flat;
         if (spec.paged()) {
@@ -758,6 +761,7 @@ public final class HologramEngine implements Stage {
         board.flatTop(0.0D);
         if (!hold) renderer.render(board, spec.animation(), state, now);
         board.sync(snapshot, check);
+        board.flushStale(TextEffect.viewCos(), TextEffect.viewNear());
     }
 
     static boolean frozen(PacketBoard board, double animateDistance) {
