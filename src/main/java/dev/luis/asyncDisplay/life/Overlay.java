@@ -27,15 +27,22 @@ public record Overlay(float scale, float lift, float spin, String glow, List<Str
     }
 
     public float[] place(float x, float y, float z) {
+        return place(x, y, z, 0.0F);
+    }
+
+    public float[] place(float x, float y, float z, float pivot) {
+        float sx = x * scale;
+        float sy = pivot + (y - pivot) * scale;
+        float sz = z * scale;
         double roll = Math.toRadians(tilt);
         float rollCos = (float) Math.cos(roll);
         float rollSin = (float) Math.sin(roll);
-        float rx = x * rollCos - y * rollSin;
-        float ry = x * rollSin + y * rollCos;
+        float rx = sx * rollCos - sy * rollSin;
+        float ry = sx * rollSin + sy * rollCos;
         double angle = Math.toRadians(spin);
         float cos = (float) Math.cos(angle);
         float sin = (float) Math.sin(angle);
-        return new float[]{(rx * cos + z * sin) * scale, ry * scale + lift, (z * cos - rx * sin) * scale};
+        return new float[]{rx * cos + sz * sin, ry + lift, sz * cos - rx * sin};
     }
 
     public float[] rotation() {

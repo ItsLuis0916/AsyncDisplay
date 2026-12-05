@@ -106,6 +106,7 @@ public final class HologramEngine implements Stage {
         private boolean linked;
         private Position placed;
         private Target target;
+        private double lift;
         private volatile String key;
     }
 
@@ -440,6 +441,16 @@ public final class HologramEngine implements Stage {
     }
 
     private Bounds extent(HologramSpec spec) {
+        Bounds raw = drawn(spec);
+        double lift = anchor(spec, raw);
+        return lift == 0.0D ? raw : new Bounds(raw.bottom() + lift, raw.top() + lift);
+    }
+
+    static double anchor(HologramSpec spec, Bounds drawn) {
+        return spec.animated() ? -drawn.bottom() : 0.0D;
+    }
+
+    private Bounds drawn(HologramSpec spec) {
         double row = settings.rowHeight();
         double scale = spec.style().scale();
         if (spec.singleDisplay()) {
@@ -860,7 +871,7 @@ public final class HologramEngine implements Stage {
         double scale = style.scale() * entry.spec.animation().scale();
         float width = (float) Math.min(settings.maxHitboxWidth(), entry.area.halfWidth() * 2.0D * scale);
         float height = (float) ((entry.area.top() - entry.area.bottom()) * scale);
-        entry.hit.sync(players, position.x(), position.y() + entry.area.bottom() * scale, position.z(),
+        entry.hit.sync(players, position.x(), position.y() + entry.lift + entry.area.bottom() * scale, position.z(),
                 width, height, outbox);
     }
 
@@ -889,8 +900,8 @@ public final class HologramEngine implements Stage {
         if (entry.area != null) {
             double paged = scale * spec.animation().scale();
             width = entry.area.halfWidth() * 2.0D * paged;
-            bottom = entry.area.bottom() * paged;
-            top = entry.area.top() * paged;
+            bottom = entry.lift + entry.area.bottom() * paged;
+            top = entry.lift + entry.area.top() * paged;
             flat = true;
         } else if (spec.content() == HologramSpec.Content.TEXT) {
             double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
@@ -982,6 +993,11 @@ public final class HologramEngine implements Stage {
         attachments = true;
         entry.link = attach != null && Attach.linked(object.config());
 
+        Bounds drawn = drawn(spec);
+        entry.lift = anchor(spec, drawn);
+        entry.java.base(entry.lift);
+        entry.java.pivot((float) ((drawn.bottom() + drawn.top()) / 2.0D));
+        if (entry.flat != null) entry.flat.base(spec.bedrockText().isEmpty() ? entry.lift : 0.0D);
         entry.area = area(spec);
         entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config()) || Seats.present(object);
         touch(entry, name);
