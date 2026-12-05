@@ -519,9 +519,10 @@ final class ModelEngine {
             int budget = viewer.bedrock() ? settings.bedrockMaxParts() : settings.maxPartsPerPlayer();
             for (Candidate candidate : candidates) {
                 Live entry = candidate.live();
+                Watch shown = entry.watches.get(viewing.getKey());
                 int count = viewer.bedrock() ? Math.max(0, Math.min(budget, entry.standinVolumes.length))
-                        : Lod.visible(entry.data.volumes(), candidate.distance(),
-                        entry.spec.style().viewDistance(), levels, 0.0D, budget);
+                        : Lod.held(entry.data.volumes(), candidate.distance(), entry.spec.style().viewDistance(),
+                        levels, budget, shown == null ? 0 : shown.shown, settings.lodHysteresis());
                 budget -= count;
                 if (count > 0 || viewer.bedrock() && entry.replacement != null) desired.computeIfAbsent(entry, ignored -> new HashMap<>()).put(viewing.getKey(), count);
             }
@@ -545,7 +546,7 @@ final class ModelEngine {
                         watch.playback = new Playback(entry.loopStarted, true, entry.clip);
                         watch.playback.cursor = Math.max(-1L,
                                 (now - entry.loopStarted) / MILLIS_PER_TICK - entry.clip.length());
-                        advance(entry, watch, now, false);
+                        advance(entry, watch, now, false, false);
                     }
                 }
                 if (count.getValue() < watch.shown) hide(entry, watch, count.getValue());
@@ -636,14 +637,23 @@ final class ModelEngine {
             if (watch.playback == null) continue;
             Viewer viewer = online.get(watching.getKey());
             boolean near = viewer == null || near(viewer.eye(), entry.origin, limit);
-            if (near && !watch.near) {
-                advance(entry, watch, now, false);
+            boolean active = near && (viewer == null || sees(entry, viewer, watch.near));
+            if (active && !watch.near) {
+                advance(entry, watch, now, false, near);
                 resync(entry, watch);
             } else {
-                advance(entry, watch, now, near);
+                advance(entry, watch, now, active, near);
             }
-            watch.near = near;
+            watch.near = active;
         }
+    }
+
+    private static boolean sees(Live entry, Viewer viewer, boolean shown) {
+        BoundingBox box = entry.area.box();
+        double radius = Math.sqrt(box.getWidthX() * box.getWidthX() + box.getHeight() * box.getHeight()
+                + box.getWidthZ() * box.getWidthZ()) / 2.0D;
+        return ViewCone.sees(viewer.eye(), entry.origin.getWorld(), box.getCenterX(), box.getCenterY(),
+                box.getCenterZ(), radius, shown);
     }
 
     static boolean near(Location eye, Location origin, double limit) {
@@ -657,12 +667,13 @@ final class ModelEngine {
         for (Map.Entry<Integer, State> state : watch.states.entrySet()) {
             int index = state.getKey();
             if (index >= watch.shown || state.getValue().matrix() == null) continue;
-            outbox.add(watch.player, posePacket(entry, watch, index, state.getValue().matrix(), 0, 0));
+            outbox.add(watch.player, posePacket(entry, watch, index, state.getValue().matrix(), 0,
+                    ViewCone.resumeTicks()));
         }
     }
 
 
-    private void advance(Live entry, Watch watch, long now, boolean audible) {
+    private void advance(Live entry, Watch watch, long now, boolean send, boolean audible) {
         Playback playback = watch.playback;
         int length = playback.clip.length();
         long elapsed = Math.max(0L, now - playback.started + MILLIS_PER_TICK / 2L) / MILLIS_PER_TICK;
@@ -673,7 +684,7 @@ final class ModelEngine {
             int at = (int) (tick % length);
             Clip.Step step = playback.clip.steps().get(at);
             if (step != null) {
-                for (Clip.Change change : step.changes()) apply(entry, watch, change, audible);
+                for (Clip.Change change : step.changes()) apply(entry, watch, change, send);
                 if (audible) play(entry, watch.player, step.sounds());
             }
             Clip.Step noise = entry.sound == null || playback.clip != entry.clip ? null : entry.sound.steps().get(at);

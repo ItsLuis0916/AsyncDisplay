@@ -106,6 +106,7 @@ public final class HologramEngine implements Stage {
         private boolean linked;
         private Position placed;
         private Target target;
+        private volatile String key;
     }
 
     private final Plugin plugin;
@@ -124,6 +125,7 @@ public final class HologramEngine implements Stage {
     private final LifeEngine life;
     private final EditorMarks marks = new EditorMarks();
     private final CollisionEngine collisions;
+    private final EntityBudget budget;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -149,10 +151,14 @@ public final class HologramEngine implements Stage {
         this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets, wire);
         this.lifeSettings = LifeSettings.read(settings.file());
         TextEffect.configure(settings.file());
+        ViewCone.configure(settings.file());
+        this.renderer.cacheFolds(settings.foldCache());
+        this.budget = new EntityBudget(settings.budgetRules());
         Sounds.install(plugin, settings.file(), HologramEngine::real);
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
         npcs.followers(this::followAttached);
+        npcs.budget(budget);
     }
 
     private void followAttached(String npc, Player viewer, double raise, float factor, int span,
@@ -505,6 +511,7 @@ public final class HologramEngine implements Stage {
 
         boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
         rejoined = !reborn.isEmpty();
+        if (rangeTick && budget.rules().on()) budget.plan(snapshot, budgetItems());
         Perf.stage(0, () -> npcs.tick(snapshot, previews, reborn, now, rangeTick));
         Perf.stage(1, () -> holograms(now, snapshot, rangeTick));
         Perf.stage(2, () -> models.tick(snapshot, previews, reborn, now, rangeTick));
@@ -616,6 +623,55 @@ public final class HologramEngine implements Stage {
         }
         packets.add(outbox.flush());
         lastTickNanos = System.nanoTime() - started;
+    }
+
+    private List<EntityBudget.Item> budgetItems() {
+        Map<String, EntityBudget.Item> items = npcs.budgetItems();
+        List<Live> attached = new ArrayList<>();
+        for (Live entry : live.values()) {
+            entry.key = root(entry);
+            if (!entry.key.equals(entry.source.name())) {
+                attached.add(entry);
+                continue;
+            }
+            EntityBudget.Item item = item(entry);
+            if (item != null) items.put(entry.key, item);
+        }
+        for (Live entry : attached) {
+            EntityBudget.Item carrier = items.get(entry.key);
+            if (carrier != null) {
+                items.put(entry.key, carrier.plus(cost(entry)));
+                continue;
+            }
+            EntityBudget.Item item = item(entry);
+            if (item != null) items.put(entry.key, item);
+        }
+        return new ArrayList<>(items.values());
+    }
+
+    private EntityBudget.Item item(Live entry) {
+        if (entry.target == null) return null;
+        BoundingBox box = entry.target.box();
+        int cost = cost(entry);
+        return new EntityBudget.Item(entry.key, entry.target.world(), box.getCenterX(), box.getCenterY(),
+                box.getCenterZ(), Math.max(box.getHeight(), Math.max(box.getWidthX(), box.getWidthZ())),
+                entry.java.style().viewDistance(), cost, cost, Double.MAX_VALUE);
+    }
+
+    private static int cost(Live entry) {
+        return Math.max(1, entry.java.rowCount()) * (entry.java.style().twinned() ? 2 : 1)
+                + (entry.hit == null ? 0 : 1);
+    }
+
+    private String root(Live entry) {
+        String key = entry.source.name();
+        Attach attach = entry.attach;
+        for (int depth = 0; attach != null && depth < ATTACH_DEPTH; depth++) {
+            key = attach.to();
+            Live parent = live.get(key);
+            attach = parent == null ? null : parent.attach;
+        }
+        return key;
     }
 
     private Map<String, List<Live>> children() {
@@ -754,6 +810,7 @@ public final class HologramEngine implements Stage {
         board.trimTo(rows);
         board.sync(snapshot, check);
         interactions.render(board, spec.animation(), now);
+        board.flushStale(TextEffect.viewCos(), TextEffect.viewNear());
     }
 
     private void renderFramed(PacketBoard board, HologramSpec spec, AnimationState state,
@@ -890,6 +947,11 @@ public final class HologramEngine implements Stage {
     private Live apply(DisplayObject object, Live entry, Attach attach, org.bukkit.Location origin, long now) {
         String name = object.name();
         HologramSpec spec = HologramSpec.read(name, object.config(), settings.defaultViewDistance());
+        if (settings.mergeLines() && spec.framed() && !spec.paged() && LineMerge.mergeable(spec.animation(),
+                spec.style(), lineHeight(), settings.mergeTolerance(), raw -> visualRows(raw, spec.style()))) {
+            spec.animation().setPerLine(false);
+            spec.animation().setMerged(true);
+        }
 
         if (entry != null && entry.spec.content() != spec.content()) {
             live.remove(name);
@@ -899,7 +961,10 @@ public final class HologramEngine implements Stage {
         boolean created = entry == null;
         if (created) {
             entry = new Live();
+            entry.key = name;
             entry.java = board(name, origin, false);
+            Live admitted = entry;
+            entry.java.admit(uuid -> budget.allows(uuid, admitted.key));
         }
         boolean flat = settings.bedrockEnabled() && spec.bedrockVisible();
         if (flat && entry.flat == null) {
@@ -913,6 +978,7 @@ public final class HologramEngine implements Stage {
         entry.source = object;
         entry.spec = spec;
         entry.attach = attach;
+        entry.java.pausable(spec.animated());
         attachments = true;
         entry.link = attach != null && Attach.linked(object.config());
 
@@ -954,6 +1020,7 @@ public final class HologramEngine implements Stage {
         board.bedrockPop(BedrockPop.read(settings.file()));
         board.glowAlpha(lifeSettings.glowTextAlpha());
         board.glowTint(lifeSettings.glowTextTint());
+        board.lod(settings.textLod());
         return board;
     }
 

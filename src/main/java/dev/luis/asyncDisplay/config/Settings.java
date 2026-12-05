@@ -6,6 +6,8 @@ import dev.luis.asyncDisplay.model.BedrockView;
 import dev.luis.asyncDisplay.model.Lod;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.render.DisplayStyle;
+import dev.luis.asyncDisplay.render.EntityBudget;
+import dev.luis.asyncDisplay.render.TextLod;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -107,6 +109,37 @@ public final class Settings {
 
     public double placeholderDistance() {
         return Math.max(0.0D, real("render.placeholder-distance", 48.0D));
+    }
+
+    public EntityBudget.Rules budgetRules() {
+        return new EntityBudget.Rules(Math.max(0, integer("render.entity-budget", 120)),
+                Math.max(0.0D, real("render.budget.always-within", 8.0D)),
+                Math.max(0.0D, Math.min(1.0D, real("render.budget.behind-weight", 0.35D))),
+                Math.max(0.0D, real("render.budget.hysteresis", 0.3D)),
+                Math.max(0, integer("render.budget.changes-per-check", 6)));
+    }
+
+    public TextLod textLod() {
+        return new TextLod(Math.max(0.0D, real("render.text-lod-distance", 40.0D)),
+                Math.max(0.0D, real("render.text-lod.hysteresis", 4.0D)),
+                Math.max(1, integer("render.text-lod.lines", 2)),
+                flag("render.text-lod.shadow-off", true));
+    }
+
+    public boolean foldCache() {
+        return flag("render.fold-cache", true);
+    }
+
+    public boolean mergeLines() {
+        return flag("render.merge-lines.enabled", true);
+    }
+
+    public double mergeTolerance() {
+        return Math.max(0.0D, real("render.merge-lines.spacing-tolerance", 0.03D));
+    }
+
+    public double lodHysteresis() {
+        return Math.max(0.0D, real("models.lod-hysteresis", 3.0D));
     }
 
     public double rowHeight() {
@@ -295,6 +328,9 @@ public final class Settings {
 
 
     public List<Lod.Level> lodLevels() {
+        if (!file.isList("models.lod-levels")) {
+            return List.of(new Lod.Level(16.0D, 0.002D), new Lod.Level(28.0D, 0.01D), new Lod.Level(40.0D, 0.03D));
+        }
         List<Lod.Level> levels = new ArrayList<>();
         for (Map<?, ?> level : file.getMapList("models.lod-levels")) {
             if (level.get("distance") instanceof Number distance && level.get("min-volume") instanceof Number volume) {

@@ -38,6 +38,7 @@ public final class AnimationSettings {
     private double scale = 1.0D;
 
     private boolean perLine = true;
+    private boolean merged;
     private boolean keepUnchanged = false;
 
     private double rowSpacing = 0.28D;
@@ -77,6 +78,14 @@ public final class AnimationSettings {
 
     public void setPerLine(boolean perLine) {
         this.perLine = perLine;
+    }
+
+    public boolean merged() {
+        return merged;
+    }
+
+    public void setMerged(boolean merged) {
+        this.merged = merged;
     }
 
     public double rowSpacing() {

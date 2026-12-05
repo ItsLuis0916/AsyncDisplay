@@ -137,6 +137,7 @@ final class NpcEngine {
         private final EnumSet<Gear> worn = EnumSet.noneOf(Gear.class);
         private int rigShown;
         private boolean far;
+        private boolean away;
         private long rigSent;
         private float aimBody;
         private float aimHead;
@@ -241,6 +242,7 @@ final class NpcEngine {
     private long now;
     private Follower followers = (npc, viewer, raise, factor, span, sink) -> {
     };
+    private EntityBudget budget = new EntityBudget(EntityBudget.Rules.OFF);
 
     NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Actions actions,
               Map<Integer, String> targets, Outbox wire) {
@@ -265,6 +267,33 @@ final class NpcEngine {
 
     void followers(Follower follower) {
         this.followers = follower;
+    }
+
+    void budget(EntityBudget budget) {
+        this.budget = budget;
+    }
+
+    Map<String, EntityBudget.Item> budgetItems() {
+        Map<String, EntityBudget.Item> items = new HashMap<>();
+        for (Map.Entry<String, Live> named : live.entrySet()) {
+            Live entry = named.getValue();
+            int extra = entry.board.rowCount() + (entry.hit == null ? 0 : 1);
+            int near = entry.rig == null ? 1 : 1 + PIECES.length + entry.gear.size();
+            double lod = rigs.settings().lodDistance();
+            double tall = entry.height * entry.scale;
+            items.put(named.getKey(), new EntityBudget.Item(named.getKey(), entry.world, entry.x, entry.y + tall / 2.0D,
+                    entry.z, Math.max(tall, entry.width * entry.scale), entry.spec.style().viewDistance(), near + extra,
+                    1 + extra, entry.rig == null || lod <= 0.0D ? Double.MAX_VALUE : lod));
+        }
+        return items;
+    }
+
+    private boolean sees(Live entry, Seen seen, Viewer viewer) {
+        double half = entry.height * entry.scale / 2.0D;
+        boolean sees = ViewCone.sees(viewer.eye(), entry.world, entry.x, entry.y + half, entry.z,
+                Math.max(half, entry.width * entry.scale), !seen.away);
+        seen.away = !sees;
+        return sees;
     }
 
     double nameTop(String name) {
@@ -480,6 +509,9 @@ final class NpcEngine {
         entry.board.style(spec.style());
         entry.board.glowAlpha(glowAlpha);
         entry.board.counter(packets);
+        entry.board.lod(settings.textLod());
+        String admitted = object.name();
+        entry.board.admit(uuid -> budget.allows(uuid, admitted));
         if (settings.bedrockEnabled() && spec.bedrockVisible()) {
             entry.flat = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
                     settings.bedrockSpacing());
@@ -518,7 +550,8 @@ final class NpcEngine {
         for (Map.Entry<UUID, Viewer> viewing : online.entrySet()) {
             Viewer viewer = viewing.getValue();
             boolean should = viewer.eye().getWorld() == entry.world && viewer.eye().distanceSquared(at) <= limit
-                    && (entry.spec.bedrockVisible() || !viewer.bedrock());
+                    && (entry.spec.bedrockVisible() || !viewer.bedrock())
+                    && budget.allows(viewing.getKey(), entry.source.name());
             Seen seen = entry.viewers.get(viewing.getKey());
             if (should && seen == null) {
                 seen = new Seen(viewer.player(), viewer.bedrock());
@@ -806,6 +839,7 @@ final class NpcEngine {
         float offset = 0.0F;
         float nod = 0.0F;
         boolean crouch = false;
+        boolean looking = sees(entry, seen, viewer);
         if (seen.emote != null) {
             long tick = Math.max(0L, now - seen.emoteStarted) / MILLIS_PER_TICK;
             Emote.Frame frame = seen.emote.frame(timings.computeIfAbsent(seen.emote, settings::emoteTiming),
@@ -818,7 +852,7 @@ final class NpcEngine {
                 offset = frame.yawOffset();
                 nod = frame.pitchOffset();
                 crouch = frame.sneak();
-                if (frame.swing() && entry.living) {
+                if (frame.swing() && entry.living && looking) {
                     outbox.add(seen.player, new WrapperPlayServerEntityAnimation(entry.id,
                             WrapperPlayServerEntityAnimation.EntityAnimationType.SWING_MAIN_ARM));
                 }
@@ -828,7 +862,7 @@ final class NpcEngine {
         sneak(entry, seen, crouch);
         grow(entry, seen);
 
-        if (ticks % lookTicks >= settings.tickPeriod()) return;
+        if (!looking || ticks % lookTicks >= settings.tickPeriod()) return;
         Facing facing = face(entry, seen, viewer, offset);
         float body = facing.body();
         float head = facing.head();
@@ -969,6 +1003,7 @@ final class NpcEngine {
             force = true;
         }
         if (!force && now - seen.rigSent < rigs.stepMillis() - EARLY_MILLIS) return;
+        if (!sees(entry, seen, viewer) && !force) return;
         seen.rigSent = now + (duration - rigs.settings().stepTicks() - 1) * MILLIS_PER_TICK;
         seen.rigTicks = duration;
         aim(entry, seen, viewer);
