@@ -35,6 +35,7 @@ import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.EntityIds;
 import dev.luis.asyncDisplay.seat.SeatManager;
 import dev.luis.asyncDisplay.render.HologramEngine;
+import dev.luis.asyncDisplay.render.PacketDisplay;
 import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
@@ -221,6 +222,7 @@ public final class Main extends JavaPlugin implements Listener {
         settings = new Settings(getConfig());
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
         Conditions.configure(getConfig().getLong("conditions.cache-millis", 1000L));
+        PacketDisplay.textCache(getConfig().getInt("render.text-packet-cache", 4096));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");

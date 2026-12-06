@@ -1,5 +1,8 @@
 package dev.luis.asyncDisplay.render;
 
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.netty.buffer.UnpooledByteBufAllocationHelper;
+import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import dev.luis.asyncDisplay.life.GlowColors;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
@@ -95,6 +98,7 @@ public final class PacketDisplay {
     private int brightness = -1;
     private boolean glowing;
     private int glowColor = -1;
+    private static final TextPackets texts = new TextPackets(0);
     private boolean bedrock;
     private boolean twin;
     private int twinId;
@@ -389,7 +393,51 @@ public final class PacketDisplay {
             data.add(new EntityData<>(IDX_TEXT_BACKGROUND, EntityDataTypes.INT, shownBackground(content)));
             data.add(new EntityData<>(IDX_TEXT_FLAGS, EntityDataTypes.BYTE, shownFlags(content)));
         }
-        send(player, meta(data));
+        TextPackets cache = texts;
+        if (!cache.on()) {
+            send(player, meta(data));
+            return;
+        }
+        boolean reachable = reachable(player);
+        Perf.packet(player, reachable, twin ? 2 : 1);
+        if (!reachable) return;
+        Object channel = PacketEvents.getAPI().getPlayerManager().getChannel(player);
+        User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
+        if (channel == null || user == null) return;
+        sendEncoded(channel, cache.get(new TextPackets.Key(entityId, content, bedrock, user.getClientVersion()),
+                () -> encode(channel, entityId, data)));
+        if (twin) {
+            sendEncoded(channel, cache.get(new TextPackets.Key(twinId, content, bedrock, user.getClientVersion()),
+                    () -> encode(channel, twinId, data)));
+        }
+    }
+
+    public static void textCache(int entries) {
+        texts.limit(entries);
+    }
+
+    public static TextPackets textCache() {
+        return texts;
+    }
+
+    private static byte[] encode(Object channel, int id, List<EntityData<?>> data) {
+        WrapperPlayServerEntityMetadata wrapper = new WrapperPlayServerEntityMetadata(id, data);
+        wrapper.prepareForSend(channel, true);
+        Object buffer = wrapper.buffer;
+        try {
+            byte[] bytes = new byte[ByteBufHelper.readableBytes(buffer)];
+            ByteBufHelper.getBytes(buffer, ByteBufHelper.readerIndex(buffer), bytes);
+            return bytes;
+        } finally {
+            ByteBufHelper.release(buffer);
+        }
+    }
+
+    private void sendEncoded(Object channel, byte[] bytes) {
+        if (bytes == null) return;
+        if (counter != null) counter.add(1L);
+        PacketEvents.getAPI().getProtocolManager().sendPacket(channel,
+                UnpooledByteBufAllocationHelper.wrappedBuffer(bytes));
     }
 
     public void sendTransformTo(Player player, Vector3f viewerTranslation, Vector3f viewerScale,

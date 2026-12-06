@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.command;
 
+import dev.luis.asyncDisplay.render.PacketDisplay;
 import dev.luis.asyncDisplay.Main;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.Dialogs;
@@ -450,6 +451,8 @@ public final class DisplayCommand implements TabExecutor {
         int seconds = parsed.intValue();
         CommandSender target = sender instanceof Player ? sender : Bukkit.getConsoleSender();
         long first = Bukkit.getCurrentTick();
+        long hits = PacketDisplay.textCache().hits();
+        long misses = PacketDisplay.textCache().misses();
         Perf.start();
         jdk.jfr.Recording recording = record ? record() : null;
         plugin.messages().send(sender, "perf-started", "seconds", String.valueOf(seconds));
@@ -483,6 +486,10 @@ public final class DisplayCommand implements TabExecutor {
                     "marks", fixed(report.stageMicrosPerTick()[5], 1),
                     "wire", fixed(report.stageMicrosPerTick()[6], 1));
             plugin.messages().send(target, "perf-effects", effectCounts(report));
+            plugin.messages().send(target, "perf-text-cache",
+                    "hits", String.valueOf(PacketDisplay.textCache().hits() - hits),
+                    "misses", String.valueOf(PacketDisplay.textCache().misses() - misses),
+                    "entries", String.valueOf(PacketDisplay.textCache().size()));
         }, seconds * 20L);
     }
 
