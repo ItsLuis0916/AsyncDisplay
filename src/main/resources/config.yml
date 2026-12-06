@@ -536,6 +536,9 @@ editor:
   actionbar-ticks: 10
 
 dialog:
+  versions:
+    max: 10
+    time-format: "dd.MM. HH:mm"
   symbols:
     columns: 8
     button-width: 40

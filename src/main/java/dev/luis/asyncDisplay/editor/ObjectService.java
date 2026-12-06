@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.editor;
 
+import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.hologram.AnimationReader;
 import dev.luis.asyncDisplay.store.YamlPaths;
@@ -276,6 +277,24 @@ public final class ObjectService {
             }
             return result;
         }, contents.keySet().iterator().next(), then);
+    }
+
+    public List<Versions.Version> versions(String name) {
+        return Versions.of(store.history(), name, store.content(name),
+                Math.max(1, plugin.getConfig().getInt("dialog.versions.max", 10)));
+    }
+
+    public void restore(CommandSender sender, String name, String content, Consumer<ObjectStore.Result> then) {
+        submit(sender, () -> {
+            scan();
+            if (store.get(name) == null) {
+                messages.get().send(sender, "object.unknown", "name", name);
+                return ObjectStore.Result.REJECTED;
+            }
+            ObjectStore.Result result = store.put(name, content);
+            if (result == ObjectStore.Result.OK) messages.get().send(sender, "versions.restored", "name", name);
+            return result;
+        }, name, then);
     }
 
     public void landing(DisplayObject object, Position wanted, Consumer<Position> then) {
