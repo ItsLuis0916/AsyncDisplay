@@ -86,9 +86,12 @@ public final class Dialogs implements Listener {
     private final ObjectService service;
     private final EditorMode editor;
     private final Templates templates;
+    static final DialogBase.DialogAfterAction AFTER_CLICK = DialogBase.DialogAfterAction.NONE;
+
     private final Map<UUID, ObjectList.View> views = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Integer>> pages = new ConcurrentHashMap<>();
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, EditorMode editor,
@@ -484,6 +487,7 @@ public final class Dialogs implements Listener {
         views.remove(event.getPlayer().getUniqueId());
         pages.remove(event.getPlayer().getUniqueId());
         anchors.remove(event.getPlayer().getUniqueId());
+        opened.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -1451,7 +1455,11 @@ public final class Dialogs implements Listener {
                 .tooltip(tooltip)
                 .width(width)
                 .action(DialogAction.customClick((view, audience) -> player.getScheduler().run(plugin, task -> {
+                    long before = opened.getOrDefault(player.getUniqueId(), 0L);
                     if (player.hasPermission(ObjectService.PERMISSION)) action.accept(view);
+                    player.getScheduler().runDelayed(plugin, later -> {
+                        if (opened.getOrDefault(player.getUniqueId(), 0L) == before) player.closeDialog();
+                    }, null, settings.get().dialogCloseDelayTicks());
                 }, null), options))
                 .build();
     }
@@ -1479,15 +1487,16 @@ public final class Dialogs implements Listener {
     private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
                       List<ActionButton> buttons, int columns) {
         ActionButton exit = page.parent() == null
-                ? ActionButton.builder(label("close")).tooltip(tip("button.close"))
-                .width(settings.get().dialogButtonWidth()).build()
+                ? button(player, label("close"), tip("button.close"), view -> player.closeDialog())
                 : button(player, label("back"), tip("button.back"), view -> render(player, page.parent()));
         DialogType type = Page.pinsSave(inputs.size(), buttons.size())
                 ? DialogType.confirmation(buttons.get(0), exit)
                 : DialogType.multiAction(buttons, exit, columns);
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(title).canCloseWithEscape(true).body(body).inputs(inputs).build())
+                .base(DialogBase.builder(title).canCloseWithEscape(true).pause(false).afterAction(AFTER_CLICK)
+                        .body(body).inputs(inputs).build())
                 .type(type));
+        opened.merge(player.getUniqueId(), 1L, Long::sum);
         player.showDialog(dialog);
     }
 }
