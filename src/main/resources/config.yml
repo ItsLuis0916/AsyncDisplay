@@ -45,6 +45,8 @@ bedrock:
 
 commands:
   console-wait-millis: 1500
+  npc: true
+  hologram: true
 
 debug:
   perf-seconds: 30
