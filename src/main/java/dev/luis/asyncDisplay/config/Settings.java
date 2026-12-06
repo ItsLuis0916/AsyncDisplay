@@ -314,6 +314,10 @@ public final class Settings {
         return Math.max(1, integer("dialog.objects-per-page", 20));
     }
 
+    public long dialogCloseDelayTicks() {
+        return Math.max(1, integer("dialog.close-delay-ticks", 4));
+    }
+
     public int dialogMinutes() {
         return Math.max(1, integer("dialog.callback-minutes", 30));
     }

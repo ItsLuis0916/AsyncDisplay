@@ -526,6 +526,7 @@ editor:
   actionbar-ticks: 10
 
 dialog:
+  close-delay-ticks: 4
   input-width: 300
   button-width: 150
   columns: 2
