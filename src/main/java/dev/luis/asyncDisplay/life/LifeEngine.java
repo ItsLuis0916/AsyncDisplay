@@ -30,7 +30,7 @@ public final class LifeEngine {
     public record Stats(int objects, int watching, int running, int checks, int changes, long micros) {
     }
 
-    private record Click(String name, UUID viewer, Trigger trigger, double distance) {
+    private record Click(String name, UUID viewer, boolean left, double distance) {
     }
 
     public record Aim(String name, double distance) {
@@ -95,7 +95,7 @@ public final class LifeEngine {
                         idles = true;
                         if (reaction.everyMillis() > 0L) clocks[slot] = new IdleClock(reaction.everyMillis(), now);
                     }
-                    case LEFT_CLICK, RIGHT_CLICK -> clicks = true;
+                    case LEFT_CLICK, RIGHT_CLICK, CLICK -> clicks = true;
                 }
                 reach = Math.max(reach, reaction.range());
             }
@@ -154,10 +154,9 @@ public final class LifeEngine {
         String root = roots.getOrDefault(name, name);
         Subject subject = subjects.get(root);
         if (subject == null) return false;
-        Trigger trigger = left ? Trigger.LEFT_CLICK : Trigger.RIGHT_CLICK;
         for (Reaction reaction : subject.reactions) {
-            if (reaction.trigger() != trigger || distance > reaction.range()) continue;
-            clicks.add(new Click(root, viewer, trigger, distance));
+            if (!reaction.trigger().clicks(left) || distance > reaction.range()) continue;
+            clicks.add(new Click(root, viewer, left, distance));
             return true;
         }
         return false;
@@ -424,8 +423,8 @@ public final class LifeEngine {
             double leftRange = 0.0D;
             double rightRange = 0.0D;
             for (Reaction reaction : subject.reactions) {
-                if (reaction.trigger() == Trigger.LEFT_CLICK) leftRange = Math.max(leftRange, reaction.range());
-                else if (reaction.trigger() == Trigger.RIGHT_CLICK) rightRange = Math.max(rightRange, reaction.range());
+                if (reaction.trigger().clicks(true)) leftRange = Math.max(leftRange, reaction.range());
+                if (reaction.trigger().clicks(false)) rightRange = Math.max(rightRange, reaction.range());
             }
             next.add(new Aimable(entry.getKey(), subject.parts.clone(), leftRange, rightRange));
             left = Math.max(left, leftRange);
@@ -515,7 +514,7 @@ public final class LifeEngine {
             if (presence == null) continue;
             for (int slot = 0; slot < subject.reactions.size(); slot++) {
                 Reaction reaction = subject.reactions.get(slot);
-                if (reaction.trigger() == click.trigger() && click.distance() <= reaction.range()) {
+                if (reaction.trigger().clicks(click.left()) && click.distance() <= reaction.range()) {
                     start(subject, presence, slot, now);
                 }
             }

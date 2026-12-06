@@ -285,6 +285,7 @@ reactions:
 | `LEAVE` | A player leaves the range |
 | `LEFT_CLICK` | A player left clicks it |
 | `RIGHT_CLICK` | A player right clicks it |
+| `CLICK` | A player left or right clicks it (one reaction, one cooldown for both; `ANY_CLICK` is read as `CLICK`) |
 | `IDLE` | Continuously, or every `every-millis` |
 
 ### Effects
@@ -292,7 +293,7 @@ reactions:
 | Effect | Does | Main keys |
 |---|---|---|
 | `POP` | Scales the object up | `scale` |
-| `GLOW` | Glow colour | `color` |
+| `GLOW` | Glow colour | `color`: a colour name (`aqua`, `red`, ...) or `#RRGGBB` |
 | `TEXT` | Replaces the text | `text` |
 | `BOB` | Floats up and down | `height`, `period-millis` |
 | `SPIN` | Turns | `period-millis` |
@@ -312,7 +313,7 @@ reactions:
 
 Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown. Defaults are under `life` in `config.yml`.
 
-`LEFT_CLICK` and `RIGHT_CLICK` work from further away than vanilla reach: a swing or use in the air checks the line of sight
+`LEFT_CLICK`, `RIGHT_CLICK` and `CLICK` work from further away than vanilla reach: a swing or use in the air checks the line of sight
 against the object up to `range` blocks (default `life.click.range`, 12), and a solid block in between stops it. A click that
 already hit the object counts once, and every reaction of that click runs (for example `MESSAGE` and `SOUND` together),
 each with its own `range` and `cooldown-millis`. The client only reports a right click in the air while an item is in the hand,
@@ -338,6 +339,18 @@ reactions:
 ```
 
 The second line removes row 4.
+
+`CLICK` saves writing the same reaction twice; it runs next to `LEFT_CLICK` or `RIGHT_CLICK` reactions on the same object,
+each reaction once per click. Fancy NPC imports turn `ANY_CLICK` actions into `CLICK` reactions.
+
+```yaml
+reactions:
+  - { trigger: CLICK, effect: MESSAGE, value: ["<#00BFFC><b>DISCORD</b>", "<white>discord.example.net"], cooldown-millis: 3000 }
+  - { trigger: LOOK, effect: GLOW, color: "#00BFFC" }
+```
+
+A hex `color` is exact on model parts, holograms and rig NPCs (display glow colour). NPCs without a rig (also past
+`npc.rig.lod-distance`) and Bedrock players glow in a team colour, so they get the nearest of the 16 chat colours.
 
 `POP` on a player or mob NPC without a rig changes the scale attribute, which the client does not interpolate. It grows in small eased steps over `life.defaults.attribute-scale-ticks` (default 8); rigged NPCs, models and holograms interpolate on the client over `life.defaults.transition-ticks`.
 

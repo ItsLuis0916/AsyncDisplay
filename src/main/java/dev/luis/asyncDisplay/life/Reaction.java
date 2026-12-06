@@ -41,21 +41,21 @@ public record Reaction(Trigger trigger,
 
     public static boolean clicks(ConfigurationSection root) {
         for (Map<?, ?> raw : root.getMapList(KEY)) {
-            Trigger trigger = parse(Trigger.class, raw.get("trigger"));
-            if (trigger == Trigger.LEFT_CLICK || trigger == Trigger.RIGHT_CLICK) return true;
+            Trigger trigger = Trigger.parse(raw.get("trigger"));
+            if (trigger != null && trigger.click()) return true;
         }
         return false;
     }
 
     public static Reaction read(Map<?, ?> raw, LifeSettings settings) {
-        Trigger trigger = parse(Trigger.class, raw.get("trigger"));
+        Trigger trigger = Trigger.parse(raw.get("trigger"));
         Effect effect = parse(Effect.class, raw.get("effect"));
         if (trigger == null || effect == null) return null;
         double fallbackRange = switch (trigger) {
             case LOOK, LOOK_AWAY -> settings.lookRange();
             case NEAR, LEAVE -> settings.nearRadius();
             case IDLE -> settings.idleRadius();
-            case LEFT_CLICK, RIGHT_CLICK -> settings.clickRange();
+            case LEFT_CLICK, RIGHT_CLICK, CLICK -> settings.clickRange();
         };
         double range = number(raw, "range", 0.0D);
         long every = (long) Math.max(0.0D, number(raw, "every-millis", 0.0D));

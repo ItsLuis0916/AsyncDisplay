@@ -7,6 +7,7 @@ import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.sound.Sounds;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -64,7 +65,7 @@ public final class PlayerEffects implements Effects {
         }
         Object data = null;
         if (particle.getDataType() == Particle.DustOptions.class) {
-            NamedTextColor color = NamedTextColor.NAMES.value(reaction.color());
+            TextColor color = GlowColors.exact(reaction.color());
             data = new Particle.DustOptions(Color.fromRGB(color == null ? NamedTextColor.WHITE.value() : color.value()),
                     1.0F);
         } else if (particle.getDataType() != Void.class) {

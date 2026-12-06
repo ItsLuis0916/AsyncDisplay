@@ -177,6 +177,8 @@ types:
     - block
   model:
     - model
+  glow:
+    - reactions.*.color
   color:
     - style.background
     - animation.text-effect.color
@@ -185,13 +187,11 @@ types:
 
 options:
   - keys: [reactions.*.trigger]
-    values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE]
+    values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, ANY_CLICK, IDLE]
   - keys: [reactions.*.effect]
     values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG]
   - keys: [reactions.*.when]
     values: [ALWAYS, ALONE]
-  - keys: [reactions.*.color]
-    values: [black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white]
   - keys: [collision.mode]
     values: ["OFF", BOX, PARTS]
   - keys: [pose]

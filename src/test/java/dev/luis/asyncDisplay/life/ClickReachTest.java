@@ -1,10 +1,13 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.editor.ValueCheck;
 import dev.luis.asyncDisplay.interact.ClickGate;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.store.YamlPaths;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -39,7 +42,7 @@ class ClickReachTest {
                 }));
     }
 
-    private static final class Fake implements Stage {
+    private static class Fake implements Stage {
         private final Map<String, Target> targets = new HashMap<>();
         private final Object handle = new Object();
 
@@ -198,6 +201,135 @@ class ClickReachTest {
         assertEquals(0.0D, setup.engine().reach(true));
         setup.tick(400L);
         assertNotNull(setup.engine().aim(setup.world(), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, true, 12.0D));
+    }
+
+    @Test
+    void clickTriggerRunsOnLeftAndRightWithOneCooldown() throws Exception {
+        Setup setup = setup("- {trigger: CLICK, effect: MESSAGE, value: hi, cooldown-millis: 1000}\n");
+        assertTrue(setup.engine().click("sign", setup.player(), true));
+        setup.tick(100L);
+        assertEquals(List.of("MESSAGE"), setup.played());
+        assertTrue(setup.engine().click("sign", setup.player(), false));
+        setup.tick(200L);
+        assertEquals(1, setup.played().size());
+        assertTrue(setup.engine().click("sign", setup.player(), false));
+        setup.tick(1200L);
+        assertEquals(2, setup.played().size());
+        assertTrue(setup.engine().click("sign", setup.player(), true));
+        setup.tick(1300L);
+        assertEquals(2, setup.played().size());
+        assertTrue(setup.engine().click("sign", setup.player(), true));
+        setup.tick(2300L);
+        assertEquals(List.of("MESSAGE", "MESSAGE", "MESSAGE"), setup.played());
+    }
+
+    @Test
+    void clickAndLeftClickBothRunOncePerClick() throws Exception {
+        Setup setup = setup("""
+                - {trigger: CLICK, effect: MESSAGE, value: hi}
+                - {trigger: LEFT_CLICK, effect: SOUND, value: minecraft:block.note_block.hat}
+                """);
+        assertTrue(setup.engine().click("sign", setup.player(), true));
+        assertTrue(setup.engine().click("sign", setup.player(), true, 2.0D));
+        setup.tick(100L);
+        assertEquals(List.of("MESSAGE", "SOUND"), setup.played());
+        assertTrue(setup.engine().click("sign", setup.player(), false));
+        setup.tick(5000L);
+        assertEquals(List.of("MESSAGE", "SOUND", "MESSAGE"), setup.played());
+    }
+
+    @Test
+    void clickTriggerAimsFromEightBlocksWithBothButtons() throws Exception {
+        Setup setup = setup("- {trigger: CLICK, effect: MESSAGE, value: hi}\n");
+        assertEquals(12.0D, setup.engine().reach(true));
+        assertEquals(12.0D, setup.engine().reach(false));
+        for (boolean left : new boolean[]{true, false}) {
+            LifeEngine.Aim aim = setup.engine().aim(setup.world(), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, left, 12.0D);
+            assertNotNull(aim);
+            assertEquals(7.5D, aim.distance(), 1.0E-9D);
+        }
+        assertTrue(setup.engine().click("sign", setup.player(), false, 7.5D));
+        setup.tick(100L);
+        assertEquals(List.of("MESSAGE"), setup.played());
+    }
+
+    @Test
+    void anyClickIsReadAsClick() throws Exception {
+        assertEquals(Trigger.CLICK, Trigger.parse("any-click"));
+        assertEquals(Trigger.CLICK, Trigger.parse("CLICK"));
+        assertNull(Trigger.parse("double_click"));
+        Reaction reaction = Reaction.read(Map.of("trigger", "ANY_CLICK", "effect", "MESSAGE", "value", "x"), SETTINGS);
+        assertEquals(Trigger.CLICK, reaction.trigger());
+        assertEquals(12.0D, reaction.range());
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString("reactions:\n- {trigger: ANY_CLICK, effect: SOUND, value: x}\n");
+        assertTrue(Reaction.clicks(config));
+        assertTrue(Trigger.CLICK.clicks(true) && Trigger.CLICK.clicks(false));
+        assertFalse(Trigger.LEFT_CLICK.clicks(false) || Trigger.RIGHT_CLICK.clicks(true));
+    }
+
+    @Test
+    void hexGlowIsExactOnDisplaysAndNearestForTeams() {
+        assertEquals(0x00BFFC, GlowColors.exact("#00BFFC").value());
+        assertEquals(0x00BFFC, GlowColors.exact("#00bffc").value());
+        assertEquals(NamedTextColor.AQUA, GlowColors.exact("aqua"));
+        assertEquals(NamedTextColor.nearestTo(TextColor.color(0x00BFFC)), GlowColors.nearest("#00BFFC"));
+        assertEquals(NamedTextColor.RED, GlowColors.nearest("red"));
+        assertNull(GlowColors.exact("#00BFF"));
+        assertNull(GlowColors.exact("blurple"));
+        assertNull(GlowColors.nearest(null));
+    }
+
+    @Test
+    void hexGlowShowsWhileLookingAndGoesAway() throws Exception {
+        World world = fake(World.class, Map.of());
+        Map<UUID, Overlay> shown = new HashMap<>();
+        Fake stage = new Fake() {
+            @Override
+            public void show(String name, UUID viewer, Overlay overlay) {
+                shown.put(viewer, overlay);
+            }
+        };
+        stage.targets.put("sign", new Target(world, BOX, 48.0F));
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        List<DisplayObject> objects = List.of(DisplayObject.parse("sign",
+                "type: NPC\nposition: {world: w, x: 0, y: 0, z: 5}\nreactions:\n"
+                        + "- {trigger: LOOK, effect: GLOW, color: '#00BFFC'}\n"));
+        UUID uuid = UUID.randomUUID();
+        Player player = fake(Player.class, Map.of("getUniqueId", uuid));
+        Map<UUID, Viewer> online = new HashMap<>();
+        online.put(uuid, new Viewer(player, new Location(world, 0.0D, 1.0D, 1.0D, 0.0F, 0.0F), false));
+        for (int tick = 0; tick < 10; tick++) engine.tick(objects, online, List.of(), tick * 50L, 1);
+        assertEquals("#00bffc", shown.get(uuid).glow());
+        assertEquals(0x00BFFC, GlowColors.exact(shown.get(uuid).glow()).value());
+        online.put(uuid, new Viewer(player, new Location(world, 0.0D, 1.0D, 1.0D, 180.0F, 0.0F), false));
+        for (int tick = 10; tick < 40; tick++) engine.tick(objects, online, List.of(), tick * 50L, 1);
+        assertNull(shown.get(uuid).glow());
+        online.put(uuid, new Viewer(player, new Location(world, 0.0D, 1.0D, 1.0D, 0.0F, 0.0F), false));
+        for (int tick = 40; tick < 50; tick++) engine.tick(objects, online, List.of(), tick * 50L, 1);
+        assertEquals("#00bffc", shown.get(uuid).glow());
+    }
+
+    @Test
+    void glowColourCheckAcceptsNamesAndHex() throws Exception {
+        YamlConfiguration schema = new YamlConfiguration();
+        try (java.io.Reader reader = new java.io.InputStreamReader(
+                ClickReachTest.class.getResourceAsStream("/schema.yml"), java.nio.charset.StandardCharsets.UTF_8)) {
+            schema.load(reader);
+        }
+        ValueCheck check = new ValueCheck(schema, null, raw -> true, raw -> true, raw -> true);
+        YamlConfiguration before = new YamlConfiguration();
+        for (String good : List.of("#00BFFC", "aqua")) {
+            YamlConfiguration after = new YamlConfiguration();
+            after.loadFromString("reactions:\n- {trigger: CLICK, effect: GLOW, color: '" + good + "'}\n");
+            assertNull(check.check(before, after), good);
+        }
+        for (String bad : List.of("#00BFF", "blurple")) {
+            YamlConfiguration after = new YamlConfiguration();
+            after.loadFromString("reactions:\n- {trigger: LOOK, effect: GLOW, color: '" + bad + "'}\n");
+            assertEquals("invalid.glow", check.check(before, after).message(), bad);
+        }
     }
 
     @Test
