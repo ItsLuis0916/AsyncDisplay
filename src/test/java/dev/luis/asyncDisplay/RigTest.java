@@ -409,6 +409,31 @@ class RigTest {
     }
 
     @Test
+    void failedUploadsAreRetriedUntilTheyWork(@TempDir Path folder) throws InvalidConfigurationException {
+        RigSettings settings = settings("secret-key");
+        FakeHttp http = new FakeHttp();
+        for (int i = 0; i < 3; i++) {
+            http.replies.add(new MineSkinClient.Transport.Reply(502,
+                    "{\"errors\":[{\"code\":\"bad_gateway\"}]}".getBytes(StandardCharsets.UTF_8)));
+        }
+        AtomicLong clock = new AtomicLong(1_000_000L);
+        List<String> warnings = new ArrayList<>();
+        RigSkins skins = new RigSkins(folder, () -> settings, new MineSkinClient(http, () -> settings), clock::get,
+                (key, name) -> warnings.add(key), null);
+        Texture source = new Texture("retry-value", "retry-signature");
+        assertNull(skins.prepare(source, skin(64), false));
+        int guard = 0;
+        while (skins.queued() > 0 && guard++ < 100) {
+            long wait = skins.pump();
+            if (wait > 0L) clock.addAndGet(wait);
+        }
+        assertEquals(0, skins.queued());
+        assertEquals(13, http.posts.get());
+        assertNotNull(skins.prepare(source, skin(64), false));
+        assertFalse(warnings.isEmpty());
+    }
+
+    @Test
     void withoutAKeyTheRigWarnsOnceAndStaysAPlayerNpc(@TempDir Path folder) throws InvalidConfigurationException {
         RigSettings settings = settings("");
         FakeHttp http = new FakeHttp();

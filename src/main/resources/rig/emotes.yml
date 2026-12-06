@@ -352,14 +352,19 @@ emotes:
     bones:
       right-arm:
         - { at: 0, rotate: [ 0, 0, 0 ] }
-        - { at: 8, rotate: [ -100, -28, 0 ], ease: EASE_OUT }
-        - { at: 68, rotate: [ -100, -28, 0 ] }
+        - { at: 8, rotate: [ -140, 40, 0 ], ease: EASE_OUT }
+        - { at: 68, rotate: [ -140, 40, 0 ] }
+        - { at: 80, rotate: [ 0, 0, 0 ] }
+      right-forearm:
+        - { at: 0, rotate: [ 0, 0, 0 ] }
+        - { at: 8, rotate: [ -55, 0, 0 ], ease: EASE_OUT }
+        - { at: 68, rotate: [ -55, 0, 0 ] }
         - { at: 80, rotate: [ 0, 0, 0 ] }
       head:
         - { at: 0, rotate: [ 0, 0, 0 ] }
         - { at: 8, rotate: [ -8, 0, 0 ] }
-        - { at: 28, rotate: [ -8, 35, 0 ] }
-        - { at: 52, rotate: [ -8, -35, 0 ] }
+        - { at: 28, rotate: [ -8, 25, 0 ] }
+        - { at: 52, rotate: [ -8, -25, 0 ] }
         - { at: 68, rotate: [ -8, 0, 0 ] }
         - { at: 80, rotate: [ 0, 0, 0 ] }
       body:
