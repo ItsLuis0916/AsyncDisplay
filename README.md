@@ -62,6 +62,8 @@ Tool materials and item models are under `editor.tools` in `config.yml`, names a
 
 **Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the emote you just picked on that NPC, only for you, and reopens the page with your unsaved choices. An NPC without a rig plays what it would really play (for example a swing) and the page says so. The Emotes page plays an emote right away.
 
+Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions, waypoints) has a **Lines** button. It opens the lines one at a time: the list on top is numbered and shows each line rendered like in game (colours, bold, heads, placeholders filled in for you), the chosen line is marked. Type into the line, pick another line with the slider and use **Add**, **Remove**, **Move up**, **Move down** or **Go to line**; **Save** writes all lines and goes back. Colour fields show a swatch of the current colour and of every preset; the glow colour of a `GLOW` reaction is picked from a small palette (names plus Discord blue and Store green) or typed as a name or `#RRGGBB`.
+
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it closes. Input that was not saved is discarded.
 
 ### Grid and Center
