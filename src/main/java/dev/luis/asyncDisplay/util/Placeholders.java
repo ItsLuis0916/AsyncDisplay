@@ -42,7 +42,7 @@ public final class Placeholders {
     }
 
     public static boolean shares(String raw) {
-        return available && sharesToken(raw);
+        return available && !Conditions.marked(raw) && sharesToken(raw);
     }
 
     public static boolean sharesToken(String raw) {
@@ -80,7 +80,7 @@ public final class Placeholders {
 
     public static boolean has(String raw) {
         if (raw == null) return false;
-        if (raw.contains(PLAYER)) return true;
+        if (raw.contains(PLAYER) || Conditions.marked(raw)) return true;
         if (!available) return false;
         int first = raw.indexOf('%');
         return first >= 0 && raw.indexOf('%', first + 1) > first;
@@ -89,7 +89,7 @@ public final class Placeholders {
     public static String apply(Player viewer, String raw) {
         if (raw == null || raw.isEmpty()) return "";
         Perf.placeholder();
-        String value = raw.replace(PLAYER, viewer.getName());
+        String value = Conditions.filter(viewer, raw).replace(PLAYER, viewer.getName());
         return available ? PlaceholderAPI.setPlaceholders(viewer, value) : value;
     }
 }

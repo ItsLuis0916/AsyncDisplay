@@ -1131,10 +1131,12 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Trigger settings"
     state:
       - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|auto}"
+      - "<gray>Only if: a permission like perm:name or !perm:name, or a placeholder like %vault_eco_balance% >= 1000"
     fields:
       - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
       - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
       - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
+      - { key: if, type: text, label: "Only if, empty = always" }
 
   reactioneffect:
     title: "<#00B0FF>{name} <gray>▷ Content"
