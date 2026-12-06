@@ -102,6 +102,9 @@ symbols:
     lines: "<sprite:items:item/flower_banner_pattern>"
     copystyle: "<sprite:items:item/ink_sac>"
     copyrun: "<sprite:items:item/black_dye>"
+    spawn: "<sprite:items:item/villager_spawn_egg>"
+    spawncreate: "<sprite:items:item/end_crystal>"
+    symbol: "<sprite:items:item/firework_star>"
     selectline: "<sprite:items:item/trial_key>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
@@ -170,6 +173,11 @@ intros:
   copy:
     - "<gray>Copies from <white>{name} <gray>to the objects you name."
     - "<gray>All targets change in one step, /display undo takes it back."
+  spawn:
+    - "<gray>A spawn NPC with a hologram above it, in one step."
+    - "<gray>Looking makes it glow, pop and ring, coming near plays the emote, a click runs the command or sends the message."
+  symbols:
+    - "<gray>Click a symbol to use it for the title."
   deletetemplate:
     - "<gray>Your own templates. Deleted ones go to the trash folder."
   create:
@@ -275,6 +283,18 @@ tooltips:
     copyrun:
       - "<gray>Copies from <white>{name}"
       - "<gray>One undo step for all targets"
+    spawn:
+      - "<gray>NPC plus hologram plus reactions in one step"
+      - "<gray>Like the Discord NPC at spawn"
+    spawncreate:
+      - "<gray>Creates the NPC in front of you"
+      - "<gray>and the hologram above it"
+    symbol:
+      - "<gray>Opens the symbol list"
+      - "<gray>Your entries stay as they are"
+    pick:
+      - "<white>{name}"
+      - "<gray>Uses it next to the title"
     lines:
       - "<gray>Opens these lines one by one, numbered"
       - "<gray>with a preview like in game"
