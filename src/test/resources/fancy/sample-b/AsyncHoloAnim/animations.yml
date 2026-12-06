@@ -1,0 +1,122 @@
+holograms:
+  tips_hologram:
+    enabled: true
+    loop: true
+    random-order: false
+    transition:
+      type: SLIDE
+      direction: DOWN
+      duration-millis: 1100
+      distance: 1.3
+      easing: LINEAR
+      enter-direction: DOWN
+      enter-distance: 1.2
+      fade: true
+      fade-portion: 1.0
+      fade-millis: 550
+      fade-easing: LINEAR
+    scale: 1.4
+    lines:
+      per-line: true
+      row-spacing: 0.28
+      row-start-offset: 0.0
+      row-delay-millis: 90
+    bar:
+      mode: BAR
+      offset-y: 0.2
+      half-width: 1.0
+      grow: BOTH
+      offset-x: 0.0
+      thickness: 3.0
+      row: 3
+      follow-frame-color: true
+      length: 1.0
+      text-shadow: false
+      animate: true
+      background: <#4D4D4D><st>                    </st>
+      foreground: <#B716FA><st>                    </st>
+      dot-count: 10
+      dot-symbol: ⏺
+      dot-separator: ' '
+      dot-shown-color: <#B716FA>
+      dot-pending-color: <dark_gray>
+    sound:
+      enabled: true
+      key: minecraft:block.note_block.hat
+      volume: 0.35
+      pitch-min: 1.6
+      pitch-max: 2.0
+      radius: 16.0
+    frames:
+    - text:
+      - '&#00d764☀ &lCOPPER7 SILVER7 &#00d764☀'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fOrchard7 &#00d764/orchard5 &fquartz1 river5 quartz7 maple5'
+      - '&fcopper5 stone3 silver5 willow7 summit7'
+      - '&7'
+      - '&7&n/valley7'
+      duration-millis: 7000
+    - text:
+      - '&#B716FA💡 &lHARBOR4 &#B716FA💡'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fEmber7 kestrel4 maple3 frost7 grove7 &#B716FA/quartz4'
+      - '&fmaple1 orchard3 maple5 orchard4'
+      - '&7'
+      - '&7&n/haven7'
+      duration-millis: 7000
+    - text:
+      - '&#8bf808$ &lIRIS7 JUNIPER7 &#8bf808$'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fRiver2 willow2 cloud6 harbor5 maple3 &#8bf808/river2'
+      - '&fmaple1 kestrel7 kestrel juniper7 lumen7'
+      - '&7'
+      - '&7&n/marble7'
+      duration-millis: 7000
+    - text:
+      - '&#ff8121$ &lNECTAR7 &#ff8121$'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fPine1 silver5 bravo garden1 kestrel &#ff8121/lantern2'
+      - '&fcopper2 alpha8 cloud2 silver5 &#ff8121/bravo2'
+      - '&7'
+      - '&7&n/bravo8'
+      duration-millis: 7000
+    - text:
+      - '&#88f545⚡ &lVALLEY3 &#88f545⚡'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fRiver8 stone1 maple1 garden2 valley3'
+      - '&famber2 iris6 marble1 &#88f545stone8 maple8'
+      - '&7'
+      - '&7&n/cloud8 amber8'
+      duration-millis: 7000
+    - text:
+      - '&#F90000🛡 &lCEDAR8 &#F90000🛡'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fHarbor8 willow2 meadow8 alpha3 cedar2 &#F900001pine81'
+      - '&fmaple1 quartz kestrel willow lumen7'
+      - '&7'
+      - '&7&n/copper8'
+      duration-millis: 7000
+    - text:
+      - '&#619efa✉ &lIRIS1 &#619efa✉'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fSilver8 summit1 &#619efavalley1 &fmarble1 garden8,'
+      - '&ffrost1 maple1 lantern8'
+      - '&7'
+      - '&7&n/orchard8'
+      duration-millis: 7000
+    - text:
+      - '&#03fc94🌊 &lRIVER1 &#03fc94🌊'
+      - '&7garden7 lantern7'
+      - '&7'
+      - '&fQuartz8 willow8, cedar3 maple1 cloud1'
+      - '&fmaple3 cedar2 garden3 silver5 summit1 &#03fc94lumen'
+      - '&7'
+      - '&#B716FA&nlumen.amber7.cedar7'
+      duration-millis: 7000

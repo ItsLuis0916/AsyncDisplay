@@ -1,0 +1,688 @@
+version: 2 # DO NOT CHANGE
+holograms:
+  npc_store:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 96.5
+      y: 55.04999923706055
+      z: 184.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#7EEB0B>$ <bold>KESTREL LUMEN</bold></#7EEB0B>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#7EEB0B>Bravo1:</#7EEB0B>
+    - River1, stone1 maple1 cloud1 amber1 cedar1.
+    - Harbor1 meadow1 pine1 copper1 kestrel silver1 garden1.
+    - ''
+    - '<#7EEB0B>⚓ </#7EEB0B>Lantern1: <#7EEB0B>/lumen</#7EEB0B>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 willow1 kestrel lumen ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_discord:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 116.5
+      y: 55.04999923706055
+      z: 184.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#00BFFC>🌊 <bold>SUMMIT1 VALLEY1</bold></#00BFFC>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#00BFFC>Bravo1:</#00BFFC>
+    - Ember1, frost1 maple1 grove1.
+    - Kestrel haven1 iris1 juniper1 kestrel1 lumen1.
+    - ''
+    - '<#00BFFC>⚓ </#00BFFC>Lantern1: <#00BFFC>/valley1</#00BFFC>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> marble1 kestrel nectar1 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_shop:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 93.5
+      y: 55.04999923706055
+      z: 194.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#00B0FF>⚑ <bold>ALPHA2 BRAVO2</bold></#00B0FF>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#00B0FF>Bravo1:</#00B0FF>
+    - Pine1 maple1 river2 stone2, maple2 maple1 cloud2
+    - amber2 cedar2 harbor2 meadow2, pine2 copper2 silver2.
+    - ''
+    - '<#00B0FF>⚓ </#00B0FF>Lantern1: <#00B0FF>/bravo2</#00B0FF>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 garden2 kestrel bravo2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_auction:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 120.5
+      y: 55.04999923706055
+      z: 194.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#8a2be2>🔥 <bold>LANTERN2 ORCHARD2</bold></#8a2be2>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#8a2be2>Bravo1:</#8a2be2>
+    - Quartz2 willow2 summit2 meadow2 maple1 valley2 kestrel
+    - ember2 frost2 garden1 grove2 meadow1 haven2.
+    - ''
+    - '<#8a2be2>⚓ </#8a2be2>Lantern1: <#8a2be2>/iris2</#8a2be2>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 juniper2 kestrel kestrel2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_sell:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 96.5
+      y: 55.04999923706055
+      z: 204.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#00B0FF>☀ <bold>LUMEN2 RIVER2</bold></#00B0FF>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#00B0FF>Bravo1:</#00B0FF>
+    - Marble2 willow2 nectar2 alpha3 bravo3 orchard1
+    - maple1 river3 stone3 maple3 kestrel cloud3.
+    - ''
+    - '<#00B0FF>⚓ </#00B0FF>Lantern1: <#00B0FF>/river2</#00B0FF>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 river2 harbor1 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_kits:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 116.5
+      y: 55.04999923706055
+      z: 204.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#cd8bff>🗡 <bold>AMBER3 CEDAR3</bold></#cd8bff>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#cd8bff>Bravo1:</#cd8bff>
+    - Harbor3 cloud2 garden1 cedar2 meadow3, pine3 marble1
+    - copper3, silver3 maple3 cedar2 garden3.
+    - ''
+    - '<#cd8bff>⚓ </#cd8bff>Lantern1: <#cd8bff>/lantern3</#cd8bff>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 orchard3 willow2 lantern3 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_crates:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 106.5
+      y: 55.04999923706055
+      z: 208.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#fcd80e>⚑ <bold>QUARTZ3 WILLOW3</bold></#fcd80e>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#fcd80e>Bravo1:</#fcd80e>
+    - Summit3 valley3, ember3 maple3 frost3 summit2
+    - grove3 haven3 maple1 frost3 summit2 iris3.
+    - ''
+    - '<#fcd80e>⚓ </#fcd80e>Lantern1: <#fcd80e>/valley3</#fcd80e>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 juniper3 kestrel3 quartz3 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_settings:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 112.5
+      y: 55.04999923706055
+      z: 101.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#ff540a>🏹 <bold>LUMEN3</bold></#ff540a>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#ff540a>Bravo1:</#ff540a>
+    - Marble3, nectar3, alpha4, bravo4
+    - river4 stone4 garden1 maple1 maple4 cedar1.
+    - ''
+    - '<#ff540a>⚓ </#ff540a>Lantern1: <#ff540a>/cloud4</#ff540a>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 amber4 cedar4 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_team:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 112.5
+      y: 55.04999923706055
+      z: 112.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#ff264e>⚑ <bold>HARBOR4</bold></#ff264e>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#ff264e>Bravo1:</#ff264e>
+    - Meadow4 maple3 cedar2 pine4, copper4 cedar2 silver4 maple1
+    - garden4 kestrel lantern4 orchard4.
+    - ''
+    - '<#ff264e>⚓ </#ff264e>Lantern1: <#ff264e>/quartz4</#ff264e>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 willow4 cedar2 quartz4 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_media:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 112.5
+      y: 55.04999923706055
+      z: 121.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#ff005d>🎥 <bold>SUMMIT4 VALLEY4</bold></#ff005d>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#ff005d>Bravo1:</#ff005d>
+    - Ember4, frost4 copper2 grove4 haven4 iris4 maple1
+    - juniper4 kestrel4 kestrel lumen4 garden3.
+    - ''
+    - '<#ff005d>⚓ </#ff005d>Lantern1: <#ff005d>/lumen4</#ff005d>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> marble1 kestrel marble4 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_leaderboards:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 100.5
+      y: 55.04999923706055
+      z: 141.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#ff005d>⌛ <bold>KESTREL NECTAR4</bold></#ff005d>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#ff005d>Bravo1:</#ff005d>
+    - Alpha, alpha5, valley bravo5.
+    - River5 kestrel1 stone5 meadow1 maple5.
+    - ''
+    - '<#ff005d>⚓ </#ff005d>Lantern1: <#ff005d>/cloud5</#ff005d>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 garden2 kestrel lantern4 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  npc_rtp:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 94.5
+      y: 56.04999923706055
+      z: 98.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#9bff00>⚓ <bold>AMBER5 KESTREL CEDAR5</bold></#9bff00>
+    - <gray><italic>[marble nectar alpha1]</italic></gray>
+    - ''
+    - <#9bff00>Bravo1:</#9bff00>
+    - Bravo3 orchard1 harbor5 meadow1 meadow5 pine5
+    - stone2 kestrel1, copper5 silver5 garden5 lantern5.
+    - ''
+    - '<#9bff00>⚓ </#9bff00>Lantern1: <#9bff00>/orchard5</#9bff00>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ORCHARD1</underlined></bold></#f6cd01><#f6cd01> quartz1 quartz5 willow5 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  crate_common:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 54.5
+      y: 55.20000076293945
+      z: 147.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#9dff4d>⚑ <bold>SUMMIT5 QUARTZ3</bold></#9dff4d>
+    - <gray><italic>[valley5 alpha1]</italic></gray>
+    - ''
+    - <#9dff4d>Bravo1:</#9dff4d>
+    - Kestrel bravo3 ember5 frost5 maple3.
+    - Grove5 cloud2, haven5 iris5.
+    - ''
+    - '<#9dff4d>⚑ </#9dff4d>Willow2 stone1: <#9dff4d><underlined>%asynccrates_keys_common%</underlined></#9dff4d>'
+    - '<#9dff4d>☀ </#9dff4d>Juniper5 kestrel5: <#9dff4d>Grove & lumen5</#9dff4d>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>MARBLE5</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Nectar5 ◁</#f6cd01>
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ALPHA6</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Garden2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  crate_spawner:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 46.5
+      y: 55.20000076293945
+      z: 145.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#A855F7>⚑ <bold>BRAVO6 QUARTZ3</bold></#A855F7>
+    - <gray><italic>[valley5 alpha1]</italic></gray>
+    - ''
+    - <#A855F7>Bravo1:</#A855F7>
+    - River6 pine5 kestrel3 stone6, maple6 kestrel
+    - cloud6 amber6 cedar6 harbor6 meadow1 meadow6.
+    - ''
+    - '<#A855F7>⚑ </#A855F7>Willow2 stone1: <#A855F7><underlined>%asynccrates_keys_spawner%</underlined></#A855F7>'
+    - '<#A855F7>☀ </#A855F7>Juniper5 kestrel5: <#A855F7>Lumen & pine6</#A855F7>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>MARBLE5</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Nectar5 ◁</#f6cd01>
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ALPHA6</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Garden2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  crate_redstone:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 50.5
+      y: 55.20000076293945
+      z: 147.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#ff5300>⚑ <bold>COPPER6 QUARTZ3</bold></#ff5300>
+    - <gray><italic>[valley5 alpha1]</italic></gray>
+    - ''
+    - <#ff5300>Bravo1:</#ff5300>
+    - Silver6, garden6 maple1 kestrel lantern6
+    - pine5 kestrel orchard6 quartz6.
+    - ''
+    - '<#ff5300>⚑ </#ff5300>Willow2 stone1: <#ff5300><underlined>%asynccrates_keys_redstone%</underlined></#ff5300>'
+    - '<#ff5300>☀ </#ff5300>Juniper5 kestrel5: <#ff5300>Lumen & pine6</#ff5300>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>MARBLE5</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Nectar5 ◁</#f6cd01>
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ALPHA6</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Garden2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  crate_coral:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 58.5
+      y: 55.20000076293945
+      z: 145.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#FF7F50>⚑ <bold>WILLOW6 QUARTZ3</bold></#FF7F50>
+    - <gray><italic>[valley5 alpha1]</italic></gray>
+    - ''
+    - <#FF7F50>Bravo1:</#FF7F50>
+    - Summit6 harbor5 valley6 ember6 frost6 kestrel
+    - grove6 meadow1 river3 haven6 iris6.
+    - ''
+    - '<#FF7F50>⚑ </#FF7F50>Willow2 stone1: <#FF7F50><underlined>%asynccrates_keys_coral%</underlined></#FF7F50>'
+    - '<#FF7F50>☀ </#FF7F50>Juniper5 kestrel5: <#FF7F50>Lumen & pine6</#FF7F50>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>MARBLE5</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Nectar5 ◁</#f6cd01>
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ALPHA6</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Garden2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  crate_vortex:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 52.460540771484375
+      y: 55.20000076293945
+      z: 123.5177230834961
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#00B0FF>⚑ <bold>JUNIPER6 QUARTZ3</bold></#00B0FF>
+    - <gray><italic>[valley5 alpha1]</italic></gray>
+    - ''
+    - <#00B0FF>Bravo1:</#00B0FF>
+    - Kestrel orchard2 quartz3. Haven5 garden1 kestrel
+    - ember2 kestrel6 lumen6 marble6 nectar6 bravo3.
+    - ''
+    - '<#00B0FF>⚑ </#00B0FF>Willow2 stone1: <#00B0FF><underlined>%asynccrates_keys_vortex%</underlined></#00B0FF>'
+    - '<#00B0FF>☀ </#00B0FF>Juniper5 kestrel5: <#00B0FF>Lumen & pine6</#00B0FF>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>MARBLE5</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Nectar5 ◁</#f6cd01>
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>ALPHA6</underlined></bold></#f6cd01><#f6cd01>-Orchard1 quartz1 Garden2 ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  welcome:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 106.5
+      y: 55.0
+      z: 186.5
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.25
+    scale_y: 1.25
+    scale_z: 1.25
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <#00B0FF>☀ <bold>ALPHA7</bold></#00B0FF>
+    - <gray><italic>[bravo7 river7]</italic></gray>
+    - ''
+    - <#00B0FF>Bravo1:</#00B0FF>
+    - Iris6 stone7 kestrel maple7, kestrel valley3,
+    - kestrel cedar3 maple1 kestrel cloud7 kestrel1 amber5 kestrel cedar5.
+    - ''
+    - '<#7EEB0B>$ </#7EEB0B>Lumen: <#7EEB0B>lumen.amber7.cedar7</#7EEB0B>'
+    - '<#00BFFC>🌊 </#00BFFC>Valley1: <#00BFFC>valley1.harbor7/amber7</#00BFFC>'
+    - ''
+    - <#f6cd01>▷ </#f6cd01><#f6cd01><bold><underlined>MEADOW7 PINE7</underlined></bold></#f6cd01><#f6cd01> ◁</#f6cd01>
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+  leaderboard_top:
+    type: TEXT
+    location:
+      world: worlds_spawn
+      x: 134.5
+      y: 53.099998474121094
+      z: 144.5
+      yaw: -180.0
+      pitch: 0.0
+    visibility_distance: 96
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text: []
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 20
+    background: transparent
+    billboard: vertical
