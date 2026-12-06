@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.life.GlowColors;
+import dev.luis.asyncDisplay.editor.SpawnNpc;
 import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
@@ -102,14 +104,25 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Object>> drafts = new ConcurrentHashMap<>();
     private final Map<UUID, LineSpec> lineSpecs = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, String>> spawnDrafts = new ConcurrentHashMap<>();
+    private final Supplier<Messages> spawnTemplate;
+    private final Supplier<Messages> symbolLibrary;
+    private static final List<String> SPAWN_TEXTS = List.of("name", "title", "own", "symbol", "line1", "line2",
+            "command", "message", "skin");
+    private static final List<String> SPAWN_OPTIONS = List.of("color", "mode", "emote");
+    private static final String COMMAND_MODE = "command";
+    private static final String MESSAGE_MODE = "message";
+    private static final String SPAWN_ENTITY = "player";
     private static final Object DRAFT = new Object();
     private static final String CARRIAGE = "\r";
     private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool");
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, EditorMode editor,
-                   Templates templates) {
+                   Templates templates, Supplier<Messages> spawnTemplate, Supplier<Messages> symbolLibrary) {
         this.templates = templates;
+        this.spawnTemplate = spawnTemplate;
+        this.symbolLibrary = symbolLibrary;
         this.plugin = plugin;
         this.settings = settings;
         this.messages = messages;
@@ -123,6 +136,13 @@ public final class Dialogs implements Listener {
     public void open(Player player, String object) {
         anchors.remove(player.getUniqueId());
         render(player, object == null ? Page.home() : objectPage(object));
+    }
+
+    public void spawn(Player player, String name) {
+        Map<String, String> draft = new HashMap<>();
+        if (name != null && !name.isBlank()) draft.put("name", name.trim().toLowerCase(Locale.ROOT));
+        spawnDrafts.put(player.getUniqueId(), draft);
+        render(player, Page.of(null, Page.SPAWN));
     }
 
     public void browse(Player player, ObjectType type) {
@@ -216,6 +236,8 @@ public final class Dialogs implements Listener {
             case Page.SAVE_TEMPLATE -> showSaveTemplate(player, page, status);
             case Page.DELETE_TEMPLATE -> showDeleteTemplate(player, page, status);
             case Page.LINES -> showLines(player, page, status);
+            case Page.SPAWN -> showSpawn(player, page, status);
+            case Page.SYMBOLS -> showSymbols(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -509,6 +531,7 @@ public final class Dialogs implements Listener {
         opened.remove(event.getPlayer().getUniqueId());
         drafts.remove(event.getPlayer().getUniqueId());
         lineSpecs.remove(event.getPlayer().getUniqueId());
+        spawnDrafts.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -540,6 +563,10 @@ public final class Dialogs implements Listener {
             Position at = anchor != null ? anchor : inFront(player);
             if (content.equals(NPC)) service.createNpc(replies.sender(), name, null, at, then);
             else service.create(replies.sender(), name, content, at, then);
+        }));
+        buttons.add(button(player, label("spawn"), tip("button.spawn"), view -> {
+            spawnDrafts.put(player.getUniqueId(), new HashMap<>());
+            render(player, Page.push(page, Page.of(null, Page.SPAWN)));
         }));
         if (page.parent() == null) buttons.add(objectsButton(player, page));
         send(player, page, messages.get().text("dialog.create-title"), intro(status, "create"), inputs, buttons);
@@ -1303,6 +1330,156 @@ public final class Dialogs implements Listener {
             lineSpecs.put(player.getUniqueId(), sheet);
             render(player, Page.push(page, new Page(page.object(), Page.LINES, sheet.path(), false, 0, null)), saved);
         });
+    }
+
+    private String spawnValue(Map<String, String> draft, String key) {
+        String value = draft.get(key);
+        if (value != null) return value;
+        return spawnTemplate.get().yaml().getString("defaults." + key, "");
+    }
+
+    private void showSpawn(Player player, Page page, Component status) {
+        Map<String, String> draft = spawnDrafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>());
+        int width = settings.get().dialogWidth();
+        int length = settings.get().dialogTextLength();
+        List<DialogInput> inputs = new ArrayList<>();
+        inputs.add(spawnText("name", spawnValue(draft, "name"), width, length));
+        inputs.add(spawnText("title", spawnValue(draft, "title"), width, length));
+
+        List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets-glow");
+        String color = spawnValue(draft, "color");
+        ColorChoice choice = ColorChoice.of(color, presets.stream().map(preset -> String.valueOf(preset.get("value"))).toList());
+        List<SingleOptionDialogInput.OptionEntry> colors = new ArrayList<>();
+        for (Map<?, ?> preset : presets) {
+            String value = String.valueOf(preset.get("value"));
+            colors.add(SingleOptionDialogInput.OptionEntry.create(value,
+                    TextFormat.parse(swatch(value) + preset.get("label")), value.equals(choice.choice())));
+        }
+        inputs.add(DialogInput.singleOption("color", messages.get().text("dialog.spawn.color")
+                .append(TextFormat.parse(" " + swatch(color))), colors).width(width).build());
+        inputs.add(spawnText("own", draft.getOrDefault("own", choice.own()), width, length));
+        inputs.add(spawnText("symbol", spawnValue(draft, "symbol"), width, length));
+        inputs.add(spawnText("line1", spawnValue(draft, "line1"), width, length));
+        inputs.add(spawnText("line2", spawnValue(draft, "line2"), width, length));
+
+        String mode = draft.getOrDefault("mode", COMMAND_MODE);
+        inputs.add(DialogInput.singleOption("mode", messages.get().text("dialog.spawn.mode"), List.of(
+                SingleOptionDialogInput.OptionEntry.create(COMMAND_MODE, messages.get().text("dialog.spawn.mode-command"),
+                        mode.equals(COMMAND_MODE)),
+                SingleOptionDialogInput.OptionEntry.create(MESSAGE_MODE, messages.get().text("dialog.spawn.mode-message"),
+                        mode.equals(MESSAGE_MODE)))).width(width).build());
+        inputs.add(spawnText("command", spawnValue(draft, "command"), width, length));
+        String message = spawnValue(draft, "message");
+        inputs.add(DialogInput.text("message", messages.get().text("dialog.spawn.message")).width(width)
+                .maxLength(Math.max(length, message.length())).initial(message)
+                .multiline(TextDialogInput.MultilineOptions.create(null, settings.get().dialogTextHeight())).build());
+        inputs.add(spawnText("skin", spawnValue(draft, "skin"), width, length));
+
+        String emote = spawnValue(draft, "emote");
+        List<SingleOptionDialogInput.OptionEntry> emotes = new ArrayList<>();
+        for (Emote option : EmoteSupport.playable(EmoteSupport.supported(SPAWN_ENTITY, plugin.getConfig()), true)) {
+            if (option.loop()) continue;
+            emotes.add(SingleOptionDialogInput.OptionEntry.create(option.key(), Component.text(labels().emote(option)),
+                    option.key().equalsIgnoreCase(emote)));
+        }
+        if (!emotes.isEmpty()) {
+            inputs.add(DialogInput.singleOption("emote", messages.get().text("dialog.spawn.emote"), emotes)
+                    .width(width).build());
+        }
+
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(player, label("spawncreate"), tip("button.spawncreate"), view -> createSpawn(player, page,
+                spawnRead(view, draft))));
+        buttons.add(button(player, label("symbol"), tip("button.symbol"), view -> {
+            spawnRead(view, draft);
+            render(player, Page.push(page, Page.of(null, Page.SYMBOLS)));
+        }));
+        send(player, page, iconed("button.spawn", messages.get().text("dialog.spawn.heading")),
+                intro(status, "spawn"), inputs, buttons);
+    }
+
+    private DialogInput spawnText(String key, String value, int width, int length) {
+        return DialogInput.text(key, messages.get().text("dialog.spawn." + key)).width(width)
+                .maxLength(Math.max(length, value.length())).initial(value).build();
+    }
+
+    private Map<String, String> spawnRead(DialogResponseView view, Map<String, String> draft) {
+        for (String key : SPAWN_TEXTS) {
+            String value = view.getText(key);
+            if (value != null) draft.put(key, value.replace(CARRIAGE, ""));
+        }
+        for (String key : SPAWN_OPTIONS) {
+            String value = view.getText(key);
+            if (value != null) draft.put(key, value);
+        }
+        return draft;
+    }
+
+    private void createSpawn(Player player, Page page, Map<String, String> draft) {
+        String name = draft.getOrDefault("name", "").trim().toLowerCase(Locale.ROOT);
+        String own = draft.getOrDefault("own", "").trim();
+        String color = own.isEmpty() ? draft.getOrDefault("color", spawnValue(draft, "color")) : own;
+        if (!color.startsWith("#") && GlowColors.exact(color) == null && GlowColors.exact("#" + color) != null) {
+            color = "#" + color;
+        }
+        if (color.equals(ColorChoice.CUSTOM) || !GlowColors.valid(color)) {
+            render(player, page, bad(messages.get().raw("dialog.spawn.bad-color")));
+            return;
+        }
+        if (!DisplayObject.validName(name)) {
+            render(player, page, bad(messages.get().raw("dialog.spawn.bad-name")));
+            return;
+        }
+        boolean command = COMMAND_MODE.equals(draft.getOrDefault("mode", COMMAND_MODE));
+        String commandText = draft.getOrDefault("command", "").trim();
+        if (commandText.startsWith("/")) commandText = commandText.substring(1);
+        if (command && commandText.isEmpty()) {
+            render(player, page, bad(messages.get().raw("dialog.spawn.bad-command")));
+            return;
+        }
+        Map<String, String> values = new HashMap<>();
+        values.put("name", name);
+        String title = draft.getOrDefault("title", "").trim();
+        values.put("title", title.isEmpty() ? name.toUpperCase(Locale.ROOT) : title);
+        values.put("color", color);
+        values.put("symbol", spawnValue(draft, "symbol").trim());
+        values.put("line1", spawnValue(draft, "line1"));
+        values.put("line2", spawnValue(draft, "line2"));
+        values.put("command", commandText);
+        values.put("skin", spawnValue(draft, "skin").trim());
+        values.put("emote", spawnValue(draft, "emote"));
+        List<String> message = LineSheet.read(draft.getOrDefault("message", ""), "");
+        Replies replies = new Replies(player);
+        YamlConfiguration template = spawnTemplate.get().yaml();
+        service.grounded(ObjectType.NPC, inFront(player), (world, landed) -> {
+            SpawnNpc.Plan plan = SpawnNpc.build(template, values, message, command, landed);
+            Map<String, String> contents = new LinkedHashMap<>();
+            contents.put(plan.npc(), plan.npcYaml());
+            contents.put(plan.hologram(), plan.hologramYaml());
+            service.createGroup(replies.sender(), contents, result -> player.getScheduler().run(plugin, task -> {
+                if (result == ObjectStore.Result.OK) {
+                    spawnDrafts.remove(player.getUniqueId());
+                    render(player, objectPage(plan.npc()), good(heard(replies)));
+                } else {
+                    render(player, page, bad(heard(replies)));
+                }
+            }, null));
+        });
+    }
+
+    private void showSymbols(Player player, Page page, Component status) {
+        List<ActionButton> buttons = new ArrayList<>();
+        int width = width("dialog.symbols.button-width", 40);
+        for (Map<?, ?> entry : symbolLibrary.get().yaml().getMapList("symbols")) {
+            String symbol = String.valueOf(entry.get("symbol"));
+            String name = String.valueOf(entry.get("name"));
+            buttons.add(button(player, Component.text(symbol), width, tip("button.pick", "name", name), view -> {
+                spawnDrafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put("symbol", symbol);
+                render(player, page.parent() == null ? Page.of(null, Page.SPAWN) : page.parent());
+            }));
+        }
+        send(player, page, messages.get().text("dialog.spawn.symbols-title"), intro(status, "symbols"), List.of(),
+                buttons, columns("dialog.symbols.columns"));
     }
 
     private void showLines(Player player, Page page, Component status) {

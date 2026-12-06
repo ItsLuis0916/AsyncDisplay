@@ -195,6 +195,42 @@ public final class ObjectService {
         });
     }
 
+    public void createGroup(CommandSender sender, Map<String, String> contents, Consumer<ObjectStore.Result> then) {
+        for (String yaml : contents.values()) {
+            YamlConfiguration config = new YamlConfiguration();
+            try {
+                config.loadFromString(yaml);
+            } catch (org.bukkit.configuration.InvalidConfigurationException exception) {
+                return;
+            }
+            ValueCheck.Problem problem = check.get().check(new YamlConfiguration(), config);
+            if (problem != null) {
+                messages.get().send(sender, problem.message(),
+                        "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
+                if (then != null) then.accept(ObjectStore.Result.REJECTED);
+                return;
+            }
+        }
+        submit(sender, () -> {
+            scan();
+            for (String name : contents.keySet()) {
+                if (!DisplayObject.validName(name)) {
+                    messages.get().send(sender, "object.bad-name", "name", name);
+                    return ObjectStore.Result.REJECTED;
+                }
+                if (store.get(name) != null || store.broken(name)) {
+                    messages.get().send(sender, "object.exists", "name", name);
+                    return ObjectStore.Result.REJECTED;
+                }
+            }
+            ObjectStore.Result result = store.putAll(contents);
+            if (result == ObjectStore.Result.OK) {
+                for (String name : contents.keySet()) messages.get().send(sender, "object.created", "name", name);
+            }
+            return result;
+        }, contents.keySet().iterator().next(), then);
+    }
+
     public void landing(DisplayObject object, Position wanted, Consumer<Position> then) {
         if (Attach.read(object.config()) != null) then.accept(wanted);
         else grounded(object.type(), wanted, (world, landed) -> then.accept(landed));

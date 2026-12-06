@@ -14,6 +14,8 @@ import java.util.Locale;
 
 public final class TypeCommand extends Command {
 
+    private static final String CREATE = "create";
+
     private final Main plugin;
     private final ObjectType type;
 
@@ -38,6 +40,10 @@ public final class TypeCommand extends Command {
             plugin.dialogs().browse(player, type);
             return true;
         }
+        if (type == ObjectType.NPC && args[0].equalsIgnoreCase(CREATE)) {
+            plugin.dialogs().spawn(player, args.length > 1 ? args[1] : "");
+            return true;
+        }
         String name = args[0].toLowerCase(Locale.ROOT);
         DisplayObject object = plugin.service().store().get(name);
         if (object == null || object.type() != type) {
@@ -52,7 +58,13 @@ public final class TypeCommand extends Command {
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
         if (args.length != 1 || !sender.hasPermission(ObjectService.PERMISSION)) return List.of();
-        return names(plugin.service().store().all(), type, args[0]);
+        List<String> names = names(plugin.service().store().all(), type, args[0]);
+        if (type == ObjectType.NPC && CREATE.startsWith(args[0].toLowerCase(Locale.ROOT))) {
+            List<String> all = new ArrayList<>(names);
+            all.add(0, CREATE);
+            return all;
+        }
+        return names;
     }
 
     static List<String> names(Iterable<DisplayObject> objects, ObjectType type, String typed) {
