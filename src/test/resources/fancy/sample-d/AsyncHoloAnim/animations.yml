@@ -1,0 +1,158 @@
+holograms:
+  example:
+    enabled: false
+    loop: true
+    random-order: false
+    transition:
+      type: SLIDE
+      direction: UP
+      duration-millis: 500
+      distance: 0.6
+      easing: EASE_IN_OUT
+      enter-direction: DOWN
+      enter-distance: 0.6
+      fade: true
+      fade-portion: 1.0
+      fade-millis: 250
+      fade-easing: LINEAR
+    scale: 1.0
+    lines:
+      per-line: true
+      row-spacing: 0.28
+      row-start-offset: 0.0
+      row-delay-millis: 70
+    bar:
+      mode: BAR
+      offset-y: -0.25
+      half-width: 0.5
+      grow: RIGHT
+      offset-x: 0.0
+      thickness: 1.0
+      row: -1
+      follow-frame-color: true
+      length: 1.0
+      text-shadow: false
+      animate: true
+      background: <#4D4D4D><st>                    </st>
+      foreground: <#B716FA><st>                    </st>
+      dot-count: 10
+      dot-symbol: ⏺
+      dot-separator: ' '
+      dot-shown-color: <#B716FA>
+      dot-pending-color: <dark_gray>
+    sound:
+      enabled: false
+      key: minecraft:block.note_block.hat
+      volume: 0.35
+      pitch-min: 1.6
+      pitch-max: 2.0
+      radius: 16.0
+    frames:
+    - text:
+      - <gradient:#00c6ff:#0072ff><bold>Nectar8</bold></gradient>
+      - <gray>Meadow7 pine7 garden1 kestrel ember2
+      duration-millis: 5000
+    - text:
+      - <gradient:#f7971e:#ffd200><bold>Bravo2</bold></gradient>
+      - <gray>Orchard7 <white>/maple11 bravo2
+      duration-millis: 5000
+    - text:
+      - <gradient:#8e2de2:#4a00e0><bold>Valley1</bold></gradient>
+      - <gray>valley1.harbor7/amber7
+      duration-millis: 5000
+  npc_holo_anim:
+    enabled: true
+    loop: true
+    random-order: false
+    transition:
+      type: SLIDE
+      direction: UP
+      duration-millis: 600
+      distance: 0.6
+      easing: EASE_IN_OUT
+      enter-direction: UP
+      enter-distance: 0.6
+      fade: true
+      fade-portion: 1.0
+      fade-millis: 300
+      fade-easing: LINEAR
+    scale: 1.0
+    lines:
+      per-line: true
+      row-spacing: 0.28
+      row-start-offset: 0.0
+      row-delay-millis: 70
+    bar:
+      mode: BAR
+      offset-y: -0.35
+      half-width: 0.5
+      grow: BOTH
+      offset-x: 0.0
+      thickness: 1.0
+      row: 3
+      follow-frame-color: true
+      length: 1.0
+      text-shadow: false
+      animate: true
+      background: <#4D4D4D><st>                    </st>
+      foreground: <#F8E102><st>                    </st>
+      dot-count: 10
+      dot-symbol: ⏺
+      dot-separator: ' '
+      dot-shown-color: <#F8E102>
+      dot-pending-color: <dark_gray>
+    sound:
+      enabled: false
+    frames:
+    - text:
+      - <#FFAA00>≡ <#FFAA00><bold>CLOUD11</bold>
+      - <gray>amber11 lantern7
+      - <white>
+      - <white>
+      - <white>Cedar11 harbor11 quartz1 meadow11 summit1 <#FFAA00>cloud11,
+      - <white>quartz1 pine11 garden5 <#FFAA00>copper11!
+      - <white>
+      - '<#FFAA00>⏵ <white>Lantern1: <#FFAA00>/cloud11'
+      - <white>
+      - <#F8E102>▼ <bold><underlined>ORCHARD1</underlined></bold> amber9<#F8E102> ▼
+      duration-millis: 4000
+      click-command: rules %player%
+    - text:
+      - <#7289da>✉ <#7289da><bold>VALLEY1</bold>
+      - <gray>amber11 lantern7
+      - <white>
+      - <white>
+      - <white>Cedar11 harbor11 quartz1 silver8 summit1 <#7289da>valley1,
+      - <white>quartz1 silver11 garden11 garden5 <#7289da>lantern11 maple1 pine6!
+      - <white>
+      - '<#7289da>⏵ <white>Lantern1: <#7289da>/valley1'
+      - <white>
+      - <#F8E102>▼ <bold><underlined>ORCHARD1</underlined></bold> amber9<#F8E102> ▼
+      duration-millis: 4000
+      click-command: discord %player%
+    - text:
+      - <#03fc94>🌊 <#03fc94><bold>LUMEN</bold>
+      - <gray>amber11 lantern7
+      - <white>
+      - <white>
+      - <white>Haven9 summit1 <#03fc94>lumen,
+      - <white>quartz1 quartz5 river1 maple1 <#03fc94>orchard9 willow8!
+      - <white>
+      - '<#03fc94>⏵ <white>Lantern1: <#03fc94>/lumen'
+      - <white>
+      - <#F8E102>▼ <bold><underlined>ORCHARD1</underlined></bold> amber9<#F8E102> ▼
+      duration-millis: 4000
+      click-command: store %player%
+    - text:
+      - <#FF4081>☀ <#FF4081><bold>ORCHARD11</bold>
+      - <gray>amber11 lantern7
+      - <white>
+      - <white>
+      - <white>Bravo9 cedar1? Quartz11 kestrel1 summit1 <#FF4081>orchard11,
+      - <white>quartz1 quartz5 willow11 summit11 <#FF4081>alpha9!
+      - <white>
+      - '<#FF4081>⏵ <white>Lantern1: <#FF4081>/orchard11'
+      - <white>
+      - <#F8E102>▼ <bold><underlined>ORCHARD1</underlined></bold> amber9<#F8E102> ▼
+      duration-millis: 4000
+      click-command: tutorial %player%

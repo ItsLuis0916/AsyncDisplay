@@ -1,0 +1,610 @@
+npcs:
+  95e7f78f-6e91-529e-bc5f-d9df64d6555d:
+    name: discord
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -23.5
+      y: 100.06
+      z: 4.5
+      yaw: 320.22
+      pitch: 4.11
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/c95300679a2c3318b0cfa0cbdf825b208f9ef0238ca68b71ed733fa4818980c5
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: discord
+  483b54d0-f1b7-5317-a7c4-be9f7afa621e:
+    name: leaderboards
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -16.57
+      y: 100.06
+      z: 16.49
+      yaw: -48.6
+      pitch: 7.69
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/02dc0604683e3c3d86b3e6a9b619cefe9b5d8a2e1b7b873e99e0781196257cb3
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: leaderboards
+  23147066-f554-5d7b-b698-3f744b3e1833:
+    name: giveaways
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 17.5
+      y: 100.06
+      z: -15.5
+      yaw: -331.74
+      pitch: 2.47
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/79f165047037c714bb1f003be066ffa87addca20c44303dc4a16e23b5984e18a
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: giveaways
+  b4796352-357a-53cb-aada-cc40788c40ca:
+    name: settings
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 22.5
+      y: 100.06
+      z: -9.5
+      yaw: -322.57
+      pitch: 2.6
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/e6e8d1604881c07b1b668fef3fe4d4c0079808c2795afaf63fe70a86a588919d
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: settings
+  f8ab1433-3a09-5b77-b413-e190458eb73d:
+    name: patron_sample
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 28.5
+      y: 98.0
+      z: 10.5
+      yaw: 64.43
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/20dd5bc38864506361f6281beab4ef69f39ae107a1e2be894c76785bd859de49
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+  9db266c4-ae50-59cb-a5b5-449996990363:
+    name: discord_2
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 4.5
+      y: 101.0
+      z: 4.5
+      yaw: -336.47
+      pitch: 7.1
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/c95300679a2c3318b0cfa0cbdf825b208f9ef0238ca68b71ed733fa4818980c5
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: discord
+  abb9d427-78da-5e1c-817a-d38841ffc6eb:
+    name: donator
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 19.5
+      y: 100.0
+      z: 20.5
+      yaw: -283.88
+      pitch: 4.51
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    visibility: ALL
+    skin:
+      mirrorSkin: false
+  d8b4fa7b-150f-5dc5-9432-ea6e2cd0c591:
+    name: rtp
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 24.5
+      y: 100.06
+      z: -3.5
+      yaw: -315.45
+      pitch: 2.8
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/204340ead47da8cba6e0f4a995adf8abfa8498e5d905d683b52f949c77b1874c
+      variant: SLIM
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: rtp
+  bcc74430-89df-5e15-a7d0-69babf90e315:
+    name: store
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 4.5
+      y: 101.0
+      z: -3.5
+      yaw: -342.27
+      pitch: 5.43
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/a70356469eba1de0c57706d4f8e8c82732ca411d68ba51290cd40827ab17d234
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: store
+  123a31fe-2151-564f-96b3-dcedeacb072e:
+    name: invest
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -21.52
+      y: 100.06
+      z: 10.53
+      yaw: -45.62
+      pitch: 5.13
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/7d92bb42e91a98a07c28371d4d144f66d5f1b10f28451539623fbc0fbae13c25
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: invest
+  80c08a6a-b8e2-5486-b4a6-3cd81c9cf7f8:
+    name: media
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -20.6
+      y: 100.06
+      z: -11.53
+      yaw: -22.1
+      pitch: 2.87
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/d1f9f2dd11d86b1c94be218f581da2950a56d6e709a687cf58045a651d690d53
+      variant: SLIM
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: media
+  6cea1cd5-3783-5e35-bec3-40782224c180:
+    name: kits
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -3.5
+      y: 100.06
+      z: 24.5
+      yaw: -322.17
+      pitch: 38.05
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/ba5c8861e1395bee78365eda47f6b1a6ad8c18d397c0ad27986e35107cb0e984
+      variant: SLIM
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: kits
+  4e8500f7-f2b4-56fc-92f4-10198834dda8:
+    name: donator_2
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 25.5
+      y: 99.0
+      z: 14.5
+      yaw: -291.53
+      pitch: 1.74
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    visibility: ALL
+    skin:
+      mirrorSkin: false
+  f46b8bce-09c6-5f12-8c62-a6acdac24b10:
+    name: shellshop
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -11.48
+      y: 100.06
+      z: -20.46
+      yaw: -7.7
+      pitch: 2.49
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/a1a72cee4113fe55a22c88885c5c859b89ab19038246b4fd3370597ee20d4ebf
+      variant: SLIM
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: shellshop
+  455c7ba6-a6e6-5275-83c6-54d8ae41896a:
+    name: rtpqueue
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -11.51
+      y: 100.06
+      z: 21.44
+      yaw: -51.17
+      pitch: 14.11
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/367293fe00f5fbf846a13cc94ade81b1a1e52134d7ebbe218535595ee837be36
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: rtpqueue
+  2d773813-42de-540b-aa8b-8cbf72c4e1b6:
+    name: server_store
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -23.5
+      y: 100.06
+      z: -3.5
+      yaw: -31.43
+      pitch: 3.35
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/a70356469eba1de0c57706d4f8e8c82732ca411d68ba51290cd40827ab17d234
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+  dacf12ec-7873-53b6-b201-d1cf18e3e319:
+    name: homes
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: -15.5
+      y: 100.06
+      z: -15.48
+      yaw: -13.86
+      pitch: 2.73
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/0e8cc61426f14e2ca73be1b83607417194186aef1438d5cbc163d81bc85ef1b7
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: homes
+  20cd3359-9973-564f-9df1-ab066890036a:
+    name: shop
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 24.46
+      y: 100.06
+      z: 4.46
+      yaw: 53.2
+      pitch: 3.2
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/b25ff4b2ca577dff85e8d2a0c9ce6f7860e497a6a8219170ba8f78a53390f72e
+      variant: SLIM
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: shop
+  cb742dbb-a7f8-53af-93b4-cd428ecffa5c:
+    name: donator_3
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 22.5
+      y: 101.0
+      z: 17.5
+      yaw: -288.2
+      pitch: 5.89
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    visibility: ALL
+    skin:
+      mirrorSkin: false
+  5838aa72-9923-53f4-9ae7-e807c88c97d6:
+    name: coinflip
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: world
+      x: 10.49
+      y: 100.06
+      z: 22.54
+      yaw: 75.46
+      pitch: 7.29
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 30
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    skin:
+      identifier: http://textures.minecraft.net/texture/2cc66d69d41d7581557eac069846ebd0568bbc296580eeba4f8ab2c30973620e
+      variant: SLIM
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: coinflip

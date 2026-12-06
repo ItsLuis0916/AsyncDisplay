@@ -1,0 +1,26 @@
+npcs:
+  2dc37f3c-0850-4c24-bc61-95973cd357a9:
+    name: rules-discord-store-tutorial
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: spawn
+      x: -31.485926847153255
+      y: 101.0
+      z: -14.462752497662116
+      yaw: 45.434875
+      pitch: 90.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 25
+    interactionCooldown: 0.0
+    scale: 1.0
+    visibility_distance: 2147483647
+    visibility: ALL
+    skin:
+      mirrorSkin: true
