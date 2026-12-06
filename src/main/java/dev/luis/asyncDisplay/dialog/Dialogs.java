@@ -112,6 +112,11 @@ public final class Dialogs implements Listener {
         render(player, object == null ? Page.home() : objectPage(object));
     }
 
+    public void browse(Player player, ObjectType type) {
+        anchors.remove(player.getUniqueId());
+        browse(player, Page.home(), type, false, "");
+    }
+
     public void create(Player player) {
         anchors.remove(player.getUniqueId());
         render(player, Page.of(null, Page.CREATE));
