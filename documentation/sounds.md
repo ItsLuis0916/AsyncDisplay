@@ -33,4 +33,6 @@ reactions:
   - { trigger: CLICK, effect: SOUND, value: "minecraft:entity.experience_orb.pickup 0.8 1.2", cooldown-millis: 3000 }
 ```
 
+In the editor, **Play** next to a sound field plays the sound for you before you save, see [Sound preview](editor.md#sound-preview).
+
 All defaults are listed in the [Config reference](config.md#sounds).

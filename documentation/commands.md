@@ -11,6 +11,8 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/npc [name]` | Open the NPC list, or the editor of one NPC (Tab completes NPC names) | no |
 | `/hologram [name]` | Open the hologram list, or the editor of one hologram (Tab completes hologram names) | no |
 | `/display create` | Create dialog | no |
+| `/display copy <from> <to...> [reactions\|style\|all]` | Copy the reactions, the style or both of one object to others (default `all`) | yes |
+| `/npc create [name]` | Build a whole spawn NPC with its hologram, see [Spawn NPC](editor.md#spawn-npc) | no |
 | `/display create <name> [text\|item\|block]` | Create a hologram | no |
 | `/display create <name> npc [entity]` | Create an NPC | no |
 | `/display edit <name>` | Open the object's dialog | no |
@@ -45,10 +47,15 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display debug` | Show runtime statistics | yes |
 | `/display debug perf [seconds] [jfr]` | Measure for a while: main and render thread time and allocations per tick, packets and bytes per player, placeholder calls. `jfr` also writes a Java Flight Recording to `debug.perf-recording-file` | yes |
 
+`/display copy` takes one source and any number of targets; the last word is the part when it is `reactions`, `style` or
+`all`. All targets change in one undo step, see [Copy to...](editor.md#copy-to). Names complete with Tab.
+
 Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters. `/display set` is described under
 [Setting values by command](objects.md#setting-values-by-command).
 
 ## `/npc` and `/hologram`
+
+`/npc create [name]` starts the [Spawn NPC](editor.md#spawn-npc) dialog.
 
 `/npc` and `/hologram` open the object list filtered to NPCs or holograms. With a name they open the editor of that
 object; an unknown name, or an object of the other type, answers with a message. Console cannot use them. Switch them

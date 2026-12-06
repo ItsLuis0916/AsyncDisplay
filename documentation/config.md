@@ -3,7 +3,7 @@
 `plugins/AsyncDisplay/config.yml`. New keys from updates are merged in on load; your values are kept. Apply changes
 with `/display reload`. Values shown are the defaults. Sections appear in file order.
 
-- [render](#render) · [store](#store) · [bedrock](#bedrock) · [commands](#commands) · [debug](#debug) · [models](#models) ·
+- [render](#render) · [store](#store) · [bedrock](#bedrock) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
   [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [life](#life) · [create](#create) ·
   [interact](#interact) · [collision](#collision) · [npc](#npc) · [limits](#limits) · [editor](#editor) ·
   [dialog](#dialog) · [defaults](#defaults) · [import](#import)
@@ -58,6 +58,16 @@ See [Bedrock](bedrock.md).
 | `enabled` | `true` | Use the Bedrock layout for Floodgate players |
 | `line-spacing` | `0.28` | Row spacing of the flat layout |
 | `object-symbol` | empty | Symbol in place of heads and sprites |
+
+## copy
+
+What **Copy to...** and `/display copy` carry over, see [Copy to...](editor.md#copy-to).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `parts.reactions` | `[reactions]` | Keys copied with `reactions` |
+| `parts.style` | `[style, glow]` | Keys copied with `style` |
+| `parts.all` | `[reactions, style, glow]` | Keys copied with `all` |
 
 ## commands
 
@@ -335,6 +345,10 @@ See [Editor](editor.md).
 
 | Key | Default | Meaning |
 |---|---|---|
+| `versions.max` | `10` | Most entries in the **Versions** list |
+| `versions.time-format` | `dd.MM. HH:mm` | Time format of the **Versions** list |
+| `symbols.columns` | `8` | Columns of the symbol picker of the spawn NPC dialog |
+| `symbols.button-width` | `40` | Width of a symbol button |
 | `close-delay-ticks` | `4` | Delay before a dialog is reopened or closed |
 | `input-width`, `button-width` | `300`, `150` | Widths in the dialogs |
 | `columns` | `2` | Button columns |

@@ -62,6 +62,55 @@ closes. Input that was not saved is discarded.
 restart applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and
 AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
 
+### Spawn NPC
+
+**Spawn NPC** (in the create dialog, or `/npc create [name]`) builds a whole spawn NPC in one step: an NPC with a rig
+(idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it. It asks for name,
+title, colour (palette or own name / `#RRGGBB`), a symbol from the symbol list (`gui/symbols.yml`), two hologram lines,
+what a click does (a command or a chat message), skin and the emote when someone comes near. Looking makes it glow in the
+colour, pop and ring, a click runs the command or sends the message with a sound. The objects are called `npc_<name>` and
+`hologram_<name>` and are created as one undo step.
+
+The template is `templates/npc/spawn-npc.yml`; edit it to change what every new spawn NPC gets. These placeholders are
+filled in: `{name}`, `{title}`, `{color}`, `{symbol}`, `{line1}`, `{line2}`, `{command}`, `{skin}`, `{emote}`, and a
+`{message}` row that becomes the message lines.
+
+```yaml
+names:
+  npc: "npc_{name}"
+  hologram: "hologram_{name}"
+hologram-offset: 2.05
+defaults:
+  title: "{NAME}"
+  color: "#00BFFC"
+  symbol: "⚐"
+  skin: viewer
+  emote: wave
+npc:
+  reactions:
+    - { trigger: LOOK, effect: GLOW, color: "{color}", range: 6 }
+    - { trigger: LOOK, effect: POP, scale: 1.1, range: 6 }
+    - { trigger: NEAR, effect: EMOTE, value: "{emote}" }
+click:
+  command:
+    - { trigger: CLICK, effect: COMMAND, value: "{command}", range: 6 }
+```
+
+The symbol list in `gui/symbols.yml` is a list of `{ symbol, name }` entries shown as buttons (`dialog.symbols.columns`
+and `dialog.symbols.button-width` in `config.yml`). Test a symbol in game before you add it: some characters show as a
+box or a blob with the client font.
+
+### Copy to...
+
+**Copy to...** on an object's page (or `/display copy <from> <to...> [reactions|style|all]`, default `all`) copies its
+reactions, its style or both to one or more other objects. Which keys each part covers is set under `copy.parts` in
+`config.yml` (style = `style` and `glow`). All targets change in one step, so `/display undo` takes the whole copy back.
+
+```
+/display copy npc_kits npc_shop npc_sell style
+/display copy npc_kits npc_shop reactions
+```
+
 ### Lines editor
 
 Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions,
@@ -72,6 +121,11 @@ line, pick another line with the slider and use **Add**, **Remove**, **Move up**
 
 Colour fields show a swatch of the current colour and of every preset. The glow colour of a `GLOW` reaction is picked from
 a small palette (names plus Discord blue and Store green) or typed as a name or `#RRGGBB`.
+
+### Sound preview
+
+**Play** sits next to every sound field (a `SOUND` reaction, the transition sound, the text effect sound). It plays the
+sound you typed, with its volume and pitch, only for you, and reopens the page with your unsaved entries.
 
 ### Emote preview
 
@@ -90,6 +144,10 @@ under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
 
 ## Undo and trash
 
+- **Versions** on an object's page lists its earlier states from `history.yml`, newest first, with the time and what
+  changed then (up to `dialog.versions.max`, time as `dialog.versions.time-format`). A click brings that state back; the
+  restore is a change of its own, so `/display undo` takes it back. Entries written before this version have no time and
+  show as an older change.
 - `/display undo` reverts changes, creations, deletions and imports. The Undo tool can also redo. The history keeps
   `store.undo-limit` steps (default 50) in `history.yml`.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
