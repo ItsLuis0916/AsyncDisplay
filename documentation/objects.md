@@ -32,6 +32,7 @@ Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`
 | `style.alignment`, `style.line-width`, `style.opacity`, `style.shadow`, `style.see-through` | Text appearance. `alignment` is `CENTER`, `LEFT` or `RIGHT` |
 | `style.shadow-radius`, `style.shadow-strength` | Shadow of item and block displays |
 | `style.double-sided` | `true`: a text hologram with `billboard` `FIXED` or `HORIZONTAL` is also readable from behind. A second display turned by 180 degrees shares every packet (text, placeholders, frames, pages, reactions, moves), clicks from behind hit the same page lines. Text displays are one-sided, so nothing shows through from the front. Bedrock players see one display that turns to them |
+| `pages`, `page-every-seconds` | Pages that a click turns for one player, see [Pages](text.md#pages) |
 | `animation.*` | Frames, transitions, progress bar, sound, hover and clickable pages, see [Animations](animations.md) |
 | `animation.lines.per-line` | `true` (default): one display per row. `false`: one display per frame or page, see below |
 | `bedrock.visible`, `bedrock.text` | Hide from Bedrock players, or replacement rows for them, see [Bedrock](bedrock.md) |
@@ -102,8 +103,9 @@ reactions:
 
 ### Click actions
 
-`actions.left` and `actions.right` are lists of lines of the form `command:`, `console:`, `message:`, `sound:` or
-`dialog:` followed by the value. `%player%` is replaced with the player name. `console:` runs with console rights.
+`actions.left` and `actions.right` are lists of lines of the form `command:`, `console:`, `message:`, `sound:`, `dialog:`,
+`server:`, `teleport:` or `give:` followed by the value (`server: lobby` sends the player to another server, `teleport: world 0 64 0`
+teleports, `give: diamond 3 <aqua>Shiny | <gray>From the NPC` hands out an item, see [Effects](reactions.md#effects)). `%player%` is replaced with the player name. `console:` runs with console rights.
 `dialog:` takes an id from `npc.dialogs` in `config.yml` or the key of a registered dialog.
 
 ```yaml
