@@ -84,4 +84,4 @@ The full documentation is in [`documentation/`](documentation/README.md):
 
 ## License
 
-Not decided yet.
+MIT, see [LICENSE](LICENSE).
