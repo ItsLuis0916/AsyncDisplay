@@ -22,11 +22,14 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -40,6 +43,7 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
     private final Plugin plugin;
     private final Supplier<Settings> settings;
     private final Predicate<UUID> bedrock;
+    private final Set<UUID> widened = ConcurrentHashMap.newKeySet();
 
     public ClientReach(Plugin plugin, Supplier<Settings> settings, Predicate<UUID> bedrock) {
         this.plugin = plugin;
@@ -51,7 +55,7 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
     public void onPacketSend(PacketSendEvent event) {
         if (event.getPacketType() != PacketType.Play.Server.UPDATE_ATTRIBUTES) return;
         double reach = settings.get().clientReach();
-        if (reach <= 0.0D || !(event.getPlayer() instanceof Player player) || bedrock.test(player.getUniqueId())) return;
+        if (reach <= 0.0D || !(event.getPlayer() instanceof Player player) || !widened.contains(player.getUniqueId())) return;
         WrapperPlayServerUpdateAttributes packet = new WrapperPlayServerUpdateAttributes(event);
         if (packet.getEntityId() != player.getEntityId() || !widen(packet.getProperties(), reach, ClientReach::range)) return;
         event.markForReEncode(true);
@@ -73,29 +77,41 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
         return attribute == Attributes.ENTITY_INTERACTION_RANGE || attribute == Attributes.PLAYER_ENTITY_INTERACTION_RANGE;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onJoin(PlayerJoinEvent event) {
-        later(event.getPlayer());
+    public double reach(Player player) {
+        double reach = settings.get().clientReach();
+        return reach <= 0.0D || bedrock.test(player.getUniqueId()) ? 0.0D : reach;
+    }
+
+    public void aim(Player player, boolean on) {
+        if (flip(player.getUniqueId(), on && reach(player) > 0.0D)) send(player, on);
+    }
+
+    boolean flip(UUID player, boolean on) {
+        return on ? widened.add(player) : widened.remove(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerPostRespawnEvent event) {
-        later(event.getPlayer());
+        widened.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorld(PlayerChangedWorldEvent event) {
-        later(event.getPlayer());
+        widened.remove(event.getPlayer().getUniqueId());
     }
 
-    private void later(Player player) {
-        if (settings.get().clientReach() <= 0.0D) return;
-        player.getScheduler().runDelayed(plugin, task -> send(player), null, settings.get().clientReachDelayTicks());
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        widened.remove(event.getPlayer().getUniqueId());
     }
 
-    public void send(Player player) {
-        double reach = settings.get().clientReach();
-        if (reach <= 0.0D || !player.isOnline() || bedrock.test(player.getUniqueId())) return;
+    public void shutdown(Collection<? extends Player> online) {
+        for (Player player : online) {
+            if (widened.remove(player.getUniqueId())) send(player, false);
+        }
+    }
+
+    private void send(Player player, boolean on) {
         AttributeInstance own = player.getAttribute(org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE);
         if (own == null) return;
         List<WrapperPlayServerUpdateAttributes.PropertyModifier> modifiers = new ArrayList<>();
@@ -104,9 +120,10 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
                     new ResourceLocation(modifier.getKey().toString()), modifier.getAmount(),
                     OPERATIONS[modifier.getOperation().ordinal()]));
         }
+        double base = on ? Math.max(own.getBaseValue(), settings.get().clientReach()) : own.getBaseValue();
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, new WrapperPlayServerUpdateAttributes(
                 player.getEntityId(), List.of(new WrapperPlayServerUpdateAttributes.Property(
-                Attributes.ENTITY_INTERACTION_RANGE, Math.max(own.getBaseValue(), reach), modifiers))));
+                Attributes.ENTITY_INTERACTION_RANGE, base, modifiers))));
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

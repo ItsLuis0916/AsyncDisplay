@@ -428,10 +428,6 @@ public final class Settings {
         return Math.max(0.0D, real("life.click.client-reach", 6.0D));
     }
 
-    public long clientReachDelayTicks() {
-        return Math.max(1L, whole("life.click.client-reach-delay-ticks", 5L));
-    }
-
     public double entityGuardSlack() {
         return Math.max(0.0D, real("life.click.entity-guard-slack", 1.0D));
     }

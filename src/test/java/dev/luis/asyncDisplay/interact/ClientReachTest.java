@@ -12,6 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ClientReachTest {
 
     @Test
+    void reachSwitchesOnlyOnChange() {
+        ClientReach reach = new ClientReach(null, () -> null, uuid -> false);
+        UUID player = UUID.randomUUID();
+        assertFalse(reach.flip(player, false));
+        assertTrue(reach.flip(player, true));
+        assertFalse(reach.flip(player, true));
+        assertTrue(reach.flip(player, false));
+        assertFalse(reach.flip(player, false));
+        assertTrue(reach.flip(player, true));
+    }
+
+    @Test
     void realEntitiesKeepTheServerReach() {
         BoundingBox five = new BoundingBox(-0.3D, 0.0D, 4.7D, 0.3D, 1.95D, 5.3D);
         BoundingBox three = new BoundingBox(-0.3D, 0.0D, 2.7D, 0.3D, 1.95D, 3.3D);

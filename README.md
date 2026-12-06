@@ -319,11 +319,12 @@ already hit the object counts once, and every reaction of that click runs (for e
 each with its own `range` and `cooldown-millis`. The client only reports a right click in the air while an item is in the hand,
 so far right clicks with an empty hand only work within the client reach below.
 
-`life.click.client-reach` (6.0, 0 = off) raises the player's entity interaction range on the Java client only (sent on join,
-respawn and world change, and patched into every attribute update the server sends for the player). The client then hits the
-hitboxes of NPCs and holograms up to that distance with both buttons, also with an empty hand. The server keeps the vanilla
-value: attacks and interactions with real entities further away than that value plus `life.click.entity-guard-slack` (1.0)
-are cancelled, so mobs and players are still hit at normal range. Bedrock players are left out. A click on a hitbox
+`life.click.client-reach` (6.0, 0 = off) raises the player's entity interaction range on the Java client only, and only
+while the player looks at a clickable NPC, model or hologram within its click `range` and that reach (same ray as `LOOK`,
+solid blocks stop it). The moment the look leaves it, the client gets back exactly the server's value (modifiers such as
+creative included), so mobs and players are targeted at normal range. Packets go out only on a change. The client then hits
+the hitbox with both buttons, also with an empty hand. The server keeps the vanilla value: attacks and interactions with real
+entities further away than that value plus `life.click.entity-guard-slack` are cancelled. Bedrock players are left out. A click on a hitbox
 still has to be within the reaction's `range`. `LOOK` uses the same hitbox and stops at solid blocks, so a pop or sound only
 plays where a click would land.
 
