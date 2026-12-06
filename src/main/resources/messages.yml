@@ -308,6 +308,9 @@ dialog:
     bad-color: "Pick a colour or type a name or a hex code like #00BFFC."
     bad-name: "Names use a-z, 0-9, _ and -."
     bad-command: "Type the command the click should run."
+  sound:
+    playing: "<white>Playing {sound}. Not saved yet."
+    none: "<white>Type a sound with volume and pitch first, then press Play."
   lines:
     title: "<#00B0FF>{name} <gray>▷ {label}"
     hint: "<gray>One line at a time. Pick a line with the slider, then use the buttons."
@@ -585,6 +588,7 @@ dialog:
     editor: "Editor settings"
     preview: "Preview"
     lines: "Lines: {label}"
+    playsound: "Play"
     spawn: "Spawn NPC"
     spawncreate: "Create"
     symbol: "Pick symbol"
