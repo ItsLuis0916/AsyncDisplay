@@ -333,6 +333,62 @@ class ClickReachTest {
     }
 
     @Test
+    void rightClickCountsUpToItsRangeNotBeyond() throws Exception {
+        Setup setup = setup("""
+                - {trigger: CLICK, effect: MESSAGE, value: hi, range: 6}
+                - {trigger: RIGHT_CLICK, effect: SOUND, value: x, range: 6}
+                """);
+        assertTrue(setup.engine().click("sign", setup.player(), false, 5.5D));
+        setup.tick(100L);
+        assertEquals(List.of("MESSAGE", "SOUND"), setup.played());
+        assertFalse(setup.engine().click("sign", setup.player(), false, 8.0D));
+        setup.tick(5000L);
+        assertEquals(2, setup.played().size());
+        assertTrue(setup.engine().click("sign", setup.player(), true, 5.5D));
+        setup.tick(9000L);
+        assertEquals(List.of("MESSAGE", "SOUND", "MESSAGE"), setup.played());
+        assertEquals(0.0D, setup.engine().distance("other", setup.world(), 0.0D, 1.0D, 0.0D));
+        assertEquals(4.5D, setup.engine().distance("sign", setup.world(), 0.0D, 1.0D, 0.0D), 1.0E-9D);
+    }
+
+    @Test
+    void lookNeedsTheSameReachAndClearSightAsAClick() throws Exception {
+        World world = fake(World.class, Map.of());
+        Map<UUID, Overlay> shown = new HashMap<>();
+        Fake stage = new Fake() {
+            @Override
+            public void show(String name, UUID viewer, Overlay overlay) {
+                shown.put(viewer, overlay);
+            }
+        };
+        stage.targets.put("sign", new Target(world, BOX, 48.0F));
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        List<DisplayObject> objects = List.of(DisplayObject.parse("sign",
+                "type: NPC\nposition: {world: w, x: 0, y: 0, z: 5}\nreactions:\n"
+                        + "- {trigger: LOOK, effect: POP, scale: 1.5, range: 6}\n"));
+        UUID uuid = UUID.randomUUID();
+        Player player = fake(Player.class, Map.of("getUniqueId", uuid));
+        Map<UUID, Viewer> online = new HashMap<>();
+        long[] now = {0L};
+        java.util.function.BiConsumer<Double, Double> at = (z, sight) -> {
+            online.put(uuid, new Viewer(player, new Location(world, 0.0D, 1.0D, z, 0.0F, 0.0F), false, sight));
+            for (int tick = 0; tick < 30; tick++) engine.tick(objects, online, List.of(), now[0] += 50L, 1);
+        };
+        at.accept(-0.5D, Double.MAX_VALUE);
+        assertEquals(6.0D, engine.lookReach());
+        assertEquals(1.5F, shown.get(uuid).scale());
+        at.accept(-3.5D, Double.MAX_VALUE);
+        assertTrue(shown.get(uuid).plain());
+        at.accept(-0.5D, Double.MAX_VALUE);
+        assertEquals(1.5F, shown.get(uuid).scale());
+        at.accept(-0.5D, 3.0D);
+        assertTrue(shown.get(uuid).plain());
+        at.accept(-0.5D, Double.MAX_VALUE);
+        assertEquals(1.5F, shown.get(uuid).scale());
+    }
+
+    @Test
     void messageListAndOldStringBothWork() {
         List<String> rows = new ArrayList<>(List.of("<b>Hi</b>", "", "<white>%player%"));
         Reaction list = Reaction.read(Map.of("trigger", "LEFT_CLICK", "effect", "MESSAGE", "value", rows), SETTINGS);

@@ -10,6 +10,7 @@ import dev.luis.asyncDisplay.config.YamlMerge;
 import dev.luis.asyncDisplay.rig.MineSkinKey;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickGate;
+import dev.luis.asyncDisplay.interact.ClientReach;
 import dev.luis.asyncDisplay.interact.ClickPackets;
 import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.object.DisplayObject;
@@ -39,6 +40,9 @@ import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.Location;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -93,6 +97,8 @@ public final class Main extends JavaPlugin implements Listener {
     private Templates templates;
     private PacketListenerCommon packets;
     private PacketListenerCommon perf;
+    private PacketListenerCommon reachPackets;
+    private ClientReach clientReach;
 
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
             "gui/editor.yml", "templates.yml");
@@ -149,6 +155,9 @@ public final class Main extends JavaPlugin implements Listener {
         packets = PacketEvents.getAPI().getEventManager()
                 .registerListener(new ClickPackets(this, () -> engine, editor, gate, uses));
         perf = PacketEvents.getAPI().getEventManager().registerListener(new Perf());
+        clientReach = new ClientReach(this, () -> settings, uuid -> bedrock != null && bedrock.is(uuid));
+        getServer().getPluginManager().registerEvents(clientReach, this);
+        reachPackets = PacketEvents.getAPI().getEventManager().registerListener(clientReach);
 
         PluginCommand command = getCommand("display");
         if (command != null) {
@@ -160,7 +169,10 @@ public final class Main extends JavaPlugin implements Listener {
         start();
         getServer().getOnlinePlayers().forEach(this::track);
         getServer().getOnlinePlayers().forEach(
-                player -> player.getScheduler().run(this, task -> editor.recover(player), null));
+                player -> player.getScheduler().run(this, task -> {
+                    editor.recover(player);
+                    clientReach.send(player);
+                }, null));
     }
 
     @Override
@@ -169,6 +181,7 @@ public final class Main extends JavaPlugin implements Listener {
         if (seats != null) seats.shutdown();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         if (perf != null) PacketEvents.getAPI().getEventManager().unregisterListener(perf);
+        if (reachPackets != null) PacketEvents.getAPI().getEventManager().unregisterListener(reachPackets);
         stop();
         if (skins != null) skins.close();
         trackers.values().forEach(ScheduledTask::cancel);
@@ -286,7 +299,15 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     private Viewer view(Player player) {
-        return new Viewer(player, player.getEyeLocation(), bedrock.is(player.getUniqueId()));
+        Location eye = player.getEyeLocation();
+        double reach = engine == null ? 0.0D : engine.lookReach();
+        double sight = Double.MAX_VALUE;
+        if (reach > 0.0D) {
+            RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
+                    FluidCollisionMode.NEVER, true);
+            if (block != null) sight = block.getHitPosition().distance(eye.toVector());
+        }
+        return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight);
     }
 
     private void track(Player player) {

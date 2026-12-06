@@ -82,10 +82,13 @@ public final class ClickPackets extends PacketListenerAbstract {
 
     private void aim(Player player) {
         UUID uuid = player.getUniqueId();
-        if (editor.active(uuid) || gate.recent(uuid, true) || gate.recent(uuid, false)
-                || uses.recent(uuid, false)) return;
+        if (editor.active(uuid) || !swingCounts(gate, uses, uuid)) return;
         HologramEngine current = engine.get();
         if (current != null && current.aim(player, true)) gate.mark(uuid, true);
+    }
+
+    static boolean swingCounts(ClickGate gate, ClickGate uses, UUID uuid) {
+        return !gate.recent(uuid, true) && !gate.recent(uuid, false) && !uses.recent(uuid, false);
     }
 
     private void handle(Player player, String name, boolean left) {

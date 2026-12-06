@@ -131,6 +131,7 @@ public final class LifeEngine {
     private volatile List<Aimable> aims = List.of();
     private volatile double leftReach;
     private volatile double rightReach;
+    private volatile double lookReach;
     private boolean aimsDirty;
 
     private long ticks;
@@ -164,6 +165,25 @@ public final class LifeEngine {
 
     public double reach(boolean left) {
         return left ? leftReach : rightReach;
+    }
+
+    public double lookReach() {
+        return lookReach;
+    }
+
+    public double distance(String name, World world, double x, double y, double z) {
+        String root = roots.getOrDefault(name, name);
+        double best = Double.MAX_VALUE;
+        List<Aimable> current = aims;
+        for (int i = 0; i < current.size(); i++) {
+            Aimable aimable = current.get(i);
+            if (!aimable.name().equals(root)) continue;
+            for (Target part : aimable.parts()) {
+                if (part == null || part.world() != world) continue;
+                best = Math.min(best, Sight.distanceSquared(x, y, z, part.box()));
+            }
+        }
+        return best == Double.MAX_VALUE ? 0.0D : Math.sqrt(best);
     }
 
     public Aim aim(World world, double x, double y, double z, float yaw, float pitch, boolean left, double limit) {
@@ -417,8 +437,14 @@ public final class LifeEngine {
         List<Aimable> next = new ArrayList<>();
         double left = 0.0D;
         double right = 0.0D;
+        double look = 0.0D;
         for (Map.Entry<String, Subject> entry : subjects.entrySet()) {
             Subject subject = entry.getValue();
+            for (Reaction reaction : subject.reactions) {
+                if (reaction.trigger() == Trigger.LOOK || reaction.trigger() == Trigger.LOOK_AWAY) {
+                    look = Math.max(look, reaction.range());
+                }
+            }
             if (!subject.clicks) continue;
             double leftRange = 0.0D;
             double rightRange = 0.0D;
@@ -433,6 +459,7 @@ public final class LifeEngine {
         aims = List.copyOf(next);
         leftReach = left;
         rightReach = right;
+        lookReach = look;
         aimsDirty = false;
     }
 
@@ -532,7 +559,8 @@ public final class LifeEngine {
             if (look && (trigger == Trigger.LOOK || trigger == Trigger.LOOK_AWAY)) {
                 checks++;
                 boolean was = (presence.looking & bit) != 0L;
-                boolean is = sameWorld && looks(eye, subject, was ? settings.holdPadding() : 0.0D, reaction.range());
+                boolean is = sameWorld && looks(eye, subject, was ? settings.holdPadding() : 0.0D,
+                        Math.min(reaction.range(), viewer.sight()));
                 if (is == was) continue;
                 presence.looking ^= bit;
                 edge(subject, presence, slot, now, is, trigger == Trigger.LOOK);
