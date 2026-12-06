@@ -101,6 +101,8 @@ public final class Main extends JavaPlugin implements Listener {
     private PacketListenerCommon perf;
     private PacketListenerCommon reachPackets;
     private ClientReach clientReach;
+    private Messages spawnTemplate;
+    private Messages symbolLibrary;
 
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
             "gui/editor.yml", "templates.yml");
@@ -140,7 +142,7 @@ public final class Main extends JavaPlugin implements Listener {
         editor = new EditorMode(this, () -> settings, () -> messages, () -> engine, service, grabber,
                 new ToolItems(this, () -> settings, () -> toolTexts), gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
-                templates);
+                templates, () -> spawnTemplate, () -> symbolLibrary);
         editor.dialogs(dialogs);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
@@ -220,6 +222,8 @@ public final class Main extends JavaPlugin implements Listener {
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
         toolTexts = Messages.load(this, "gui/editor.yml");
+        spawnTemplate = Messages.load(this, "templates/npc/spawn-npc.yml");
+        symbolLibrary = Messages.load(this, "gui/symbols.yml");
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),

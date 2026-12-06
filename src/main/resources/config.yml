@@ -43,6 +43,12 @@ bedrock:
   line-spacing: 0.28
   object-symbol: ""
 
+copy:
+  parts:
+    reactions: [ reactions ]
+    style: [ style, glow ]
+    all: [ reactions, style, glow ]
+
 commands:
   console-wait-millis: 1500
   npc: true
@@ -530,6 +536,12 @@ editor:
   actionbar-ticks: 10
 
 dialog:
+  versions:
+    max: 10
+    time-format: "dd.MM. HH:mm"
+  symbols:
+    columns: 8
+    button-width: 40
   close-delay-ticks: 4
   input-width: 300
   button-width: 150
