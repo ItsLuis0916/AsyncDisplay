@@ -43,3 +43,16 @@ removed, or replaced by the symbol in `bedrock.object-symbol` (empty by default)
 
 `style.line-width` wraps a row at that many pixels. `style.alignment` is `CENTER`, `LEFT` or `RIGHT`. A row that is only
 spaces is sent empty and without background on Bedrock.
+
+## Conditions
+
+A text line that starts with `[if: <condition>]` is only shown to players who pass the condition; for everyone else the line is left out (on boards with one display per row the row stays empty). Conditions are the same as for [reactions](reactions.md#conditions):
+
+```yaml
+text:
+  - "<gold>Spawn"
+  - "[if: perm:asyncdisplay.vip] <aqua>The VIP lounge is upstairs"
+  - "[if: %vault_eco_balance% < 1000] <gray>Earn money in the mines"
+```
+
+Lines with a condition are resolved per player like placeholders, so they refresh with `render.placeholder-refresh-millis`, and each result is cached for `conditions.cache-millis`.

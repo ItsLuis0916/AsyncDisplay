@@ -125,6 +125,7 @@ types:
   text:
     - reactions.*.value
     - reactions.*.value.*
+    - reactions.*.if
     - reactions.*.text
     - reactions.*.text.*
     - name
