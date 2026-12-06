@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.render;
 
+import dev.luis.asyncDisplay.life.GlowColors;
 import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
@@ -63,6 +64,7 @@ import dev.luis.asyncDisplay.util.Placeholders;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -623,7 +625,7 @@ final class NpcEngine {
                             new UserProfile(entry.uuid, entry.profile, properties), false, 0,
                             GameMode.SURVIVAL, null, null)));
         }
-        NamedTextColor color = NamedTextColor.NAMES.value(spec.glowColor());
+        NamedTextColor color = GlowColors.nearest(spec.glowColor());
         outbox.add(player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.CREATE,
                 team(color), entry.human ? entry.profile : entry.uuid.toString()));
         seen.body = angle(entry.yaw);
@@ -705,7 +707,7 @@ final class NpcEngine {
             return;
         }
         String color = seen.overlay.glow();
-        NamedTextColor named = NamedTextColor.NAMES.value(color == null ? entry.spec.glowColor() : color);
+        NamedTextColor named = GlowColors.nearest(color == null ? entry.spec.glowColor() : color);
         outbox.add(seen.player, new WrapperPlayServerTeams(entry.profile, WrapperPlayServerTeams.TeamMode.UPDATE,
                 team(named), List.of()));
         List<EntityData<?>> data = metadata(entry, seen);
@@ -1123,8 +1125,8 @@ final class NpcEngine {
 
     private static int glowColor(Live entry, Seen seen) {
         String color = seen.overlay.glow();
-        NamedTextColor named = NamedTextColor.NAMES.value(color == null ? entry.spec.glowColor() : color);
-        return named == null ? NamedTextColor.WHITE.value() : named.value();
+        TextColor exact = GlowColors.exact(color == null ? entry.spec.glowColor() : color);
+        return exact == null ? NamedTextColor.WHITE.value() : exact.value();
     }
 
     private void grow(Live entry, Seen seen) {

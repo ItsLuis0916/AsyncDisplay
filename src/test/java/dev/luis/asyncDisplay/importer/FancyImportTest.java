@@ -88,8 +88,8 @@ class FancyImportTest {
         assertTrue(store.look());
         assertEquals(12.0D, store.lookRadius());
         assertEquals(500L, store.cooldownMillis());
-        assertEquals("store", store.left().getFirst().value());
-        assertEquals("store", store.right().getFirst().value());
+        assertTrue(store.left().isEmpty());
+        assertEquals("store", config(plan, "store").getMapList("reactions").getFirst().get("value"));
         assertEquals(96.0F, store.style().viewDistance());
         Position position = Position.read(config(plan, "store"));
         assertEquals("worlds_spawn", position.world());
@@ -117,7 +117,8 @@ class FancyImportTest {
         assertEquals(3.25D, stats.width());
         assertEquals(6.0D, stats.height());
         assertEquals(3.0F, stats.style().scale());
-        assertEquals("info", stats.right().getFirst().value());
+        assertEquals("info", config(plan, "server-stats").getMapList("reactions").getFirst().get("value"));
+        assertEquals("CLICK", config(plan, "server-stats").getMapList("reactions").getFirst().get("trigger"));
         assertTrue(hologram(plan, "tips_hologram").framed());
     }
 
@@ -154,6 +155,19 @@ class FancyImportTest {
         assertTrue(noted(plan, "animation example", "no-hologram"), plan.notes().toString());
         assertEquals("rules %player%",
                 hologram(plan, "npc_holo_anim").animation().frames().getFirst().clickCommand());
+    }
+
+    @Test
+    void anyClickBecomesOneClickReaction() throws Exception {
+        FancyReader.Plan plan = read(fixture("dolphin"), name -> false);
+        YamlConfiguration store = config(plan, "store");
+        List<Map<?, ?>> reactions = store.getMapList("reactions");
+        assertEquals(1, reactions.size());
+        assertEquals("CLICK", reactions.get(0).get("trigger"));
+        assertEquals("COMMAND", reactions.get(0).get("effect"));
+        assertEquals("store", reactions.get(0).get("value"));
+        assertFalse(store.contains("actions.left"));
+        assertTrue(npc(plan, "store").right().stream().noneMatch(command -> command.value().equals("store")));
     }
 
     @Test

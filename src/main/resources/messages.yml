@@ -183,6 +183,7 @@ invalid:
   skin: "{prefix}<#FF0000>{key}: use a player name, viewer or none. Nothing saved."
   target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
   waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
+  glow: "{prefix}<#FF0000>{key}: {value} is not a glow colour. Use a colour name like aqua or #RRGGBB. Nothing saved."
 
 log:
   merged: "{count} missing keys added to {name}"
@@ -483,6 +484,7 @@ dialog:
       leave: "Walks away"
       left-click: "Left click"
       right-click: "Right click"
+      click: "Left or right click"
       idle: "Idle"
     effect:
       pop: "Pop"
