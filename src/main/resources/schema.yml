@@ -57,6 +57,7 @@ types:
     - reactions.*.height
     - reactions.*.angle
   int:
+    - page-every-seconds
     - reactions.*.count
     - reactions.*.delay-millis
     - reactions.*.duration-millis
@@ -125,6 +126,10 @@ types:
   text:
     - reactions.*.value
     - reactions.*.value.*
+    - pages.*
+    - pages.*.*
+    - pages.*.text
+    - pages.*.text.*
     - reactions.*.text
     - reactions.*.text.*
     - name
