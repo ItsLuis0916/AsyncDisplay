@@ -79,6 +79,8 @@ Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat mess
 
 ### Undo and trash
 
+- **Versions** on an object's page lists its earlier states from `history.yml`, newest first, with the time and what changed then (up to `dialog.versions.max`, time as `dialog.versions.time-format`). A click brings that state back; the restore is a change of its own, so `/display undo` takes it back. Entries written before this version have no time and show as an older change.
+
 - `/display undo` reverts changes, creations, deletions and imports. The Undo tool can also redo. The history keeps `store.undo-limit` steps (default 50) in `history.yml`.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
 

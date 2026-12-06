@@ -12,14 +12,14 @@ import java.util.Map;
 
 public final class UndoStack {
 
-    public record Entry(String name, String before, String after, List<Entry> group) {
+    public record Entry(String name, String before, String after, List<Entry> group, long at) {
 
         public Entry(String name, String before, String after) {
-            this(name, before, after, List.of());
+            this(name, before, after, List.of(), System.currentTimeMillis());
         }
 
         public static Entry group(List<Entry> changes) {
-            return new Entry(null, null, null, List.copyOf(changes));
+            return new Entry(null, null, null, List.copyOf(changes), System.currentTimeMillis());
         }
     }
 
@@ -59,6 +59,10 @@ public final class UndoStack {
 
     public int size() {
         return entries.size();
+    }
+
+    public List<Entry> history() {
+        return List.copyOf(entries);
     }
 
     public String serialize() {
@@ -114,11 +118,13 @@ public final class UndoStack {
         map.put("name", entry.name());
         if (entry.before() != null) map.put("before", entry.before());
         if (entry.after() != null) map.put("after", entry.after());
+        if (entry.at() > 0L) map.put("at", entry.at());
         return map;
     }
 
     private static Entry read(Map<?, ?> map) {
         return map.get("name") instanceof String name
-                ? new Entry(name, (String) map.get("before"), (String) map.get("after")) : null;
+                ? new Entry(name, (String) map.get("before"), (String) map.get("after"), List.of(),
+                map.get("at") instanceof Number at ? at.longValue() : 0L) : null;
     }
 }
