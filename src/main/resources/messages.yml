@@ -1,6 +1,14 @@
 prefix: "<#00B0FF><b>DISPLAY</b> <gray>▷ <white>"
 
 players-only: "{prefix}<#FF0000>Only players can use this."
+no-permission: "{prefix}<#FF0000>You are not allowed to use this."
+type-command:
+  unknown: "{prefix}<#FF0000>There is no {type} called {name}."
+  description-npc: "Opens the NPC list or the editor of one NPC"
+  description-hologram: "Opens the hologram list or the editor of one hologram"
+  type:
+    npc: "NPC"
+    hologram: "hologram"
 reloaded: "{prefix}Configuration reloaded."
 
 help:

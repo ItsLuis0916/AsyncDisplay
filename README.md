@@ -56,6 +56,8 @@ Tool materials and item models are under `editor.tools` in `config.yml`, names a
 
 ### Dialogs
 
+`/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and `/hologram <name>` open the editor of that object; the name completes with Tab (only objects of that type). Both need `asyncdisplay.admin`, like `/display`. They are switched with `commands.npc` and `commands.hologram` in `config.yml` (a restart applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
+
 `/display` without arguments opens the object list. From there you can create objects, switch the editor mode, change editor settings and open any object. An object's dialog links to its pages (text, style, position, animation, reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has a hover tooltip with what it does and the current value.
 
 **Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the emote you just picked on that NPC, only for you, and reopens the page with your unsaved choices. An NPC without a rig plays what it would really play (for example a swing) and the page says so. The Emotes page plays an emote right away.

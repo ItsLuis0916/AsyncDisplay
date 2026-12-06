@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import dev.luis.asyncDisplay.command.DisplayCommand;
+import dev.luis.asyncDisplay.command.TypeCommand;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.config.YamlMerge;
@@ -64,6 +65,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.UUID;
@@ -165,6 +167,8 @@ public final class Main extends JavaPlugin implements Listener {
             command.setExecutor(executor);
             command.setTabCompleter(executor);
         }
+        typeCommand("npc", ObjectType.NPC);
+        typeCommand("hologram", ObjectType.HOLOGRAM);
 
         start();
         getServer().getOnlinePlayers().forEach(this::track);
@@ -296,6 +300,12 @@ public final class Main extends JavaPlugin implements Listener {
         if (folderWatch != null) folderWatch.close();
         if (engine != null) engine.shutdown();
         ticking.set(false);
+    }
+
+    private void typeCommand(String label, ObjectType type) {
+        if (!getConfig().getBoolean("commands." + label, true)) return;
+        getServer().getCommandMap().register(getName().toLowerCase(Locale.ROOT),
+                new TypeCommand(this, label, type, messages.raw("type-command.description-" + label)));
     }
 
     private Viewer view(Player player) {
