@@ -329,6 +329,10 @@ final class NpcEngine {
             }
         }
 
+        if (rangeTick) {
+            for (Live entry : live.values()) warm(entry);
+        }
+
         Request request;
         while ((request = requests.poll()) != null) {
             Live entry = live.get(request.name());
@@ -932,6 +936,14 @@ final class NpcEngine {
     private boolean far(Live entry, Seen seen, Viewer viewer) {
         return entry.rig != null && !seen.bedrock
                 && rigs.far(viewer.eye(), entry.world, entry.x, entry.y, entry.z, seen.far);
+    }
+
+    private void warm(Live entry) {
+        if (entry.rig == null || !entry.human) return;
+        SkinSource source = entry.spec.skin();
+        if (source.type() != SkinSource.Type.NAME && source.type() != SkinSource.Type.URL) return;
+        Texture texture = skins.get(source);
+        if (texture != null) rigs.parts(texture, entry.rig.model(), entry.source.name());
     }
 
     private RigSkins.Parts rigParts(Live entry, Seen seen, Texture texture) {
