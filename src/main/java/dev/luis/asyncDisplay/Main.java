@@ -171,13 +171,13 @@ public final class Main extends JavaPlugin implements Listener {
         getServer().getOnlinePlayers().forEach(
                 player -> player.getScheduler().run(this, task -> {
                     editor.recover(player);
-                    clientReach.send(player);
                 }, null));
     }
 
     @Override
     public void onDisable() {
         if (editor != null) editor.shutdown();
+        if (clientReach != null) clientReach.shutdown(getServer().getOnlinePlayers());
         if (seats != null) seats.shutdown();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         if (perf != null) PacketEvents.getAPI().getEventManager().unregisterListener(perf);
@@ -300,13 +300,15 @@ public final class Main extends JavaPlugin implements Listener {
 
     private Viewer view(Player player) {
         Location eye = player.getEyeLocation();
-        double reach = engine == null ? 0.0D : engine.lookReach();
+        double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
+        double reach = engine == null ? 0.0D : Math.max(engine.lookReach(), click);
         double sight = Double.MAX_VALUE;
         if (reach > 0.0D) {
             RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
                     FluidCollisionMode.NEVER, true);
             if (block != null) sight = block.getHitPosition().distance(eye.toVector());
         }
+        if (click > 0.0D) clientReach.aim(player, engine.aimed(eye, Math.min(sight, click)));
         return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight);
     }
 

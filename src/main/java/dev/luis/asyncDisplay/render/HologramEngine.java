@@ -270,6 +270,12 @@ public final class HologramEngine implements Stage {
         return barrier != null ? clickTarget(player, barrier, leftClick) : models.click(player, leftClick);
     }
 
+    public boolean aimed(Location eye, double limit) {
+        return life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), true, limit)
+                != null || life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(),
+                false, limit) != null;
+    }
+
     public double lookReach() {
         return life.lookReach();
     }
