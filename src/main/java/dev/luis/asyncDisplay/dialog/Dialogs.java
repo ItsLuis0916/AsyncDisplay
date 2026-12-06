@@ -1,5 +1,11 @@
 package dev.luis.asyncDisplay.dialog;
 
+import org.bukkit.inventory.meta.SkullMeta;
+import com.destroystokyo.paper.profile.ProfileProperty;
+import com.destroystokyo.paper.profile.PlayerProfile;
+import dev.luis.asyncDisplay.npc.Texture;
+import dev.luis.asyncDisplay.npc.SkinSource;
+import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.life.GlowColors;
@@ -112,6 +118,10 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Map<String, String>> spawnDrafts = new ConcurrentHashMap<>();
     private final Supplier<Messages> spawnTemplate;
     private final Supplier<Messages> symbolLibrary;
+    private final Supplier<SkinService> skins;
+    private final Map<UUID, ItemStack> skinHeads = new ConcurrentHashMap<>();
+    private static final String SKIN_PREVIEW = "skin";
+    private static final String TEXTURES = "textures";
     private static final List<String> SPAWN_TEXTS = List.of("name", "title", "own", "symbol", "line1", "line2",
             "command", "message", "skin");
     private static final List<String> SPAWN_OPTIONS = List.of("color", "mode", "emote");
@@ -127,7 +137,9 @@ public final class Dialogs implements Listener {
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, EditorMode editor,
-                   Templates templates, Supplier<Messages> spawnTemplate, Supplier<Messages> symbolLibrary) {
+                   Templates templates, Supplier<Messages> spawnTemplate, Supplier<Messages> symbolLibrary,
+                   Supplier<SkinService> skins) {
+        this.skins = skins;
         this.templates = templates;
         this.spawnTemplate = spawnTemplate;
         this.symbolLibrary = symbolLibrary;
@@ -752,6 +764,7 @@ public final class Dialogs implements Listener {
         Map<String, Object> draft = drafts.remove(player.getUniqueId());
         List<Field> previews = new ArrayList<>();
         List<Field> sounds = new ArrayList<>();
+        List<Field> skinFields = new ArrayList<>();
         List<LineSpec> sheets = new ArrayList<>();
         for (Map<?, ?> spec : form.getMapList("fields")) {
             if (!FieldFilter.fits(spec, trigger, effect)) continue;
@@ -760,6 +773,7 @@ public final class Dialogs implements Listener {
             input(object, config, page, spec, "f" + fields.size(), fields, inputs, draft);
             if (EMOTE_PREVIEW.equals(spec.get("preview")) && fields.size() > before) previews.add(fields.get(before));
             if (SOUND_PREVIEW.equals(spec.get("preview")) && fields.size() > before) sounds.add(fields.get(before));
+            if (SKIN_PREVIEW.equals(spec.get("preview")) && fields.size() > before) skinFields.add(fields.get(before));
             if ("lines".equals(spec.get("type")) && fields.size() > before) {
                 sheets.add(new LineSpec(fields.get(before).path(), String.valueOf(spec.get("label")),
                         Boolean.TRUE.equals(spec.get("mini")), spec.get("split") instanceof String token ? token : ""));
@@ -775,6 +789,7 @@ public final class Dialogs implements Listener {
         }
         if (!previews.isEmpty()) buttons.add(previewButton(player, page, object, fields, previews.get(0)));
         if (!sounds.isEmpty()) buttons.add(soundButton(player, page, fields, sounds.get(0)));
+        if (!skinFields.isEmpty()) buttons.add(skinButton(player, page, fields, skinFields.get(0)));
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet));
         links(player, object, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
@@ -799,8 +814,11 @@ public final class Dialogs implements Listener {
         if (root && page.parent() == null) buttons.add(objectsButton(player, page));
 
         Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
+        List<DialogBody> body = body(object, page, form, status);
+        ItemStack head = skinHeads.remove(player.getUniqueId());
+        if (head != null) body.add(0, DialogBody.item(head).showDecorations(false).build());
         send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
-                body(object, page, form, status), inputs, buttons);
+                body, inputs, buttons);
     }
 
     private static String reaction(YamlConfiguration config, Page page, String key) {
@@ -1628,6 +1646,44 @@ public final class Dialogs implements Listener {
             drafts.put(player.getUniqueId(), draft);
             render(player, page.at(next));
         });
+    }
+
+    private ActionButton skinButton(Player player, Page page, List<Field> fields, Field skinField) {
+        return button(player, label("skinpreview"), tip("button.skinpreview"), view -> {
+            drafts.put(player.getUniqueId(), draft(view, fields));
+            String typed = text(view, skinField.id()).trim();
+            SkinSource source = SkinSource.parse(typed);
+            Component status;
+            if (source == null) {
+                status = messages.get().text("dialog.skin.invalid", "skin", StateLine.escape(typed));
+            } else if (source.type() == SkinSource.Type.VIEWER || source.type() == SkinSource.Type.TEMPLATE) {
+                status = messages.get().text("dialog.skin.viewer");
+            } else if (source.type() == SkinSource.Type.NONE) {
+                status = messages.get().text("dialog.skin.none");
+            } else {
+                Boolean found = skins.get().state(source);
+                if (found == null) {
+                    status = messages.get().text("dialog.skin.loading", "skin", StateLine.escape(typed));
+                } else if (!found) {
+                    status = messages.get().text("dialog.skin.missing", "skin", StateLine.escape(typed));
+                } else {
+                    skinHeads.put(player.getUniqueId(), head(skins.get().get(source)));
+                    status = messages.get().text("dialog.skin.found", "skin", StateLine.escape(typed));
+                }
+            }
+            show(player, page, status);
+        });
+    }
+
+    private static ItemStack head(Texture texture) {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        if (texture == null) return head;
+        head.editMeta(SkullMeta.class, meta -> {
+            PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID(), null);
+            profile.setProperty(new ProfileProperty(TEXTURES, texture.value(), texture.signature()));
+            meta.setPlayerProfile(profile);
+        });
+        return head;
     }
 
     private ActionButton soundButton(Player player, Page page, List<Field> fields, Field soundField) {

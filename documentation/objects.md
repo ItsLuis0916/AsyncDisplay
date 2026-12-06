@@ -64,7 +64,7 @@ hologram (columns, leaderboards).
 | Key | Meaning |
 |---|---|
 | `entity` | Entity type (`minecraft:player`, `minecraft:villager`, ...) |
-| `skin` | Player name, `viewer` (the skin of whoever looks) or `none` |
+| `skin` | Player name, `viewer` (the skin of whoever looks) or `none`. In the editor, **Preview skin** looks the typed name up before saving and shows its head, or says that the skin does not exist |
 | `name` | Rows above the head |
 | `pose` | `STANDING`, `SNEAKING`, `SLEEPING`, `SWIMMING`, `SITTING` |
 | `glow.enabled`, `glow.color` | Glow outline, one of the 16 chat colours |
