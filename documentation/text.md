@@ -56,3 +56,16 @@ page-every-seconds: 0
 ```
 
 In the editor, **Pages** on a text hologram lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor.
+
+## Conditions
+
+A text line that starts with `[if: <condition>]` is only shown to players who pass the condition; for everyone else the line is left out (on boards with one display per row the row stays empty). Conditions are the same as for [reactions](reactions.md#conditions):
+
+```yaml
+text:
+  - "<gold>Spawn"
+  - "[if: perm:asyncdisplay.vip] <aqua>The VIP lounge is upstairs"
+  - "[if: %vault_eco_balance% < 1000] <gray>Earn money in the mines"
+```
+
+Lines with a condition are resolved per player like placeholders, so they refresh with `render.placeholder-refresh-millis`, and each result is cached for `conditions.cache-millis`.

@@ -54,7 +54,7 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `TELEPORT` | Teleports the player (async, Folia safe) | `value`: `world x y z [yaw pitch]`, placeholders work |
 | `GIVE` | Gives an item, what does not fit drops at the feet | `value`: `item [amount] [name] \| lore \| lore`, MiniMessage in name and lore, at most `actions.give-max-amount` |
 
-Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
+Further keys: `if` (see below), `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
 delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause
 while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown. NPC click actions take the same as lines: `server: lobby`, `teleport: world 0 64 0`, `give: diamond 3 <aqua>Shiny | <gray>From the NPC`.
 Defaults are under `life` in `config.yml`, accepted ranges under `limits.reactions` (see [Config](config.md#limits)).
@@ -166,3 +166,20 @@ templates:
       - { trigger: LOOK, effect: GLOW, color: aqua }
       - { trigger: LOOK, effect: SOUND, value: "minecraft:block.amethyst_block.chime 0.35 1.4", cooldown-millis: 1500 }
 ```
+
+## Conditions
+
+Every reaction can have `if:`. It only runs for players who pass it:
+
+```yaml
+reactions:
+  - { trigger: CLICK, effect: MESSAGE, value: "<gold>Welcome back, VIP", if: "perm:asyncdisplay.vip" }
+  - { trigger: CLICK, effect: MESSAGE, value: "<gray>Get VIP in the store", if: "!perm:asyncdisplay.vip" }
+  - { trigger: LOOK, effect: GLOW, color: gold, if: "%vault_eco_balance% >= 1000" }
+```
+
+- `perm:<permission>` and `!perm:<permission>`.
+- A placeholder comparison: `>=`, `<=`, `>`, `<` (numbers, thousands commas are ignored), `==`, `!=` (text, any case) and `contains`. `!` in front negates any condition.
+- Results are cached per player for `conditions.cache-millis` and refreshed every `conditions.refresh-ticks` on the player's own thread, so a reaction never calls PlaceholderAPI in the reaction tick. A condition that was just added counts as not passed until the first refresh.
+
+Hologram text lines take the same conditions at the start of the line, see [Text](text.md#conditions).

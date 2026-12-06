@@ -130,6 +130,7 @@ types:
     - pages.*.*
     - pages.*.text
     - pages.*.text.*
+    - reactions.*.if
     - reactions.*.text
     - reactions.*.text.*
     - name

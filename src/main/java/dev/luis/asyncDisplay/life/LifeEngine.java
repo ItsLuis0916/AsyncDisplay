@@ -5,6 +5,7 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.render.ViewCone;
+import dev.luis.asyncDisplay.util.Conditions;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -636,6 +637,7 @@ public final class LifeEngine {
 
     private void start(Subject subject, Presence presence, int slot, long now) {
         Reaction reaction = subject.reactions.get(slot);
+        if (!reaction.condition().isEmpty() && !Conditions.cached(presence.player, reaction.condition())) return;
         long length;
         if (reaction.effect().channel() == Effect.Channel.ONCE) {
             length = 0L;

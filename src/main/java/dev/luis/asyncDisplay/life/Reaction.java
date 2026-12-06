@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.util.Conditions;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -23,9 +24,11 @@ public record Reaction(Trigger trigger,
                        int count,
                        long periodMillis,
                        boolean cancelOnEnd,
-                       double angle) {
+                       double angle,
+                       String condition) {
 
     public static final String KEY = "reactions";
+    public static final String CONDITION = "if";
     public static final String NEWLINE = "<newline>";
     public static final String BLANK = " ";
 
@@ -110,7 +113,8 @@ public record Reaction(Trigger trigger,
                 (long) Math.max(effect == Effect.SHAKE || effect == Effect.BOUNCE ? 100.0D : 200.0D,
                         number(raw, "period-millis", period)),
                 !String.valueOf(raw.get("cancel-on-end")).equalsIgnoreCase("false"),
-                number(raw, "angle", turn));
+                number(raw, "angle", turn),
+                condition(raw.get(CONDITION)));
     }
 
     private static double number(Map<?, ?> raw, String key, double fallback) {
@@ -120,6 +124,12 @@ public record Reaction(Trigger trigger,
     private static String string(Map<?, ?> raw, String key, String fallback) {
         Object value = raw.get(key);
         return value == null || value.toString().isEmpty() ? fallback : value.toString();
+    }
+
+    private static String condition(Object raw) {
+        String condition = raw == null ? "" : raw.toString().trim();
+        Conditions.register(condition);
+        return condition;
     }
 
     public static String value(Object value) {

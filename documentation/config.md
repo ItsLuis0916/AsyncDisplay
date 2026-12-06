@@ -200,6 +200,13 @@ Reactions. See [Reactions](reactions.md).
 | `ground-range` | `64` | Range for finding the ground |
 | `ground-tolerance` | `0.1` | Tolerance when standing a model on the ground |
 
+## conditions
+
+| Key | Default | What it does |
+|---|---|---|
+| `cache-millis` | `1000` | How long one result of an `if:` condition is reused per player |
+| `refresh-ticks` | `20` | How often the conditions of reactions are worked out again per player |
+
 ## actions
 
 | Key | Default | What it does |

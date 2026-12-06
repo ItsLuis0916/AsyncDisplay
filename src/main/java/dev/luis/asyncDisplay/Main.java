@@ -38,6 +38,7 @@ import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.Conditions;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -219,6 +220,7 @@ public final class Main extends JavaPlugin implements Listener {
         getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
+        Conditions.configure(getConfig().getLong("conditions.cache-millis", 1000L));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
@@ -329,7 +331,12 @@ public final class Main extends JavaPlugin implements Listener {
 
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
-        Consumer<ScheduledTask> body = run -> engine.viewer(view(player));
+        Consumer<ScheduledTask> body = run -> {
+            engine.viewer(view(player));
+            if (player.getTicksLived() % Math.max(1, getConfig().getInt("conditions.refresh-ticks", 20)) == 0) {
+                Conditions.refresh(player);
+            }
+        };
         ScheduledTask task = player.getScheduler().runAtFixedRate(this,
                 run -> Perf.main(body).accept(run), null, 1L, 1L);
         if (task == null) return;
@@ -364,6 +371,7 @@ public final class Main extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
         if (uses != null) uses.forget(uuid);
+        Conditions.forget(uuid);
         ScheduledTask task = trackers.remove(uuid);
         if (task != null) task.cancel();
         engine.quit(uuid);
