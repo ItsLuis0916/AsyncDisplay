@@ -1,0 +1,104 @@
+# View distance and performance
+
+## View distance
+
+`style.view-distance` defaults to 128 blocks (`render.default-view-distance`, `defaults.*.style.view-distance`) and goes
+up to 512 (the client's largest render distance, 32 chunks) for objects that need it. The send radius follows each
+object's `style.view-distance`.
+
+A display entity is drawn up to `view-range x 64 x Entity Distance`; the plugin sends `view-distance / 32`, so 512 holds
+even at 50 % entity distance (`npc.rig.view-range` 4.0 gives 128 blocks even at 50 %). Player NPCs render up to 640
+blocks on the client. The real limit is the chunks the client has loaded: nothing is drawn outside them.
+`render.send-view-distance` (0 = server setting, max 32) raises the chunk send radius per real player (measured on the
+test server: view-distance 8 = objects up to ~100 blocks, send-view-distance 16 = up to ~230 blocks).
+
+Animation only runs where a player can tell what happens: `render.animate-distance` and `models.animate-distance` (32),
+text effects (`text-effects.animate-distance`, 32) and rig emotes (`npc.rig.lod-distance`, 16 by default). Beyond that
+boards hold their page, idle motions and NPC looks pause and a rig NPC is a plain player entity.
+
+## Packets only
+
+Objects are client-side and cost no server entities. The render tick runs asynchronously every `render.tick-period`
+ticks (default 1). Viewer range is checked every `render.viewer-check-ticks` ticks (5); placeholders refresh every
+`render.placeholder-refresh-millis` (1000). Holograms, NPCs and models of one render tick go out as one packet bundle per
+player, so linked objects start their client interpolation on the same client tick. Nothing renders for nobody: an
+object whose range holds no viewer only advances its animation clock and is checked again on the next range tick.
+Config values are read once per load, not per tick.
+
+## Entity budget
+
+One player gets at most `render.entity-budget` (120, 0 = off) hologram and NPC entities (a hologram row counts once,
+twice when double-sided; a rig NPC counts 1 + 11 parts + gear, its name rows and hitbox are added). When more are in
+range, the least visible are left out first: score = size / distance, times `render.budget.behind-weight` (0.35)
+outside the view cone. Everything within `render.budget.always-within` (8) blocks always stays. A shown object keeps a
+bonus of `render.budget.hysteresis` (30 %), so two objects on the border never swap back and forth, and at most
+`render.budget.changes-per-check` (6) shown objects are taken away per range check, so a crowded place thins out over a
+second instead of at once. Labels attached to an NPC or hologram follow their carrier. Models have their own part budget
+(`models.max-parts-per-player`). Bedrock players are not limited.
+
+## Level of detail
+
+- **Models:** beyond the distances in `models.lod-levels` (16, 28 and 40 blocks), small parts are not sent. Parts are
+  only taken away again once the viewer is `models.lod-hysteresis` (3) blocks past a step, so standing on a border never
+  flickers. `models.max-parts-per-player` (default 1500) caps the parts one player receives, `models.max-parts-per-model`
+  (default 2000) the size of a model. Model animations are only sent to players within `models.animate-distance` blocks
+  (32, 0 = always). A player who comes closer gets the current pose first, then the animation continues.
+- **Rig NPCs:** beyond `npc.rig.lod-distance` (16) a rig NPC is shown as one plain player entity with the full skin and
+  no rig animation; it turns back into the rig once the viewer is closer than `lod-distance - lod-hysteresis` (13), so
+  walking along the border never flickers. The swap happens inside one packet bundle, the label follows both forms. The
+  player's own client render distance still applies.
+- **Text:** beyond `render.text-lod-distance` (40 blocks, times the scale, 0 = off) a static hologram shows only its
+  first `render.text-lod.lines` (2) lines; the rest become empty lines of the same height, so the title does not move.
+  Text shadow is switched off there (`render.text-lod.shadow-off`). Back to full text below
+  `distance - render.text-lod.hysteresis` (36).
+- **Merged lines:** an animated hologram whose lines never move on their own (no staggered transition, no BLINDS, no
+  `keep-unchanged`, no pages, transparent background, centered, no line that wraps) is sent as one text display instead
+  of one per line, like `lines.per-line: false`. Text effects still run per line: each line is animated on its own and
+  the lines are joined, so typewriter, wave or rainbow look the same as on separate rows. The client draws a block with
+  its own line height (0.25), so this only happens while `lines.row-spacing` (animation section) is within
+  `render.merge-lines.spacing-tolerance` (0.03) of it; set the tolerance to 0 for pixel-identical spacing or
+  `render.merge-lines.enabled: false` to switch it off.
+
+## Behind the player
+
+Transitions, row moves, model animations, rig poses, NPC head turns and reaction motion are not sent for objects outside
+the view cone (`text-effects.view-cone-degrees`, 75; everything within `text-effects.view-always-within`, 6 blocks,
+counts as seen). The cone is `render.pause-behind.hysteresis-degrees` (10) wider before something that is shown pauses.
+When the player looks back, the current pose is sent with `render.pause-behind.resume-ticks` (3) ticks of
+interpolation, so it glides into place instead of jumping. Sounds keep playing. `render.pause-behind.enabled: false`
+turns it off.
+
+Fold transitions (FLIP, ROLL, CUBE, ...) build their layout once per page instead of every tick (`render.fold-cache`).
+
+## Placeholders
+
+Placeholders refresh only for viewers within `render.placeholder-distance` blocks (default 48, times the scale, 0 =
+always); farther viewers keep the last value until they come closer. Placeholders listed in
+`render.shared-placeholders` (globs, default `server_*`, `asyncleaderboard_*_name_*`, `asyncleaderboard_*_amount_*`) are
+the same for everyone and are resolved once per refresh instead of once per viewer. Only list placeholders that do not
+depend on the player.
+
+## Reactions
+
+Reaction checks have their own intervals (`life.look-ticks`, `life.near-ticks`). Reactions fire up close: `LOOK` within
+`life.look.range` (4.5) of the object's box, `NEAR` within `life.near.radius` (3.5).
+
+## Files
+
+Object, model and template files are watched with the operating system's file events: the folders are only read when
+something changed, plus one full check every `store.full-scan-millis` (30 s). `store.watch-millis` (1 s) is how often
+the events are looked at.
+
+## Measuring
+
+`/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and
+reactions. Packet counts are those of the last tick that sent any; NPC packets include their names. The reaction count
+covers the packets that apply a new look (also counted for their object), not sounds, particles or commands.
+
+`/display debug perf [seconds] [jfr]` measures for a while: main and render thread time and allocations per tick, packets
+and bytes per player, placeholder calls and, for text effects, the updates per type. `jfr` also writes a Java Flight
+Recording to `debug.perf-recording-file` (`perf.jfr` in the plugin folder). The default time is `debug.perf-seconds`
+(30), the longest `debug.perf-max-seconds` (600).
+
+Measured on a test server (Leaf 26.2, 6 cores) with 100 viewers at the spawn: 0.36 ms of main thread per tick, nearly
+all of it PlaceholderAPI.
