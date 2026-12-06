@@ -50,7 +50,7 @@ public final class PlayerEffects implements Effects {
     }
 
     private static void sound(Player player, Location at, String value) {
-        Sounds.get().play(player, at, SoundCue.parse(value));
+        Sounds.get().react(player, at, SoundCue.parse(value));
     }
 
     private static void particle(Player player, Location center, BoundingBox box, Reaction reaction) {

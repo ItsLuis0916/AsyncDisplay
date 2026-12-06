@@ -40,12 +40,15 @@ import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -265,6 +268,22 @@ public final class HologramEngine implements Stage {
     public boolean click(Player player, boolean leftClick) {
         String barrier = collisions.aimed(player, settings.clickReach());
         return barrier != null ? clickTarget(player, barrier, leftClick) : models.click(player, leftClick);
+    }
+
+    public boolean aims(boolean leftClick) {
+        return life.reach(leftClick) > 0.0D;
+    }
+
+    public boolean aim(Player player, boolean leftClick) {
+        double reach = life.reach(leftClick);
+        if (reach <= 0.0D) return false;
+        Location eye = player.getEyeLocation();
+        RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
+                FluidCollisionMode.NEVER, true);
+        double limit = block == null ? reach : block.getHitPosition().distance(eye.toVector());
+        LifeEngine.Aim aim = life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
+                eye.getPitch(), leftClick, limit);
+        return aim != null && life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance());
     }
 
     public String target(int entityId) {

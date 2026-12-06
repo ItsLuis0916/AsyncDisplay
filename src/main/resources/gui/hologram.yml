@@ -1047,7 +1047,7 @@ screens:
     state:
       - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|auto}"
     fields:
-      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE ] }
+      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK ] }
       - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
       - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
 
@@ -1057,7 +1057,8 @@ screens:
       - "<sprite:items:item/glowstone_dust> <white>{value^}"
     fields:
       - { key: value, type: option, emotes: true, label: "Emote", effects: [ EMOTE ] }
-      - { key: value, type: text, label: "Clip, sound, particle, command, message or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+      - { key: value, type: text, label: "Clip, sound, particle, command or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
+      - { key: value, type: lines, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
       - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
       - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ], effects: [ GLOW ] }
 

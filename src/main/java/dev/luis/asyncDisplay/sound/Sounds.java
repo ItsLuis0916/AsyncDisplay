@@ -32,6 +32,7 @@ public final class Sounds {
     private final Plugin plugin;
     private Predicate<Player> audible = player -> true;
     private final SoundGate gate = new SoundGate(60L, 8);
+    private final SoundGate reactionGate = new SoundGate(0L, 8);
     private boolean enabled = true;
     private boolean emotes = true;
     private boolean transitionsOn = true;
@@ -71,6 +72,8 @@ public final class Sounds {
         master = (float) Math.max(0.0D, Math.min(4.0D, section.getDouble("master-volume", 1.0D)));
         radius = Math.max(1.0D, section.getDouble("radius", 16.0D));
         gate.limits(section.getLong("min-gap-millis", 60L), section.getInt("max-per-second", 8));
+        reactionGate.limits(section.getLong("reactions.min-gap-millis", 0L),
+                section.getInt("reactions.max-per-second", 8));
         try {
             category = SoundCategory.valueOf(section.getString("category", "NEUTRAL").toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
@@ -100,6 +103,10 @@ public final class Sounds {
         return gate;
     }
 
+    public SoundGate reactionGate() {
+        return reactionGate;
+    }
+
     public boolean emotes() {
         return enabled && emotes;
     }
@@ -127,9 +134,17 @@ public final class Sounds {
     }
 
     public void play(Player player, Location at, SoundCue cue) {
+        play(player, at, cue, gate);
+    }
+
+    public void react(Player player, Location at, SoundCue cue) {
+        play(player, at, cue, reactionGate);
+    }
+
+    private void play(Player player, Location at, SoundCue cue, SoundGate budget) {
         if (!enabled || cue == null || player == null || at == null || plugin == null || !audible.test(player)) return;
         UUID uuid = player.getUniqueId();
-        if (!gate.allow(uuid, System.currentTimeMillis())) return;
+        if (!budget.allow(uuid, System.currentTimeMillis())) return;
         float volume = cue.volume() * master;
         if (volume <= 0.0F) return;
         player.getScheduler().run(plugin,
@@ -142,5 +157,6 @@ public final class Sounds {
 
     public void forget(UUID player) {
         gate.forget(player);
+        reactionGate.forget(player);
     }
 }

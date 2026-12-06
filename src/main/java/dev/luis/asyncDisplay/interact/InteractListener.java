@@ -44,6 +44,11 @@ public final class InteractListener implements Listener {
         }
         if (interactions.click(event.getPlayer(), left) || engine.get().click(event.getPlayer(), left)) {
             event.setCancelled(true);
+            return;
+        }
+        if (engine.get().aim(event.getPlayer(), left)) {
+            gate.mark(event.getPlayer().getUniqueId(), left);
+            event.setCancelled(true);
         }
     }
 }

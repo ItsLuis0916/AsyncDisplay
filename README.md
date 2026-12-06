@@ -307,10 +307,37 @@ reactions:
 | `PARTICLE` | Particles around the object (particles without extra data, or dust) | `value`, `count`, `color` |
 | `COMMAND` | The player runs a command | `value` |
 | `CONSOLE` | The console runs a command | `value` |
-| `MESSAGE` | Chat message | `value` |
+| `MESSAGE` | Chat message | `value`: one string (`<newline>` breaks lines) or a list, one row per entry |
 | `DIALOG` | Opens a dialog | `value` |
 
 Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown. Defaults are under `life` in `config.yml`.
+
+`LEFT_CLICK` and `RIGHT_CLICK` work from further away than vanilla reach: a swing or use in the air checks the line of sight
+against the object up to `range` blocks (default `life.click.range`, 12), and a solid block in between stops it. A click that
+already hit the object counts once, and every reaction of that click runs (for example `MESSAGE` and `SOUND` together),
+each with its own `range` and `cooldown-millis`. The client only reports a right click in the air while an item is in the hand,
+so far right clicks with an empty hand do not reach the server; left clicks always do.
+
+A `MESSAGE` can be written like hologram text, one row per entry; an empty entry is an empty row (sent as a space,
+some clients drop truly empty chat rows). Old single strings with `<newline>` keep working. In the reaction dialog the
+message is a multi-line field (one row per line), and rows can be set on their own:
+
+```yaml
+reactions:
+  - trigger: LEFT_CLICK
+    effect: MESSAGE
+    value:
+      - "<#FFF59D>☀ <b>WELCOME</b> ☀"
+      - ""
+      - "<white>Hello <#FCD600>%player%<white>!"
+```
+
+```
+/display set welcome reactions.0.value.2 <white>Have fun, <#FCD600>%player%<white>!
+/display set welcome reactions.0.value.3
+```
+
+The second line removes row 4.
 
 `POP` on a player or mob NPC without a rig changes the scale attribute, which the client does not interpolate. It grows in small eased steps over `life.defaults.attribute-scale-ticks` (default 8); rigged NPCs, models and holograms interpolate on the client over `life.defaults.transition-ticks`.
 
@@ -341,6 +368,8 @@ Use **Add from template** and **Save as template** in the reactions dialog, or t
 
 Every animation plays a quiet vanilla sound, only for players within `sounds.radius` (16) and never more than
 `sounds.max-per-second` (8) per player with `sounds.min-gap-millis` (60) between two sounds, so a wall of boards cannot spam.
+Reaction sounds (`effect: SOUND`) have their own budget, `sounds.reactions.max-per-second` (8) and
+`sounds.reactions.min-gap-millis` (0), so typing text or emotes nearby never swallow a click or look sound.
 Fake players get none. Sound values are `"<key> [volume] [pitch]"`; `none` switches one off.
 
 - NPC emotes: `sounds:` per clip in `rig/emotes.yml`, `- { at: 10, sound: "minecraft:block.anvil.use", volume: 0.15, pitch: 1.5 }`
