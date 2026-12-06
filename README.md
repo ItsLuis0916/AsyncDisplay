@@ -58,6 +58,8 @@ Tool materials and item models are under `editor.tools` in `config.yml`, names a
 
 `/display` without arguments opens the object list. From there you can create objects, switch the editor mode, change editor settings and open any object. An object's dialog links to its pages (text, style, position, animation, reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has a hover tooltip with what it does and the current value.
 
+**Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the emote you just picked on that NPC, only for you, and reopens the page with your unsaved choices. An NPC without a rig plays what it would really play (for example a swing) and the page says so. The Emotes page plays an emote right away.
+
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it closes. Input that was not saved is discarded.
 
 ### Grid and Center

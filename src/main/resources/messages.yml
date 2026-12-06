@@ -280,6 +280,11 @@ dialog:
   state-on: "on"
   state-off: "off"
   state-none: "-"
+  preview:
+    playing: "<white>Preview: {emote}. Not saved yet."
+    fallback: "<white>Preview: this NPC has no rig, so {emote} plays as {fallback}. Not saved yet."
+    none: "<white>Pick an emote first, then press Preview."
+    nothing: "nothing"
   status:
     saved: "<#55FF55>Saved."
     done: "<#55FF55>{reason}"
@@ -539,6 +544,7 @@ dialog:
     recordpoints: "Record waypoints"
     center: "Center on block"
     editor: "Editor settings"
+    preview: "Preview"
     templates: "Add from template"
     savetemplate: "Save as template"
     filterholograms: "Holograms"
