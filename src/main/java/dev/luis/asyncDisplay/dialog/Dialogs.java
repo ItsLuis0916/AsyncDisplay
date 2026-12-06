@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.life.GlowColors;
 import dev.luis.asyncDisplay.editor.SpawnNpc;
 import dev.luis.asyncDisplay.animation.SlidePreset;
@@ -115,6 +116,8 @@ public final class Dialogs implements Listener {
     private static final String SPAWN_ENTITY = "player";
     private static final Object DRAFT = new Object();
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
+    private static final String EMOTE_PREVIEW = "emote";
+    private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
     private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool");
 
@@ -743,13 +746,15 @@ public final class Dialogs implements Listener {
         String effect = reaction(config, page, "effect");
         Map<String, Object> draft = drafts.remove(player.getUniqueId());
         List<Field> previews = new ArrayList<>();
+        List<Field> sounds = new ArrayList<>();
         List<LineSpec> sheets = new ArrayList<>();
         for (Map<?, ?> spec : form.getMapList("fields")) {
             if (!FieldFilter.fits(spec, trigger, effect)) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
             int before = fields.size();
             input(object, config, page, spec, "f" + fields.size(), fields, inputs, draft);
-            if (spec.containsKey("preview") && fields.size() > before) previews.add(fields.get(before));
+            if (EMOTE_PREVIEW.equals(spec.get("preview")) && fields.size() > before) previews.add(fields.get(before));
+            if (SOUND_PREVIEW.equals(spec.get("preview")) && fields.size() > before) sounds.add(fields.get(before));
             if ("lines".equals(spec.get("type")) && fields.size() > before) {
                 sheets.add(new LineSpec(fields.get(before).path(), String.valueOf(spec.get("label")),
                         Boolean.TRUE.equals(spec.get("mini")), spec.get("split") instanceof String token ? token : ""));
@@ -764,6 +769,7 @@ public final class Dialogs implements Listener {
                             saved != null ? saved : messages.get().text("dialog.status.unchanged")))));
         }
         if (!previews.isEmpty()) buttons.add(previewButton(player, page, object, fields, previews.get(0)));
+        if (!sounds.isEmpty()) buttons.add(soundButton(player, page, fields, sounds.get(0)));
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet));
         links(player, object, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
@@ -1589,6 +1595,22 @@ public final class Dialogs implements Listener {
             draft.put(page.path(), work);
             drafts.put(player.getUniqueId(), draft);
             render(player, page.at(next));
+        });
+    }
+
+    private ActionButton soundButton(Player player, Page page, List<Field> fields, Field soundField) {
+        return button(player, label("playsound"), tip("button.playsound"), view -> {
+            drafts.put(player.getUniqueId(), draft(view, fields));
+            String typed = text(view, soundField.id()).trim();
+            SoundCue cue = SoundCue.parse(typed);
+            Component status;
+            if (cue == null) {
+                status = messages.get().text("dialog.sound.none");
+            } else {
+                player.playSound(player.getLocation(), cue.key(), cue.volume(), cue.pitch());
+                status = messages.get().text("dialog.sound.playing", "sound", StateLine.escape(cue.key()));
+            }
+            show(player, page, status);
         });
     }
 

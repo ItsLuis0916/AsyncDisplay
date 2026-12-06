@@ -68,6 +68,8 @@ Tool materials and item models are under `editor.tools` in `config.yml`, names a
 
 Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions, waypoints) has a **Lines** button. It opens the lines one at a time: the list on top is numbered and shows each line rendered like in game (colours, bold, heads, placeholders filled in for you), the chosen line is marked. Type into the line, pick another line with the slider and use **Add**, **Remove**, **Move up**, **Move down** or **Go to line**; **Save** writes all lines and goes back. Colour fields show a swatch of the current colour and of every preset; the glow colour of a `GLOW` reaction is picked from a small palette (names plus Discord blue and Store green) or typed as a name or `#RRGGBB`.
 
+**Play** sits next to every sound field (a `SOUND` reaction, the transition sound, the text effect sound). It plays the sound you typed, with its volume and pitch, only for you, and reopens the page with your unsaved entries.
+
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it closes. Input that was not saved is discarded.
 
 ### Grid and Center
