@@ -115,6 +115,7 @@ public final class Dialogs implements Listener {
     private static final String MESSAGE_MODE = "message";
     private static final String SPAWN_ENTITY = "player";
     private static final Object DRAFT = new Object();
+    private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final String EMOTE_PREVIEW = "emote";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
@@ -239,6 +240,7 @@ public final class Dialogs implements Listener {
             case Page.SAVE_TEMPLATE -> showSaveTemplate(player, page, status);
             case Page.DELETE_TEMPLATE -> showDeleteTemplate(player, page, status);
             case Page.LINES -> showLines(player, page, status);
+            case Page.COPY -> showCopy(player, page, status);
             case Page.SPAWN -> showSpawn(player, page, status);
             case Page.SYMBOLS -> showSymbols(player, page, status);
             default -> show(player, page, status);
@@ -1305,6 +1307,8 @@ public final class Dialogs implements Listener {
                 show(player, page, saved);
             });
             case "fromhand" -> button(player, label, tooltip, view -> fromHand(player, page));
+            case "copystyle" -> button(player, label, tooltip, view -> render(player,
+                    Page.push(page, Page.of(name, Page.COPY))));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
     }
@@ -1336,6 +1340,35 @@ public final class Dialogs implements Listener {
             lineSpecs.put(player.getUniqueId(), sheet);
             render(player, Page.push(page, new Page(page.object(), Page.LINES, sheet.path(), false, 0, null)), saved);
         });
+    }
+
+    private void showCopy(Player player, Page page, Component status) {
+        int width = settings.get().dialogWidth();
+        List<SingleOptionDialogInput.OptionEntry> parts = new ArrayList<>();
+        for (String part : COPY_PARTS) {
+            parts.add(SingleOptionDialogInput.OptionEntry.create(part, messages.get().text("copy.part." + part),
+                    parts.isEmpty()));
+        }
+        List<DialogInput> inputs = List.of(
+                DialogInput.text("targets", messages.get().text("dialog.copy.targets")).width(width)
+                        .maxLength(settings.get().dialogTextLength()).build(),
+                DialogInput.singleOption("part", messages.get().text("dialog.copy.part"), parts).width(width).build());
+        List<ActionButton> buttons = List.of(button(player, label("copyrun"), tip("button.copyrun",
+                "name", page.object()), view -> {
+            List<String> targets = new ArrayList<>();
+            for (String target : text(view, "targets").toLowerCase(Locale.ROOT).split("[\\s,]+")) {
+                if (!target.isBlank()) targets.add(target);
+            }
+            String part = text(view, "part");
+            if (targets.isEmpty()) {
+                render(player, page, bad(messages.get().raw("dialog.copy.none")));
+                return;
+            }
+            run(player, (sender, then) -> service.copy(sender, page.object(), targets, part, then),
+                    (result, done) -> render(player, page, done));
+        }));
+        send(player, page, iconed("button.copystyle", messages.get().text("dialog.copy.title",
+                "name", page.object())), intro(status, "copy", "name", page.object()), inputs, buttons);
     }
 
     private String spawnValue(Map<String, String> draft, String key) {
