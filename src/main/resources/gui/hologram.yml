@@ -66,6 +66,7 @@ symbols:
     LEAVE: "<sprite:items:item/oak_door>"
     LEFT_CLICK: "<sprite:items:item/iron_sword>"
     RIGHT_CLICK: "<sprite:items:item/carrot_on_a_stick>"
+    CLICK: "<sprite:items:item/trident>"
     IDLE: "<sprite:items:item/cake>"
   button:
     create: "<sprite:items:item/nether_star>"
@@ -1034,7 +1035,7 @@ screens:
       - "<sprite:items:item/glow_berries> <white>{trigger^|LOOK} <gray>▷ <#00B0FF>{effect^|POP}"
       - "<gray>Pick both and save, then set the details"
     fields:
-      - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, IDLE ] }
+      - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, IDLE ] }
       - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
     links:
       - { label: "Trigger settings", form: reactionwhen }
@@ -1047,7 +1048,7 @@ screens:
     state:
       - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|auto}"
     fields:
-      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK ] }
+      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
       - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
       - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
 
@@ -1060,7 +1061,7 @@ screens:
       - { key: value, type: text, label: "Clip, sound, particle, command or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
       - { key: value, type: lines, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
       - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
-      - { key: color, type: option, label: "Glow colour", options: [ aqua, white, yellow, gold, green, dark_green, blue, dark_blue, dark_aqua, red, dark_red, light_purple, dark_purple, gray, dark_gray, black ], effects: [ GLOW ] }
+      - { key: color, type: text, label: "Glow colour: a colour name or a hex code like #00BFFC", effects: [ GLOW ] }
 
   reactionmotion:
     title: "<#00B0FF>{name} <gray>▷ Size and motion"

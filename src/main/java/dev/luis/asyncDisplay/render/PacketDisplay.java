@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.render;
 
+import dev.luis.asyncDisplay.life.GlowColors;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
@@ -17,6 +18,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -130,8 +132,8 @@ public final class PacketDisplay {
     }
 
     public PacketWrapper<?> glowPacket(String color, int textAlpha) {
-        NamedTextColor named = color == null ? null : NamedTextColor.NAMES.value(color);
-        int rgb = named == null ? NamedTextColor.WHITE.value() : named.value();
+        TextColor exact = GlowColors.exact(color);
+        int rgb = exact == null ? NamedTextColor.WHITE.value() : exact.value();
         boolean lit = color != null;
         List<EntityData<?>> data = new ArrayList<>(5);
         data.add(new EntityData<>(IDX_ENTITY_FLAGS, EntityDataTypes.BYTE,

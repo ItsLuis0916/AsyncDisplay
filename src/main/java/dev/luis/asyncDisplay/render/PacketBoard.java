@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.render;
 
+import dev.luis.asyncDisplay.life.GlowColors;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
@@ -275,7 +276,7 @@ public final class PacketBoard {
 
     private void write(Player viewer, PacketDisplay row, Component text) {
         String glow = tint(viewer.getUniqueId());
-        NamedTextColor color = glow == null ? null : NamedTextColor.NAMES.value(glow);
+        TextColor color = GlowColors.exact(glow);
         Component shown = color == null ? text : tinted(text, color);
         row.sendTextTo(viewer, popping(overlays.get(viewer.getUniqueId())) ? pop.apply(shown) : shown);
     }

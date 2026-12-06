@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.importer;
 
+import dev.luis.asyncDisplay.life.Trigger;
+import dev.luis.asyncDisplay.life.Reaction;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.luis.asyncDisplay.editor.ValueCheck;
@@ -247,22 +249,34 @@ public final class FancyReader {
     private void actions(String source, String original, YamlConfiguration config, Map<?, ?> triggers) {
         List<String> left = new ArrayList<>();
         List<String> right = new ArrayList<>();
+        List<String> any = new ArrayList<>();
         triggers.forEach((rawTrigger, entries) -> {
             String trigger = String.valueOf(rawTrigger).toUpperCase(Locale.ROOT);
             List<String> converted = commands(source, map(entries));
             switch (trigger) {
-                case "ANY_CLICK" -> {
-                    left.addAll(converted);
-                    right.addAll(converted);
-                }
+                case "ANY_CLICK" -> any.addAll(converted);
                 case "LEFT_CLICK" -> left.addAll(converted);
                 case "RIGHT_CLICK" -> right.addAll(converted);
                 default -> note(source, "trigger", trigger);
             }
         });
-        link(source, original, right);
+        link(source, original, right, any);
         if (!left.isEmpty()) config.set("actions.left", left);
         if (!right.isEmpty()) config.set("actions.right", right);
+        if (!any.isEmpty()) config.set(Reaction.KEY, clickReactions(any));
+    }
+
+    private static List<Map<String, Object>> clickReactions(List<String> commands) {
+        List<Map<String, Object>> reactions = new ArrayList<>();
+        for (String command : commands) {
+            int split = command.indexOf(':');
+            Map<String, Object> reaction = new LinkedHashMap<>();
+            reaction.put("trigger", Trigger.CLICK.name());
+            reaction.put("effect", command.substring(0, split).trim().toUpperCase(Locale.ROOT));
+            reaction.put("value", command.substring(split + 1).trim());
+            reactions.add(reaction);
+        }
+        return reactions;
     }
 
     private List<String> commands(String source, Map<?, ?> entries) {
@@ -287,7 +301,7 @@ public final class FancyReader {
         return result;
     }
 
-    private void link(String source, String original, List<String> right) {
+    private void link(String source, String original, List<String> right, List<String> any) {
         String hologram = links.get(lower(original));
         if (hologram == null) return;
         Set<String> commands = new LinkedHashSet<>();
@@ -302,7 +316,7 @@ public final class FancyReader {
         }
         if (every && commands.size() == 1) {
             String command = "command: " + unslashed(commands.iterator().next());
-            if (!right.contains(command)) right.add(command);
+            if (!right.contains(command) && !any.contains(command)) right.add(command);
         } else {
             note(source, commands.isEmpty() ? "link-empty" : "link-frames",
                     commands.isEmpty() ? hologram : hologram + ": " + String.join(", ", commands));
