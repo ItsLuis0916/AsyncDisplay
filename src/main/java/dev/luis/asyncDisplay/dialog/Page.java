@@ -14,6 +14,7 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String SAVE_TEMPLATE = "@savetemplate";
     public static final String DELETE_TEMPLATE = "@deletetemplate";
     public static final String LINES = "@lines";
+    public static final String VERSIONS = "@versions";
     public static final String SPAWN = "@spawn";
     public static final String SYMBOLS = "@symbols";
 

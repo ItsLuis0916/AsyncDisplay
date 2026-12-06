@@ -225,6 +225,14 @@ public final class ObjectStore {
         return new Undone("", Result.OK, Kind.IMPORT, moved, kept);
     }
 
+    public synchronized List<UndoStack.Entry> history() {
+        return undo.history();
+    }
+
+    public synchronized String content(String name) {
+        return knownContent(name);
+    }
+
     private String knownContent(String name) {
         Seen known = seen.get(name);
         return known == null ? null : known.content();

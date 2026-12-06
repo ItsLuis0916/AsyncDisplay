@@ -161,6 +161,8 @@ list:
   near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
   entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
 
+versions:
+  restored: "{prefix}<#00B0FF>{name} <white>is back at the chosen state. /display undo takes it back."
 object:
   created: "{prefix}<#00B0FF>{name} <white>created."
   deleted: "{prefix}<#00B0FF>{name} <white>moved to the trash folder."
@@ -311,6 +313,11 @@ dialog:
   sound:
     playing: "<white>Playing {sound}. Not saved yet."
     none: "<white>Type a sound with volume and pitch first, then press Play."
+  versions:
+    title: "<#00B0FF>{name} <gray>▷ Versions"
+    entry: "Before {time}"
+    unknown-time: "an older change"
+    nothing: "nothing visible"
   lines:
     title: "<#00B0FF>{name} <gray>▷ {label}"
     hint: "<gray>One line at a time. Pick a line with the slider, then use the buttons."
@@ -588,6 +595,8 @@ dialog:
     editor: "Editor settings"
     preview: "Preview"
     lines: "Lines: {label}"
+    versions: "Versions"
+    restore: "Restore"
     playsound: "Play"
     spawn: "Spawn NPC"
     spawncreate: "Create"

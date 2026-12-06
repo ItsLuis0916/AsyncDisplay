@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.life.GlowColors;
 import dev.luis.asyncDisplay.editor.SpawnNpc;
@@ -59,6 +60,9 @@ import org.bukkit.util.Vector;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -239,6 +243,7 @@ public final class Dialogs implements Listener {
             case Page.SAVE_TEMPLATE -> showSaveTemplate(player, page, status);
             case Page.DELETE_TEMPLATE -> showDeleteTemplate(player, page, status);
             case Page.LINES -> showLines(player, page, status);
+            case Page.VERSIONS -> showVersions(player, page, status);
             case Page.SPAWN -> showSpawn(player, page, status);
             case Page.SYMBOLS -> showSymbols(player, page, status);
             default -> show(player, page, status);
@@ -1305,6 +1310,8 @@ public final class Dialogs implements Listener {
                 show(player, page, saved);
             });
             case "fromhand" -> button(player, label, tooltip, view -> fromHand(player, page));
+            case "versions" -> button(player, label, tooltip, view -> render(player,
+                    Page.push(page, Page.of(name, Page.VERSIONS))));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
     }
@@ -1486,6 +1493,31 @@ public final class Dialogs implements Listener {
         }
         send(player, page, messages.get().text("dialog.spawn.symbols-title"), intro(status, "symbols"), List.of(),
                 buttons, columns("dialog.symbols.columns"));
+    }
+
+    private void showVersions(Player player, Page page, Component status) {
+        List<Versions.Version> versions = service.versions(page.object());
+        DateTimeFormatter format = DateTimeFormatter.ofPattern(
+                plugin.getConfig().getString("dialog.versions.time-format", "dd.MM. HH:mm"))
+                .withZone(ZoneId.systemDefault());
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Versions.Version version : versions) {
+            String time = version.at() > 0L ? format.format(Instant.ofEpochMilli(version.at()))
+                    : messages.get().raw("dialog.versions.unknown-time");
+            String changed = version.changed().isEmpty() ? messages.get().raw("dialog.versions.nothing")
+                    : String.join(", ", version.changed());
+            buttons.add(button(player, iconed("button.restore", messages.get().text("dialog.versions.entry",
+                            "time", time)), tip("button.restore", "time", time, "changed", StateLine.escape(changed)),
+                    view -> run(player, (sender, then) -> service.restore(sender, page.object(), version.content(), then),
+                            (result, done) -> render(player, page, done))));
+        }
+        if (buttons.isEmpty()) {
+            buttons.add(button(player, label("refresh"), tip("button.refresh"), view -> render(player, page)));
+        }
+        send(player, page, iconed("button.versions", messages.get().text("dialog.versions.title",
+                        "name", page.object())),
+                intro(status, versions.isEmpty() ? "versions-empty" : "versions", "name", page.object()), List.of(),
+                buttons, 1);
     }
 
     private void showLines(Player player, Page page, Component status) {
