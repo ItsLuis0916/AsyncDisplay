@@ -38,10 +38,11 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
+    private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
     private static final List<String> SEAT_ACTIONS = List.of("add", "remove", "sit", "stand");
@@ -123,6 +124,7 @@ public final class DisplayCommand implements TabExecutor {
                     service.create(sender, name, content.toUpperCase(Locale.ROOT), dialogs.inFront(player), null);
                 }
             }
+            case "copy" -> copy(sender, args);
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
             case "seat" -> seat(sender, player, args);
@@ -344,6 +346,23 @@ public final class DisplayCommand implements TabExecutor {
         }, result -> saved(result, sender, name));
     }
 
+    private void copy(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            help(sender);
+            return;
+        }
+        String last = args[args.length - 1].toLowerCase(Locale.ROOT);
+        boolean parted = COPY_PARTS.contains(last);
+        String part = parted ? last : COPY_PARTS.get(COPY_PARTS.size() - 1);
+        List<String> targets = new ArrayList<>();
+        for (int i = 2; i < args.length - (parted ? 1 : 0); i++) targets.add(args[i].toLowerCase(Locale.ROOT));
+        if (targets.isEmpty()) {
+            help(sender);
+            return;
+        }
+        plugin.service().copy(sender, args[1].toLowerCase(Locale.ROOT), targets, part, null);
+    }
+
     private void path(CommandSender sender, String name, String[] args) {
         String action = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "";
         Double number = args.length > 3 ? Dialogs.number(args[3]) : null;
@@ -559,6 +578,9 @@ public final class DisplayCommand implements TabExecutor {
         } else if (args.length == 4 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")
                 && !args[1].equalsIgnoreCase("delete")) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length >= 2 && args[0].equalsIgnoreCase("copy")) {
+            plugin.service().store().all().forEach(object -> options.add(object.name()));
+            if (args.length >= 4) options.addAll(COPY_PARTS);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("seat")) {
             options.addAll(SEAT_ACTIONS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("seat")

@@ -16,6 +16,7 @@ help:
   - "<#00B0FF>/display create [name] [text|item|block]"
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
+  - "<#00B0FF>/display copy <from> <to...> [reactions|style|all]"
   - "<#00B0FF>/display set <name> <key> [value]"
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
@@ -163,6 +164,14 @@ list:
 
 versions:
   restored: "{prefix}<#00B0FF>{name} <white>is back at the chosen state. /display undo takes it back."
+copy:
+  done: "{prefix}{part} of <#00B0FF>{name} <white>copied to <#00B0FF>{targets}<white>. /display undo takes it back."
+  nothing: "{prefix}<#FF0000>Nothing to copy: the targets already look like {name}."
+  bad-part: "{prefix}<#FF0000>{part} is not reactions, style or all."
+  part:
+    reactions: "Reactions"
+    style: "Style"
+    all: "Reactions and style"
 object:
   created: "{prefix}<#00B0FF>{name} <white>created."
   deleted: "{prefix}<#00B0FF>{name} <white>moved to the trash folder."
@@ -290,6 +299,11 @@ dialog:
   state-on: "on"
   state-off: "off"
   state-none: "-"
+  copy:
+    title: "<#00B0FF>{name} <gray>▷ Copy to"
+    targets: "Target names, separated by spaces"
+    part: "What"
+    none: "Type at least one target name."
   spawn:
     heading: "<#00B0FF>Spawn NPC"
     symbols-title: "<#00B0FF>Spawn NPC <gray>▷ Symbol"
@@ -597,6 +611,8 @@ dialog:
     lines: "Lines: {label}"
     versions: "Versions"
     restore: "Restore"
+    copystyle: "Copy to..."
+    copyrun: "Copy"
     playsound: "Play"
     spawn: "Spawn NPC"
     spawncreate: "Create"

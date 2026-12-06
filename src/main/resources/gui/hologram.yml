@@ -102,6 +102,8 @@ symbols:
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"
+    copystyle: "<sprite:items:item/ink_sac>"
+    copyrun: "<sprite:items:item/black_dye>"
     playsound: "<sprite:items:item/music_disc_otherside>"
     spawn: "<sprite:items:item/villager_spawn_egg>"
     spawncreate: "<sprite:items:item/end_crystal>"
@@ -176,6 +178,9 @@ intros:
     - "<gray>Click one to bring it back. That is saved as a change too, so /display undo works."
   versions-empty:
     - "<gray>No earlier states of <white>{name} <gray>in the history yet."
+  copy:
+    - "<gray>Copies from <white>{name} <gray>to the objects you name."
+    - "<gray>All targets change in one step, /display undo takes it back."
   spawn:
     - "<gray>A spawn NPC with a hologram above it, in one step."
     - "<gray>Looking makes it glow, pop and ring, coming near plays the emote, a click runs the command or sends the message."
@@ -280,6 +285,12 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
+    copystyle:
+      - "<gray>Copies reactions or style of this object"
+      - "<gray>to one or more other objects"
+    copyrun:
+      - "<gray>Copies from <white>{name}"
+      - "<gray>One undo step for all targets"
     spawn:
       - "<gray>NPC plus hologram plus reactions in one step"
       - "<gray>Like the Discord NPC at spawn"
@@ -535,7 +546,7 @@ screens:
       - { label: "Attach", form: attach }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, versions, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   attach:
@@ -566,7 +577,7 @@ screens:
       - { label: "Collision", form: collision }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copyequipment, versions, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   npclook:
@@ -658,7 +669,7 @@ screens:
       - { label: "Collision", form: modelcollision }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, versions, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   modelstyle:

@@ -35,6 +35,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -194,6 +195,52 @@ public final class ObjectService {
                 if (then != null) then.accept(result);
             });
         });
+    }
+
+    public List<String> copyKeys(String part) {
+        return plugin.getConfig().getStringList("copy.parts." + part);
+    }
+
+    public void copy(CommandSender sender, String from, List<String> targets, String part,
+                     Consumer<ObjectStore.Result> then) {
+        List<String> keys = copyKeys(part);
+        submit(sender, () -> {
+            scan();
+            DisplayObject source = store.get(from);
+            if (source == null || keys.isEmpty()) {
+                messages.get().send(sender, source == null ? "object.unknown" : "copy.bad-part", "name", from,
+                        "part", part);
+                return ObjectStore.Result.REJECTED;
+            }
+            Map<String, String> contents = new LinkedHashMap<>();
+            for (String target : targets) {
+                DisplayObject object = store.get(target);
+                if (object == null) {
+                    messages.get().send(sender, "object.unknown", "name", target);
+                    return ObjectStore.Result.REJECTED;
+                }
+                if (target.equals(from)) continue;
+                YamlConfiguration config = object.config();
+                if (!StyleCopy.apply(source.config(), config, keys)) continue;
+                ValueCheck.Problem problem = check.get().check(object.config(), config);
+                if (problem != null) {
+                    messages.get().send(sender, problem.message(),
+                            "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
+                    return ObjectStore.Result.REJECTED;
+                }
+                contents.put(target, config.saveToString());
+            }
+            if (contents.isEmpty()) {
+                messages.get().send(sender, "copy.nothing", "name", from);
+                return ObjectStore.Result.REJECTED;
+            }
+            ObjectStore.Result result = store.putAll(contents);
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(sender, "copy.done", "name", from, "part",
+                        messages.get().raw("copy.part." + part), "targets", String.join(", ", contents.keySet()));
+            }
+            return result;
+        }, from, then);
     }
 
     public void createGroup(CommandSender sender, Map<String, String> contents, Consumer<ObjectStore.Result> then) {
