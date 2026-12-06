@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAnimation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
 import dev.luis.asyncDisplay.editor.EditorMode;
@@ -11,6 +12,7 @@ import dev.luis.asyncDisplay.render.HologramEngine;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class ClickPackets extends PacketListenerAbstract {
@@ -19,16 +21,28 @@ public final class ClickPackets extends PacketListenerAbstract {
     private final Supplier<HologramEngine> engine;
     private final EditorMode editor;
     private final ClickGate gate;
+    private final ClickGate uses;
 
-    public ClickPackets(Plugin plugin, Supplier<HologramEngine> engine, EditorMode editor, ClickGate gate) {
+    public ClickPackets(Plugin plugin, Supplier<HologramEngine> engine, EditorMode editor, ClickGate gate,
+                        ClickGate uses) {
         this.plugin = plugin;
         this.engine = engine;
         this.editor = editor;
         this.gate = gate;
+        this.uses = uses;
     }
 
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
+        if (event.getPacketType() == PacketType.Play.Client.ANIMATION) {
+            swing(event);
+            return;
+        }
+        if (event.getPacketType() == PacketType.Play.Client.USE_ITEM
+                || event.getPacketType() == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
+            used(event);
+            return;
+        }
         int id;
         boolean left = true;
         boolean offHand = false;
@@ -39,6 +53,7 @@ public final class ClickPackets extends PacketListenerAbstract {
             id = packet.getEntityId();
             left = packet.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
             offHand = !left && packet.getHand() == InteractionHand.OFF_HAND;
+            if (!left) used(event);
         } else {
             return;
         }
@@ -50,6 +65,27 @@ public final class ClickPackets extends PacketListenerAbstract {
         gate.mark(player.getUniqueId(), left);
         boolean leftClick = left;
         player.getScheduler().run(plugin, task -> handle(player, name, leftClick), null);
+    }
+
+    private void used(PacketReceiveEvent event) {
+        if (event.getPlayer() instanceof Player player) uses.mark(player.getUniqueId(), false);
+    }
+
+    private void swing(PacketReceiveEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) return;
+        HologramEngine current = engine.get();
+        if (current == null || !current.aims(true)) return;
+        if (new WrapperPlayClientAnimation(event).getHand() != InteractionHand.MAIN_HAND) return;
+        if (uses.recent(player.getUniqueId(), false)) return;
+        player.getScheduler().run(plugin, task -> aim(player), null);
+    }
+
+    private void aim(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (editor.active(uuid) || gate.recent(uuid, true) || gate.recent(uuid, false)
+                || uses.recent(uuid, false)) return;
+        HologramEngine current = engine.get();
+        if (current != null && current.aim(player, true)) gate.mark(uuid, true);
     }
 
     private void handle(Player player, String name, boolean left) {

@@ -13,6 +13,16 @@ public final class Sight {
 
     public static boolean looks(double x, double y, double z, float yaw, float pitch, BoundingBox box,
                                 double padding, double reach) {
+        return !Double.isNaN(hit(x, y, z, yaw, pitch, box, padding, reach));
+    }
+
+    public static boolean looks(double x, double y, double z, float yaw, float pitch, Panel panel,
+                                double padding, double reach) {
+        return !Double.isNaN(hit(x, y, z, yaw, pitch, panel, padding, reach));
+    }
+
+    public static double hit(double x, double y, double z, float yaw, float pitch, BoundingBox box,
+                             double padding, double reach) {
         double turn = Math.toRadians(yaw);
         double tilt = Math.toRadians(pitch);
         double flat = Math.cos(tilt);
@@ -24,7 +34,7 @@ public final class Sight {
         double far = reach;
 
         if (Math.abs(dx) < PARALLEL) {
-            if (x < box.getMinX() - padding || x > box.getMaxX() + padding) return false;
+            if (x < box.getMinX() - padding || x > box.getMaxX() + padding) return Double.NaN;
         } else {
             double first = (box.getMinX() - padding - x) / dx;
             double second = (box.getMaxX() + padding - x) / dx;
@@ -32,7 +42,7 @@ public final class Sight {
             far = Math.min(far, Math.max(first, second));
         }
         if (Math.abs(dy) < PARALLEL) {
-            if (y < box.getMinY() - padding || y > box.getMaxY() + padding) return false;
+            if (y < box.getMinY() - padding || y > box.getMaxY() + padding) return Double.NaN;
         } else {
             double first = (box.getMinY() - padding - y) / dy;
             double second = (box.getMaxY() + padding - y) / dy;
@@ -40,18 +50,18 @@ public final class Sight {
             far = Math.min(far, Math.max(first, second));
         }
         if (Math.abs(dz) < PARALLEL) {
-            if (z < box.getMinZ() - padding || z > box.getMaxZ() + padding) return false;
+            if (z < box.getMinZ() - padding || z > box.getMaxZ() + padding) return Double.NaN;
         } else {
             double first = (box.getMinZ() - padding - z) / dz;
             double second = (box.getMaxZ() + padding - z) / dz;
             near = Math.max(near, Math.min(first, second));
             far = Math.min(far, Math.max(first, second));
         }
-        return near <= far;
+        return near <= far ? near : Double.NaN;
     }
 
-    public static boolean looks(double x, double y, double z, float yaw, float pitch, Panel panel,
-                                double padding, double reach) {
+    public static double hit(double x, double y, double z, float yaw, float pitch, Panel panel,
+                             double padding, double reach) {
         double turn = Math.toRadians(yaw);
         double tilt = Math.toRadians(pitch);
         double flat = Math.cos(tilt);
@@ -59,7 +69,8 @@ public final class Sight {
                 new Vector(panel.x() - x, panel.y() - y, panel.z() - z), panel.billboard(), panel.yaw());
         return plane != null && plane.distance() > 0.0D && plane.distance() <= reach
                 && Math.abs(plane.x()) <= panel.halfWidth() + padding
-                && plane.y() >= panel.bottom() - padding && plane.y() <= panel.top() + padding;
+                && plane.y() >= panel.bottom() - padding && plane.y() <= panel.top() + padding
+                ? plane.distance() : Double.NaN;
     }
 
     public static double distanceSquared(double x, double y, double z, BoundingBox box) {

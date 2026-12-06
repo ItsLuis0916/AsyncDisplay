@@ -136,6 +136,9 @@ sounds:
   radius: 16
   min-gap-millis: 60
   max-per-second: 8
+  reactions:
+    min-gap-millis: 0
+    max-per-second: 8
   emotes: true
   transitions:
     enabled: true
@@ -220,6 +223,8 @@ life:
       duration-millis: 1350
 
   command-cooldown-millis: 1000
+  click:
+    range: 12.0
   glow-text:
     background-alpha: 48
     tint-text: false

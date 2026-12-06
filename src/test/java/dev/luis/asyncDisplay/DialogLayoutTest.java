@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.dialog.ColorChoice;
+import dev.luis.asyncDisplay.dialog.FieldFilter;
 import dev.luis.asyncDisplay.dialog.Page;
 import dev.luis.asyncDisplay.dialog.Replies;
 import dev.luis.asyncDisplay.dialog.Slider;
@@ -134,20 +135,32 @@ class DialogLayoutTest {
                     + screen.getMapList("life-links").size() + screen.getStringList("actions").size()
                     + screen.getStringList("object-actions").size()
                     + (screen.isConfigurationSection("list") ? 1 : 0) + (items.contains(name) ? 1 : 0);
-            int height = message(1) + GAP + Math.max(16, message(screen.getStringList("state").size()));
-            int inputs = 0;
+            Set<String> triggers = new HashSet<>(Set.of(""));
+            Set<String> effects = new HashSet<>(Set.of(""));
             for (Map<?, ?> field : fields) {
-                for (int input : heights(field, multiline)) {
-                    height += GAP + input;
-                    inputs++;
+                if (field.get("triggers") instanceof List<?> list) list.forEach(entry -> triggers.add(String.valueOf(entry)));
+                if (field.get("effects") instanceof List<?> list) list.forEach(entry -> effects.add(String.valueOf(entry)));
+            }
+            for (String trigger : triggers) {
+                for (String effect : effects) {
+                    String shown = name + (trigger.isEmpty() && effect.isEmpty() ? "" : " " + trigger + "/" + effect);
+                    int height = message(1) + GAP + Math.max(16, message(screen.getStringList("state").size()));
+                    int inputs = 0;
+                    for (Map<?, ?> field : fields) {
+                        if (!FieldFilter.fits(field, trigger, effect)) continue;
+                        for (int input : heights(field, multiline)) {
+                            height += GAP + input;
+                            inputs++;
+                        }
+                    }
+                    if (!Page.pinsSave(inputs, buttons)) {
+                        assertTrue(height + GAP + WIDGET <= VISIBLE, shown + " hides Save at " + (height + GAP + WIDGET));
+                    } else if (!SCROLLING.contains(name)) {
+                        assertTrue(height <= VISIBLE, shown + " needs scrolling at " + height);
+                    }
+                    if (SCROLLING.contains(name)) assertTrue(Page.pinsSave(inputs, buttons), shown + " must pin Save");
                 }
             }
-            if (!Page.pinsSave(inputs, buttons)) {
-                assertTrue(height + GAP + WIDGET <= VISIBLE, name + " hides Save at " + (height + GAP + WIDGET));
-            } else if (!SCROLLING.contains(name)) {
-                assertTrue(height <= VISIBLE, name + " needs scrolling at " + height);
-            }
-            if (SCROLLING.contains(name)) assertTrue(Page.pinsSave(inputs, buttons), name + " must pin Save");
         }
     }
 

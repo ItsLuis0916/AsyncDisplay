@@ -33,6 +33,7 @@ import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
 import dev.luis.asyncDisplay.npc.EmoteSupport;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -947,7 +948,9 @@ public final class Dialogs implements Listener {
                 String value = switch (format) {
                     case "name" -> Labels.readable(stringify(current));
                     case "id" -> Labels.shortId(stringify(current));
-                    default -> stringify(current);
+                    default -> type.equals("lines") && current instanceof String raw
+                            && spec.get("split") instanceof String token && !token.isEmpty()
+                            ? String.join("\n", raw.split(Pattern.quote(token), -1)) : stringify(current);
                 };
                 int max = Math.max(settings.get().dialogTextLength(), value.length());
                 TextDialogInput.Builder builder = DialogInput.text(id, label)

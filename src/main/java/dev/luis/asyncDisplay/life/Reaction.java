@@ -26,6 +26,8 @@ public record Reaction(Trigger trigger,
                        double angle) {
 
     public static final String KEY = "reactions";
+    public static final String NEWLINE = "<newline>";
+    public static final String BLANK = " ";
 
     public static List<Reaction> readAll(ConfigurationSection root, LifeSettings settings) {
         List<Reaction> result = new ArrayList<>();
@@ -53,7 +55,7 @@ public record Reaction(Trigger trigger,
             case LOOK, LOOK_AWAY -> settings.lookRange();
             case NEAR, LEAVE -> settings.nearRadius();
             case IDLE -> settings.idleRadius();
-            case LEFT_CLICK, RIGHT_CLICK -> 0.0D;
+            case LEFT_CLICK, RIGHT_CLICK -> settings.clickRange();
         };
         double range = number(raw, "range", 0.0D);
         long every = (long) Math.max(0.0D, number(raw, "every-millis", 0.0D));
@@ -98,7 +100,7 @@ public record Reaction(Trigger trigger,
                 range > 0.0D ? range : fallbackRange,
                 every,
                 when != null && when.toString().equalsIgnoreCase("ALONE"),
-                string(raw, "value", ""),
+                value(raw.get("value")),
                 lines(raw.get("text")),
                 string(raw, "color", settings.glowColor()).toLowerCase(Locale.ROOT),
                 Math.max(0.01D, number(raw, "scale", size)),
@@ -117,6 +119,18 @@ public record Reaction(Trigger trigger,
     private static String string(Map<?, ?> raw, String key, String fallback) {
         Object value = raw.get(key);
         return value == null || value.toString().isEmpty() ? fallback : value.toString();
+    }
+
+    public static String value(Object value) {
+        if (value instanceof List<?> list) {
+            List<String> rows = new ArrayList<>(list.size());
+            for (Object row : list) {
+                String text = row == null ? "" : String.valueOf(row);
+                rows.add(text.isEmpty() ? BLANK : text);
+            }
+            return String.join(NEWLINE, rows);
+        }
+        return value == null ? "" : value.toString();
     }
 
     private static List<String> lines(Object value) {
