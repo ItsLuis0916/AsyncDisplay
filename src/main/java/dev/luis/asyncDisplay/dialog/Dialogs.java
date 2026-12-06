@@ -92,6 +92,10 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Map<String, Integer>> pages = new ConcurrentHashMap<>();
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
     private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, Object>> drafts = new ConcurrentHashMap<>();
+    private static final Object DRAFT = new Object();
+    private static final String CARRIAGE = "\r";
+    private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool");
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, EditorMode editor,
@@ -110,6 +114,11 @@ public final class Dialogs implements Listener {
     public void open(Player player, String object) {
         anchors.remove(player.getUniqueId());
         render(player, object == null ? Page.home() : objectPage(object));
+    }
+
+    public void browse(Player player, ObjectType type) {
+        anchors.remove(player.getUniqueId());
+        browse(player, Page.home(), type, false, "");
     }
 
     public void create(Player player) {
@@ -488,6 +497,7 @@ public final class Dialogs implements Listener {
         pages.remove(event.getPlayer().getUniqueId());
         anchors.remove(event.getPlayer().getUniqueId());
         opened.remove(event.getPlayer().getUniqueId());
+        drafts.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -691,10 +701,14 @@ public final class Dialogs implements Listener {
         List<DialogInput> inputs = new ArrayList<>();
         String trigger = reaction(config, page, "trigger");
         String effect = reaction(config, page, "effect");
+        Map<String, Object> draft = drafts.remove(player.getUniqueId());
+        List<Field> previews = new ArrayList<>();
         for (Map<?, ?> spec : form.getMapList("fields")) {
             if (!FieldFilter.fits(spec, trigger, effect)) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
-            input(object, config, page, spec, "f" + fields.size(), fields, inputs);
+            int before = fields.size();
+            input(object, config, page, spec, "f" + fields.size(), fields, inputs, draft);
+            if (spec.containsKey("preview") && fields.size() > before) previews.add(fields.get(before));
         }
 
         List<ActionButton> buttons = new ArrayList<>();
@@ -704,6 +718,7 @@ public final class Dialogs implements Listener {
                     saved -> show(player, page,
                             saved != null ? saved : messages.get().text("dialog.status.unchanged")))));
         }
+        if (!previews.isEmpty()) buttons.add(previewButton(player, page, object, fields, previews.get(0)));
         links(player, object, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         boolean emoting = form.getBoolean("emote-buttons");
@@ -880,10 +895,23 @@ public final class Dialogs implements Listener {
     }
 
     private void input(DisplayObject object, YamlConfiguration config, Page page, Map<?, ?> spec, String id,
-                       List<Field> fields, List<DialogInput> inputs) {
+                       List<Field> fields, List<DialogInput> inputs, Map<String, Object> draft) {
         String type = String.valueOf(spec.get("type"));
         String path = YamlPaths.join(page.path(), String.valueOf(spec.get("key")));
-        Object current = type.equals("preset") ? KEEP : YamlPaths.get(config, path);
+        boolean drafted = draft != null && draft.containsKey(path) && DRAFTED.contains(type)
+                && !(spec.get("range") instanceof List<?>);
+        int before = fields.size();
+        input(object, config, page, spec, id, fields, inputs, type, path,
+                drafted ? draft.get(path) : type.equals("preset") ? KEEP : YamlPaths.get(config, path));
+        if (drafted && fields.size() > before) {
+            Field field = fields.get(before);
+            fields.set(before, new Field(field.id(), field.path(), field.base(), field.type(), DRAFT));
+        }
+    }
+
+    private void input(DisplayObject object, YamlConfiguration config, Page page, Map<?, ?> spec, String id,
+                       List<Field> fields, List<DialogInput> inputs, String type, String path, Object given) {
+        Object current = given;
         if (current == null) current = spec.get("default");
         String hint = forms.get().yaml()
                 .getString("tooltips.fields." + String.valueOf(spec.get("key")).replace('.', '-'));
@@ -1221,6 +1249,46 @@ public final class Dialogs implements Listener {
             case "fromhand" -> button(player, label, tooltip, view -> fromHand(player, page));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
+    }
+
+    private ActionButton previewButton(Player player, Page page, DisplayObject object, List<Field> fields,
+                                       Field emoteField) {
+        return button(player, label("preview"), tip("button.preview"), view -> {
+            drafts.put(player.getUniqueId(), draft(view, fields));
+            List<Emote> chain = Emote.chain(view.getText(emoteField.id()));
+            Component status;
+            if (chain.isEmpty() || !engine.get().emote(page.object(), player.getUniqueId(), chain)) {
+                status = messages.get().text("dialog.preview.none");
+            } else if (!rigged(object) && chain.stream().anyMatch(Emote::rigOnly)) {
+                status = messages.get().text("dialog.preview.fallback",
+                        "emote", StateLine.escape(String.join(", ", chain.stream().map(labels()::emote).toList())),
+                        "fallback", StateLine.escape(String.join(", ", chain.stream().map(this::fallback).toList())));
+            } else {
+                status = messages.get().text("dialog.preview.playing",
+                        "emote", StateLine.escape(String.join(", ", chain.stream().map(labels()::emote).toList())));
+            }
+            show(player, page, status);
+        });
+    }
+
+    private String fallback(Emote emote) {
+        if (!emote.rigOnly()) return labels().emote(emote);
+        Emote base = Emote.parse(emote.baseKey());
+        return base == null ? messages.get().raw("dialog.preview.nothing") : labels().emote(base);
+    }
+
+    private static Map<String, Object> draft(DialogResponseView view, List<Field> fields) {
+        Map<String, Object> values = new HashMap<>();
+        for (Field field : fields) {
+            Object value = switch (field.type()) {
+                case "bool" -> view.getBoolean(field.id());
+                case "option", "text", "lines", "name", "id" -> view.getText(field.id());
+                default -> null;
+            };
+            if (value instanceof String text) value = text.replace(CARRIAGE, "");
+            if (value != null) values.put(field.path(), value);
+        }
+        return values;
     }
 
     private ActionButton emoteButton(Player player, Page page, Emote emote, List<Field> fields) {
