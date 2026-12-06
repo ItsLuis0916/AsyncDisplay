@@ -100,6 +100,8 @@ with arms (`npc.emotes.arm-entities`); `none` plays nothing.
 Forearms and shins are own bones (`right-forearm`, `left-forearm`, `right-shin`, `left-shin`), so arms bend at the
 elbow and legs at the knee.
 
+In the editor every page that picks an emote has a **Preview** button, see [Emote preview](editor.md#emote-preview).
+
 ## Chains, blending, facing
 
 - **Chains:** `/display emote <npc> wave>bow-deep` or a reaction `{ effect: EMOTE, value: "wave>bow" }` (a list works

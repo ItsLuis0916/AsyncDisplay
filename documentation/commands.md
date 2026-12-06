@@ -1,12 +1,15 @@
 # Commands
 
-`/display` (alias `/ad`) is the only command. It needs `asyncdisplay.admin`, see [Permissions](permissions.md).
+`/display` (alias `/ad`) is the main command. `/npc` and `/hologram` are shortcuts into the editor, see below. All need
+`asyncdisplay.admin`, see [Permissions](permissions.md).
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the
 command output (at most `commands.console-wait-millis`, 1500).
 
 | Command | Description | Console |
 |---|---|---|
 | `/display` | Object list dialog (help text on console) | yes |
+| `/npc [name]` | Open the NPC list, or the editor of one NPC (Tab completes NPC names) | no |
+| `/hologram [name]` | Open the hologram list, or the editor of one hologram (Tab completes hologram names) | no |
 | `/display create` | Create dialog | no |
 | `/display create <name> [text\|item\|block]` | Create a hologram | no |
 | `/display create <name> npc [entity]` | Create an NPC | no |
@@ -44,6 +47,14 @@ command output (at most `commands.console-wait-millis`, 1500).
 
 Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters. `/display set` is described under
 [Setting values by command](objects.md#setting-values-by-command).
+
+## `/npc` and `/hologram`
+
+`/npc` and `/hologram` open the object list filtered to NPCs or holograms. With a name they open the editor of that
+object; an unknown name, or an object of the other type, answers with a message. Console cannot use them. Switch them
+with `commands.npc` and `commands.hologram` in `config.yml` (default `true`, a restart applies it). When FancyNpcs or
+FancyHolograms already registered the label, that plugin keeps it and AsyncDisplay's command is
+`/asyncdisplay:npc` and `/asyncdisplay:hologram`.
 
 ## Walk paths
 

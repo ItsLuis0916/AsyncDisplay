@@ -36,6 +36,7 @@ YAML file.
 - Display-entity models with clips, sounds, level of detail and optional collision
 - Seats on models, stairs and slabs
 - Editor mode with Move, Rotate, Size, Create, Edit, Delete, Undo and Grid tools; your inventory is saved and restored
+- Dialogs with a line-by-line text editor, colour swatches, emote preview, and `/npc` and `/hologram` shortcuts
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders

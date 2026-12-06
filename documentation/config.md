@@ -64,6 +64,8 @@ See [Bedrock](bedrock.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `console-wait-millis` | `1500` | Longest time the console waits for a change to finish |
+| `npc` | `true` | Register `/npc` (a restart applies it) |
+| `hologram` | `true` | Register `/hologram` (a restart applies it) |
 
 ## debug
 

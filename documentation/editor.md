@@ -54,6 +54,31 @@ a hover tooltip with what it does and the current value.
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. Input that was not saved is discarded.
 
+### `/npc` and `/hologram`
+
+`/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and
+`/hologram <name>` open the editor of that object; the name completes with Tab (only objects of that type). Both need
+`asyncdisplay.admin`, like `/display`. They are switched with `commands.npc` and `commands.hologram` in `config.yml` (a
+restart applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and
+AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
+
+### Lines editor
+
+Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions,
+waypoints) has a **Lines** button. It opens the lines one at a time: the list on top is numbered and shows each line
+rendered like in game (colours, bold, heads, placeholders filled in for you), the chosen line is marked. Type into the
+line, pick another line with the slider and use **Add**, **Remove**, **Move up**, **Move down** or **Go to line**;
+**Save** writes all lines and goes back.
+
+Colour fields show a swatch of the current colour and of every preset. The glow colour of a `GLOW` reaction is picked from
+a small palette (names plus Discord blue and Store green) or typed as a name or `#RRGGBB`.
+
+### Emote preview
+
+**Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the
+emote you just picked on that NPC, only for you, and reopens the page with your unsaved choices. An NPC without a rig
+plays what it would really play (for example a swing) and the page says so. The Emotes page plays an emote right away.
+
 The layout of the dialogs (labels, icons, tooltips, button lists) is in `gui/hologram.yml`; the list size and widths are
 under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
 

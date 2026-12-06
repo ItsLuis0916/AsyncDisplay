@@ -61,6 +61,12 @@ Give `asyncdisplay.admin`, see [Permissions](permissions.md). Operators have it 
 Lists in `gui/hologram.yml` are not merged on update. Rename or delete `gui/hologram.yml` and run `/display reload` to
 get the current layout. Keys of `config.yml` and `messages.yml` are merged automatically.
 
+## `/npc` or `/hologram` opens another plugin
+
+FancyNpcs and FancyHolograms keep a label they registered first. Use `/asyncdisplay:npc` and `/asyncdisplay:hologram`, or
+remove the old plugins after the [import](importing.md#fancynpcs-fancyholograms-asyncholoanim). `commands.npc` and
+`commands.hologram` switch the shortcuts off.
+
 ## Everything shows twice after the import
 
 Remove the old plugins (FancyNpcs, FancyHolograms, AsyncHoloAnim) after `/display import fancy`.
