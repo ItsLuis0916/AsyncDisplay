@@ -40,7 +40,7 @@ class AnimationPackTest {
     private static final List<String> OLD = List.of("breathe", "wave", "swing", "nod", "point", "clap", "cheer", "bow",
             "look-around", "sit", "sitting");
     private static final List<String> NEW = List.of("dance", "jump", "cheer-jump", "laugh", "think", "facepalm",
-            "shrug", "salute", "kneel", "wave-both", "point-at", "flex", "stretch", "yawn", "arms-crossed", "lean",
+            "shrug", "kneel", "wave-both", "point-at", "flex", "stretch", "yawn", "arms-crossed", "lean",
             "sweep", "sit-down", "seated", "stand-up", "celebrate", "bow-deep", "glance", "shake", "sneak", "hammer",
             "gavel", "present", "weigh", "scout");
 

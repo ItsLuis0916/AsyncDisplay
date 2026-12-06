@@ -127,7 +127,6 @@ symbols:
     present: "<sprite:items:item/beetroot>"
     weigh: "<sprite:items:item/copper_ingot>"
     scout: "<sprite:items:item/map>"
-    salute: "<sprite:items:item/iron_helmet>"
     jump: "<sprite:items:item/breeze_rod>"
     cheer-jump: "<sprite:items:item/bread>"
     laugh: "<sprite:items:item/glow_ink_sac>"
