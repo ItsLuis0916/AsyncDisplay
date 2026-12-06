@@ -1,0 +1,61 @@
+# Commands
+
+`/display` (alias `/ad`) is the only command. It needs `asyncdisplay.admin`, see [Permissions](permissions.md).
+From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the
+command output (at most `commands.console-wait-millis`, 1500).
+
+| Command | Description | Console |
+|---|---|---|
+| `/display` | Object list dialog (help text on console) | yes |
+| `/display create` | Create dialog | no |
+| `/display create <name> [text\|item\|block]` | Create a hologram | no |
+| `/display create <name> npc [entity]` | Create an NPC | no |
+| `/display edit <name>` | Open the object's dialog | no |
+| `/display list` | List objects | yes |
+| `/display delete <name>` | Move an object to the trash | yes |
+| `/display clone <name> [new name]` | Duplicate an object | yes |
+| `/display movehere <name>` | Move an object in front of you | no |
+| `/display tp <name>` | Teleport to an object | no |
+| `/display center <name>` | Centre on its block | yes |
+| `/display grab <name>` | Grab with the Move tool (turns editor mode on) | no |
+| `/display set <name> <key> [value]` | Change or remove a setting | yes |
+| `/display play <name>` | Animated hologram: skip to the next transition. Model: play its animation | yes |
+| `/display path <name> add [pause ms]` | Add a waypoint at your position | no |
+| `/display path <name> record` | Toggle waypoint recording (turns editor mode on) | no |
+| `/display path <name> remove [number]` | Remove a waypoint (default: last) | yes |
+| `/display path <name> clear` | Remove all waypoints | yes |
+| `/display emote <name> <emote> [player]` | Play an NPC emote or a chain `a>b`, see [Emotes](emotes.md) | yes |
+| `/display template list` | List templates | yes |
+| `/display template save <template> <object>` | Save an object's reactions as a template | yes |
+| `/display template apply <template> <object>` | Add a template to an object | yes |
+| `/display template delete <template>` | Delete your own template | yes |
+| `/display seat add [x y z] [yaw]` | Make stairs or a bottom slab sittable | no |
+| `/display seat remove [x y z]` | Remove a block seat | no |
+| `/display seat sit <player> <object[#n]>` | Seat a player | yes |
+| `/display seat stand [player]` | Stand a player up | yes |
+| `/display import <id\|file> [name]` | Import a model | no |
+| `/display import fancy [--dry]` | Import Fancy plugins and AsyncHoloAnim | yes |
+| `/display capture [radius] [name]` | Capture display entities into a model | no |
+| `/display editor` | Editor mode on or off | no |
+| `/display undo` | Undo the last change | yes |
+| `/display reload` | Reload the plugin | yes |
+| `/display debug` | Show runtime statistics | yes |
+| `/display debug perf [seconds] [jfr]` | Measure for a while: main and render thread time and allocations per tick, packets and bytes per player, placeholder calls. `jfr` also writes a Java Flight Recording to `debug.perf-recording-file` | yes |
+
+Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters. `/display set` is described under
+[Setting values by command](objects.md#setting-values-by-command).
+
+## Walk paths
+
+An NPC walks along `path.points` (`x y z pause-ms` per waypoint) at `path.speed` blocks per second in `path.mode`
+`LOOP` or `BOUNCE`. Build a path by standing at each point and running `/display path <npc> add 2000`, or with
+`/display path <npc> record` and a left click with an editor tool at each spot.
+
+```yaml
+path:
+  mode: LOOP
+  speed: 2.0
+  points:
+    - "10.5 64.0 10.5 2000"
+    - "14.5 64.0 10.5 0"
+```

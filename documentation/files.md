@@ -1,0 +1,66 @@
+# Files
+
+All paths are relative to `plugins/AsyncDisplay/`.
+
+| Path | Content | Hand edits |
+|---|---|---|
+| `objects/` | One YAML file per object | Reloaded live |
+| `models/` | Model JSON files | Reloaded live |
+| `templates/`, `templates.yml` | Own and built-in reaction templates | Reloaded live |
+| `rig/emotes.yml` | NPC emote clips, see [Emotes](emotes.md#writing-your-own-emotes) | `/display reload` |
+| `config.yml` | Settings and defaults for new objects | `/display reload` |
+| `messages.yml` | All messages | `/display reload` |
+| `gui/hologram.yml` | Dialog layout, labels, icons and tooltips | `/display reload` |
+| `gui/editor.yml` | Editor tool names and lore | `/display reload` |
+| `seats.yml` | Stairs and slabs made sittable | `/display seat` |
+| `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
+| `skins/` | Skin cache, rig parts in `skins/rig/` | |
+| `editor/` | Inventories of players in editor mode | Do not edit |
+| `trash/` | Deleted objects and templates, one folder per time | |
+| `history.yml` | Undo history | |
+
+A broken object file is reported and left untouched. If a file was changed by hand while you edit the same object in
+game, it is reloaded and nothing is overwritten.
+
+Object, model and template files are watched with the operating system's file events: the folders are only read when
+something changed, plus one full check every `store.full-scan-millis` (30 s). `store.watch-millis` (1 s) is how often
+the events are looked at. Saving a file in an editor is enough, you do not need `/display reload`.
+
+## Updates
+
+When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml`, `gui/editor.yml` and
+`templates.yml` on load. **Lists are not merged**: dialog buttons live in lists in `gui/hologram.yml`, so a new button
+only shows after you delete that file once (it is written again with the new layout). Back up your edits first.
+
+## An object file
+
+`objects/<name>.yml`, one of `HOLOGRAM`, `NPC` or `MODEL`. The object keys are described in [Objects](objects.md). The
+`id` is written by the plugin. JSON object files are read as well.
+
+```yaml
+id: 77de8d9a-8d77-49a3-9906-b1888222ff31
+type: HOLOGRAM
+content: TEXT
+position:
+  world: world
+  x: -8.269
+  y: -57.206
+  z: 15.037
+  yaw: 226.0
+  pitch: 0.0
+text:
+  - "<#00BFFC>🏹 <b>DISCORD</b> 🏹"
+  - "<gray><i>{{Server NPC}}</i>"
+style:
+  billboard: CENTER
+  scale: 1.0
+  view-distance: 128
+  background: transparent
+  shadow: true
+attach:
+  to: npc_discord
+  offset:
+    y: 2.05
+```
+
+Hex colours that start with `#` need quotes when they are a whole YAML value (`color: "#00BFFC"`).
