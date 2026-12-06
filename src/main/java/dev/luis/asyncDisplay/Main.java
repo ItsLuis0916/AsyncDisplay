@@ -144,7 +144,7 @@ public final class Main extends JavaPlugin implements Listener {
         editor = new EditorMode(this, () -> settings, () -> messages, () -> engine, service, grabber,
                 new ToolItems(this, () -> settings, () -> toolTexts), gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
-                templates, () -> spawnTemplate, () -> symbolLibrary);
+                templates, () -> spawnTemplate, () -> symbolLibrary, () -> skins);
         editor.dialogs(dialogs);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
