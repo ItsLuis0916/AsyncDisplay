@@ -43,6 +43,12 @@ bedrock:
   line-spacing: 0.28
   object-symbol: ""
 
+copy:
+  parts:
+    reactions: [ reactions ]
+    style: [ style, glow ]
+    all: [ reactions, style, glow ]
+
 commands:
   console-wait-millis: 1500
   npc: true

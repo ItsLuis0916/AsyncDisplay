@@ -100,6 +100,8 @@ symbols:
     editor: "<sprite:items:item/comparator>"
     preview: "<sprite:items:item/ender_pearl>"
     lines: "<sprite:items:item/flower_banner_pattern>"
+    copystyle: "<sprite:items:item/ink_sac>"
+    copyrun: "<sprite:items:item/black_dye>"
     selectline: "<sprite:items:item/trial_key>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
@@ -165,6 +167,9 @@ symbols:
     model: "<sprite:items:item/armor_stand>"
 
 intros:
+  copy:
+    - "<gray>Copies from <white>{name} <gray>to the objects you name."
+    - "<gray>All targets change in one step, /display undo takes it back."
   deletetemplate:
     - "<gray>Your own templates. Deleted ones go to the trash folder."
   create:
@@ -264,6 +269,12 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
+    copystyle:
+      - "<gray>Copies reactions or style of this object"
+      - "<gray>to one or more other objects"
+    copyrun:
+      - "<gray>Copies from <white>{name}"
+      - "<gray>One undo step for all targets"
     lines:
       - "<gray>Opens these lines one by one, numbered"
       - "<gray>with a preview like in game"
@@ -498,7 +509,7 @@ screens:
       - { label: "Attach", form: attach }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, undo, delete ]
     object-actions: [ center, editor ]
 
   attach:
@@ -529,7 +540,7 @@ screens:
       - { label: "Collision", form: collision }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copyequipment, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, undo, delete ]
     object-actions: [ center, editor ]
 
   npclook:
@@ -621,7 +632,7 @@ screens:
       - { label: "Collision", form: modelcollision }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, undo, delete ]
     object-actions: [ center, editor ]
 
   modelstyle:

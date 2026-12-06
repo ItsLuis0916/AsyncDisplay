@@ -56,6 +56,8 @@ Tool materials and item models are under `editor.tools` in `config.yml`, names a
 
 ### Dialogs
 
+**Copy to...** on an object's page (or `/display copy <from> <to...> [reactions|style|all]`, default `all`) copies its reactions, its style or both to one or more other objects. Which keys each part covers is set under `copy.parts` in `config.yml` (style = `style` and `glow`). All targets change in one step, so `/display undo` takes the whole copy back.
+
 `/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and `/hologram <name>` open the editor of that object; the name completes with Tab (only objects of that type). Both need `asyncdisplay.admin`, like `/display`. They are switched with `commands.npc` and `commands.hologram` in `config.yml` (a restart applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
 
 `/display` without arguments opens the object list. From there you can create objects, switch the editor mode, change editor settings and open any object. An object's dialog links to its pages (text, style, position, animation, reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has a hover tooltip with what it does and the current value.
