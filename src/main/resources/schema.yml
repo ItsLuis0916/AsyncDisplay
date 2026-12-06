@@ -124,6 +124,7 @@ types:
     - path.points.*
   text:
     - reactions.*.value
+    - reactions.*.value.*
     - reactions.*.text
     - reactions.*.text.*
     - name

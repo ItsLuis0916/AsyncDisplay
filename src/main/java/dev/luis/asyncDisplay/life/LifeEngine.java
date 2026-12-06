@@ -30,7 +30,13 @@ public final class LifeEngine {
     public record Stats(int objects, int watching, int running, int checks, int changes, long micros) {
     }
 
-    private record Click(String name, UUID viewer, Trigger trigger) {
+    private record Click(String name, UUID viewer, Trigger trigger, double distance) {
+    }
+
+    public record Aim(String name, double distance) {
+    }
+
+    private record Aimable(String name, Target[] parts, double left, double right) {
     }
 
     private static final long MILLIS_PER_TICK = 50L;
@@ -122,6 +128,10 @@ public final class LifeEngine {
     private final Map<DisplayObject, List<Reaction>> parsed = new IdentityHashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final ConcurrentLinkedQueue<Click> clicks = new ConcurrentLinkedQueue<>();
+    private volatile List<Aimable> aims = List.of();
+    private volatile double leftReach;
+    private volatile double rightReach;
+    private boolean aimsDirty;
 
     private long ticks;
     private boolean dirty;
@@ -137,16 +147,46 @@ public final class LifeEngine {
     }
 
     public boolean click(String name, UUID viewer, boolean left) {
+        return click(name, viewer, left, 0.0D);
+    }
+
+    public boolean click(String name, UUID viewer, boolean left, double distance) {
         String root = roots.getOrDefault(name, name);
         Subject subject = subjects.get(root);
         if (subject == null) return false;
         Trigger trigger = left ? Trigger.LEFT_CLICK : Trigger.RIGHT_CLICK;
         for (Reaction reaction : subject.reactions) {
-            if (reaction.trigger() != trigger) continue;
-            clicks.add(new Click(root, viewer, trigger));
+            if (reaction.trigger() != trigger || distance > reaction.range()) continue;
+            clicks.add(new Click(root, viewer, trigger, distance));
             return true;
         }
         return false;
+    }
+
+    public double reach(boolean left) {
+        return left ? leftReach : rightReach;
+    }
+
+    public Aim aim(World world, double x, double y, double z, float yaw, float pitch, boolean left, double limit) {
+        List<Aimable> current = aims;
+        String best = null;
+        double nearest = limit;
+        for (int i = 0; i < current.size(); i++) {
+            Aimable aimable = current.get(i);
+            double reach = Math.min(nearest, left ? aimable.left() : aimable.right());
+            if (reach <= 0.0D) continue;
+            for (Target part : aimable.parts()) {
+                if (part == null || part.world() != world) continue;
+                double distance = part.panel() == null
+                        ? Sight.hit(x, y, z, yaw, pitch, part.box(), 0.0D, reach)
+                        : Sight.hit(x, y, z, yaw, pitch, part.panel(), 0.0D, reach);
+                if (Double.isNaN(distance) || distance > reach) continue;
+                reach = distance;
+                nearest = distance;
+                best = aimable.name();
+            }
+        }
+        return best == null ? null : new Aim(best, nearest);
     }
 
     public boolean clicks(String name) {
@@ -176,6 +216,7 @@ public final class LifeEngine {
         if (subjects.isEmpty()) {
             sessions.clear();
             clicks.clear();
+            if (aimsDirty) publish();
             stage.flush();
             stats = new Stats(0, 0, 0, 0, 0, (System.nanoTime() - started) / 1000L);
             return;
@@ -185,6 +226,7 @@ public final class LifeEngine {
         boolean nearTick = ticks % settings.nearTicks() < period;
         for (Subject subject : subjects.values()) locate(subject);
         if (dirty) rebuild();
+        if (aimsDirty) publish();
         if (nearTick || lookTick) enroll(online);
         clicked(online, now);
 
@@ -262,6 +304,7 @@ public final class LifeEngine {
             subjects.put(root, new Subject(group.toArray(new DisplayObject[0]), List.copyOf(reactions),
                     owners.toArray(new String[0]), now));
             dirty = true;
+            aimsDirty = true;
         }
         for (Iterator<Map.Entry<String, Subject>> iterator = subjects.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Subject> entry = iterator.next();
@@ -269,6 +312,7 @@ public final class LifeEngine {
             hide(entry.getValue());
             iterator.remove();
             dirty = true;
+            aimsDirty = true;
         }
     }
 
@@ -312,6 +356,7 @@ public final class LifeEngine {
         hide(subject);
         subjects.remove(name);
         dirty = true;
+        aimsDirty = true;
     }
 
     private void hide(Subject subject) {
@@ -347,6 +392,7 @@ public final class LifeEngine {
             changed = true;
         }
         if (!changed) return;
+        if (subject.clicks) aimsDirty = true;
         subject.main = null;
         for (Target part : subject.parts) {
             if (part == null) continue;
@@ -366,6 +412,29 @@ public final class LifeEngine {
         if (cells == null ? subject.cells == null : cells.equals(subject.cells)) return;
         subject.cells = cells;
         dirty = true;
+    }
+
+    private void publish() {
+        List<Aimable> next = new ArrayList<>();
+        double left = 0.0D;
+        double right = 0.0D;
+        for (Map.Entry<String, Subject> entry : subjects.entrySet()) {
+            Subject subject = entry.getValue();
+            if (!subject.clicks) continue;
+            double leftRange = 0.0D;
+            double rightRange = 0.0D;
+            for (Reaction reaction : subject.reactions) {
+                if (reaction.trigger() == Trigger.LEFT_CLICK) leftRange = Math.max(leftRange, reaction.range());
+                else if (reaction.trigger() == Trigger.RIGHT_CLICK) rightRange = Math.max(rightRange, reaction.range());
+            }
+            next.add(new Aimable(entry.getKey(), subject.parts.clone(), leftRange, rightRange));
+            left = Math.max(left, leftRange);
+            right = Math.max(right, rightRange);
+        }
+        aims = List.copyOf(next);
+        leftReach = left;
+        rightReach = right;
+        aimsDirty = false;
     }
 
     static double idleReach(double view, double animate) {
@@ -445,7 +514,10 @@ public final class LifeEngine {
             if (presence == null) presence = present(subject, click.viewer(), viewer.player());
             if (presence == null) continue;
             for (int slot = 0; slot < subject.reactions.size(); slot++) {
-                if (subject.reactions.get(slot).trigger() == click.trigger()) start(subject, presence, slot, now);
+                Reaction reaction = subject.reactions.get(slot);
+                if (reaction.trigger() == click.trigger() && click.distance() <= reaction.range()) {
+                    start(subject, presence, slot, now);
+                }
             }
         }
     }

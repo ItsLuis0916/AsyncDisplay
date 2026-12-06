@@ -76,6 +76,7 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile ValueCheck check;
     private volatile HologramEngine engine;
     private InteractionManager interactions;
+    private ClickGate uses;
     private ObjectService service;
     private Grabber grabber;
     private EditorMode editor;
@@ -126,6 +127,7 @@ public final class Main extends JavaPlugin implements Listener {
         interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis(),
                 () -> settings.textCenter());
         ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
+        uses = new ClickGate(() -> settings.clickDedupeMillis());
         grabber = new Grabber(this, () -> settings, () -> messages, () -> engine, service);
         editor = new EditorMode(this, () -> settings, () -> messages, () -> engine, service, grabber,
                 new ToolItems(this, () -> settings, () -> toolTexts), gate);
@@ -145,7 +147,7 @@ public final class Main extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(
                 new InteractListener(interactions, editor, () -> engine, gate), this);
         packets = PacketEvents.getAPI().getEventManager()
-                .registerListener(new ClickPackets(this, () -> engine, editor, gate));
+                .registerListener(new ClickPackets(this, () -> engine, editor, gate, uses));
         perf = PacketEvents.getAPI().getEventManager().registerListener(new Perf());
 
         PluginCommand command = getCommand("display");
@@ -323,6 +325,7 @@ public final class Main extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
+        if (uses != null) uses.forget(uuid);
         ScheduledTask task = trackers.remove(uuid);
         if (task != null) task.cancel();
         engine.quit(uuid);
