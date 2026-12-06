@@ -1,0 +1,121 @@
+symbols:
+  - { symbol: "▶", name: "Arrow-right" }
+  - { symbol: "◀", name: "Arrow-left" }
+  - { symbol: "→", name: "Arrow-right2" }
+  - { symbol: "←", name: "Arrow-left2" }
+  - { symbol: "➥", name: "Arrow-left-down" }
+  - { symbol: "»", name: "Arrow-double" }
+  - { symbol: "▲", name: "Arrow-up" }
+  - { symbol: "▼", name: "Arrow-down" }
+  - { symbol: "↑", name: "Up Arrow" }
+  - { symbol: "↓", name: "Down Arrow" }
+  - { symbol: "⇄", name: "Left Right Arrow" }
+  - { symbol: "⯪", name: "Left Arrow Head" }
+  - { symbol: "⯫", name: "Right Arrow Head" }
+  - { symbol: "⏵", name: "Play Button" }
+  - { symbol: "⏴", name: "Reverse Button" }
+  - { symbol: "⏩", name: "Fast Forward" }
+  - { symbol: "⏪", name: "Rewind" }
+  - { symbol: "⏶", name: "Increase" }
+  - { symbol: "⏷", name: "Decrease" }
+  - { symbol: "●", name: "Black-circle" }
+  - { symbol: "○", name: "Circle Outline" }
+  - { symbol: "◎", name: "Bullseye" }
+  - { symbol: "◦", name: "Bullet" }
+  - { symbol: "◘", name: "Inverse Bullet" }
+  - { symbol: "∙", name: "Bullet Operator" }
+  - { symbol: "◆", name: "Diamond2" }
+  - { symbol: "◇", name: "Diamond" }
+  - { symbol: "♦", name: "Diamond Suit" }
+  - { symbol: "♢", name: "Diamond Outline" }
+  - { symbol: "△", name: "Triangle Outline" }
+  - { symbol: "▽", name: "Down Triangle Outline" }
+  - { symbol: "▷", name: "Right Triangle Outline" }
+  - { symbol: "◁", name: "Left Triangle Outline" }
+  - { symbol: "■", name: "Black Square" }
+  - { symbol: "⏹", name: "Square-filled" }
+  - { symbol: "□", name: "Square-outline" }
+  - { symbol: "⏺", name: "Record Button" }
+  - { symbol: "©", name: "Coin" }
+  - { symbol: "★", name: "Star" }
+  - { symbol: "☆", name: "Star" }
+  - { symbol: "⭐", name: "Star2" }
+  - { symbol: "🗡", name: "Sword" }
+  - { symbol: "☠", name: "Skull" }
+  - { symbol: "🏹", name: "Bow" }
+  - { symbol: "🛡", name: "Shield" }
+  - { symbol: "⛨", name: "Shield (heavy)" }
+  - { symbol: "⌚", name: "Watch" }
+  - { symbol: "⌛", name: "clock" }
+  - { symbol: "⏳", name: "Hourglass Flowing" }
+  - { symbol: "⏻", name: "Power Symbol" }
+  - { symbol: "⭘", name: "Power Off Symbol" }
+  - { symbol: "∞", name: "Infinity" }
+  - { symbol: "✉", name: "Mail" }
+  - { symbol: "🌊", name: "Wave" }
+  - { symbol: "⚓", name: "Anchor" }
+  - { symbol: "☀", name: "Sun" }
+  - { symbol: "☰", name: "Menu" }
+  - { symbol: "⌂", name: "House" }
+  - { symbol: "⚑", name: "Flag2" }
+  - { symbol: "⚐", name: "Flag" }
+  - { symbol: "🔔", name: "Clock (bell)" }
+  - { symbol: "⚡", name: "Lightning" }
+  - { symbol: "🔥", name: "Fire" }
+  - { symbol: "🔱", name: "Trident" }
+  - { symbol: "⛏", name: "Pickaxe" }
+  - { symbol: "🪓", name: "Axe" }
+  - { symbol: "🎣", name: "Fishing Rod" }
+  - { symbol: "🧪", name: "potion" }
+  - { symbol: "⚗", name: "Alembic" }
+  - { symbol: "🪣", name: "Bucket" }
+  - { symbol: "🍖", name: "Meat" }
+  - { symbol: "✂", name: "Scissors" }
+  - { symbol: "✎", name: "Pencil" }
+  - { symbol: "✔", name: "Check Mark" }
+  - { symbol: "✘", name: "Cross" }
+  - { symbol: "❌", name: "Cross Mark" }
+  - { symbol: "☑", name: "Checkbox Checked" }
+  - { symbol: "☐", name: "Checkbox Empty" }
+  - { symbol: "☒", name: "Checkbox Cross" }
+  - { symbol: "⚠", name: "Warning" }
+  - { symbol: "⏏", name: "Eject" }
+  - { symbol: "≡", name: "Triple Bar" }
+  - { symbol: "√", name: "Square Root" }
+  - { symbol: "≈", name: "Almost Equal" }
+  - { symbol: "☁", name: "Cloud" }
+  - { symbol: "🌧", name: "Rain Cloud" }
+  - { symbol: "☂", name: "Umbrella" }
+  - { symbol: "☔", name: "Umbrella With Rain" }
+  - { symbol: "⛈", name: "Thunderstorm" }
+  - { symbol: "❄", name: "Snowflake" }
+  - { symbol: "⛄", name: "Snowman" }
+  - { symbol: "☃", name: "Snowman With Snow" }
+  - { symbol: "☄", name: "Meteor" }
+  - { symbol: "☽", name: "Moon" }
+  - { symbol: "☯", name: "Yin Yang" }
+  - { symbol: "☺", name: "Smiley Face" }
+  - { symbol: "☻", name: "Dark Smiley Face" }
+  - { symbol: "☹", name: "Sad Face" }
+  - { symbol: "♥", name: "Heart Suit" }
+  - { symbol: "❤", name: "Red Heart" }
+  - { symbol: "♡", name: "Heart Outline" }
+  - { symbol: "❣", name: "Heart Exclamation" }
+  - { symbol: "♪", name: "Music Note" }
+  - { symbol: "♫", name: "Music Notes" }
+  - { symbol: "♬", name: "Music Notes Beamed" }
+  - { symbol: "░", name: "Light Shade" }
+  - { symbol: "▒", name: "Medium Shade" }
+  - { symbol: "▓", name: "Dark Shade" }
+  - { symbol: "⌠", name: "Top Half Integral" }
+  - { symbol: "⌡", name: "Bottom Half Integral" }
+  - { symbol: "⓪", name: "Circled Zero" }
+  - { symbol: "①", name: "Circled One" }
+  - { symbol: "②", name: "Circled Two" }
+  - { symbol: "③", name: "Circled Three" }
+  - { symbol: "④", name: "Circled Four" }
+  - { symbol: "⑤", name: "Circled Five" }
+  - { symbol: "⚀", name: "Die Face 1" }
+  - { symbol: "⚁", name: "Die Face 2" }
+  - { symbol: "⚂", name: "Die Face 3" }
+  - { symbol: "⚃", name: "Die Face 4" }
