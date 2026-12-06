@@ -100,6 +100,7 @@ symbols:
     editor: "<sprite:items:item/comparator>"
     preview: "<sprite:items:item/ender_pearl>"
     lines: "<sprite:items:item/flower_banner_pattern>"
+    playsound: "<sprite:items:item/music_disc_otherside>"
     spawn: "<sprite:items:item/villager_spawn_egg>"
     spawncreate: "<sprite:items:item/end_crystal>"
     symbol: "<sprite:items:item/firework_star>"
@@ -284,6 +285,9 @@ tooltips:
     pick:
       - "<white>{name}"
       - "<gray>Uses it next to the title"
+    playsound:
+      - "<gray>Plays the typed sound, only for you"
+      - "<gray>Nothing is saved, your changes stay in the form"
     lines:
       - "<gray>Opens these lines one by one, numbered"
       - "<gray>with a preview like in game"
@@ -841,7 +845,7 @@ screens:
       - { key: transition.distance, type: number, label: "Exit distance", default: 0.6, range: [ 0, 500, 5 ], unit: cm }
       - { key: transition.enter-distance, type: number, label: "Enter distance", empty: -0.05, range: [ -5, 500, 5 ], unit: cm }
       - { key: transition.easing, type: option, label: "Easing", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
-      - { key: transition.sound, type: text, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
+      - { key: transition.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
 
   fade:
     title: "<#00B0FF>{name} <gray>▷ Fade"
@@ -863,7 +867,7 @@ screens:
       - { key: text-effect.step-millis, type: int, label: "Step", default: 50, range: [ 20, 2000, 10 ], unit: ms }
       - { key: text-effect.width, type: int, label: "Marquee or wave width", default: 24, range: [ 4, 80, 1 ], unit: plain }
       - { key: text-effect.duration-millis, type: int, label: "Counter or gradient time", default: 1600, range: [ 100, 20000, 100 ], unit: ms }
-      - { key: text-effect.sound, type: text, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
+      - { key: text-effect.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     actions: [ play ]
 
   bar:
@@ -1114,7 +1118,8 @@ screens:
       - "<sprite:items:item/glowstone_dust> <white>{value^}"
     fields:
       - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
-      - { key: value, type: text, label: "Clip, sound, particle, command or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
+      - { key: value, type: text, label: "Clip, particle, command or dialog", effects: [ ANIMATION, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
+      - { key: value, type: text, preview: sound, label: "Sound: key volume pitch", effects: [ SOUND ] }
       - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
       - { key: text, type: lines, mini: true, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
       - { key: color, type: color, presets: glow, label: "Glow colour", effects: [ GLOW ] }
