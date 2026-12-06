@@ -14,6 +14,7 @@ import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
+import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
@@ -74,6 +75,13 @@ public final class Dialogs implements Listener {
     private record Field(String id, String path, String base, String type, Object initial) {
     }
 
+    private record LineSpec(String path, String label, boolean mini, String split) {
+    }
+
+    private interface LineOp {
+        int apply(List<String> lines, int selected);
+    }
+
     private static final String KEEP = "-";
     private static final String NPC = "NPC";
     private static final String OWN = "c";
@@ -93,6 +101,7 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
     private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Object>> drafts = new ConcurrentHashMap<>();
+    private final Map<UUID, LineSpec> lineSpecs = new ConcurrentHashMap<>();
     private static final Object DRAFT = new Object();
     private static final String CARRIAGE = "\r";
     private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool");
@@ -206,6 +215,7 @@ public final class Dialogs implements Listener {
             case Page.TEMPLATES -> showTemplates(player, page, status);
             case Page.SAVE_TEMPLATE -> showSaveTemplate(player, page, status);
             case Page.DELETE_TEMPLATE -> showDeleteTemplate(player, page, status);
+            case Page.LINES -> showLines(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -498,6 +508,7 @@ public final class Dialogs implements Listener {
         anchors.remove(event.getPlayer().getUniqueId());
         opened.remove(event.getPlayer().getUniqueId());
         drafts.remove(event.getPlayer().getUniqueId());
+        lineSpecs.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -703,12 +714,17 @@ public final class Dialogs implements Listener {
         String effect = reaction(config, page, "effect");
         Map<String, Object> draft = drafts.remove(player.getUniqueId());
         List<Field> previews = new ArrayList<>();
+        List<LineSpec> sheets = new ArrayList<>();
         for (Map<?, ?> spec : form.getMapList("fields")) {
             if (!FieldFilter.fits(spec, trigger, effect)) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
             int before = fields.size();
             input(object, config, page, spec, "f" + fields.size(), fields, inputs, draft);
             if (spec.containsKey("preview") && fields.size() > before) previews.add(fields.get(before));
+            if ("lines".equals(spec.get("type")) && fields.size() > before) {
+                sheets.add(new LineSpec(fields.get(before).path(), String.valueOf(spec.get("label")),
+                        Boolean.TRUE.equals(spec.get("mini")), spec.get("split") instanceof String token ? token : ""));
+            }
         }
 
         List<ActionButton> buttons = new ArrayList<>();
@@ -719,6 +735,7 @@ public final class Dialogs implements Listener {
                             saved != null ? saved : messages.get().text("dialog.status.unchanged")))));
         }
         if (!previews.isEmpty()) buttons.add(previewButton(player, page, object, fields, previews.get(0)));
+        for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet));
         links(player, object, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         boolean emoting = form.getBoolean("emote-buttons");
@@ -929,7 +946,8 @@ public final class Dialogs implements Listener {
                 inputs.add(DialogInput.bool(id, label).initial(value).build());
                 fields.add(new Field(id, path, page.path(), type, value));
             }
-            case "color" -> color(id, path, page.path(), label, stringify(current), fields, inputs);
+            case "color" -> color(id, path, page.path(), label, stringify(current), fields, inputs,
+                    spec.get("presets") instanceof String set ? "-" + set : "");
             case "option", "preset" -> {
                 List<String> values = new ArrayList<>();
                 boolean emoting = spec.containsKey("emotes");
@@ -1039,21 +1057,28 @@ public final class Dialogs implements Listener {
     }
 
     private void color(String id, String path, String base, Component label, String current,
-                       List<Field> fields, List<DialogInput> inputs) {
-        List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets");
+                       List<Field> fields, List<DialogInput> inputs, String set) {
+        List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets" + set);
         List<String> values = presets.stream().map(preset -> String.valueOf(preset.get("value"))).toList();
         ColorChoice choice = ColorChoice.of(current, values);
         List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
         for (Map<?, ?> preset : presets) {
             String value = String.valueOf(preset.get("value"));
             entries.add(SingleOptionDialogInput.OptionEntry.create(value,
-                    TextFormat.parse(String.valueOf(preset.get("label"))), value.equals(choice.choice())));
+                    TextFormat.parse(swatch(value) + preset.get("label")), value.equals(choice.choice())));
         }
         int width = settings.get().dialogWidth();
-        inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
-        inputs.add(DialogInput.text(id + OWN, forms.get().text("colors.own"))
+        inputs.add(DialogInput.singleOption(id, label.append(TextFormat.parse(" " + swatch(current))), entries)
+                .width(width).build());
+        String own = forms.get().yaml().isString("colors.own" + set) ? "colors.own" + set : "colors.own";
+        inputs.add(DialogInput.text(id + OWN, forms.get().text(own))
                 .width(width).maxLength(settings.get().dialogTextLength()).initial(choice.own()).build());
         fields.add(new Field(id, path, base, "color", choice));
+    }
+
+    private String swatch(String value) {
+        String color = ColorSwatch.of(value);
+        return color == null ? "" : Messages.fill(forms.get().raw("colors.swatch"), "color", color);
     }
 
     public static String option(Object value) {
@@ -1268,6 +1293,92 @@ public final class Dialogs implements Listener {
                         "emote", StateLine.escape(String.join(", ", chain.stream().map(labels()::emote).toList())));
             }
             show(player, page, status);
+        });
+    }
+
+    private ActionButton linesButton(Player player, Page page, List<Field> fields, LineSpec sheet) {
+        Component label = iconed("button.lines", messages.get().text("dialog.button.lines",
+                "label", StateLine.escape(TextFormat.plain(sheet.label()))));
+        return save(player, page, label, tip("button.lines"), fields, saved -> {
+            lineSpecs.put(player.getUniqueId(), sheet);
+            render(player, Page.push(page, new Page(page.object(), Page.LINES, sheet.path(), false, 0, null)), saved);
+        });
+    }
+
+    private void showLines(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null) {
+            render(player, Page.home());
+            return;
+        }
+        LineSpec sheet = lineSpecs.get(player.getUniqueId());
+        if (sheet == null || !sheet.path().equals(page.path())) sheet = new LineSpec(page.path(), page.path(), true, "");
+        Map<String, Object> draft = drafts.remove(player.getUniqueId());
+        List<String> lines = LineSheet.read(draft != null && draft.containsKey(page.path())
+                ? draft.get(page.path()) : YamlPaths.get(object.config(), page.path()), sheet.split());
+        int index = LineSheet.clamp(lines, page.index());
+        int width = settings.get().dialogWidth();
+
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, width));
+        body.add(DialogBody.plainMessage(messages.get().text(sheet.mini() ? "dialog.lines.hint-mini"
+                : "dialog.lines.hint"), width));
+        List<Component> rows = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            Component shown = line.isEmpty() ? messages.get().text("dialog.lines.blank")
+                    : sheet.mini() ? TextFormat.parse(Placeholders.apply(player, line)) : Component.text(line);
+            rows.add(messages.get().text(i == index ? "dialog.lines.number-selected" : "dialog.lines.number",
+                    "number", String.valueOf(i + 1)).append(shown));
+        }
+        if (rows.isEmpty()) rows.add(messages.get().text("dialog.lines.none"));
+        body.add(DialogBody.plainMessage(joined(rows), width));
+
+        String current = lines.isEmpty() ? "" : lines.get(index);
+        List<DialogInput> inputs = new ArrayList<>();
+        inputs.add(DialogInput.text("line", messages.get().text("dialog.lines.input",
+                        "number", String.valueOf(lines.isEmpty() ? 1 : index + 1)))
+                .width(width).maxLength(Math.max(settings.get().dialogTextLength(), current.length()))
+                .initial(current).build());
+        boolean choose = lines.size() > 1;
+        if (choose) {
+            inputs.add(DialogInput.numberRange("select", messages.get().text("dialog.lines.select"), 1, lines.size())
+                    .step(1.0F).initial((float) (index + 1)).width(width)
+                    .labelFormat(messages.get().raw("dialog.lines.select-format")).build());
+        }
+
+        LineSpec used = sheet;
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(player, label("save"), tip("button.lines-save"), view -> {
+            List<String> work = new ArrayList<>(lines);
+            LineSheet.put(work, index, text(view, "line").replace(CARRIAGE, ""));
+            change(player, page, config -> YamlPaths.set(config, page.path(), new ArrayList<>(work)),
+                    (result, saved) -> render(player, page.parent() == null ? Page.home() : page.parent(), saved));
+        }));
+        buttons.add(lineButton(player, page, lines, index, choose, "add", LineSheet::add));
+        if (!lines.isEmpty()) {
+            buttons.add(lineButton(player, page, lines, index, choose, "remove", LineSheet::remove));
+            buttons.add(lineButton(player, page, lines, index, choose, "up", (work, at) -> LineSheet.move(work, at, -1)));
+            buttons.add(lineButton(player, page, lines, index, choose, "down", (work, at) -> LineSheet.move(work, at, 1)));
+        }
+        if (choose) buttons.add(lineButton(player, page, lines, index, true, "selectline", (work, at) -> at));
+        send(player, page, iconed("button.lines", messages.get().text("dialog.lines.title",
+                "name", page.object(), "label", StateLine.escape(TextFormat.plain(used.label())))),
+                body, inputs, buttons);
+    }
+
+    private ActionButton lineButton(Player player, Page page, List<String> lines, int index, boolean choose,
+                                    String key, LineOp op) {
+        return button(player, label(key), tip("button.line-" + key), view -> {
+            List<String> work = new ArrayList<>(lines);
+            LineSheet.put(work, index, text(view, "line").replace(CARRIAGE, ""));
+            Float picked = choose ? view.getFloat("select") : null;
+            int selected = picked == null ? index : Math.round(picked) - 1;
+            int next = op.apply(work, selected);
+            Map<String, Object> draft = new HashMap<>();
+            draft.put(page.path(), work);
+            drafts.put(player.getUniqueId(), draft);
+            render(player, page.at(next));
         });
     }
 

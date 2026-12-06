@@ -99,6 +99,8 @@ symbols:
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
     preview: "<sprite:items:item/ender_pearl>"
+    lines: "<sprite:items:item/flower_banner_pattern>"
+    selectline: "<sprite:items:item/trial_key>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
     template: "<sprite:items:item/enchanted_book>"
@@ -262,6 +264,21 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
+    lines:
+      - "<gray>Opens these lines one by one, numbered"
+      - "<gray>with a preview like in game"
+    lines-save:
+      - "<gray>Writes all lines and goes back"
+    line-add:
+      - "<gray>Adds an empty line below the chosen one"
+    line-remove:
+      - "<gray>Removes the chosen line"
+    line-up:
+      - "<gray>Moves the chosen line up"
+    line-down:
+      - "<gray>Moves the chosen line down"
+    line-selectline:
+      - "<gray>Opens the chosen line for typing"
     preview:
       - "<gray>Plays the chosen emote on this NPC, only for you"
       - "<gray>Nothing is saved, your changes stay in the form"
@@ -438,6 +455,22 @@ units:
 
 colors:
   own: "<white>Own colour #AARRGGBB"
+  own-glow: "<white>Own colour: a name or a hex code like #00BFFC"
+  swatch: "<color:{color}>█</color> "
+  presets-glow:
+    - { value: "aqua", label: "Aqua" }
+    - { value: "#00BFFC", label: "Discord blue" }
+    - { value: "#99FC00", label: "Store green" }
+    - { value: "white", label: "White" }
+    - { value: "yellow", label: "Yellow" }
+    - { value: "gold", label: "Gold" }
+    - { value: "green", label: "Green" }
+    - { value: "red", label: "Red" }
+    - { value: "light_purple", label: "Pink" }
+    - { value: "dark_purple", label: "Purple" }
+    - { value: "blue", label: "Blue" }
+    - { value: "gray", label: "Gray" }
+    - { value: "custom", label: "Own value" }
   presets:
     - { value: "transparent", label: "Transparent" }
     - { value: "default", label: "Standard" }
@@ -506,7 +539,7 @@ screens:
     fields:
       - { key: skin, type: text, label: "Skin: player name, viewer or none", default: "none" }
       - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
-      - { key: name, type: lines, label: "Name above the head", height: 40 }
+      - { key: name, type: lines, mini: true, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
       - { key: seat, type: text, label: "Sits on: object or object#1 (empty = nowhere)", default: "" }
       - { key: glow.enabled, type: bool, label: "Glow", default: false }
@@ -620,7 +653,7 @@ screens:
     fields:
       - { key: bedrock.mode, type: option, label: "Bedrock players see", default: SIMPLIFIED, options: [ SIMPLIFIED, "OFF", HOLOGRAM ] }
       - { key: bedrock.visible, type: bool, label: "Bedrock players see this model", default: true }
-      - { key: bedrock.text, type: lines, label: "Replacement hologram", height: 70 }
+      - { key: bedrock.text, type: lines, mini: true, label: "Replacement hologram", height: 70 }
 
   bedrockview:
     title: "<#00B0FF>{name} <gray>▷ Bedrock"
@@ -628,7 +661,7 @@ screens:
       - "<sprite:blocks:block/bedrock> <white>Visible {bedrock.visible|true}  <white>Own rows <#00B0FF>{bedrock.text#}"
     fields:
       - { key: bedrock.visible, type: bool, label: "Bedrock players see this", default: true }
-      - { key: bedrock.text, type: lines, label: "Bedrock players read this instead", height: 70 }
+      - { key: bedrock.text, type: lines, mini: true, label: "Bedrock players read this instead", height: 70 }
 
 
   collision:
@@ -652,7 +685,7 @@ screens:
     state:
       - "<sprite:items:item/writable_book> <white>Rows <#00B0FF>{text#}"
     fields:
-      - { key: text, type: lines, label: "One line per row, MiniMessage works" }
+      - { key: text, type: lines, mini: true, label: "One line per row, MiniMessage works" }
       - { key: style.double-sided, type: bool, label: "Readable from behind (fixed facing)", default: false }
 
   item:
@@ -755,7 +788,7 @@ screens:
     state:
       - "<sprite:items:item/glow_item_frame> <white>Rows <#00B0FF>{text#}"
     fields:
-      - { key: text, type: lines, label: "One line per row" }
+      - { key: text, type: lines, mini: true, label: "One line per row" }
       - { key: duration-millis, type: int, label: "Duration", default: 4000, range: [ 100, 30000, 100 ], unit: ms }
 
   transition:
@@ -1062,9 +1095,9 @@ screens:
     fields:
       - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
       - { key: value, type: text, label: "Clip, sound, particle, command or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
-      - { key: value, type: lines, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
-      - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
-      - { key: color, type: text, label: "Glow colour: a colour name or a hex code like #00BFFC", effects: [ GLOW ] }
+      - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
+      - { key: text, type: lines, mini: true, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
+      - { key: color, type: color, presets: glow, label: "Glow colour", effects: [ GLOW ] }
 
   reactionmotion:
     title: "<#00B0FF>{name} <gray>▷ Size and motion"
