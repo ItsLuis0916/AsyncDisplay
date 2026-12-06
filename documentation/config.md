@@ -19,6 +19,7 @@ How objects are sent to players. See [View distance and performance](performance
 | `default-view-distance` | `128` | View distance of objects without `style.view-distance` |
 | `move-interpolation-ticks` | `2` | Client interpolation of moves |
 | `placeholder-refresh-millis` | `1000` | How often placeholders are resolved |
+| `text-packet-cache` | `4096` | Finished text packets kept for reuse (per entity, text and client version), 0 = off |
 | `placeholder-distance` | `48` | Placeholders refresh only for viewers this close (times the scale, 0 = always) |
 | `shared-placeholders` | `server_*`, `asyncleaderboard_*_name_*`, `asyncleaderboard_*_amount_*` | Globs of placeholders that are the same for everyone |
 | `row-height` | `0.27` | Height of one text row in blocks |
