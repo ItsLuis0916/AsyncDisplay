@@ -52,6 +52,8 @@ public final class LifeEngine {
         private Overlay applied = Overlay.NONE;
         private String owner;
         private boolean away;
+        private int page;
+        private long pageAt;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -79,8 +81,16 @@ public final class LifeEngine {
         private Target target;
         private SpatialIndex.Cells cells;
 
+        private Pages pages;
+        private String pagesOwner;
+
         private Subject(DisplayObject[] sources, List<Reaction> reactions, String[] owners, long now) {
             this.sources = sources;
+            for (DisplayObject source : sources) {
+                if (pages != null || !source.yaml().contains(Pages.KEY)) continue;
+                pages = Pages.read(source.config());
+                if (pages != null) pagesOwner = source.name();
+            }
             this.names = new String[sources.length];
             for (int i = 0; i < sources.length; i++) names[i] = sources[i].name();
             this.reactions = reactions;
@@ -99,6 +109,9 @@ public final class LifeEngine {
                     case LEFT_CLICK, RIGHT_CLICK, CLICK -> clicks = true;
                 }
                 reach = Math.max(reach, reaction.range());
+            }
+            if (pages != null) {
+                clicks = true;
             }
         }
 
@@ -156,6 +169,10 @@ public final class LifeEngine {
         String root = roots.getOrDefault(name, name);
         Subject subject = subjects.get(root);
         if (subject == null) return false;
+        if (subject.pages != null && distance <= settings.clickRange()) {
+            clicks.add(new Click(root, viewer, left, distance));
+            return true;
+        }
         for (Reaction reaction : subject.reactions) {
             if (!reaction.trigger().clicks(left) || distance > reaction.range()) continue;
             clicks.add(new Click(root, viewer, left, distance));
@@ -315,14 +332,16 @@ public final class LifeEngine {
                     owners.add(member.name());
                 }
             }
-            if (reactions.isEmpty()) continue;
+            if (reactions.isEmpty() && group.stream().noneMatch(member -> member.yaml().contains(Pages.KEY))) continue;
             for (DisplayObject member : group) roots.put(member.name(), root);
             wanted.add(root);
             Subject old = subjects.get(root);
             if (old != null && old.same(group)) continue;
             if (old != null) drop(root, old);
-            subjects.put(root, new Subject(group.toArray(new DisplayObject[0]), List.copyOf(reactions),
-                    owners.toArray(new String[0]), now));
+            Subject made = new Subject(group.toArray(new DisplayObject[0]), List.copyOf(reactions),
+                    owners.toArray(new String[0]), now);
+            if (made.pages != null) made.reach = Math.max(made.reach, settings.clickRange());
+            subjects.put(root, made);
             dirty = true;
             aimsDirty = true;
         }
@@ -453,6 +472,10 @@ public final class LifeEngine {
                 if (reaction.trigger().clicks(true)) leftRange = Math.max(leftRange, reaction.range());
                 if (reaction.trigger().clicks(false)) rightRange = Math.max(rightRange, reaction.range());
             }
+            if (subject.pages != null) {
+                leftRange = Math.max(leftRange, settings.clickRange());
+                rightRange = Math.max(rightRange, settings.clickRange());
+            }
             next.add(new Aimable(entry.getKey(), subject.parts.clone(), leftRange, rightRange));
             left = Math.max(left, leftRange);
             right = Math.max(right, rightRange);
@@ -545,6 +568,10 @@ public final class LifeEngine {
                 if (reaction.trigger().clicks(click.left()) && click.distance() <= reaction.range()) {
                     start(subject, presence, slot, now);
                 }
+            }
+            if (subject.pages != null && click.distance() <= settings.clickRange()) {
+                presence.page = subject.pages.next(presence.page);
+                presence.pageAt = now;
             }
         }
     }
@@ -664,7 +691,14 @@ public final class LifeEngine {
     }
 
     private void play(Subject subject, UUID viewer, Viewer seen, Presence presence, long now) {
-        if (presence.timeline.idle() && presence.applied.plain()) return;
+        if (subject.pages != null && subject.pages.everyMillis() > 0L) {
+            if (presence.pageAt == 0L) presence.pageAt = now;
+            if (now - presence.pageAt >= subject.pages.everyMillis()) {
+                presence.page = subject.pages.next(presence.page);
+                presence.pageAt = now;
+            }
+        }
+        if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
             int slot = Long.numberOfTrailingZeros(begun);
@@ -733,6 +767,10 @@ public final class LifeEngine {
         String color = glow < 0 ? null : reactions.get(glow).color();
         List<String> lines = text < 0 ? null : reactions.get(text).text();
         String owner = text < 0 ? null : subject.owners[text];
+        if (lines == null && subject.pages != null && presence.page != 0) {
+            lines = subject.pages.page(presence.page);
+            owner = subject.pagesOwner;
+        }
 
         Overlay old = presence.applied;
         if (old.scale() == scale && old.lift() == lift && old.spin() == turn && old.tilt() == tilt

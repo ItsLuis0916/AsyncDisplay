@@ -1,6 +1,8 @@
 symbols:
   form:
     main: "<sprite:items:item/name_tag>"
+    textpages: "<sprite:items:item/globe_banner_pattern>"
+    textpage: "<sprite:items:item/flow_banner_pattern>"
     attach: "<sprite:items:item/lead>"
     npc: "<head:entity/player/wide/steve>"
     npclook: "<head:entity/player/wide/alex>"
@@ -402,6 +404,7 @@ tooltips:
       - "<gray>Takes the item in your hand"
       - "<white>Now: <#00B0FF>{current}"
   about:
+    textpages: "Text pages a click turns, per player"
     texteffect: "Typewriter, marquee, wave, counter and more"
     text: "Rows of the hologram"
     item: "Shown item and transform"
@@ -535,6 +538,7 @@ screens:
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
       - { label: "Text", form: text, when: [ TEXT ] }
+      - { label: "Pages", form: textpages, when: [ TEXT ] }
       - { label: "Item", form: item, when: [ ITEM ] }
       - { label: "Block", form: block, when: [ BLOCK ] }
       - { label: "Style", form: style }
@@ -830,6 +834,25 @@ screens:
       new:
         text: [ "<white>New frame" ]
         duration-millis: 4000
+
+  textpages:
+    title: "<#00B0FF>{name} <gray>▷ Pages"
+    state:
+      - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
+      - "<gray>Page 1 is what everyone sees, a click turns the page for that player"
+    fields:
+      - { key: page-every-seconds, type: int, label: "Turn by itself every, 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
+    list:
+      path: pages
+      item: textpage
+      new: [ "<white>New page", "<gray>Page {page} of {pages}" ]
+
+  textpage:
+    title: "<#00B0FF>{name} <gray>▷ Page"
+    state:
+      - "<sprite:items:item/flow_banner_pattern> <white>Rows <#00B0FF>{text#}"
+    fields:
+      - { key: text, type: lines, mini: true, label: "One line per row, {page} and {pages} show the numbers" }
 
   frame:
     title: "<#00B0FF>{name} <gray>▷ Frame"

@@ -389,6 +389,67 @@ class ClickReachTest {
     }
 
     @Test
+    void pagesTurnPerPlayerOnClickAndByTime() throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString("""
+                pages:
+                - [one, '{page}/{pages}']
+                - {text: [two]}
+                - three
+                page-every-seconds: 2
+                """);
+        Pages pages = Pages.read(config);
+        assertEquals(3, pages.size());
+        assertEquals(List.of("one", "1/3"), pages.page(0));
+        assertEquals(List.of("two"), pages.page(1));
+        assertEquals(List.of("three"), pages.page(2));
+        assertEquals(0, pages.next(2));
+        assertEquals(2000L, pages.everyMillis());
+        assertNull(Pages.read(new YamlConfiguration()));
+
+        World world = fake(World.class, Map.of());
+        Map<UUID, Overlay> shown = new HashMap<>();
+        Fake stage = new Fake() {
+            @Override
+            public void show(String name, UUID viewer, Overlay overlay) {
+                shown.put(viewer, overlay);
+            }
+        };
+        stage.targets.put("sign", new Target(world, BOX, 48.0F));
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        List<DisplayObject> objects = List.of(DisplayObject.parse("sign",
+                """
+                type: HOLOGRAM
+                position: {world: w, x: 0, y: 0, z: 5}
+                pages:
+                - [one]
+                - [two]
+                - [three]
+                page-every-seconds: 10
+                """));
+        UUID uuid = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        Map<UUID, Viewer> online = new HashMap<>();
+        online.put(uuid, new Viewer(fake(Player.class, Map.of("getUniqueId", uuid)),
+                new Location(world, 0.0D, 1.0D, 1.0D, 0.0F, 0.0F), false));
+        online.put(other, new Viewer(fake(Player.class, Map.of("getUniqueId", other)),
+                new Location(world, 0.0D, 1.0D, 0.5D, 0.0F, 0.0F), false));
+        engine.tick(objects, online, List.of(), 100L, 1);
+        assertTrue(engine.clicks("sign"));
+        assertTrue(engine.click("sign", uuid, false, 4.0D));
+        engine.tick(objects, online, List.of(), 200L, 1);
+        assertEquals(List.of("two"), shown.get(uuid).text());
+        assertTrue(shown.get(other) == null || shown.get(other).plain());
+        assertTrue(engine.click("sign", uuid, true, 4.0D));
+        engine.tick(objects, online, List.of(), 300L, 1);
+        assertEquals(List.of("three"), shown.get(uuid).text());
+        engine.tick(objects, online, List.of(), 10400L, 1);
+        assertTrue(shown.get(uuid).plain());
+        assertEquals(List.of("two"), shown.get(other).text());
+    }
+
+    @Test
     void messageListAndOldStringBothWork() {
         List<String> rows = new ArrayList<>(List.of("<b>Hi</b>", "", "<white>%player%"));
         Reaction list = Reaction.read(Map.of("trigger", "LEFT_CLICK", "effect", "MESSAGE", "value", rows), SETTINGS);

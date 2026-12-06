@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.hologram;
 
+import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.render.DisplayStyle;
 import org.bukkit.configuration.ConfigurationSection;
@@ -34,8 +35,9 @@ public record HologramSpec(Content content,
         ConfigurationSection section = root.getConfigurationSection("animation");
         AnimationSettings animation = section == null ? null : AnimationReader.read(name, section);
 
+        Pages pages = Pages.read(root);
         return new HologramSpec(content,
-                root.getStringList("text"),
+                pages == null ? root.getStringList("text") : pages.page(0),
                 root.getString("item", ""),
                 root.getString("item-transform", "NONE"),
                 root.getString("block", ""),
