@@ -81,8 +81,11 @@ The full documentation is in [`documentation/`](documentation/README.md):
 [Bedrock](documentation/bedrock.md) ·
 [Commands](documentation/commands.md) ·
 [Config reference](documentation/config.md) ·
-[FAQ](documentation/faq.md)
+[FAQ](documentation/faq.md) ·
+[Development history](documentation/history.md)
 
 ## License
 
 GPL-3.0, see [LICENSE](LICENSE).
+
+Not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.
