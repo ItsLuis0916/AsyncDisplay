@@ -29,6 +29,7 @@ public final class SpawnNpc {
         Map<String, String> values = new LinkedHashMap<>(given);
         String name = values.getOrDefault("name", "");
         values.put("NAME", name.toUpperCase(Locale.ROOT));
+        values.replaceAll((key, value) -> fill(value, values));
         values.put("npc", fill(template.getString("names.npc", ""), values));
         values.put("hologram", fill(template.getString("names.hologram", ""), values));
         values.put("action", fill(template.getString(command ? "action.command" : "action.message", ""), values));
