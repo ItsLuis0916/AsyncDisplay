@@ -127,6 +127,11 @@ a small palette (names plus Discord blue and Store green) or typed as a name or 
 **Play** sits next to every sound field (a `SOUND` reaction, the transition sound, the text effect sound). It plays the
 sound you typed, with its volume and pitch, only for you, and reopens the page with your unsaved entries.
 
+### Skin preview
+
+**Preview skin** next to the `skin` field of an NPC looks the typed player name up before you save, shows its head, or says
+that the skin does not exist. Press it again if the lookup is still running.
+
 ### Emote preview
 
 **Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the

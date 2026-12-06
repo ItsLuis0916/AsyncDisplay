@@ -29,14 +29,15 @@ YAML file.
 
 ## Features
 
-- Text, item and block holograms; frames, pages, transitions, progress bar, clickable lines, per-viewer placeholders
+- Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, `[if:]` lines, per-viewer placeholders
 - NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands
+- Reactions can be limited with `if:` conditions (permission or placeholder), and click actions can send players to another server, teleport them or give items
 - Display-entity models with clips, sounds, level of detail and optional collision
 - Seats on models, stairs and slabs
 - Editor mode with Move, Rotate, Size, Create, Edit, Delete, Undo and Grid tools; your inventory is saved and restored
-- Dialogs with a line-by-line text editor, colour swatches, emote and sound preview, version history, and `/npc` and `/hologram` shortcuts
+- Dialogs with a line-by-line text editor, colour swatches, emote, sound and skin preview, version history, and `/npc` and `/hologram` shortcuts
 - Spawn NPC template: an NPC with a label, reactions and click action in one step (`/npc create`)
 - Copy the style or reactions of one object to others with `/display copy`
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
