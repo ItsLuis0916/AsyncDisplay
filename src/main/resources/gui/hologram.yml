@@ -98,6 +98,7 @@ symbols:
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
+    preview: "<sprite:items:item/ender_pearl>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
     template: "<sprite:items:item/enchanted_book>"
@@ -261,6 +262,9 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
+    preview:
+      - "<gray>Plays the chosen emote on this NPC, only for you"
+      - "<gray>Nothing is saved, your changes stay in the form"
     add:
       - "<gray>Adds a new entry"
       - "<white>Entries: <#00B0FF>{count}"
@@ -519,7 +523,7 @@ screens:
     fields:
       - { key: rig.enabled, type: bool, label: "Rig: on", default: false }
       - { key: rig.model, type: option, label: "Rig: arm width", default: AUTO, options: [ AUTO, WIDE, SLIM ] }
-      - { key: rig.idle, type: option, label: "Rig: idle animation", default: "breathe", clips: true }
+      - { key: rig.idle, type: option, label: "Rig: idle animation", default: "breathe", clips: true, preview: emote }
 
   npcequipment:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
@@ -541,7 +545,7 @@ screens:
       - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
       - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
-      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true }
+      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true, preview: emote }
       - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
   npcemotes:
@@ -1056,7 +1060,7 @@ screens:
     state:
       - "<sprite:items:item/glowstone_dust> <white>{value^}"
     fields:
-      - { key: value, type: option, emotes: true, label: "Emote", effects: [ EMOTE ] }
+      - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
       - { key: value, type: text, label: "Clip, sound, particle, command or dialog", effects: [ ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
       - { key: value, type: lines, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
       - { key: text, type: lines, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
