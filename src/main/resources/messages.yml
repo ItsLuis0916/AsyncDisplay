@@ -280,6 +280,17 @@ dialog:
   state-on: "on"
   state-off: "off"
   state-none: "-"
+  lines:
+    title: "<#00B0FF>{name} <gray>▷ {label}"
+    hint: "<gray>One line at a time. Pick a line with the slider, then use the buttons."
+    hint-mini: '<gray>One line at a time. Colours like \<#00BFFC>, \<b> bold, \<i> italic, \<u> underline, \<head:name> and %placeholders% work. The list shows each line like in game.'
+    number: "<gray>{number} │ <reset>"
+    number-selected: "<#00B0FF>▶ {number} │ <reset>"
+    blank: "<dark_gray>(empty line)"
+    none: "<gray>No lines yet. Press Add."
+    input: "Line {number}"
+    select: "Line for the buttons"
+    select-format: "%s: %s"
   preview:
     playing: "<white>Preview: {emote}. Not saved yet."
     fallback: "<white>Preview: this NPC has no rig, so {emote} plays as {fallback}. Not saved yet."
@@ -545,6 +556,8 @@ dialog:
     center: "Center on block"
     editor: "Editor settings"
     preview: "Preview"
+    lines: "Lines: {label}"
+    selectline: "Go to line"
     templates: "Add from template"
     savetemplate: "Save as template"
     filterholograms: "Holograms"
