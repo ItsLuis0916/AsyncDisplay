@@ -571,6 +571,9 @@ dialog:
       command: "Player command"
       console: "Console command"
       message: "Chat message"
+      server: "Send to server"
+      teleport: "Teleport"
+      give: "Give item"
       dialog: "Dialog window"
     when:
       always: "Always"

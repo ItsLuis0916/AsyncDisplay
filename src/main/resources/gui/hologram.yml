@@ -1120,7 +1120,7 @@ screens:
       - "<gray>Pick both and save, then set the details"
     fields:
       - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, IDLE ] }
-      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG ] }
+      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE ] }
     links:
       - { label: "Trigger settings", form: reactionwhen }
       - { label: "Content", form: reactioneffect }
@@ -1144,6 +1144,9 @@ screens:
       - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
       - { key: value, type: text, label: "Clip, particle, command or dialog", effects: [ ANIMATION, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
       - { key: value, type: text, preview: sound, label: "Sound: key volume pitch", effects: [ SOUND ] }
+      - { key: value, type: text, label: "Server name behind the proxy", effects: [ SERVER ] }
+      - { key: value, type: text, label: "Teleport: world x y z, optional yaw pitch", effects: [ TELEPORT ] }
+      - { key: value, type: text, label: "Give: item amount name | lore | lore", effects: [ GIVE ] }
       - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
       - { key: text, type: lines, mini: true, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
       - { key: color, type: color, presets: glow, label: "Glow colour", effects: [ GLOW ] }

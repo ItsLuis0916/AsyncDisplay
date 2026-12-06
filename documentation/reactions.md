@@ -50,10 +50,13 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `CONSOLE` | The console runs a command | `value` |
 | `MESSAGE` | Chat message | `value`: one string (`<newline>` breaks lines) or a list, one row per entry |
 | `DIALOG` | Opens a dialog | `value` |
+| `SERVER` | Sends the player to another server behind Velocity or BungeeCord (plugin message `Connect` on `actions.proxy-channel`; Velocity needs `bungee-plugin-message-channel = true`) | `value`: server name |
+| `TELEPORT` | Teleports the player (async, Folia safe) | `value`: `world x y z [yaw pitch]`, placeholders work |
+| `GIVE` | Gives an item, what does not fit drops at the feet | `value`: `item [amount] [name] \| lore \| lore`, MiniMessage in name and lore, at most `actions.give-max-amount` |
 
 Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
 delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause
-while a player is in range). `COMMAND` and `CONSOLE` always have at least `life.command-cooldown-millis` of cooldown.
+while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown. NPC click actions take the same as lines: `server: lobby`, `teleport: world 0 64 0`, `give: diamond 3 <aqua>Shiny | <gray>From the NPC`.
 Defaults are under `life` in `config.yml`, accepted ranges under `limits.reactions` (see [Config](config.md#limits)).
 
 `COMMAND` and `CONSOLE` values are written **without** the leading slash: `value: kit`. `%player%` is replaced with the

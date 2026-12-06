@@ -271,6 +271,11 @@ create:
   ground-range: 64
   ground-tolerance: 0.1
 
+actions:
+  proxy-channel: "BungeeCord"
+  proxy-connect: "Connect"
+  give-max-amount: 2304
+
 interact:
   dedupe-millis: 100
   max-hitbox-width: 6.0

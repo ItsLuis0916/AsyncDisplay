@@ -200,6 +200,14 @@ Reactions. See [Reactions](reactions.md).
 | `ground-range` | `64` | Range for finding the ground |
 | `ground-tolerance` | `0.1` | Tolerance when standing a model on the ground |
 
+## actions
+
+| Key | Default | What it does |
+|---|---|---|
+| `proxy-channel` | `BungeeCord` | Plugin message channel for `SERVER` (`BungeeCord` is `bungeecord:main`) |
+| `proxy-connect` | `Connect` | Sub-channel written before the server name |
+| `give-max-amount` | `2304` | Most items one `GIVE` hands out |
+
 ## interact
 
 | Key | Default | Meaning |
