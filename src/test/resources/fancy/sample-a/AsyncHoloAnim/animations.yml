@@ -1,0 +1,287 @@
+holograms:
+  leaderboard_top:
+    enabled: true
+    loop: true
+    random-order: false
+    transition:
+      type: NONE
+      direction: UP
+      duration-millis: 400
+      distance: 0.6
+      easing: EASE_IN_OUT
+      enter-direction: DOWN
+      enter-distance: 0.6
+      fade: true
+      fade-portion: 1.0
+      fade-millis: 200
+      fade-easing: LINEAR
+    scale: 1.0
+    lines:
+      per-line: true
+      row-spacing: 0.28
+      row-start-offset: 4.76
+      row-delay-millis: 60
+    bar:
+      mode: NONE
+      offset-y: -0.35
+      half-width: 0.5
+      grow: RIGHT
+      offset-x: 0.0
+      thickness: 1.0
+      row: -1
+      follow-frame-color: true
+      length: 1.0
+      text-shadow: false
+      animate: true
+      background: <#4D4D4D><st>                    </st>
+      foreground: <#B716FA><st>                    </st>
+      dot-count: 10
+      dot-symbol: ⏺
+      dot-separator: ' '
+      dot-shown-color: <#B716FA>
+      dot-pending-color: <dark_gray>
+    sound:
+      enabled: false
+      key: minecraft:block.note_block.hat
+      volume: 0.35
+      pitch-min: 1.6
+      pitch-max: 2.0
+      radius: 16.0
+    interactive:
+      enabled: true
+      hover:
+        scale: 1.45
+        duration-millis: 120
+        half-width: 0.9
+        half-height: 0.7
+        max-distance: 14.0
+        only-clickable: true
+        sound:
+          enabled: true
+          key: minecraft:entity.chicken.egg
+          volume: 0.3
+          pitch: 1.5
+      switch:
+        millis: 260
+        distance: 0.7
+        out-direction: RIGHT
+        in-direction: LEFT
+        out-easing: EASE_IN_CUBIC
+        in-easing: EASE_OUT_CUBIC
+        row-delay-millis: 50
+      click:
+        button: ANY
+        cooldown-millis: 100
+        cancel-event: true
+        sound:
+          enabled: true
+          key: minecraft:entity.chicken.egg
+          volume: 0.5
+          pitch: 1.2
+      pages:
+        money:
+          lines:
+          - <#00F986>$ <bold>ALPHA BRAVO</bold></#00F986>
+          - <gray><italic>[river stone maple]</italic></gray>
+          - ''
+          - <#00F986>cloud </#00F986><head:%asyncleaderboard_money_name_1%> %asyncleaderboard_money_name_1% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_1%</#00F986>
+          - <#00F986>amber </#00F986><head:%asyncleaderboard_money_name_2%> %asyncleaderboard_money_name_2% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_2%</#00F986>
+          - <#00F986>cedar </#00F986><head:%asyncleaderboard_money_name_3%> %asyncleaderboard_money_name_3% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_3%</#00F986>
+          - <#00F986>harbor </#00F986><head:%asyncleaderboard_money_name_4%> %asyncleaderboard_money_name_4% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_4%</#00F986>
+          - <#00F986>meadow </#00F986><head:%asyncleaderboard_money_name_5%> %asyncleaderboard_money_name_5% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_5%</#00F986>
+          - <#00F986>pine </#00F986><head:%asyncleaderboard_money_name_6%> %asyncleaderboard_money_name_6% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_6%</#00F986>
+          - <#00F986>copper </#00F986><head:%asyncleaderboard_money_name_7%> %asyncleaderboard_money_name_7% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_7%</#00F986>
+          - <#00F986>silver </#00F986><head:%asyncleaderboard_money_name_8%> %asyncleaderboard_money_name_8% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_8%</#00F986>
+          - <#00F986>garden </#00F986><head:%asyncleaderboard_money_name_9%> %asyncleaderboard_money_name_9% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_9%</#00F986>
+          - <#00F986>lantern </#00F986><head:%asyncleaderboard_money_name_10%> %asyncleaderboard_money_name_10% <gray>● </gray><#00F986>%asyncleaderboard_money_amount_10%</#00F986>
+          - ''
+          - <#00F986>#%asyncleaderboard_money_own% </#00F986><head:%player_name%> <bold>%player_name%</bold> <gray>● </gray><#00F986>%vault_eco_balance_formatted%</#00F986>
+          - ''
+          - text: <white>◀</white>
+            hover-text: <#00F986>◀</#00F986>
+            line: 16
+            static: true
+            offset-x: -0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_PREV
+          - text: <gray>(orchard)</gray>
+            line: 16
+            static: true
+          - text: <white>▶</white>
+            hover-text: <#00F986>▶</#00F986>
+            line: 16
+            static: true
+            offset-x: 0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_NEXT
+        kills:
+          lines:
+          - <#FF3838>🗡 <bold>QUARTZ WILLOW</bold></#FF3838>
+          - <gray><italic>[river stone maple]</italic></gray>
+          - ''
+          - <#FF3838>cloud </#FF3838><head:%asyncleaderboard_kills_name_1%> %asyncleaderboard_kills_name_1% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_1%</#FF3838>
+          - <#FF3838>amber </#FF3838><head:%asyncleaderboard_kills_name_2%> %asyncleaderboard_kills_name_2% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_2%</#FF3838>
+          - <#FF3838>cedar </#FF3838><head:%asyncleaderboard_kills_name_3%> %asyncleaderboard_kills_name_3% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_3%</#FF3838>
+          - <#FF3838>harbor </#FF3838><head:%asyncleaderboard_kills_name_4%> %asyncleaderboard_kills_name_4% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_4%</#FF3838>
+          - <#FF3838>meadow </#FF3838><head:%asyncleaderboard_kills_name_5%> %asyncleaderboard_kills_name_5% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_5%</#FF3838>
+          - <#FF3838>pine </#FF3838><head:%asyncleaderboard_kills_name_6%> %asyncleaderboard_kills_name_6% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_6%</#FF3838>
+          - <#FF3838>copper </#FF3838><head:%asyncleaderboard_kills_name_7%> %asyncleaderboard_kills_name_7% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_7%</#FF3838>
+          - <#FF3838>silver </#FF3838><head:%asyncleaderboard_kills_name_8%> %asyncleaderboard_kills_name_8% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_8%</#FF3838>
+          - <#FF3838>garden </#FF3838><head:%asyncleaderboard_kills_name_9%> %asyncleaderboard_kills_name_9% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_9%</#FF3838>
+          - <#FF3838>lantern </#FF3838><head:%asyncleaderboard_kills_name_10%> %asyncleaderboard_kills_name_10% <gray>● </gray><#FF3838>%asyncleaderboard_kills_amount_10%</#FF3838>
+          - ''
+          - <#FF3838>#%asyncleaderboard_kills_own% </#FF3838><head:%player_name%> <bold>%player_name%</bold> <gray>● </gray><#FF3838>%statistic_player_kills%</#FF3838>
+          - ''
+          - text: <white>◀</white>
+            hover-text: <#FF3838>◀</#FF3838>
+            line: 16
+            static: true
+            offset-x: -0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_PREV
+          - text: <gray>(summit)</gray>
+            line: 16
+            static: true
+          - text: <white>▶</white>
+            hover-text: <#FF3838>▶</#FF3838>
+            line: 16
+            static: true
+            offset-x: 0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_NEXT
+        deaths:
+          lines:
+          - <#fc7100>☠ <bold>VALLEY EMBER</bold></#fc7100>
+          - <gray><italic>[river stone maple]</italic></gray>
+          - ''
+          - <#fc7100>cloud </#fc7100><head:%asyncleaderboard_deaths_name_1%> %asyncleaderboard_deaths_name_1% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_1%</#fc7100>
+          - <#fc7100>amber </#fc7100><head:%asyncleaderboard_deaths_name_2%> %asyncleaderboard_deaths_name_2% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_2%</#fc7100>
+          - <#fc7100>cedar </#fc7100><head:%asyncleaderboard_deaths_name_3%> %asyncleaderboard_deaths_name_3% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_3%</#fc7100>
+          - <#fc7100>harbor </#fc7100><head:%asyncleaderboard_deaths_name_4%> %asyncleaderboard_deaths_name_4% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_4%</#fc7100>
+          - <#fc7100>meadow </#fc7100><head:%asyncleaderboard_deaths_name_5%> %asyncleaderboard_deaths_name_5% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_5%</#fc7100>
+          - <#fc7100>pine </#fc7100><head:%asyncleaderboard_deaths_name_6%> %asyncleaderboard_deaths_name_6% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_6%</#fc7100>
+          - <#fc7100>copper </#fc7100><head:%asyncleaderboard_deaths_name_7%> %asyncleaderboard_deaths_name_7% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_7%</#fc7100>
+          - <#fc7100>silver </#fc7100><head:%asyncleaderboard_deaths_name_8%> %asyncleaderboard_deaths_name_8% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_8%</#fc7100>
+          - <#fc7100>garden </#fc7100><head:%asyncleaderboard_deaths_name_9%> %asyncleaderboard_deaths_name_9% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_9%</#fc7100>
+          - <#fc7100>lantern </#fc7100><head:%asyncleaderboard_deaths_name_10%> %asyncleaderboard_deaths_name_10% <gray>● </gray><#fc7100>%asyncleaderboard_deaths_amount_10%</#fc7100>
+          - ''
+          - <#fc7100>#%asyncleaderboard_deaths_own% </#fc7100><head:%player_name%> <bold>%player_name%</bold> <gray>● </gray><#fc7100>%statistic_deaths%</#fc7100>
+          - ''
+          - text: <white>◀</white>
+            hover-text: <#fc7100>◀</#fc7100>
+            line: 16
+            static: true
+            offset-x: -0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_PREV
+          - text: <gray>(frost)</gray>
+            line: 16
+            static: true
+          - text: <white>▶</white>
+            hover-text: <#fc7100>▶</#fc7100>
+            line: 16
+            static: true
+            offset-x: 0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_NEXT
+        playtime:
+          lines:
+          - <#FFE23B>⌚ <bold>VALLEY GROVE</bold></#FFE23B>
+          - <gray><italic>[river stone maple]</italic></gray>
+          - ''
+          - <#FFE23B>cloud </#FFE23B><head:%asyncleaderboard_playtime_name_1%> %asyncleaderboard_playtime_name_1% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_1%</#FFE23B>
+          - <#FFE23B>amber </#FFE23B><head:%asyncleaderboard_playtime_name_2%> %asyncleaderboard_playtime_name_2% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_2%</#FFE23B>
+          - <#FFE23B>cedar </#FFE23B><head:%asyncleaderboard_playtime_name_3%> %asyncleaderboard_playtime_name_3% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_3%</#FFE23B>
+          - <#FFE23B>harbor </#FFE23B><head:%asyncleaderboard_playtime_name_4%> %asyncleaderboard_playtime_name_4% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_4%</#FFE23B>
+          - <#FFE23B>meadow </#FFE23B><head:%asyncleaderboard_playtime_name_5%> %asyncleaderboard_playtime_name_5% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_5%</#FFE23B>
+          - <#FFE23B>pine </#FFE23B><head:%asyncleaderboard_playtime_name_6%> %asyncleaderboard_playtime_name_6% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_6%</#FFE23B>
+          - <#FFE23B>copper </#FFE23B><head:%asyncleaderboard_playtime_name_7%> %asyncleaderboard_playtime_name_7% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_7%</#FFE23B>
+          - <#FFE23B>silver </#FFE23B><head:%asyncleaderboard_playtime_name_8%> %asyncleaderboard_playtime_name_8% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_8%</#FFE23B>
+          - <#FFE23B>garden </#FFE23B><head:%asyncleaderboard_playtime_name_9%> %asyncleaderboard_playtime_name_9% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_9%</#FFE23B>
+          - <#FFE23B>lantern </#FFE23B><head:%asyncleaderboard_playtime_name_10%> %asyncleaderboard_playtime_name_10% <gray>● </gray><#FFE23B>%asyncleaderboard_playtime_amount_10%</#FFE23B>
+          - ''
+          - <#FFE23B>#%asyncleaderboard_playtime_own% </#FFE23B><head:%player_name%> <bold>%player_name%</bold> <gray>● </gray><#FFE23B>%asyncutilities_playtime_formatted%</#FFE23B>
+          - ''
+          - text: <white>◀</white>
+            hover-text: <#FFE23B>◀</#FFE23B>
+            line: 16
+            static: true
+            offset-x: -0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_PREV
+          - text: <gray>(haven)</gray>
+            line: 16
+            static: true
+          - text: <white>▶</white>
+            hover-text: <#FFE23B>▶</#FFE23B>
+            line: 16
+            static: true
+            offset-x: 0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_NEXT
+        shards:
+          lines:
+          - <#B716FA>★ <bold>QUARTZ IRIS</bold></#B716FA>
+          - <gray><italic>[river stone maple]</italic></gray>
+          - ''
+          - <#B716FA>cloud </#B716FA><head:%asyncleaderboard_shards_name_1%> %asyncleaderboard_shards_name_1% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_1%</#B716FA>
+          - <#B716FA>amber </#B716FA><head:%asyncleaderboard_shards_name_2%> %asyncleaderboard_shards_name_2% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_2%</#B716FA>
+          - <#B716FA>cedar </#B716FA><head:%asyncleaderboard_shards_name_3%> %asyncleaderboard_shards_name_3% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_3%</#B716FA>
+          - <#B716FA>harbor </#B716FA><head:%asyncleaderboard_shards_name_4%> %asyncleaderboard_shards_name_4% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_4%</#B716FA>
+          - <#B716FA>meadow </#B716FA><head:%asyncleaderboard_shards_name_5%> %asyncleaderboard_shards_name_5% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_5%</#B716FA>
+          - <#B716FA>pine </#B716FA><head:%asyncleaderboard_shards_name_6%> %asyncleaderboard_shards_name_6% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_6%</#B716FA>
+          - <#B716FA>copper </#B716FA><head:%asyncleaderboard_shards_name_7%> %asyncleaderboard_shards_name_7% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_7%</#B716FA>
+          - <#B716FA>silver </#B716FA><head:%asyncleaderboard_shards_name_8%> %asyncleaderboard_shards_name_8% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_8%</#B716FA>
+          - <#B716FA>garden </#B716FA><head:%asyncleaderboard_shards_name_9%> %asyncleaderboard_shards_name_9% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_9%</#B716FA>
+          - <#B716FA>lantern </#B716FA><head:%asyncleaderboard_shards_name_10%> %asyncleaderboard_shards_name_10% <gray>● </gray><#B716FA>%asyncleaderboard_shards_amount_10%</#B716FA>
+          - ''
+          - <#B716FA>#%asyncleaderboard_shards_own% </#B716FA><head:%player_name%> <bold>%player_name%</bold> <gray>● </gray><#B716FA>%shards_shards_formatted%</#B716FA>
+          - ''
+          - text: <white>◀</white>
+            hover-text: <#B716FA>◀</#B716FA>
+            line: 16
+            static: true
+            offset-x: -0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_PREV
+          - text: <gray>(juniper)</gray>
+            line: 16
+            static: true
+          - text: <white>▶</white>
+            hover-text: <#B716FA>▶</#B716FA>
+            line: 16
+            static: true
+            offset-x: 0.95
+            offset-y: -0.12
+            scale: 1.6
+            half-width: 0.45
+            hover-scale: 1.35
+            click: PAGE_NEXT
+    frames: []

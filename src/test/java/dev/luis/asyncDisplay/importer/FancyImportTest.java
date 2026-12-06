@@ -75,15 +75,15 @@ class FancyImportTest {
     }
 
     @Test
-    void dolphinFiles() throws Exception {
-        FancyReader.Plan plan = read(fixture("dolphin"), name -> false);
+    void sampleAFiles() throws Exception {
+        FancyReader.Plan plan = read(fixture("sample-a"), name -> false);
         assertEquals(12, plan.count(ObjectType.NPC), plan.notes().toString());
         assertEquals(19, plan.count(ObjectType.HOLOGRAM), plan.notes().toString());
         assertEquals(1, plan.animations(), plan.notes().toString());
 
         NpcSpec store = npc(plan, "store");
         assertEquals("minecraft:player", store.entity());
-        assertEquals(new SkinSource(SkinSource.Type.NAME, "sunny"), store.skin());
+        assertEquals(new SkinSource(SkinSource.Type.NAME, "SampleSkin0"), store.skin());
         assertTrue(store.name().isEmpty());
         assertTrue(store.look());
         assertEquals(12.0D, store.lookRadius());
@@ -106,8 +106,8 @@ class FancyImportTest {
     }
 
     @Test
-    void foliaFiles() throws Exception {
-        FancyReader.Plan plan = read(fixture("folia"), name -> false);
+    void sampleBFiles() throws Exception {
+        FancyReader.Plan plan = read(fixture("sample-b"), name -> false);
         assertEquals(13, plan.count(ObjectType.NPC), plan.notes().toString());
         assertEquals(30, plan.count(ObjectType.HOLOGRAM), plan.notes().toString());
         assertEquals(1, plan.animations(), plan.notes().toString());
@@ -123,8 +123,8 @@ class FancyImportTest {
     }
 
     @Test
-    void breezeSkinsComeFromTheFancyCache(@TempDir Path data) throws Exception {
-        FancyReader.Plan plan = read(fixture("breeze"), name -> false);
+    void sampleCSkinsComeFromTheFancyCache(@TempDir Path data) throws Exception {
+        FancyReader.Plan plan = read(fixture("sample-c"), name -> false);
         assertEquals(20, plan.count(ObjectType.NPC), plan.notes().toString());
         assertEquals(2, plan.skins().size(), plan.notes().toString());
         assertTrue(plan.objects().stream().anyMatch(object ->
@@ -149,7 +149,7 @@ class FancyImportTest {
 
     @Test
     void perFrameClickLinkIsReported() throws Exception {
-        FancyReader.Plan plan = read(fixture("cpvp"), name -> false);
+        FancyReader.Plan plan = read(fixture("sample-d"), name -> false);
         assertEquals(1, plan.count(ObjectType.NPC), plan.notes().toString());
         assertTrue(noted(plan, "npc rules-discord-store-tutorial", "link-frames"), plan.notes().toString());
         assertTrue(noted(plan, "animation example", "no-hologram"), plan.notes().toString());
@@ -159,7 +159,7 @@ class FancyImportTest {
 
     @Test
     void anyClickBecomesOneClickReaction() throws Exception {
-        FancyReader.Plan plan = read(fixture("dolphin"), name -> false);
+        FancyReader.Plan plan = read(fixture("sample-a"), name -> false);
         YamlConfiguration store = config(plan, "store");
         List<Map<?, ?>> reactions = store.getMapList("reactions");
         assertEquals(1, reactions.size());
@@ -172,7 +172,7 @@ class FancyImportTest {
 
     @Test
     void takenNamesGetASuffix() throws Exception {
-        FancyReader.Plan plan = read(fixture("dolphin"), name -> name.equals("store"));
+        FancyReader.Plan plan = read(fixture("sample-a"), name -> name.equals("store"));
         assertTrue(plan.objects().stream().anyMatch(object -> object.name().equals("store-fancy")));
         assertFalse(plan.objects().stream().anyMatch(object -> object.name().equals("store")));
         assertEquals(plan.objects().size(), plan.objects().stream().map(FancyReader.Planned::name).distinct().count());

@@ -1,0 +1,385 @@
+npcs:
+  f65a660c-fb03-51f9-a9be-39fd28655033:
+    name: store
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 96.5
+      y: 53.0
+      z: 184.5
+      yaw: -135.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin0
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: store
+  7f23126b-2f11-5ce9-8a15-3eb025ce5c34:
+    name: discord
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 116.5
+      y: 53.0
+      z: 184.5
+      yaw: 0.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin1
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: discord
+  8ca5b7eb-215d-5b6c-8940-2a6a41d8cc14:
+    name: shop
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 93.5
+      y: 53.0
+      z: 194.5
+      yaw: -157.5
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin2
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: shop
+  34eed174-e68b-5954-b18a-98b04e032306:
+    name: auction
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 120.5
+      y: 53.0
+      z: 194.5
+      yaw: 45.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin3
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: ah
+  709c693f-4427-58e7-9c16-a85256866039:
+    name: sell
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 96.5
+      y: 53.0
+      z: 204.5
+      yaw: 157.5
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin4
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: sell
+  bb817bab-c02e-5550-8e9f-33bdaaefd5c5:
+    name: kits
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 116.5
+      y: 53.0
+      z: 204.5
+      yaw: 90.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin5
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: kit
+  11efda54-abe9-5fb5-815e-152d625f8f68:
+    name: crates
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 106.5
+      y: 53.0
+      z: 208.5
+      yaw: 112.5
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin6
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: crates
+  2555237b-3a32-52b0-917d-641e92d0f6d8:
+    name: settings
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 112.5
+      y: 53.0
+      z: 101.5
+      yaw: 67.5
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin7
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: settings
+  f3732a04-f270-5551-91f6-c97d7004b71b:
+    name: team
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 112.5
+      y: 53.0
+      z: 112.5
+      yaw: 90.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin0
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: clan
+  3c78745b-59ce-5bc5-96f6-cd6c7088f205:
+    name: media
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 112.5
+      y: 53.0
+      z: 121.5
+      yaw: 67.5
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin8
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: media
+  68a09c64-7242-596d-807a-5e3229689c6e:
+    name: leaderboards
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 100.5
+      y: 53.0
+      z: 141.5
+      yaw: -135.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin5
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: leaderboards
+  c93d86e4-7873-51da-bc03-67808973a429:
+    name: rtp
+    creator: 00000000-0000-0000-0000-000000000000
+    displayName: <empty>
+    type: PLAYER
+    location:
+      world: worlds_spawn
+      x: 94.5
+      y: 54.0
+      z: 98.5
+      yaw: -45.0
+      pitch: 0.0
+    showInTab: false
+    spawnEntity: true
+    collidable: true
+    glowing: false
+    glowingColor: white
+    turnToPlayer: true
+    turnToPlayerDistance: 12
+    interactionCooldown: 0.5
+    scale: 1.0
+    visibility_distance: 96
+    skin:
+      identifier: SampleSkin4
+      variant: AUTO
+      mirrorSkin: false
+    visibility: ALL
+    actions:
+      ANY_CLICK:
+        '1':
+          action: player_command
+          value: rtp

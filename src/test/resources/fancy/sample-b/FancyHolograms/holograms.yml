@@ -1,0 +1,1082 @@
+version: 2 # DO NOT CHANGE
+holograms:
+  storegoal:
+    type: TEXT
+    location:
+      world: spawn
+      x: 24.5
+      y: -20.62590789794922
+      z: 44.5
+      yaw: -90.0
+      pitch: 0.0
+    visibility_distance: 100
+    visibility: ALL
+    persistent: true
+    scale_x: 2.0
+    scale_y: 2.0
+    scale_z: 2.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#03fc94🌊 &lIRIS1 SUMMIT8 &#03fc94🌊'
+    - '&7valley8 ember8 frost8 grove8'
+    - '&f'
+    - '%asyncstore_bar_colored%'
+    - '&#05F2F7%asyncstore_total% &f/ &#05F2F7%asyncstore_goal% %asyncstore_currency%'
+    - '&f'
+    - '&fHaven8 &#05F2F7%asyncstore_remaining% %asyncstore_currency% &fquartz1 iris8'
+    - '&#05F2F7✔ &fCopper3 juniper8 kestrel8 &#05F2F7%asyncstore_reward%'
+    - '&f'
+    - '&#03fc94&nlumen.amber7.cedar7'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 100
+    background: transparent
+    billboard: fixed
+  welcome:
+    type: TEXT
+    location:
+      world: spawn
+      x: 91.51365661621094
+      y: -22.882352828979492
+      z: 94.7481689453125
+      yaw: 0.0
+      pitch: 0.0
+    visibility_distance: 100
+    visibility: ALL
+    persistent: true
+    scale_x: 2.0
+    scale_y: 2.0
+    scale_z: 2.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#B716FA&lLUMEN8'
+    - '&7marble8'
+    - '&7'
+    - '&fNectar8 &#B716FA%player_name%&f!'
+    - '&7'
+    - '&fAlpha9 maple3 &#B716FA/Quartz4 &fmaple1 &#B716FA/orchard5'
+    - '&fBravo9 cedar1? River9 &#B716FA/valley1'
+    - '&7'
+    - '&#B716FA&nlumen.amber7.cedar7'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcstore:
+    type: TEXT
+    location:
+      world: spawn
+      x: 81.51280975341797
+      y: -22.799999237060547
+      z: 113.40072631835938
+      yaw: -142.91878
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#03fc94🌊 &lLUMEN'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fQuartz5 &#03fc94river1, stone1 &fmaple1'
+    - '&fmaple9 silver5 summit1 cloud9'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcdiscord:
+    type: TEXT
+    location:
+      world: spawn
+      x: 78.60330200195312
+      y: -22.799999237060547
+      z: 103.61402893066406
+      yaw: -80.56816
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#619efa✉ &lVALLEY1'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fSilver8 summit1 &#619efavalley1 iris1'
+    - '&fmarble1 garden8, frost1 maple1 lantern8'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcshop:
+    type: TEXT
+    location:
+      world: spawn
+      x: 101.62727355957031
+      y: -22.799999237060547
+      z: 113.4295883178711
+      yaw: 88.64514
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#7CFC00$ &lBRAVO2'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fPine1 cedar9 marble1 &#7CFC00alpha3-harbor9 juniper7'
+    - '&fsilver5 kestrel ember2 bravo2'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcsell:
+    type: TEXT
+    location:
+      world: spawn
+      x: 105.43209075927734
+      y: -22.799999237060547
+      z: 103.4802017211914
+      yaw: 88.17142
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#17ff8b$ &lRIVER2'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fRiver2 willow2 cedar9 marble1'
+    - '&#17ff8bmeadow9 juniper7 &fcedar1'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcauction:
+    type: TEXT
+    location:
+      world: spawn
+      x: 101.49818420410156
+      y: -22.799999237060547
+      z: 93.59133911132812
+      yaw: 89.00232
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#ff8121$ &lLANTERN2'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fPine1 maple1 river2 cedar9 maple3'
+    - '&fwillow7 bravo garden1 kestrel &#ff8121lantern2'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcmedia:
+    type: TEXT
+    location:
+      world: spawn
+      x: 91.48701477050781
+      y: -22.799999237060547
+      z: 117.43919372558594
+      yaw: 179.56375
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#ff1998🔥 &lLUMEN4'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fPine9 meadow1 meadow7 grove2 copper9 silver9?'
+    - '&fGarden9 marble1 kestrel &#ff1998lumen4 garden3'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcshards:
+    type: TEXT
+    location:
+      world: spawn
+      x: 119.4157943725586
+      y: -22.799999237060547
+      z: 53.451412200927734
+      yaw: 89.8208
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#FF47E4&lIRIS'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fLantern9 willow2 &#FF47E4iris &fgarden1'
+    - '&forchard9 cloud1 cedar1'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  npcapply:
+    type: TEXT
+    location:
+      world: spawn
+      x: 81.5
+      y: -22.799999237060547
+      z: 93.5
+      yaw: 115.21518
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#9d7dfc🏹 &lGARDEN9'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fQuartz9 quartz1 silver8 summit1 &#9d7dfcwillow9 ember7?'
+    - '&fGarden9 quartz1 summit9 cedar2 valley9'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+    billboard: vertical
+  crate_common:
+    type: TEXT
+    location:
+      world: spawn
+      x: 43.5
+      y: -23.799999237060547
+      z: 54.5
+      yaw: -42.538147
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.2
+    scale_y: 1.2
+    scale_z: 1.2
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#88f545⚡ &lSUMMIT5 QUARTZ3'
+    - '&f'
+    - '&8[&#88f545◀&8] &fMarble5-Orchard1 quartz1 &#88f545nectar5'
+    - '&8[&#88f545▶&8] &fAlpha6-Orchard1 quartz1 &#88f545garden2'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&fStone1: &#88f545%asynccrates_keys_common% ☆'
+    - '&7&n/ember9'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  crate_prime:
+    type: TEXT
+    location:
+      world: spawn
+      x: 39.5
+      y: -23.799999237060547
+      z: 56.5
+      yaw: -42.538147
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.2
+    scale_y: 1.2
+    scale_z: 1.2
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#619efa🔱 &lFROST9 QUARTZ3'
+    - '&f'
+    - '&8[&#619efa◀&8] &fMarble5-Orchard1 quartz1 &#619efanectar5'
+    - '&8[&#619efa▶&8] &fAlpha6-Orchard1 quartz1 &#619efagarden2'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&fStone1: &#619efa%asynccrates_keys_prime% ☆'
+    - '&7&n/ember9'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  crate_spawner:
+    type: TEXT
+    location:
+      world: spawn
+      x: 35.5
+      y: -23.799999237060547
+      z: 56.5
+      yaw: -42.538147
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.2
+    scale_y: 1.2
+    scale_z: 1.2
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#FF47E4🧪 &lBRAVO6 QUARTZ3'
+    - '&f'
+    - '&8[&#FF47E4◀&8] &fMarble5-Orchard1 quartz1 &#FF47E4nectar5'
+    - '&8[&#FF47E4▶&8] &fAlpha6-Orchard1 quartz1 &#FF47E4garden2'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&fStone1: &#FF47E4%asynccrates_keys_spawner% ☆'
+    - '&7&n/ember9'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  crate_combat:
+    type: TEXT
+    location:
+      world: spawn
+      x: 31.5
+      y: -23.799999237060547
+      z: 54.5
+      yaw: -42.538147
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.2
+    scale_y: 1.2
+    scale_z: 1.2
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - <white></white><sprite:"minecraft:items":item/redstone> <color:#900000><bold>COPPER6 QUARTZ3</bold></color>
+    - '&f'
+    - '&8[&#900000◀&8] &fMarble5-Orchard1 quartz1 &#900000nectar5'
+    - '&8[&#900000▶&8] &fAlpha6-Orchard1 quartz1 &#900000garden2'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&fStone1: &#900000%asynccrates_keys_redstone% ☆'
+    - '&7&n/ember9'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  crate_summit:
+    type: TEXT
+    location:
+      world: spawn
+      x: 37.5
+      y: -23.799999237060547
+      z: 32.5
+      yaw: -42.538147
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.2
+    scale_y: 1.2
+    scale_z: 1.2
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#B716FA⭐ &lGROVE9 QUARTZ3'
+    - '&f'
+    - '&8[&#B716FA◀&8] &fMarble5-Orchard1 quartz1 &#B716FAnectar5'
+    - '&8[&#B716FA▶&8] &fAlpha6-Orchard1 quartz1 &#B716FAgarden2'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&f'
+    - '&fStone1: &#B716FA%asynccrates_keys_summit% ☆'
+    - '&7&n/ember9'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  crates:
+    type: TEXT
+    location:
+      world: spawn
+      x: 58.999908447265625
+      y: -7.0
+      z: 45.0
+      yaw: -90.0
+      pitch: 5.0
+    visibility_distance: 250
+    visibility: ALL
+    persistent: true
+    scale_x: 6.0
+    scale_y: 6.0
+    scale_z: 6.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#B716FA☆ &lVALLEY3 &#B716FA☆'
+    - '&f'
+    - '&#B716FA🔥 &fHaven9 summit1 &#B716FAvalley3 &fmaple1'
+    - orchard3 iris9 &#B716FAmaple8&f!
+    - '&f'
+    - '&e▼ &n&lWILLOW1&e summit1 juniper9 ▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    billboard: fixed
+    background: transparent
+  rtp:
+    type: TEXT
+    location:
+      world: spawn
+      x: 92.00150299072266
+      y: -6.0
+      z: 10.0
+      yaw: 0.0
+      pitch: 5.0
+    visibility_distance: 250
+    visibility: ALL
+    persistent: true
+    scale_x: 6.0
+    scale_y: 6.0
+    scale_z: 6.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: fixed
+    text:
+    - '&#00d764☀ &lCOPPER7 SILVER7 &#00d764☀'
+    - '&f'
+    - '&#00d764🏹 &fKestrel9 bravo9 &#00d764lumen9 &fmaple1 marble9'
+    - kestrel nectar9 &#00d764lantern5 &falpha10&f!
+    - '&f'
+    - '&e▼ &n&lBRAVO10 ALPHA3&e quartz1 kestrel9 ▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+  lb_money:
+    type: TEXT
+    location:
+      world: spawn
+      x: 116.5
+      y: -24.5
+      z: 61.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#8bf808$ &lJUNIPER7 LUMEN7 &#8bf808$'
+    - '&f'
+    - '&#8bf808#1 &f%asyncleaderboard_money_name_1% &f| &#8bf808%asyncleaderboard_money_amount_1%'
+    - '&f#2 &#8bf808%asyncleaderboard_money_name_2% &f| &#8bf808%asyncleaderboard_money_amount_2%'
+    - '&f#3 &#8bf808%asyncleaderboard_money_name_3% &f| &#8bf808%asyncleaderboard_money_amount_3%'
+    - '&f#4 &#8bf808%asyncleaderboard_money_name_4% &f| &#8bf808%asyncleaderboard_money_amount_4%'
+    - '&f#5 &#8bf808%asyncleaderboard_money_name_5% &f| &#8bf808%asyncleaderboard_money_amount_5%'
+    - '&f#6 &#8bf808%asyncleaderboard_money_name_6% &f| &#8bf808%asyncleaderboard_money_amount_6%'
+    - '&f#7 &#8bf808%asyncleaderboard_money_name_7% &f| &#8bf808%asyncleaderboard_money_amount_7%'
+    - '&f#8 &#8bf808%asyncleaderboard_money_name_8% &f| &#8bf808%asyncleaderboard_money_amount_8%'
+    - '&f#9 &#8bf808%asyncleaderboard_money_name_9% &f| &#8bf808%asyncleaderboard_money_amount_9%'
+    - '&f#10 &#8bf808%asyncleaderboard_money_name_10% &f| &#8bf808%asyncleaderboard_money_amount_10%'
+    - '&f'
+    - '&f#%asyncleaderboard_money_own% &#8bf808%player_name% &f| &#8bf808%vault_eco_balance_formatted%'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  lb_kills:
+    type: TEXT
+    location:
+      world: spawn
+      x: 123.5
+      y: -24.5
+      z: 61.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#fc0000🗡 &lWILLOW LUMEN7 &#fc0000🗡'
+    - '&f'
+    - '&f#1 &#fc0000%asyncleaderboard_kills_name_1% &f| &#fc0000%asyncleaderboard_kills_amount_1%'
+    - '&f#2 &#fc0000%asyncleaderboard_kills_name_2% &f| &#fc0000%asyncleaderboard_kills_amount_2%'
+    - '&f#3 &#fc0000%asyncleaderboard_kills_name_3% &f| &#fc0000%asyncleaderboard_kills_amount_3%'
+    - '&f#4 &#fc0000%asyncleaderboard_kills_name_4% &f| &#fc0000%asyncleaderboard_kills_amount_4%'
+    - '&f#5 &#fc0000%asyncleaderboard_kills_name_5% &f| &#fc0000%asyncleaderboard_kills_amount_5%'
+    - '&f#6 &#fc0000%asyncleaderboard_kills_name_6% &f| &#fc0000%asyncleaderboard_kills_amount_6%'
+    - '&f#7 &#fc0000%asyncleaderboard_kills_name_7% &f| &#fc0000%asyncleaderboard_kills_amount_7%'
+    - '&f#8 &#fc0000%asyncleaderboard_kills_name_8% &f| &#fc0000%asyncleaderboard_kills_amount_8%'
+    - '&f#9 &#fc0000%asyncleaderboard_kills_name_9% &f| &#fc0000%asyncleaderboard_kills_amount_9%'
+    - '&f#10 &#fc0000%asyncleaderboard_kills_name_10% &f| &#fc0000%asyncleaderboard_kills_amount_10%'
+    - '&f'
+    - '&f#%asyncleaderboard_kills_own% &#fc0000%player_name% &f| &#fc0000%statistic_player_kills%'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+  lb_deaths:
+    type: TEXT
+    location:
+      world: spawn
+      x: 131.5
+      y: -24.5
+      z: 57.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#fc7100☠ &lEMBER LUMEN7 &#fc7100☠'
+    - '&f'
+    - '&f#1 &#fc7100%asyncleaderboard_deaths_name_1% &f| &#fc7100%asyncleaderboard_deaths_amount_1%'
+    - '&f#2 &#fc7100%asyncleaderboard_deaths_name_2% &f| &#fc7100%asyncleaderboard_deaths_amount_2%'
+    - '&f#3 &#fc7100%asyncleaderboard_deaths_name_3% &f| &#fc7100%asyncleaderboard_deaths_amount_3%'
+    - '&f#4 &#fc7100%asyncleaderboard_deaths_name_4% &f| &#fc7100%asyncleaderboard_deaths_amount_4%'
+    - '&f#5 &#fc7100%asyncleaderboard_deaths_name_5% &f| &#fc7100%asyncleaderboard_deaths_amount_5%'
+    - '&f#6 &#fc7100%asyncleaderboard_deaths_name_6% &f| &#fc7100%asyncleaderboard_deaths_amount_6%'
+    - '&f#7 &#fc7100%asyncleaderboard_deaths_name_7% &f| &#fc7100%asyncleaderboard_deaths_amount_7%'
+    - '&f#8 &#fc7100%asyncleaderboard_deaths_name_8% &f| &#fc7100%asyncleaderboard_deaths_amount_8%'
+    - '&f#9 &#fc7100%asyncleaderboard_deaths_name_9% &f| &#fc7100%asyncleaderboard_deaths_amount_9%'
+    - '&f#10 &#fc7100%asyncleaderboard_deaths_name_10% &f| &#fc7100%asyncleaderboard_deaths_amount_10%'
+    - '&f'
+    - '&f#%asyncleaderboard_deaths_own% &#fc7100%player_name% &f| &#fc7100%statistic_deaths%'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+  lb_playtime:
+    type: TEXT
+    location:
+      world: spawn
+      x: 131.5
+      y: -24.5
+      z: 48.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#FFE23B⌚ &lGROVE LUMEN7 &#FFE23B⌚'
+    - '&f'
+    - '&f#1 &#FFE23B%asyncleaderboard_playtime_name_1% &f| &#FFE23B%asyncleaderboard_playtime_amount_1%'
+    - '&f#2 &#FFE23B%asyncleaderboard_playtime_name_2% &f| &#FFE23B%asyncleaderboard_playtime_amount_2%'
+    - '&f#3 &#FFE23B%asyncleaderboard_playtime_name_3% &f| &#FFE23B%asyncleaderboard_playtime_amount_3%'
+    - '&f#4 &#FFE23B%asyncleaderboard_playtime_name_4% &f| &#FFE23B%asyncleaderboard_playtime_amount_4%'
+    - '&f#5 &#FFE23B%asyncleaderboard_playtime_name_5% &f| &#FFE23B%asyncleaderboard_playtime_amount_5%'
+    - '&f#6 &#FFE23B%asyncleaderboard_playtime_name_6% &f| &#FFE23B%asyncleaderboard_playtime_amount_6%'
+    - '&f#7 &#FFE23B%asyncleaderboard_playtime_name_7% &f| &#FFE23B%asyncleaderboard_playtime_amount_7%'
+    - '&f#8 &#FFE23B%asyncleaderboard_playtime_name_8% &f| &#FFE23B%asyncleaderboard_playtime_amount_8%'
+    - '&f#9 &#FFE23B%asyncleaderboard_playtime_name_9% &f| &#FFE23B%asyncleaderboard_playtime_amount_9%'
+    - '&f#10 &#FFE23B%asyncleaderboard_playtime_name_10% &f| &#FFE23B%asyncleaderboard_playtime_amount_10%'
+    - '&f'
+    - '&f#%asyncleaderboard_playtime_own% &#FFE23B%player_name% &f| &#FFE23B%asyncutilities_playtime_formatted%'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+  lb_shards:
+    type: TEXT
+    location:
+      world: spawn
+      x: 123.5
+      y: -24.5
+      z: 47.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#D6A6FF★ &lIRIS LUMEN7 &#D6A6FF★'
+    - '&f'
+    - '&f#1 &#D6A6FF%asyncleaderboard_shards_name_1% &f| &#D6A6FF%asyncleaderboard_shards_amount_1%'
+    - '&f#2 &#D6A6FF%asyncleaderboard_shards_name_2% &f| &#D6A6FF%asyncleaderboard_shards_amount_2%'
+    - '&f#3 &#D6A6FF%asyncleaderboard_shards_name_3% &f| &#D6A6FF%asyncleaderboard_shards_amount_3%'
+    - '&f#4 &#D6A6FF%asyncleaderboard_shards_name_4% &f| &#D6A6FF%asyncleaderboard_shards_amount_4%'
+    - '&f#5 &#D6A6FF%asyncleaderboard_shards_name_5% &f| &#D6A6FF%asyncleaderboard_shards_amount_5%'
+    - '&f#6 &#D6A6FF%asyncleaderboard_shards_name_6% &f| &#D6A6FF%asyncleaderboard_shards_amount_6%'
+    - '&f#7 &#D6A6FF%asyncleaderboard_shards_name_7% &f| &#D6A6FF%asyncleaderboard_shards_amount_7%'
+    - '&f#8 &#D6A6FF%asyncleaderboard_shards_name_8% &f| &#D6A6FF%asyncleaderboard_shards_amount_8%'
+    - '&f#9 &#D6A6FF%asyncleaderboard_shards_name_9% &f| &#D6A6FF%asyncleaderboard_shards_amount_9%'
+    - '&f#10 &#D6A6FF%asyncleaderboard_shards_name_10% &f| &#D6A6FF%asyncleaderboard_shards_amount_10%'
+    - '&f'
+    - '&f#%asyncleaderboard_shards_own% &#D6A6FF%player_name% &f| &#D6A6FF%shards_shards_formatted%'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+  lb_sell:
+    type: TEXT
+    location:
+      world: spawn
+      x: 116.5
+      y: -24.5
+      z: 47.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.1
+    scale_y: 1.1
+    scale_z: 1.1
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#74CD82☆ &lRIVER2 LUMEN7 &#74CD82☆'
+    - '&f'
+    - '&f#1 &#74CD82%asyncleaderboard_sell_name_1% &f| &#74CD82%asyncleaderboard_sell_amount_1%'
+    - '&f#2 &#74CD82%asyncleaderboard_sell_name_2% &f| &#74CD82%asyncleaderboard_sell_amount_2%'
+    - '&f#3 &#74CD82%asyncleaderboard_sell_name_3% &f| &#74CD82%asyncleaderboard_sell_amount_3%'
+    - '&f#4 &#74CD82%asyncleaderboard_sell_name_4% &f| &#74CD82%asyncleaderboard_sell_amount_4%'
+    - '&f#5 &#74CD82%asyncleaderboard_sell_name_5% &f| &#74CD82%asyncleaderboard_sell_amount_5%'
+    - '&f#6 &#74CD82%asyncleaderboard_sell_name_6% &f| &#74CD82%asyncleaderboard_sell_amount_6%'
+    - '&f#7 &#74CD82%asyncleaderboard_sell_name_7% &f| &#74CD82%asyncleaderboard_sell_amount_7%'
+    - '&f#8 &#74CD82%asyncleaderboard_sell_name_8% &f| &#74CD82%asyncleaderboard_sell_amount_8%'
+    - '&f#9 &#74CD82%asyncleaderboard_sell_name_9% &f| &#74CD82%asyncleaderboard_sell_amount_9%'
+    - '&f#10 &#74CD82%asyncleaderboard_sell_name_10% &f| &#74CD82%asyncleaderboard_sell_amount_10%'
+    - '&f'
+    - '&f#%asyncleaderboard_sell_own% &#74CD82%player_name% &f| &#74CD82%asyncsell_made_formatted%'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+  npcduel:
+    type: TEXT
+    location:
+      world: spawn
+      x: 99.5
+      y: -23.0
+      z: 48.5
+      yaw: 115.21518
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#F90000🛡 &lRIVER10'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fStone10 bravo quartz1 cedar2 &#F900001pine81'
+    - '&fmaple1 maple10 cloud10 amber10 kestrel cedar10'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+  afk:
+    type: TEXT
+    location:
+      world: spawn
+      x: 69.0
+      y: -19.5
+      z: 95.0
+      yaw: -90.0
+      pitch: 0.0
+    visibility_distance: 250
+    visibility: ALL
+    persistent: true
+    scale_x: 2.0
+    scale_y: 2.0
+    scale_z: 2.0
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: fixed
+    text:
+    - '&#AC4EF9⌚ &lHARBOR10 MEADOW10 &#AC4EF9⌚'
+    - '&f'
+    - '&#AC4EF9🌊 &fIris8 alpha8 cedar2 pine10 harbor6 meadow1 &#AC4EF9iris7'
+    - maple8 &falpha3 kestrel &#AC4EF9harbor10 copper10&f!
+    - '&f'
+    - '&e▼ &n&lBRAVO10 ALPHA3&e quartz1 harbor10 ▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+  npcsettings:
+    type: TEXT
+    location:
+      world: spawn
+      x: 71.5
+      y: -23.0
+      z: 55.5
+      yaw: 115.21518
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#00D0FC☰ &lCLOUD4'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fSilver10 willow2 garden10'
+    - '&#00D0FCcloud4 &fmaple1 lumen3.'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+  tips_hologram:
+    type: TEXT
+    location:
+      world: spawn
+      x: 83.93862915039062
+      y: -57.61532974243164
+      z: 98.59428405761719
+      yaw: -177.85103
+      pitch: 12.475424
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: -0.16
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - Lantern10 orchard10 quartz10 willow10 summit10
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
+  npchelp:
+    type: TEXT
+    location:
+      world: spawn
+      x: 85.54896545410156
+      y: -22.799999237060547
+      z: 17.49813461303711
+      yaw: -89.37726
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#00FF5A◎ &lGROVE1'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fBravo9 cedar1? Kestrel3 &#00FF5Alantern1'
+    - '&fmaple1 valley10 alpha3 bravo3 ember10'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+  npcbattlepass:
+    type: TEXT
+    location:
+      world: spawn
+      x: 99.51570892333984
+      y: -22.799999237060547
+      z: 17.46550178527832
+      yaw: 92.185
+      pitch: 0.0
+    visibility_distance: 2000
+    visibility: ALL
+    persistent: true
+    scale_x: 1.0
+    scale_y: 1.0
+    scale_z: 1.0
+    translation_x: 0.0
+    translation_y: 1.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    billboard: vertical
+    text:
+    - '&#B716FA⭐ &lFROST10'
+    - '&7stone9 lantern7'
+    - '&7'
+    - '&fGrove10 &#B716FAhaven10 &fquartz1 iris10 kestrel4'
+    - '&fmaple1 orchard3 willow2 juniper10 maple8'
+    - '&7'
+    - '&#F8E102&l▼ &nORCHARD1&r &#F8E102Amber9 &l▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: -1
+    background: transparent
+  server-stats:
+    type: TEXT
+    location:
+      world: spawn
+      x: 86.5
+      y: -23.799999237060547
+      z: 71.5
+      yaw: -12.325195
+      pitch: 0.0
+    visibility_distance: 125
+    visibility: ALL
+    persistent: true
+    scale_x: 1.5
+    scale_y: 1.5
+    scale_z: 1.5
+    translation_x: 0.0
+    translation_y: 0.0
+    translation_z: 0.0
+    shadow_radius: 0.0
+    shadow_strength: 1.0
+    text:
+    - '&#b716fa☀ &lEMBER2 KESTREL10'
+    - '&7lumen10 marble10'
+    - '&7'
+    - '&#04EC2A● &fJuniper8 nectar10: &#04EC2A%server_online%'
+    - '&#ff1010🎣 &fAlpha11: &#ff1010%asyncutilities_avg_online%'
+    - '&#FFCC00☆ &fBravo11: &#FFCC00%asyncutilities_peak_online%'
+    - '&#76ffac⚓ &fRiver11 stone11: &#76ffac%asyncplayercount_total_joins%'
+    - ''
+    - '&e▼ &n&lORCHARD1 CEDAR1&e ▼'
+    text_shadow: true
+    see_through: false
+    text_alignment: center
+    update_text_interval: 1
+    background: transparent
+    billboard: vertical
