@@ -3,7 +3,7 @@ names:
   hologram: "hologram_{name}"
 hologram-offset: 2.05
 defaults:
-  title: "{NAME}"
+  title: ""
   color: "#00BFFC"
   symbol: "⚐"
   line1: "Make sure to check this out"
