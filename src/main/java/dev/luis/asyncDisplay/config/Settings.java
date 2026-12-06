@@ -424,6 +424,14 @@ public final class Settings {
         return Math.max(0.1D, real("models.capture.max-radius", 16.0D));
     }
 
+    public double clientReach() {
+        return Math.max(0.0D, real("life.click.client-reach", 6.0D));
+    }
+
+    public double entityGuardSlack() {
+        return Math.max(0.0D, real("life.click.entity-guard-slack", 1.0D));
+    }
+
     public long clickDedupeMillis() {
         return Math.max(0L, whole("interact.dedupe-millis", 100L));
     }

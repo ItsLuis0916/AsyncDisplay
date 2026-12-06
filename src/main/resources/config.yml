@@ -225,6 +225,8 @@ life:
   command-cooldown-millis: 1000
   click:
     range: 12.0
+    client-reach: 6.0
+    entity-guard-slack: 0.0
   glow-text:
     background-alpha: 48
     tint-text: false
