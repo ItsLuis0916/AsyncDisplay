@@ -133,6 +133,7 @@ public final class Main extends JavaPlugin implements Listener {
         service = new ObjectService(this, store, () -> messages, () -> check);
         service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
         actions = new Actions(this, () -> settings);
+        getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
         skins = new SkinService(getDataFolder().toPath().resolve("skins"), () -> settings, service::warn);
         interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis(),
                 () -> settings.textCenter());

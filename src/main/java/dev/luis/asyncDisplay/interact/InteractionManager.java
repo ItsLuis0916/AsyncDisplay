@@ -351,7 +351,7 @@ public final class InteractionManager {
                 int index = interact.indexOf(command.value());
                 if (index >= 0) PageSwitch.begin(session, interact, index, now);
             }
-            case COMMAND, CONSOLE, MESSAGE, SOUND, DIALOG -> actions.run(player, command);
+            case COMMAND, CONSOLE, MESSAGE, SOUND, DIALOG, SERVER, TELEPORT, GIVE -> actions.run(player, command);
         }
     }
 
