@@ -81,6 +81,12 @@ public final class SkinService implements AutoCloseable {
         return old;
     }
 
+    public Boolean state(SkinSource source) {
+        if (get(source) != null) return true;
+        Entry entry = cache.get(source.key());
+        return entry != null && entry.loading() ? null : false;
+    }
+
     public boolean bareHead(Texture texture) {
         Hat hat = hats.get(texture.value());
         if (hat != null && System.currentTimeMillis() < hat.retryAt()) return hat.bare();

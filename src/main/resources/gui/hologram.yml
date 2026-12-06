@@ -107,6 +107,7 @@ symbols:
     copystyle: "<sprite:items:item/ink_sac>"
     copyrun: "<sprite:items:item/black_dye>"
     playsound: "<sprite:items:item/music_disc_otherside>"
+    skinpreview: "<sprite:items:item/mojang_banner_pattern>"
     spawn: "<sprite:items:item/villager_spawn_egg>"
     spawncreate: "<sprite:items:item/end_crystal>"
     symbol: "<sprite:items:item/firework_star>"
@@ -305,6 +306,9 @@ tooltips:
     pick:
       - "<white>{name}"
       - "<gray>Uses it next to the title"
+    skinpreview:
+      - "<gray>Looks the typed skin up and shows its head"
+      - "<gray>Nothing is saved, your changes stay in the form"
     playsound:
       - "<gray>Plays the typed sound, only for you"
       - "<gray>Nothing is saved, your changes stay in the form"
@@ -589,7 +593,7 @@ screens:
     state:
       - "<gray>Skin, pose, glow, size, click box"
     fields:
-      - { key: skin, type: text, label: "Skin: player name, viewer or none", default: "none" }
+      - { key: skin, type: text, preview: skin, label: "Skin: player name, viewer or none", default: "none" }
       - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
       - { key: name, type: lines, mini: true, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
