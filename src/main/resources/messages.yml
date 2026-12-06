@@ -93,6 +93,9 @@ perf:
 perf-stages:
   - "{prefix}Stages µs/tick: NPCs <#00B0FF>{npcs} <white>holograms <#00B0FF>{holograms} <white>models <#00B0FF>{models} <white>collisions <#00B0FF>{collisions} <white>life <#00B0FF>{life} <white>editor <#00B0FF>{marks} <white>send <#00B0FF>{wire}"
 
+perf-text-cache:
+  - "{prefix}Text packets: reused <#00B0FF>{hits} <white>encoded <#00B0FF>{misses} <white>kept <#00B0FF>{entries}"
+
 perf-effects:
   - "{prefix}Text effects/s: typewriter <#00B0FF>{typewriter} <white>scramble <#00B0FF>{scramble} <white>marquee <#00B0FF>{marquee} <white>wave <#00B0FF>{wave} <white>rainbow <#00B0FF>{rainbow} <white>gradient <#00B0FF>{gradient} <white>counter <#00B0FF>{counter} <white>blink <#00B0FF>{blink}"
   - "{prefix}Text effect chars/s <#00B0FF>{chars} <white>sent <#00B0FF>{sent}/s <white>held back out of view <#00B0FF>{culled}/s"

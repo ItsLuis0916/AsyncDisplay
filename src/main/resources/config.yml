@@ -4,6 +4,7 @@ render:
   default-view-distance: 128
   move-interpolation-ticks: 2
   placeholder-refresh-millis: 1000
+  text-packet-cache: 4096
   placeholder-distance: 48
   shared-placeholders:
   - server_*

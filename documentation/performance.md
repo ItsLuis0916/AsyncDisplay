@@ -102,3 +102,9 @@ Recording to `debug.perf-recording-file` (`perf.jfr` in the plugin folder). The 
 
 Measured on a test server (Leaf 26.2, 6 cores) with 100 viewers at the spawn: 0.36 ms of main thread per tick, nearly
 all of it PlaceholderAPI.
+
+Text lines are encoded once per entity, text and client version and the finished packet is reused for every viewer and
+every repeat (`render.text-packet-cache`, entries, 0 = off; `/display debug perf` shows reused / encoded). With one real
+viewer at a spawn with animated boards: main thread 126.7 -> 96.5 µs/tick, main thread allocation 44.3 -> 37.4 KB/tick,
+all 136 text packets of the 40 s window reused; the render thread allocation stayed in the noise (27.0 / 30.6 KB/tick).
+More viewers of the same line save more.
