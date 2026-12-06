@@ -68,6 +68,17 @@ class SpawnNpcTest {
     }
 
     @Test
+    void titlePlaceholdersAreFilledToo() throws Exception {
+        Map<String, String> values = values();
+        values.put("title", "{NAME}");
+        SpawnNpc.Plan plan = SpawnNpc.build(template(), values, List.of(), true,
+                new Position("world", 0.0D, 0.0D, 0.0D, 0.0F, 0.0F));
+        YamlConfiguration hologram = new YamlConfiguration();
+        hologram.loadFromString(plan.hologramYaml());
+        assertEquals("<#FCD80E>⚐ <b>SHOP</b> ⚐", hologram.getStringList("text").get(0));
+    }
+
+    @Test
     void messageNpcExpandsTheMessageLines() throws Exception {
         SpawnNpc.Plan plan = SpawnNpc.build(template(), values(), List.of("<white>first", "", "<white>second"), false,
                 new Position("world", 0.0D, 0.0D, 0.0D, 0.0F, 0.0F));
