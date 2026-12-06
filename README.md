@@ -84,4 +84,4 @@ The full documentation is in [`documentation/`](documentation/README.md):
 
 ## License
 
-Not decided yet.
+GPL-3.0, see [LICENSE](LICENSE).
