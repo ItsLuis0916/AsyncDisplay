@@ -18,7 +18,10 @@ public enum Effect {
     COMMAND(Channel.ONCE),
     CONSOLE(Channel.ONCE),
     MESSAGE(Channel.ONCE),
-    DIALOG(Channel.ONCE);
+    DIALOG(Channel.ONCE),
+    SERVER(Channel.ONCE),
+    TELEPORT(Channel.ONCE),
+    GIVE(Channel.ONCE);
 
     public enum Channel {
         SCALE,

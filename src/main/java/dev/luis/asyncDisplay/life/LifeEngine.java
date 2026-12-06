@@ -814,7 +814,7 @@ public final class LifeEngine {
         switch (reaction.effect()) {
             case EMOTE -> stage.gesture(subject.names[0], viewer, reaction.value());
             case ANIMATION -> stage.animate(subject.names[0], viewer, reaction.value());
-            case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG -> {
+            case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE -> {
                 Target at = subject.main;
                 for (int i = 0; i < subject.names.length; i++) {
                     if (subject.names[i].equals(owner) && subject.parts[i] != null) at = subject.parts[i];

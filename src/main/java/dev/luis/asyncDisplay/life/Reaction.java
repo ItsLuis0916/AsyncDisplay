@@ -63,7 +63,8 @@ public record Reaction(Trigger trigger,
             every = settings.idleEveryMillis();
         }
         long cooldown = (long) Math.max(0.0D, number(raw, "cooldown-millis", 0.0D));
-        if (effect == Effect.COMMAND || effect == Effect.CONSOLE) {
+        if (effect == Effect.COMMAND || effect == Effect.CONSOLE || effect == Effect.SERVER
+                || effect == Effect.TELEPORT || effect == Effect.GIVE) {
             cooldown = Math.max(cooldown, settings.commandCooldownMillis());
         }
         LifeSettings.Motion motion = settings.motion();

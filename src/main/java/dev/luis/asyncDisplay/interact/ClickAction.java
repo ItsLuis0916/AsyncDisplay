@@ -11,7 +11,10 @@ public enum ClickAction {
     CONSOLE,
     MESSAGE,
     SOUND,
-    DIALOG;
+    DIALOG,
+    SERVER,
+    TELEPORT,
+    GIVE;
 
     public static ClickAction parse(String raw) {
         if (raw == null) return null;
