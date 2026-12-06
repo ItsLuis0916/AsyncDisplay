@@ -317,7 +317,15 @@ Further keys: `range` (0 = default), `delay-millis`, `duration-millis`, `cooldow
 against the object up to `range` blocks (default `life.click.range`, 12), and a solid block in between stops it. A click that
 already hit the object counts once, and every reaction of that click runs (for example `MESSAGE` and `SOUND` together),
 each with its own `range` and `cooldown-millis`. The client only reports a right click in the air while an item is in the hand,
-so far right clicks with an empty hand do not reach the server; left clicks always do.
+so far right clicks with an empty hand only work within the client reach below.
+
+`life.click.client-reach` (6.0, 0 = off) raises the player's entity interaction range on the Java client only (sent on join,
+respawn and world change, and patched into every attribute update the server sends for the player). The client then hits the
+hitboxes of NPCs and holograms up to that distance with both buttons, also with an empty hand. The server keeps the vanilla
+value: attacks and interactions with real entities further away than that value plus `life.click.entity-guard-slack` (1.0)
+are cancelled, so mobs and players are still hit at normal range. Bedrock players are left out. A click on a hitbox
+still has to be within the reaction's `range`. `LOOK` uses the same hitbox and stops at solid blocks, so a pop or sound only
+plays where a click would land.
 
 A `MESSAGE` can be written like hologram text, one row per entry; an empty entry is an empty row (sent as a space,
 some clients drop truly empty chat rows). Old single strings with `<newline>` keep working. In the reaction dialog the

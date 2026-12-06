@@ -270,6 +270,10 @@ public final class HologramEngine implements Stage {
         return barrier != null ? clickTarget(player, barrier, leftClick) : models.click(player, leftClick);
     }
 
+    public double lookReach() {
+        return life.lookReach();
+    }
+
     public boolean aims(boolean leftClick) {
         return life.reach(leftClick) > 0.0D;
     }
@@ -300,7 +304,9 @@ public final class HologramEngine implements Stage {
             case MODEL -> models.click(name, player, leftClick);
             case NPC -> npcs.click(name, player, leftClick);
         };
-        return life.click(name, player.getUniqueId(), leftClick) || handled;
+        Location eye = player.getEyeLocation();
+        return life.click(name, player.getUniqueId(), leftClick,
+                life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ())) || handled;
     }
 
     private boolean carried(String name, Player player, boolean leftClick) {
