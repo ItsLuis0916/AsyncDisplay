@@ -10,6 +10,9 @@ import dev.luis.asyncDisplay.animation.AnimationState;
 import dev.luis.asyncDisplay.animation.BoardRenderer;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.hologram.HologramSpec;
+import dev.luis.asyncDisplay.image.ImageLayout;
+import dev.luis.asyncDisplay.image.ImageMaps;
+import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.BlockLayout;
 import dev.luis.asyncDisplay.interact.HoloPage;
@@ -111,6 +114,7 @@ public final class HologramEngine implements Stage {
         private boolean link;
         private PacketBoard java;
         private PacketBoard flat;
+        private ImageFrames image;
         private AnimationState state;
         private ClickArea area;
         private HitBox hit;
@@ -144,6 +148,7 @@ public final class HologramEngine implements Stage {
     private final EntityBudget budget;
     private final ObjectStats stats;
     private final LookCounter looks = new LookCounter();
+    private final ImageMaps images;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -164,7 +169,7 @@ public final class HologramEngine implements Stage {
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
                           ModelLibrary library, SkinService skins, Actions actions, Selection selection,
-                          ObjectStats stats) {
+                          ObjectStats stats, BiConsumer<String, String> warn) {
         this.selection = selection;
         this.stats = stats;
         stats.ignore(marks::editing);
@@ -183,6 +188,10 @@ public final class HologramEngine implements Stage {
         Sounds.install(plugin, settings.file(), HologramEngine::real);
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
+        this.images = new ImageMaps(
+                plugin.getDataFolder().toPath().resolve(settings.file().getString("images.folder", "images")),
+                settings.file(), (name, failure) -> warn.accept(failure.key(),
+                        failure.value().isEmpty() ? name : name + ": " + failure.value()));
         npcs.followers(this::followAttached);
         npcs.budget(budget);
     }
@@ -223,6 +232,7 @@ public final class HologramEngine implements Stage {
 
     public void quit(UUID uuid) {
         online.remove(uuid);
+        images.forget(uuid);
         Sounds.get().forget(uuid);
         interactions.forget(uuid);
     }
@@ -443,6 +453,7 @@ public final class HologramEngine implements Stage {
     public Object handle(String name, UUID viewer) {
         Live entry = live.get(name);
         if (entry != null) {
+            if (entry.image != null) return entry.image.sees(viewer) ? entry.image : null;
             if (entry.java.sees(viewer)) return entry.java;
             return entry.flat != null && entry.flat.sees(viewer) ? entry.flat : null;
         }
@@ -478,6 +489,7 @@ public final class HologramEngine implements Stage {
         }
         Viewer watching = online.get(viewer);
         if (watching == null) return;
+        if (entry.image != null) entry.image.glow(watching.player(), overlay.glow() != null);
         if (entry.java.sees(viewer)) entry.java.show(watching.player(), overlay, outbox::add);
         if (entry.flat != null && entry.flat.sees(viewer)) entry.flat.show(watching.player(), overlay, outbox::add);
     }
@@ -592,6 +604,7 @@ public final class HologramEngine implements Stage {
             case TEXT -> new Bounds(0.0D, Math.max(1, spec.text().size()) * row * scale);
             case ITEM -> new Bounds(-0.5D * scale, 0.5D * scale);
             case BLOCK -> new Bounds(0.0D, scale);
+            case IMAGE -> new Bounds(0.0D, Math.min(spec.image().height(), images.maxBlocks()));
         };
     }
 
@@ -638,9 +651,11 @@ public final class HologramEngine implements Stage {
                     entry.java.forgetViewer(reset);
                     if (entry.flat != null) entry.flat.forgetViewer(reset);
                     if (entry.hit != null) entry.hit.forget(reset, outbox);
+                    if (entry.image != null) entry.image.forget(reset);
                 });
             }
             interactions.forget(reset);
+            images.forget(reset);
         }
 
         boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
@@ -802,7 +817,7 @@ public final class HologramEngine implements Stage {
 
     private static int cost(Live entry) {
         return Math.max(1, entry.java.rowCount()) * (entry.java.style().twinned() ? 2 : 1)
-                + (entry.hit == null ? 0 : 1);
+                + (entry.hit == null ? 0 : 1) + (entry.image == null ? 0 : entry.image.tileCount());
     }
 
     private String root(Live entry) {
@@ -871,6 +886,11 @@ public final class HologramEngine implements Stage {
         if (entry.dirty || !position.equals(entry.placed)) {
             entry.placed = position;
             entry.target = target(entry, position, world, style);
+        }
+        if (spec.content() == HologramSpec.Content.IMAGE) {
+            if (entry.image != null) entry.image.sync(snapshot, check, position, world, style);
+            entry.dirty = false;
+            return;
         }
         if (idle(entry, preview, check, snapshot)) {
             if (spec.framed()) entry.state.advance(now);
@@ -1034,6 +1054,13 @@ public final class HologramEngine implements Stage {
             bottom = entry.lift + entry.area.bottom() * paged;
             top = entry.lift + entry.area.top() * paged;
             flat = true;
+        } else if (spec.content() == HologramSpec.Content.IMAGE) {
+            ImageLayout layout = ImageLayout.of(position.x(), position.y(), position.z(),
+                    ImageLayout.facing(position.yaw()), Math.min(spec.image().width(), images.maxBlocks()),
+                    Math.min(spec.image().height(), images.maxBlocks()));
+            double[] box = layout.box();
+            return new Target(world, new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]),
+                    style.viewDistance(), null);
         } else if (spec.content() == HologramSpec.Content.TEXT) {
             double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
             Stream<String> texts = spec.framed()
@@ -1108,7 +1135,8 @@ public final class HologramEngine implements Stage {
             Live admitted = entry;
             entry.java.admit(uuid -> budget.allows(uuid, admitted.key) && ApiHooks.sees(uuid, name));
         }
-        boolean flat = settings.bedrockEnabled() && spec.bedrockVisible();
+        boolean flat = settings.bedrockEnabled() && spec.bedrockVisible()
+                && spec.content() != HologramSpec.Content.IMAGE;
         if (flat && entry.flat == null) {
             entry.flat = board(name + BEDROCK_SUFFIX, origin, true);
             Live carried = entry;
@@ -1140,6 +1168,15 @@ public final class HologramEngine implements Stage {
         renderer.forget(name + BEDROCK_SUFFIX);
         interactions.forgetBoard(name);
         content(entry.java, spec);
+        if (entry.image != null) entry.image.remove();
+        entry.image = null;
+        boolean picture = spec.content() == HologramSpec.Content.IMAGE;
+        if (picture && spec.image().source() != ImageSpec.Source.NONE) {
+            Live admitted = entry;
+            entry.image = new ImageFrames(name, images.load(name, spec.image()), images, targets,
+                    uuid -> budget.allows(uuid, admitted.key), spec.bedrockVisible());
+            entry.image.counter(packets);
+        }
 
         if (created) {
             entry.java.style(spec.style());
@@ -1187,6 +1224,8 @@ public final class HologramEngine implements Stage {
                 int state = blockState(spec.block());
                 board.content(display -> display.block(state));
             }
+            case IMAGE -> board.content(display -> {
+            });
         }
     }
 
@@ -1227,6 +1266,8 @@ public final class HologramEngine implements Stage {
         if (entry.flat != null) entry.flat.remove();
         if (entry.hit != null) entry.hit.remove(outbox);
         entry.hit = null;
+        if (entry.image != null) entry.image.remove();
+        entry.image = null;
         renderer.forget(name);
         renderer.forget(name + BEDROCK_SUFFIX);
         interactions.forgetBoard(name);
@@ -1285,6 +1326,7 @@ public final class HologramEngine implements Stage {
         interactions.clear();
         npcs.shutdown();
         models.shutdown();
+        images.shutdown();
         wire.flush();
     }
 }

@@ -12,6 +12,7 @@ import java.util.EnumSet;
 import org.bukkit.inventory.meta.SkullMeta;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.destroystokyo.paper.profile.PlayerProfile;
+import dev.luis.asyncDisplay.image.ImageMaps;
 import dev.luis.asyncDisplay.npc.Texture;
 import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.npc.SkinService;
@@ -828,7 +829,7 @@ public final class Dialogs implements Listener {
 
     private void showCreate(Player player, Page page, Component status) {
         List<SingleOptionDialogInput.OptionEntry> options = new ArrayList<>();
-        for (String content : List.of("TEXT", "ITEM", "BLOCK", NPC)) {
+        for (String content : List.of("TEXT", "ITEM", "BLOCK", "IMAGE", NPC)) {
             String id = content.toLowerCase(Locale.ROOT);
             options.add(SingleOptionDialogInput.OptionEntry.create(content,
                     iconed("type." + id, messages.get().text("dialog.content." + id)), options.isEmpty()));
@@ -1322,6 +1323,7 @@ public final class Dialogs implements Listener {
                 List<String> values = new ArrayList<>();
                 boolean emoting = spec.containsKey("emotes");
                 boolean clips = spec.containsKey("clips");
+                boolean pictures = spec.containsKey("images");
                 boolean rigged = rigged(object);
                 String key = String.valueOf(spec.get("key"));
                 Emote stored = (emoting || clips) && current != null ? Emote.parse(option(current)) : null;
@@ -1334,6 +1336,12 @@ public final class Dialogs implements Listener {
                 } else if (clips) {
                     for (Emote emote : Emote.values()) values.add(emote.key());
                     if (stored == null && current != null) values.add(option(current));
+                } else if (pictures) {
+                    values.add("");
+                    values.addAll(ImageMaps.files(plugin.getDataFolder().toPath()
+                            .resolve(settings.get().file().getString("images.folder", "images"))));
+                    String chosen = current == null ? "" : option(current);
+                    if (!values.contains(chosen)) values.add(chosen);
                 } else if (type.equals("preset")) {
                     values.add(KEEP);
                     for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
@@ -1351,7 +1359,8 @@ public final class Dialogs implements Listener {
                 List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
                 for (String value : values) {
                     Emote emote = emoting || clips ? Emote.parse(value) : null;
-                    String name = emote == null ? labels().option(key, value) : labels().emote(emote);
+                    String name = pictures ? value.isEmpty() ? messages.get().raw("dialog.image-none") : value
+                            : emote == null ? labels().option(key, value) : labels().emote(emote);
                     if (emoting && emote != null && emote.rigOnly() && !rigged) {
                         name = Messages.fill(messages.get().raw("dialog.rig-only-choice"), "emote", name);
                     }

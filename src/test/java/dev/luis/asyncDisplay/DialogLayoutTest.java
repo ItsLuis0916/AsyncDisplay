@@ -47,7 +47,7 @@ class DialogLayoutTest {
     private static final int LABEL = 9 + 4;
     private static final List<Set<String>> SAME_MEANING = List.of(
             Set.of("type.text", "form.main"), Set.of("form.text", "form.linetext"),
-            Set.of("type.npc", "form.npc"), Set.of("type.model", "form.model"),
+            Set.of("type.npc", "form.npc"), Set.of("type.image", "form.image"), Set.of("type.model", "form.model"),
             Set.of("form.style", "form.modelstyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
             Set.of("form.animation", "form.modelanimation"), Set.of("form.npcactions", "form.interactive"),
             Set.of("form.hover", "form.linehover"), Set.of("form.timing", "form.reactiontiming"),

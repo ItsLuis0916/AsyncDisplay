@@ -57,6 +57,8 @@ types:
     - reactions.*.height
     - reactions.*.angle
   int:
+    - image.width
+    - image.height
     - page-every-seconds
     - countdowns.*.every-minutes
     - countdowns.*.end-seconds
@@ -87,6 +89,7 @@ types:
     - animation.text-effect.duration-millis
     - animation.text-effect.gap
   bool:
+    - image.dither
     - reactions.*.cancel-on-end
     - hint.enabled
     - countdowns.*.zeros
@@ -137,6 +140,9 @@ types:
     - countdowns.*.placeholder
     - countdowns.*.own-format
     - countdowns.*.end
+    - image.file
+    - image.url
+    - image.qr
     - reactions.*.value
     - reactions.*.value.*
     - pages.*
@@ -230,7 +236,9 @@ options:
   - keys: [rig.model]
     values: [AUTO, WIDE, SLIM]
   - keys: [content]
-    values: [TEXT, ITEM, BLOCK]
+    values: [TEXT, ITEM, BLOCK, IMAGE]
+  - keys: [image.source]
+    values: [FILE, URL, QR]
   - keys: [item-transform]
     values: [NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND]
   - keys: [style.billboard]

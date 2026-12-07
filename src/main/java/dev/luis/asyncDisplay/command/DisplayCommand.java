@@ -53,7 +53,7 @@ public final class DisplayCommand implements TabExecutor {
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
                     "group");
-    private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
+    private static final List<String> CONTENTS = List.of("text", "item", "block", "image", "npc");
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");

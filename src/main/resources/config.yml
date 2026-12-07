@@ -46,6 +46,15 @@ bedrock:
   line-spacing: 0.28
   object-symbol: ""
 
+images:
+  folder: images
+  max-blocks: 8
+  max-source-pixels: 4096
+  max-download-kb: 4096
+  download-timeout-seconds: 10
+  allow-urls: true
+  map-id-start: 1000000000
+
 copy:
   parts:
     reactions: [ reactions ]
@@ -489,6 +498,9 @@ limits:
       cooldown-millis: [0, 3600000]
       every-millis: [0, 3600000]
       period-millis: [200, 600000]
+  image:
+    width: [1, 16]
+    height: [1, 16]
   style:
     scale: [0.01, 64]
     view-distance: [1, 512]
@@ -632,6 +644,16 @@ defaults:
       billboard: FIXED
       scale: 1.0
       view-distance: 128
+  image:
+    image:
+      source: QR
+      qr: "AsyncDisplay"
+      width: 1
+      height: 1
+      dither: true
+    style:
+      billboard: FIXED
+      view-distance: 64
   model:
     style:
       scale: 1.0

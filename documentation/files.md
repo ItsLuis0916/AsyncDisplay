@@ -6,6 +6,7 @@ All paths are relative to `plugins/AsyncDisplay/`.
 |---|---|---|
 | `objects/` | One YAML file per object | Reloaded live |
 | `models/` | Model JSON files | Reloaded live |
+| `images/` | Pictures for image holograms, see [Images](images.md) | Read when an image is loaded |
 | `templates/`, `templates.yml` | Own and built-in reaction templates | Reloaded live |
 | `rig/emotes.yml` | NPC emote clips, see [Emotes](emotes.md#writing-your-own-emotes) | `/display reload` |
 | `config.yml` | Settings and defaults for new objects | `/display reload` |

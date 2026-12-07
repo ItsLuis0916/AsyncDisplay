@@ -12,6 +12,7 @@ This documentation describes the current release. The short overview with pictur
 | [Getting started](getting-started.md) | Requirements, install, your first hologram and NPC |
 | [Editor](editor.md) | Editor mode, the nine tools, dialogs, grid, undo and trash |
 | [Objects](objects.md) | Hologram, NPC and model keys, frames as one block, attach and link, `/display set` |
+| [Images and QR codes](images.md) | Pictures from files or links and QR codes on maps |
 | [Text and MiniMessage](text.md) | Colours, gradients, heads, legacy codes, placeholders, per-player text |
 
 ## Making things move

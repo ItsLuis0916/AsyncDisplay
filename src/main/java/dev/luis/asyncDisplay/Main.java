@@ -378,7 +378,7 @@ public final class Main extends JavaPlugin implements Listener {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
         engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions, selection,
-                stats);
+                stats, service::warn);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;

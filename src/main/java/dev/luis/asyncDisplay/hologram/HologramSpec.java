@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.hologram;
 
+import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.render.DisplayStyle;
@@ -16,12 +17,14 @@ public record HologramSpec(Content content,
                            DisplayStyle style,
                            List<String> bedrockText,
                            boolean bedrockVisible,
-                           AnimationSettings animation) {
+                           AnimationSettings animation,
+                           ImageSpec image) {
 
     public enum Content {
         TEXT,
         ITEM,
-        BLOCK
+        BLOCK,
+        IMAGE
     }
 
     public static HologramSpec read(String name, ConfigurationSection root, float defaultViewDistance) {
@@ -44,7 +47,8 @@ public record HologramSpec(Content content,
                 DisplayStyle.read(root, defaultViewDistance),
                 root.getStringList("bedrock.text"),
                 root.getBoolean("bedrock.visible", true),
-                animation);
+                animation,
+                content == Content.IMAGE ? ImageSpec.read(root) : null);
     }
 
     public boolean paged() {

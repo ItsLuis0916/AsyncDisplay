@@ -18,13 +18,14 @@ Every object is one file in `objects/<name>.yml`. The file name is the object na
 
 ## Hologram
 
-Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`.
+Content is `text`, `item`, `block` or `image`: `/display create <name> [text|item|block|image]`. Images and QR codes
+have their own page: [Images and QR codes](images.md).
 
 ![Hologram styles](../assets/hologram-styles.jpg)
 
 | Key | Meaning |
 |---|---|
-| `content` | `TEXT`, `ITEM` or `BLOCK` |
+| `content` | `TEXT`, `ITEM`, `BLOCK` or `IMAGE` |
 | `text` | List of rows ([MiniMessage](text.md)) |
 | `item`, `item-transform` | Shown item (in the dialog `diamond sword` or `DIAMOND_SWORD` work too, a wrong name lists the three closest) and its display transform: `NONE`, `GROUND`, `FIXED`, `GUI`, `HEAD`, `THIRDPERSON_RIGHTHAND`, `THIRDPERSON_LEFTHAND`, `FIRSTPERSON_RIGHTHAND`, `FIRSTPERSON_LEFTHAND` |
 | `block` | Block state |
@@ -41,7 +42,8 @@ Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`
 
 If PlaceholderAPI is installed, placeholders are resolved per viewer. `%player%` works without it.
 
-Defaults for new holograms are under `defaults.text`, `defaults.item` and `defaults.block` in `config.yml`.
+Defaults for new holograms are under `defaults.text`, `defaults.item`, `defaults.block` and `defaults.image` in
+`config.yml`.
 
 ### Frames and pages as one block
 

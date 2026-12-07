@@ -3,7 +3,7 @@
 `plugins/AsyncDisplay/config.yml`. Updates add new keys and refresh values you never changed on load; your own values are kept, see [Updates](files.md#updates). Apply changes
 with `/display reload`. Values shown are the defaults. Sections appear in file order.
 
-- [render](#render) · [store](#store) · [bedrock](#bedrock) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
+- [render](#render) · [store](#store) · [bedrock](#bedrock) · [images](#images) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
   [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [life](#life) · [stats](#stats) · [create](#create) ·
   [interact](#interact) · [collision](#collision) · [npc](#npc) · [limits](#limits) · [editor](#editor) ·
   [dialog](#dialog) · [defaults](#defaults) · [import](#import)
@@ -61,6 +61,20 @@ See [Bedrock](bedrock.md).
 | `enabled` | `true` | Use the Bedrock layout for Floodgate players |
 | `line-spacing` | `0.28` | Row spacing of the flat layout |
 | `object-symbol` | empty | Symbol in place of heads and sprites |
+
+## images
+
+See [Images and QR codes](images.md#settings-in-configyml).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `folder` | `images` | Folder for picture files |
+| `max-blocks` | `8` | Largest width and height in blocks |
+| `max-source-pixels` | `4096` | Largest width or height of a source picture |
+| `max-download-kb` | `4096` | Largest file or download |
+| `download-timeout-seconds` | `10` | Time limit of a download |
+| `allow-urls` | `true` | Pictures from links |
+| `map-id-start` | `1000000000` | First map id used for the packets |
 
 ## copy
 
@@ -419,7 +433,7 @@ See [Editor](editor.md).
 
 ## defaults
 
-What a new object starts with. `defaults.text`, `defaults.item`, `defaults.block`, `defaults.model` and `defaults.npc`
+What a new object starts with. `defaults.text`, `defaults.item`, `defaults.block`, `defaults.image`, `defaults.model` and `defaults.npc`
 each hold the keys of an object file.
 
 ```yaml

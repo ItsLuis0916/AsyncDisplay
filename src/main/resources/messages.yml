@@ -13,7 +13,7 @@ reloaded: "{prefix}Configuration reloaded."
 
 help:
   - "{prefix}<#00B0FF>/display <white>- menu"
-  - "<#00B0FF>/display create [name] [text|item|block]"
+  - "<#00B0FF>/display create [name] [text|item|block|image]"
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
   - "<#00B0FF>/display copy <from> <to...> [reactions|style|all]"
@@ -198,6 +198,14 @@ model:
   skipped: "{prefix}<#FF0000>{skipped} parts could not be read and are missing."
   bad-source: "{prefix}<#FF0000>Use a 6 digit export id or a file name from models/ (a-z, 0-9, _ and -)."
   save-failed: "{prefix}<#FF0000>Could not write the model file."
+
+image:
+  missing: "{prefix}<#FF0000>Image {name}: the file is not in the images folder."
+  unreadable: "{prefix}<#FF0000>Image {name}: not a PNG, JPG, GIF or BMP picture."
+  too-large: "{prefix}<#FF0000>Image {name}: too large. The limits are images.max-download-kb and images.max-source-pixels in the config."
+  bad-url: "{prefix}<#FF0000>Image {name}: only http and https links work, and only with images.allow-urls on."
+  download-failed: "{prefix}<#FF0000>Image {name}: the download failed."
+  qr-too-long: "{prefix}<#FF0000>QR code {name}: the text is too long. At most 213 letters, umlauts count twice."
 
 capture:
   done: "{prefix}Captured <#00B0FF>{count} <white>displays into <#00B0FF>{name}<white>."
@@ -492,6 +500,7 @@ dialog:
     item: "Item"
     item-transform: "Item"
     block: "Block"
+    image: "Image"
     content: "Content"
     model: "Model"
   back:
@@ -676,6 +685,7 @@ dialog:
     text: "Text"
     item: "Item"
     block: "Block"
+    image: "Image or QR code"
     npc: "NPC"
   emote:
     wave: "Wave"
@@ -724,6 +734,7 @@ dialog:
     griddy: "Griddy"
     shuffle: "Shuffle"
   rig-only-choice: "{emote} (only with Rig)"
+  image-none: "No file"
   world:
     nether: "Nether"
     the_end: "The End"
@@ -785,6 +796,10 @@ dialog:
       thirdperson-lefthand: "Left hand, from outside"
       firstperson-righthand: "Right hand, own view"
       firstperson-lefthand: "Left hand, own view"
+    image-source:
+      file: "File from the images folder"
+      url: "Link (https)"
+      qr: "QR code from text"
     style-billboard:
       center: "To the player"
       fixed: "Stays fixed"

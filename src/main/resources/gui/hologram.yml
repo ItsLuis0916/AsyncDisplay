@@ -23,6 +23,8 @@ symbols:
     text: "<sprite:items:item/writable_book>"
     item: "<sprite:items:item/golden_apple>"
     block: "<sprite:blocks:block/bricks>"
+    image: "<sprite:items:item/filled_map>"
+    imageview: "<sprite:blocks:block/observer_front>"
     style: "<sprite:items:item/painting>"
     position: "<sprite:items:item/compass_00>"
     animation: "<sprite:items:item/clock_00>"
@@ -210,6 +212,7 @@ symbols:
     text: "<sprite:items:item/name_tag>"
     item: "<sprite:items:item/diamond>"
     block: "<sprite:blocks:block/grass_block_side>"
+    image: "<sprite:items:item/filled_map>"
     npc: "<head:entity/player/wide/steve>"
     model: "<sprite:items:item/armor_stand>"
 
@@ -310,7 +313,7 @@ tooltips:
       - "<gray>Find objects by name, group, type or text"
       - "<white>Search: <#00B0FF>{search}"
     new:
-      - "<gray>Hologram, item, block or NPC"
+      - "<gray>Hologram, item, block, image or NPC"
       - "<gray>Appears in front of you"
     mode:
       - "<gray>Editor tools in your hotbar"
@@ -569,6 +572,8 @@ tooltips:
       - "<white>{group}<gray>: {count} objects"
       - "<gray>Click: open"
   about:
+    image: "Picture, link or QR code and its size"
+    imageview: "Which way it faces and how far it is seen"
     group: "Sorts it into a group of the list"
     textpages: "Text pages a click turns, per player"
     texteffect: "Typewriter, marquee, wave, counter and more"
@@ -673,6 +678,7 @@ emote-groups:
 
 preview:
   text: "minecraft:name_tag"
+  image: "minecraft:filled_map"
   npc: "minecraft:player_head"
   model: "minecraft:armor_stand"
   fallback: "minecraft:barrier"
@@ -737,11 +743,13 @@ screens:
       - { label: "Pages", form: textpages, when: [ TEXT ] }
       - { label: "Item", form: item, when: [ ITEM ] }
       - { label: "Block", form: block, when: [ BLOCK ] }
-      - { label: "Style", form: style }
+      - { label: "Image", form: image, when: [ IMAGE ] }
+      - { label: "Facing and range", form: imageview, when: [ IMAGE ] }
+      - { label: "Style", form: style, when: [ TEXT, ITEM, BLOCK ] }
       - { label: "Position", form: position, free: true }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
       - { label: "Countdowns", form: countdowns, when: [ TEXT ] }
-      - { label: "Bedrock players", form: bedrockview }
+      - { label: "Bedrock players", form: bedrockview, when: [ TEXT, ITEM, BLOCK ] }
       - { label: "Collision", form: collision }
     extra-links:
       - { label: "Follows", form: attach }
@@ -985,6 +993,30 @@ screens:
     fields:
       - { key: block, type: text, label: "Block, like stone or oak_stairs[facing=east]", format: id }
     actions: [ fromhand ]
+
+  image:
+    title: "<#00B0FF>{name} <gray>▷ Image"
+    scope: own
+    state:
+      - "<sprite:items:item/filled_map> <white>{image.source^|QR}  <white>{image.width|1} x {image.height|1} <white>blocks"
+    fields:
+      - { key: image.source, type: option, label: "Shows", default: QR, options: [ FILE, URL, QR ] }
+      - { key: image.file, type: option, label: "Picture from the images folder", images: true }
+      - { key: image.url, type: text, label: "Link to a picture (https)" }
+      - { key: image.qr, type: text, label: "QR code: link or text" }
+      - { key: image.width, type: int, label: "Width", default: 1, range: [ 1, 8, 1 ], unit: blocks }
+      - { key: image.height, type: int, label: "Height", default: 1, range: [ 1, 8, 1 ], unit: blocks }
+      - { key: image.dither, type: bool, label: "Smooth colours (photos)", default: true }
+
+  imageview:
+    title: "<#00B0FF>{name} <gray>▷ Facing and range"
+    scope: own
+    state:
+      - "<gray>Each block is one map, so the picture hangs in the block grid."
+      - "<gray>To the player turns it in quarter turns toward each player."
+    fields:
+      - { key: style.billboard, type: option, label: "Facing", default: FIXED, options: [ FIXED, CENTER ] }
+      - { key: style.view-distance, type: number, label: "Seen from up to", default: 64, range: [ 1, 512, 1 ], unit: blocks }
 
   style:
     title: "<#00B0FF>{name} <gray>▷ Style"
