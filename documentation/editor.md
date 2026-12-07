@@ -89,8 +89,8 @@ Edit tool or `/display select` opens the selection page:
 - **Edit together** shows one form with the settings all selected objects have: group, view distance, size, for NPCs
   glow and glow colour, for holograms the background, and the range of their reactions when every one of them has
   reactions. A field whose objects differ says *different* and keeps each value until you change it. Three sliders move
-  every object by the same number of blocks; walk paths move along, attached objects move with their NPC or model (an
-  attached object whose NPC is not selected moves its offset).
+  every object by the same number of blocks; walk paths move along. An attached hologram only moves with its NPC or
+  model, its height stays as set on its **Follows** page (side offsets under **Advanced: offset**).
 - **Delete all** asks once, then moves all files to the trash.
 - **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
 
@@ -108,7 +108,8 @@ AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay
 ### Spawn NPC
 
 **Spawn NPC** (in the create dialog, or `/npc create [name]`) builds a whole spawn NPC in one step: an NPC with a rig
-(idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it. It asks for name,
+(idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it (see
+[Attach in the editor](objects.md#in-the-editor)). It asks for name,
 title, colour (palette or own name / `#RRGGBB`), a symbol from the symbol list (`gui/symbols.yml`), two hologram lines,
 what a click does (a command or a chat message), skin and the emote when someone comes near. Looking makes it glow in the
 colour, pop and ring, a click runs the command or sends the message with a sound. The objects are called `npc_<name>` and

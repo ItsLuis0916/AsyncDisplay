@@ -23,6 +23,8 @@ import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.WalkPath;
+import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -143,6 +145,9 @@ public final class Dialogs implements Listener {
     private static final Object DRAFT = new Object();
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final String EMOTE_PREVIEW = "emote";
+    private static final String ATTACH_FORM = "attach";
+    private static final String REACTIONS_FORM = "reactions";
+    private static final String NO_TARGET = "-";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
     private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool");
@@ -277,6 +282,7 @@ public final class Dialogs implements Listener {
             case Page.SELECTION -> showSelection(player, page, status);
             case Page.SELECTION_EDIT -> showSelectionEdit(player, page, status);
             case Page.SELECTION_DELETE -> confirmSelectionDelete(player, page, status);
+            case Page.ATTACH_PICK -> showAttachPick(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -820,6 +826,10 @@ public final class Dialogs implements Listener {
         }
         ConfigurationSection form = forms.get().yaml().getConfigurationSection("screens." + page.form());
         if (form == null) return;
+        if (ATTACH_FORM.equals(form.getString("custom"))) {
+            showAttach(player, page, object, status);
+            return;
+        }
         YamlConfiguration config = object.config();
         if (!page.path().isEmpty() && page.item() && YamlPaths.get(config, page.path()) == null) {
             render(player, page.parent());
@@ -865,6 +875,8 @@ public final class Dialogs implements Listener {
         if (!skinFields.isEmpty()) buttons.add(skinButton(player, page, fields, skinFields.get(0)));
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet));
         links(player, object, page, form, config, fields, buttons);
+        boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
+        if (root && object.type() != ObjectType.HOLOGRAM) hologramButtons(player, page, object, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         for (String key : List.of("actions", "object-actions")) {
             for (String action : form.getStringList(key)) buttons.add(action(player, page, action, fields));
@@ -874,7 +886,6 @@ public final class Dialogs implements Listener {
         if (buttons.isEmpty()) {
             buttons.add(button(player, label("refresh"), tip("button.refresh"), view -> show(player, page, null)));
         }
-        boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
         if (root && page.parent() == null) buttons.add(objectsButton(player, page));
 
         Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
@@ -947,6 +958,8 @@ public final class Dialogs implements Listener {
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
         }
+
+        lines.addAll(scopeLines(object, page, form));
 
         ItemStack shown = preview(object);
         boolean bare = object.type() == ObjectType.NPC;
@@ -1245,8 +1258,16 @@ public final class Dialogs implements Listener {
         all.addAll(form.getMapList("life-links"));
         String trigger = reaction(config, page, "trigger");
         String effect = reaction(config, page, "effect");
+        boolean following = AttachChoice.follows(object) != null;
+        String leader = leader(object);
         for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
+            if (following && Boolean.TRUE.equals(link.get("free"))) continue;
+            if (!following && Boolean.TRUE.equals(link.get("attached"))) continue;
+            if (leader != null && REACTIONS_FORM.equals(link.get("form")) && config.getMapList(Reaction.KEY).isEmpty()) {
+                buttons.add(partnerButton(player, page, fields, leader, REACTIONS_FORM));
+                continue;
+            }
             ConfigurationSection linked = forms.get().yaml().getConfigurationSection("screens." + link.get("form"));
             if (linked != null && !FieldFilter.useful(linked, trigger, effect)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
@@ -1577,10 +1598,17 @@ public final class Dialogs implements Listener {
                 showSelectionEdit(player, page, messages.get().text("dialog.status.unchanged"));
                 return;
             }
-            run(player, (sender, then) -> service.editAll(sender, names, (object, config) -> {
-                values.forEach((key, value) -> Together.apply(config, key, value));
-                Together.shift(config, x, y, z, names);
-            }, then), (result, outcome) -> showSelectionEdit(player, page, outcome));
+            List<String> riding = x == 0.0D && y == 0.0D && z == 0.0D ? List.of() : objects.stream()
+                    .filter(object -> Together.attached(object.config())).map(DisplayObject::name).toList();
+            run(player, (sender, then) -> {
+                if (!riding.isEmpty()) {
+                    messages.get().send(sender, "selection.attached-stay", "names", String.join(", ", riding));
+                }
+                service.editAll(sender, names, (object, config) -> {
+                    values.forEach((key, value) -> Together.apply(config, key, value));
+                    Together.shift(config, x, y, z);
+                }, then);
+            }, (result, outcome) -> showSelectionEdit(player, page, outcome));
         });
         List<DialogBody> body = intro(status, "selectionedit", "count", String.valueOf(objects.size()),
                 "names", names(objects));
@@ -1629,6 +1657,260 @@ public final class Dialogs implements Listener {
                                     render(player, page.parent() == null ? Page.of(null, Page.SELECTION)
                                             : page.parent(), outcome);
                                 }))));
+    }
+
+    private String leader(DisplayObject object) {
+        if (object.type() != ObjectType.HOLOGRAM || !Attach.linked(object.config())) return null;
+        String to = AttachChoice.follows(object);
+        return to == null || service.store().get(to) == null ? null : to;
+    }
+
+    private String partner(DisplayObject object) {
+        String leader = leader(object);
+        if (leader != null || object.type() == ObjectType.HOLOGRAM) return leader;
+        for (String name : AttachChoice.followers(service.store().all(), object.name())) {
+            DisplayObject follower = service.store().get(name);
+            if (follower != null && Attach.linked(follower.config())) return name;
+        }
+        return null;
+    }
+
+    private String kindWord(DisplayObject object) {
+        return messages.get().raw("dialog.attach.kind-" + object.type().name().toLowerCase(Locale.ROOT));
+    }
+
+    private List<Component> scopeLines(DisplayObject object, Page page, ConfigurationSection form) {
+        String partner = partner(object);
+        if (partner == null) return List.of();
+        String kind = kindWord(object);
+        boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
+        if (!root) {
+            String scope = form.getString("scope", "");
+            if (scope.isEmpty()) return List.of();
+            String key = scope.equals("shared") ? "dialog.attach.shared" : "dialog.attach.own";
+            return List.of(messages.get().text(key, "partner", partner, "kind", kind));
+        }
+        List<String> shared = new ArrayList<>();
+        List<String> own = new ArrayList<>();
+        String content = object.config().getString("content", "TEXT").toUpperCase(Locale.ROOT);
+        List<Map<?, ?>> all = new ArrayList<>(form.getMapList("links"));
+        all.addAll(form.getMapList("extra-links"));
+        all.addAll(form.getMapList("life-links"));
+        boolean following = leader(object) != null;
+        for (Map<?, ?> link : all) {
+            if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
+            if (following && Boolean.TRUE.equals(link.get("free"))) continue;
+            String scope = forms.get().yaml().getString("screens." + link.get("form") + ".scope", "");
+            String label = TextFormat.plain(String.valueOf(link.get("label")));
+            if (scope.equals("shared")) shared.add(label);
+            else if (scope.equals("own")) own.add(label);
+        }
+        List<Component> lines = new ArrayList<>();
+        if (following) {
+            lines.add(messages.get().text("dialog.attach.following", "target", partner));
+        }
+        if (!shared.isEmpty()) {
+            lines.add(messages.get().text("dialog.attach.with", "partner", partner, "list", String.join(", ", shared)));
+        }
+        if (!own.isEmpty()) {
+            lines.add(messages.get().text("dialog.attach.only", "kind", kind, "list", String.join(", ", own)));
+        }
+        return lines;
+    }
+
+    private ActionButton partnerButton(Player player, Page page, List<Field> fields, String partner, String form) {
+        Component text = messages.get().text("dialog.button.partner", "partner", StateLine.escape(partner));
+        return save(player, page, iconed("button.partner", text), tip("button.partner", "partner", partner), fields,
+                saved -> {
+                    DisplayObject other = service.store().get(partner);
+                    if (other == null) {
+                        show(player, page, saved);
+                        return;
+                    }
+                    String target = form == null ? rootForm(other) : form;
+                    render(player, Page.push(page, new Page(partner, target, "", false, 0, null)), saved);
+                });
+    }
+
+    private void hologramButtons(Player player, Page page, DisplayObject object, List<Field> fields,
+                                 List<ActionButton> buttons) {
+        List<String> followers = AttachChoice.followers(service.store().all(), object.name());
+        String name = object.name();
+        if (!followers.isEmpty()) {
+            for (String follower : followers) buttons.add(partnerButton(player, page, fields, follower, null));
+            if (followers.size() == 1) {
+                String hologram = followers.getFirst();
+                Component text = messages.get().text("dialog.button.attachdrop", "hologram", StateLine.escape(hologram));
+                buttons.add(save(player, page, iconed("button.attachdrop", text),
+                        tip("button.attachdrop", "hologram", hologram, "name", name), fields,
+                        saved -> detach(player, page, hologram)));
+            }
+            return;
+        }
+        buttons.add(save(player, page, label("attachnew"), tip("button.attachnew", "name", name), fields,
+                saved -> newHologramAbove(player, page, object)));
+        buttons.add(save(player, page, label("attachpick"), tip("button.attachpick", "name", name), fields,
+                saved -> render(player, Page.push(page, new Page(name, Page.ATTACH_PICK, "", false, 0, null)), saved)));
+    }
+
+    private double head(String name) {
+        Target live = engine.get().target(name);
+        Position at = engine.get().position(name);
+        if (live != null && at != null) return live.box().getMaxY() - at.y();
+        DisplayObject object = service.store().get(name);
+        double scale = object == null ? 1.0D : object.config().getDouble("style.scale", 1.0D);
+        return plugin.getConfig().getDouble("dialog.attach.head-fallback", 1.8D) * scale;
+    }
+
+    private double gap() {
+        return plugin.getConfig().getDouble("dialog.attach.gap", 0.25D);
+    }
+
+    private static double rounded(double value) {
+        return Math.round(value * 1000.0D) / 1000.0D;
+    }
+
+    private void newHologramAbove(Player player, Page page, DisplayObject owner) {
+        String hologram = AttachChoice.hologramName(owner.name(), taken -> service.store().get(taken) != null);
+        Position at = engine.get().position(owner.name());
+        Position base = at == null ? owner.position() : at;
+        double up = head(owner.name()) + gap();
+        Replies replies = new Replies(player);
+        service.createAttached(replies.sender(), hologram, owner.name(), rounded(up), base, result ->
+                player.getScheduler().run(plugin, task -> {
+                    if (result == ObjectStore.Result.OK) {
+                        render(player, Page.push(page, objectPage(hologram)),
+                                messages.get().text("dialog.attach.created", "hologram", hologram,
+                                        "name", owner.name()));
+                    } else {
+                        show(player, page, bad(heard(replies)));
+                    }
+                }, null));
+    }
+
+    private void attachTo(Player player, Page page, String hologram, String target, Page back) {
+        double up = head(target) + gap();
+        run(player, (sender, done) -> service.edit(sender, hologram, config -> {
+            config.set("attach.to", target);
+            config.set("attach.offset.x", 0.0D);
+            config.set("attach.offset.y", rounded(up));
+            config.set("attach.offset.z", 0.0D);
+        }, done), (result, status) -> render(player, result == ObjectStore.Result.OK ? back : page,
+                result == ObjectStore.Result.OK ? messages.get().text("dialog.attach.saved",
+                        "name", hologram, "target", target) : status));
+    }
+
+    private void detach(Player player, Page page, String hologram) {
+        Position now = engine.get().position(hologram);
+        run(player, (sender, done) -> service.edit(sender, hologram, config -> {
+            if (now != null) now.write(config);
+            config.set(Attach.KEY, null);
+        }, done), (result, status) -> render(player, page, result == ObjectStore.Result.OK
+                ? messages.get().text("dialog.attach.freed", "name", hologram) : status));
+    }
+
+    private void showAttachPick(Player player, Page page, Component status) {
+        DisplayObject owner = service.store().get(page.object());
+        if (owner == null) {
+            render(player, page.parent() == null ? Page.home() : page.parent(), status);
+            return;
+        }
+        Position from = Position.of(player.getLocation());
+        List<ActionButton> buttons = new ArrayList<>();
+        for (DisplayObject hologram : AttachChoice.free(service.store().all(), from,
+                plugin.getConfig().getInt("dialog.attach.targets", 12))) {
+            String distance = Slider.shown(Math.round(AttachChoice.distance(from, hologram.position())));
+            String about = hologram.config().getStringList("text").stream().findFirst().map(TextFormat::plain).orElse(hologram.name());
+            buttons.add(button(player, iconed("type.text", Component.text(hologram.name())),
+                    tip("attachtarget", "about", StateLine.escape(about), "distance", distance),
+                    view -> attachTo(player, page, hologram.name(), owner.name(), page.parent())));
+        }
+        List<DialogBody> body = intro(status, "attachpick", "name", owner.name());
+        List<Component> lines = new ArrayList<>();
+        lines.add(messages.get().text("dialog.attach.pick-help", "name", owner.name()));
+        if (buttons.isEmpty()) lines.add(messages.get().text("dialog.attach.pick-none"));
+        body.add(DialogBody.plainMessage(joined(lines), settings.get().dialogWidth()));
+        if (buttons.isEmpty()) {
+            buttons.add(button(player, label("refresh"), tip("button.refresh"), view -> render(player, page)));
+        }
+        send(player, page, iconed("button.attachpick", messages.get().text("dialog.attach.pick-title",
+                "name", owner.name())), body, List.of(), buttons);
+    }
+
+    private void showAttach(Player player, Page page, DisplayObject object, Component status) {
+        int width = settings.get().dialogWidth();
+        String current = AttachChoice.follows(object);
+        Position from = engine.get().position(object.name());
+        if (from == null) from = object.position();
+        List<DisplayObject> targets = new ArrayList<>(AttachChoice.targets(service.store().all(), object.name(), from,
+                plugin.getConfig().getInt("dialog.attach.targets", 12)));
+        DisplayObject followed = current == null ? null : service.store().get(current);
+        if (followed != null && !targets.contains(followed)) targets.add(0, followed);
+        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
+        entries.add(SingleOptionDialogInput.OptionEntry.create(NO_TARGET,
+                messages.get().text("dialog.attach.none"), followed == null));
+        for (DisplayObject target : targets) {
+            String distance = Slider.shown(Math.round(AttachChoice.distance(from, target.position())));
+            entries.add(SingleOptionDialogInput.OptionEntry.create(target.name(), messages.get().text(
+                    "dialog.attach.entry", "name", target.name(), "type", kindWord(target), "distance", distance),
+                    target == followed));
+        }
+        double head = current == null ? 0.0D : head(current);
+        Attach attach = Attach.read(object.config());
+        double above = attach == null || followed == null ? gap() : attach.y() - head;
+        float shown = (float) Math.round(above * 100.0D);
+        float min = Math.min((float) plugin.getConfig().getDouble("dialog.attach.above-min", -100.0D), shown);
+        float max = Math.max((float) plugin.getConfig().getDouble("dialog.attach.above-max", 300.0D), shown);
+        List<DialogInput> inputs = List.of(
+                DialogInput.singleOption("to", messages.get().text("dialog.attach.target"), entries).width(width).build(),
+                DialogInput.numberRange("above", messages.get().text("dialog.attach.above"), min, max)
+                        .step((float) plugin.getConfig().getDouble("dialog.attach.above-step", 5.0D))
+                        .initial(shown).width(width).labelFormat(messages.get().raw("dialog.attach.above-format"))
+                        .build());
+
+        List<ActionButton> buttons = new ArrayList<>();
+        String before = current == null ? NO_TARGET : current;
+        buttons.add(button(player, label("attachsave"), tip("button.attachsave", "target",
+                followed == null ? messages.get().raw("dialog.attach.none") : followed.name()), view -> {
+            String to = text(view, "to");
+            Float height = view.getFloat("above");
+            boolean moved = height != null && Math.abs(height - shown) > 0.001F;
+            if (to.isEmpty() || to.equals(before) && !moved) {
+                show(player, page, messages.get().text("dialog.attach.unchanged"));
+                return;
+            }
+            if (to.equals(NO_TARGET)) {
+                detach(player, page, object.name());
+                return;
+            }
+            double up = (height == null ? shown : height) / 100.0D;
+            double base = head(to);
+            boolean switched = !to.equals(before);
+            run(player, (sender, done) -> service.edit(sender, object.name(), config -> {
+                config.set("attach.to", to);
+                config.set("attach.offset.y", rounded(base + up));
+                if (switched) {
+                    config.set("attach.offset.x", 0.0D);
+                    config.set("attach.offset.z", 0.0D);
+                }
+            }, done), (result, done) -> show(player, page, result == ObjectStore.Result.OK
+                    ? messages.get().text("dialog.attach.saved", "name", object.name(),
+                    "target", to) : done));
+        }));
+        if (followed != null) buttons.add(partnerButton(player, page, List.of(), followed.name(), null));
+        ConfigurationSection form = forms.get().yaml().getConfigurationSection("screens." + page.form());
+        if (form != null) links(player, object, page, form, object.config(), List.of(), buttons);
+
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, width));
+        List<Component> lines = new ArrayList<>();
+        lines.add(followed == null ? messages.get().text("dialog.attach.free")
+                : messages.get().text("dialog.attach.following", "target", followed.name()));
+        lines.add(messages.get().text("dialog.attach.above-hint"));
+        body.add(DialogBody.plainMessage(joined(lines), width));
+        Component title = TextFormat.parse(Messages.fill(form == null ? page.form() : form.getString("title", ""),
+                "name", object.name()));
+        send(player, page, iconed("form." + page.form(), title), body, inputs, buttons);
     }
 
     private ActionButton favoriteButton(Player player, Page page, String name) {

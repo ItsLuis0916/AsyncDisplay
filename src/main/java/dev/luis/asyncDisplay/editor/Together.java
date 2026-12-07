@@ -60,16 +60,12 @@ public final class Together {
         for (String path : paths(config, key)) YamlPaths.set(config, path, value);
     }
 
-    public static boolean shift(ConfigurationSection config, double x, double y, double z, Set<String> moving) {
-        if (x == 0.0D && y == 0.0D && z == 0.0D) return false;
-        String to = config.getString("attach.to", "").trim().toLowerCase(Locale.ROOT);
-        if (!to.isEmpty()) {
-            if (moving.contains(to)) return false;
-            config.set("attach.offset.x", round(config.getDouble("attach.offset.x") + x));
-            config.set("attach.offset.y", round(config.getDouble("attach.offset.y") + y));
-            config.set("attach.offset.z", round(config.getDouble("attach.offset.z") + z));
-            return true;
-        }
+    public static boolean attached(ConfigurationSection config) {
+        return !config.getString("attach.to", "").isBlank();
+    }
+
+    public static boolean shift(ConfigurationSection config, double x, double y, double z) {
+        if (x == 0.0D && y == 0.0D && z == 0.0D || attached(config)) return false;
         Position at = Position.read(config);
         new Position(at.world(), at.x() + x, at.y() + y, at.z() + z, at.yaw(), at.pitch()).write(config);
         List<String> points = config.getStringList("path.points");
@@ -100,7 +96,4 @@ public final class Together {
         return value instanceof String text ? text.toLowerCase(Locale.ROOT) : value;
     }
 
-    private static double round(double value) {
-        return Math.round(value * 1000.0D) / 1000.0D;
-    }
 }

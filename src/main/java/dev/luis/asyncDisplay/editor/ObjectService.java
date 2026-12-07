@@ -256,6 +256,24 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
+    public void createAttached(CommandSender sender, String name, String target, double lift, Position position,
+                               Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.HOLOGRAM.name());
+        config.set("content", "TEXT");
+        new Position(position.world(), position.x(), position.y() + lift, position.z(), position.yaw(), 0.0F)
+                .write(config);
+        defaults(config, "text");
+        config.set("attach.to", target);
+        config.set("attach.offset.x", 0.0D);
+        config.set("attach.offset.y", lift);
+        config.set("attach.offset.z", 0.0D);
+        DisplayObject carrier = store.get(target);
+        if (carrier != null) Groups.set(config, Groups.of(carrier.config()));
+        insert(sender, name, config.saveToString(), then);
+    }
+
     public void createNpc(CommandSender sender, String name, String entity, Position position,
                           Consumer<ObjectStore.Result> then) {
         YamlConfiguration config = new YamlConfiguration();

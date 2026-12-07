@@ -79,17 +79,18 @@ class MultiEditTest {
     void shiftMovesFreeObjectsPathsAndLooseAttachments() throws Exception {
         YamlConfiguration npc = yaml("position: {world: world, x: 1, y: 2, z: 3, yaw: 90, pitch: 0}\n"
                 + "path: {points: ['1 2 3 0', '5 2 3 1000']}");
-        assertTrue(Together.shift(npc, 1, -0.5, 2, Set.of("npc")));
+        assertTrue(Together.shift(npc, 1, -0.5, 2));
         assertEquals(2.0D, npc.getDouble("position.x"));
         assertEquals(1.5D, npc.getDouble("position.y"));
         assertEquals(90.0D, npc.getDouble("position.yaw"));
         assertTrue(npc.getStringList("path.points").get(1).startsWith("6"));
-        YamlConfiguration riding = yaml("attach: {to: npc, offset: {y: 2}}");
-        assertFalse(Together.shift(riding, 1, 0, 0, Set.of("npc", "label")));
-        assertTrue(Together.shift(riding, 1, 0, 0, Set.of("label")));
-        assertEquals(1.0D, riding.getDouble("attach.offset.x"));
-        assertEquals(2.0D, riding.getDouble("attach.offset.y"));
-        assertFalse(Together.shift(riding, 0, 0, 0, Set.of()));
+        YamlConfiguration riding = yaml("attach: {to: npc, offset: {y: 2.05}}\nposition: {x: 4}");
+        assertTrue(Together.attached(riding));
+        assertFalse(Together.shift(riding, 1, 1, 0));
+        assertEquals(0.0D, riding.getDouble("attach.offset.x"));
+        assertEquals(2.05D, riding.getDouble("attach.offset.y"));
+        assertEquals(4.0D, riding.getDouble("position.x"));
+        assertFalse(Together.shift(npc, 0, 0, 0));
     }
 
     @Test
