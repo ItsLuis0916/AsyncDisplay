@@ -165,7 +165,10 @@ public final class EditorGuard implements Listener {
         if (editing(player)) {
             event.setCancelled(true);
             gate.mark(player.getUniqueId(), true);
-            if (mode.grabber().grabbed(player) != null) mode.grabber().cancel(player);
+            if (mode.grabber().grabbed(player) != null) {
+                mode.grabber().cancel(player);
+                mode.released(player);
+            }
         } else if (mode.tools().is(event.getItemDrop().getItemStack())) {
             event.getItemDrop().remove();
         }
