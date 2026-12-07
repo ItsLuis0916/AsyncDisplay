@@ -101,11 +101,11 @@ class MenuTest {
     }
 
     @Test
-    void longNamesKeepStartAndEnd() {
+    void longNamesAreCutAtTheEnd() {
         assertEquals("short", ObjectList.shorten("short", 22));
         String cut = ObjectList.shorten("demo_s12_a_very_long_namensschild", 22);
         assertEquals(22, cut.length());
-        assertTrue(cut.startsWith("demo_s12") && cut.endsWith("schild") && cut.contains("…"), cut);
+        assertEquals("demo_s12_a_very_long_\u2026", cut);
     }
 
     @Test

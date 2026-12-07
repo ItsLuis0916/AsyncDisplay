@@ -76,7 +76,9 @@ for you.
 An attached hologram takes the group of its NPC or model when you attach it, and when an NPC or model changes its group,
 everything attached to it follows in the same step (one `/display undo` takes it all back).
 
-As soon as one group exists, the list shows a row per group with the number of objects. Click a row to open or close it.
+As soon as one group exists, the list shows a row per group with the number of objects. In a list of one type
+(holograms, NPCs) a row says `(2 of 4)` when the group also holds objects of other types. Click a row to open or close
+it. Long names are cut at the end.
 Groups start closed, **No group** comes last and starts open. **Favourite** on an object's page puts it into the
 **Favourites** row at the top of your list. Favourites belong to you, other admins keep their own (they are stored on
 your player, not in the object file, so starring something is not a change and never lands in the undo history).
@@ -90,13 +92,15 @@ your player, not in the object file, so starring something is not a change and n
 The selection belongs to you and lasts until you log out. There are three ways to fill it:
 
 - **Select several** in the object list switches the list to ticking: a click on an object ticks or unticks it, and
-  every group row gets an **All in ...** row below it that selects or unselects the whole group, also while the group
-  is closed.
+  every group row gets an **All in ...** row next to it that selects or unselects the whole group, also while the group
+  is closed. A list without groups, such as search results, starts with **All results**. Ticking ends when you leave
+  the list (search included).
 - In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at.
 - `/display select <name>`, `/display select group:<name>`.
 
-Selected objects glow, only for you, also outside editor mode. **Selected: N** in the list, sneak + left click with the
-Edit tool or `/display select` opens the selection page:
+Selected objects glow yellow (`editor.highlight.selection-color`), only for you, also outside editor mode, so they do
+not look like the object's own glow. As long as something is selected the list shows **Selected: N** instead of
+**Select several**. That button, sneak + left click with the Edit tool or `/display select` opens the selection page:
 
 - **Edit together** shows one form with the settings all selected objects have: group, view distance, size, for NPCs
   glow and glow colour, for holograms the background, and the range of their reactions when every one of them has

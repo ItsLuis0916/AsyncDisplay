@@ -596,6 +596,7 @@ public final class HologramEngine implements Stage {
 
     private void highlight() {
         Overlay glow = new Overlay(1.0F, 0.0F, 0.0F, settings.highlightColor(), null, 0);
+        Overlay chosen = new Overlay(1.0F, 0.0F, 0.0F, settings.selectionColor(), null, 0);
         Set<UUID> players = new HashSet<>(marks.lit.keySet());
         players.addAll(marks.highlights().keySet());
         players.addAll(selection.all().keySet());
@@ -608,7 +609,7 @@ public final class HologramEngine implements Stage {
             }
             if (wanted.isEmpty()) marks.lit.remove(uuid);
             else marks.lit.put(uuid, wanted);
-            for (String name : wanted) apply(name, uuid, glow);
+            for (String name : wanted) apply(name, uuid, name.equals(aimed) ? glow : chosen);
         }
     }
 
