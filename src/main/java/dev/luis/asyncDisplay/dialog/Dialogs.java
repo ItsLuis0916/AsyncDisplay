@@ -1220,7 +1220,9 @@ public final class Dialogs implements Listener {
                     TextFormat.parse(swatch(value) + preset.get("label")), value.equals(choice.choice())));
         }
         int width = settings.get().dialogWidth();
-        inputs.add(DialogInput.singleOption(id, label.append(TextFormat.parse(" " + swatch(current))), entries)
+        String shown = swatch(current);
+        inputs.add(DialogInput.singleOption(id, shown.isEmpty() ? label : label.append(TextFormat.parse(" " + shown)),
+                        entries)
                 .width(width).build());
         String own = forms.get().yaml().isString("colors.own" + set) ? "colors.own" + set : "colors.own";
         inputs.add(DialogInput.text(id + OWN, forms.get().text(own))
@@ -2697,17 +2699,23 @@ public final class Dialogs implements Listener {
     }
 
     private ActionButton back(Player player, Page target) {
-        String where = ObjectList.shorten(destination(target),
+        String where = ObjectList.shorten(destination(player, target),
                 Math.max(8, plugin.getConfig().getInt("dialog.back-length", 22)));
         return button(player, iconed("button.back", messages.get().text("dialog.back.to",
                 "target", StateLine.escape(where))), tip("button.back", "target", where),
                 view -> render(player, target));
     }
 
-    private String destination(Page target) {
+    private String destination(Player player, Page target) {
         return switch (target.form()) {
             case Page.HOME -> messages.get().raw("dialog.back.home");
-            case Page.LIST -> messages.get().raw(SEARCHED.equals(target.path()) ? "dialog.back.results" : "dialog.back.list");
+            case Page.LIST -> {
+                if (SEARCHED.equals(target.path())) yield messages.get().raw("dialog.back.results");
+                ObjectList.View view = listViews.getOrDefault(player.getUniqueId(), Map.of()).get(target);
+                yield view == null ? messages.get().raw("dialog.back.list")
+                        : TextFormat.plain(ObjectList.filter(view, messages.get()::raw));
+            }
+            case Page.SELECTION, Page.SELECTION_EDIT, Page.SELECTION_DELETE -> messages.get().raw("dialog.back.selection");
             case Page.SEARCH -> messages.get().raw("dialog.back.search");
             default -> {
                 if (target.object() == null) yield messages.get().raw("dialog.back.menu");

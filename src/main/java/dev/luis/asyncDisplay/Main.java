@@ -120,6 +120,7 @@ public final class Main extends JavaPlugin implements Listener {
     private Messages symbolLibrary;
 
     private static final String SPAWN_TEMPLATE = "templates/npc/spawn-npc.yml";
+    private static final String SHIPPED = ".shipped";
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
             "gui/editor.yml", "templates.yml");
 
@@ -285,7 +286,8 @@ public final class Main extends JavaPlugin implements Listener {
 
     private void merge(String resource, Map<String, Integer> merged) {
         try (Reader reader = new InputStreamReader(getResource(resource), StandardCharsets.UTF_8)) {
-            int added = YamlMerge.apply(getDataFolder().toPath().resolve(resource), reader);
+            Path data = getDataFolder().toPath();
+            int added = YamlMerge.apply(data.resolve(resource), reader, data.resolve(SHIPPED).resolve(resource));
             if (added > 0) merged.put(resource, added);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
