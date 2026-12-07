@@ -239,8 +239,8 @@ class EditorModeTest {
         assertEquals(EditorTool.Action.CLONE, EditorTool.CREATE.action(true, true, false));
         assertEquals(EditorTool.Action.EDIT, EditorTool.EDIT.action(true, false, false));
         assertEquals(EditorTool.Action.DELETE, EditorTool.DELETE.action(true, false, false));
-        assertEquals(EditorTool.Action.UNDO, EditorTool.UNDO.action(false, false, false));
-        assertEquals(EditorTool.Action.REDO, EditorTool.UNDO.action(true, false, false));
+        assertEquals(EditorTool.Action.UNDO, EditorTool.UNDO.action(true, false, false));
+        assertEquals(EditorTool.Action.REDO, EditorTool.UNDO.action(false, false, false));
         assertEquals(EditorTool.Action.SNAP, EditorTool.GRID.action(true, false, false));
         assertEquals(EditorTool.Action.SETTINGS, EditorTool.GRID.action(true, true, false));
         assertEquals(EditorTool.Action.EXIT, EditorTool.EXIT.action(false, false, true));

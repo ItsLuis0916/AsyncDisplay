@@ -243,6 +243,7 @@ public final class ObjectStore {
                 break;
             }
             String before = knownContent(name);
+            if (Objects.equals(before, entry.getValue())) continue;
             result = apply(name, entry.getValue());
             if (result != Result.OK) break;
             if (before == null && entry.getValue() != null) created.accept(name);
@@ -275,7 +276,17 @@ public final class ObjectStore {
     }
 
     public synchronized Undone undo(String source) {
-        return undone(undo.pop(source));
+        while (true) {
+            UndoStack.Entry entry = undo.pop(source);
+            if (entry == null) return null;
+            Undone done = undone(entry);
+            if (!hollow(done)) return done;
+        }
+    }
+
+    private static boolean hollow(Undone done) {
+        return (done.kind() == Kind.GROUP || done.kind() == Kind.IMPORT) && done.removed().isEmpty()
+                && done.kept().isEmpty();
     }
 
     private Undone undone(UndoStack.Entry entry) {
@@ -292,7 +303,12 @@ public final class ObjectStore {
     }
 
     public synchronized Undone redo(String source) {
-        return redone(undo.popRedo(source));
+        while (true) {
+            UndoStack.Entry entry = undo.popRedo(source);
+            if (entry == null) return null;
+            Undone done = redone(entry);
+            if (!hollow(done)) return done;
+        }
     }
 
     private Undone redone(UndoStack.Entry entry) {

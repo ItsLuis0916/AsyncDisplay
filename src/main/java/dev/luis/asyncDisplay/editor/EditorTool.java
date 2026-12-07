@@ -31,7 +31,7 @@ public enum EditorTool {
             if (!right) return Action.PLACE;
             return this == MOVE && sneak ? Action.CENTER : Action.NONE;
         }
-        if (this == UNDO) return right ? Action.REDO : Action.UNDO;
+        if (this == UNDO) return right ? Action.UNDO : Action.REDO;
         if (!right) return this == EDIT && sneak ? Action.SELECTION : Action.WAYPOINT;
         return switch (this) {
             case MOVE -> sneak ? Action.CENTER : Action.GRAB_MOVE;

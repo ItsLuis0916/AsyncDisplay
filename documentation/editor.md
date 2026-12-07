@@ -15,7 +15,7 @@ away and the hotbar holds nine tools:
 | 4 | Create | Right click opens the create dialog, the object appears where you look. Sneak + right click clones the aimed object. Sneak + swap hands captures display entities into a model |
 | 5 | Edit | Right click opens the aimed object. Sneak + right click selects or unselects it, sneak + left click opens the selection |
 | 6 | Delete | Right click asks, then moves the object to the trash |
-| 7 | Undo / Redo | Left click undoes, right click redoes |
+| 7 | Undo / Redo | Right click undoes your last step, left click redoes it |
 | 8 | Grid | Right click toggles the grid, sneak + right click opens the editor settings |
 | 9 | Exit editor | Click leaves the mode |
 
