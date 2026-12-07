@@ -14,6 +14,7 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `gui/editor.yml` | Editor tool names and lore | `/display reload` |
 | `seats.yml` | Stairs and slabs made sittable | `/display seat` or `/display reload` |
 | `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
+| `stats/` | Look and click [statistics](statistics.md), one file per day and `total.yml` | Written by the plugin |
 | `skins/` | Skin cache, rig parts in `skins/rig/` | |
 | `editor/` | Inventories of players in editor mode | Do not edit |
 | `trash/` | Deleted objects and templates, one folder per time | |

@@ -269,6 +269,15 @@ life:
     attribute-scale-ticks: 8
     glow-color: aqua
 
+stats:
+  enabled: true
+  keep-days: 30
+  look-range: 12.0
+  look-padding: 0.25
+  look-ticks: 10
+  save-seconds: 60
+  top: 10
+
 create:
   distance: 3.0
   wall-gap: 0.6

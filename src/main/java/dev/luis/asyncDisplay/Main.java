@@ -10,6 +10,9 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.config.YamlMerge;
 import dev.luis.asyncDisplay.rig.MineSkinKey;
+import dev.luis.asyncDisplay.stats.ObjectStats;
+import dev.luis.asyncDisplay.stats.StatsSettings;
+import java.time.Clock;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickGate;
 import dev.luis.asyncDisplay.interact.ClientReach;
@@ -128,6 +131,9 @@ public final class Main extends JavaPlugin implements Listener {
     private Messages spawnTemplate;
     private Messages symbolLibrary;
     private ApiBridge api;
+    private volatile StatsSettings statsSettings;
+    private ObjectStats stats;
+    private ScheduledTask statsSaver;
 
     private static final String SPAWN_TEMPLATE = "templates/npc/spawn-npc.yml";
     private static final String SHIPPED = ".shipped";
@@ -147,6 +153,9 @@ public final class Main extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         load();
+        stats = new ObjectStats(getDataFolder().toPath().resolve("stats"), () -> statsSettings, Clock.systemDefaultZone(),
+                reason -> getLogger().warning(Messages.fill(messages.raw("log.stats-failed"), "reason", reason)));
+        stats.load();
         templates = new Templates(getDataFolder().toPath());
         templates.reload();
         Placeholders.detect();
@@ -175,6 +184,7 @@ public final class Main extends JavaPlugin implements Listener {
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
                 templates, () -> spawnTemplate, () -> symbolLibrary, () -> skins, selection);
         editor.dialogs(dialogs);
+        dialogs.stats(stats);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
         capture = new Capture(this, () -> settings, () -> messages, service, library);
@@ -254,6 +264,7 @@ public final class Main extends JavaPlugin implements Listener {
         reloadConfig();
         getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
+        statsSettings = StatsSettings.read(getConfig().getConfigurationSection("stats"));
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
         Placeholders.measureAs(getConfig().getInt("render.placeholder-measure-chars", 8));
         Conditions.configure(getConfig().getLong("conditions.cache-millis", 1000L));
@@ -350,7 +361,8 @@ public final class Main extends JavaPlugin implements Listener {
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions, selection);
+        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions, selection,
+                stats);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;
@@ -373,11 +385,16 @@ public final class Main extends JavaPlugin implements Listener {
             templates.reload();
         },
                 settings.watchMillis(), settings.watchMillis(), TimeUnit.MILLISECONDS);
+        long save = statsSettings.saveSeconds();
+        statsSaver = getServer().getAsyncScheduler().runAtFixedRate(this, task -> stats.flush(), save, save,
+                TimeUnit.SECONDS);
     }
 
     private void stop() {
         if (ticker != null) ticker.cancel();
         if (watcher != null) watcher.cancel();
+        if (statsSaver != null) statsSaver.cancel();
+        if (stats != null) stats.flush();
         if (folderWatch != null) folderWatch.close();
         if (engine != null) engine.shutdown();
         ticking.set(false);
@@ -512,6 +529,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public EditorMode editor() {
         return editor;
+    }
+
+    public ObjectStats stats() {
+        return stats;
     }
 
     public HologramEngine engine() {

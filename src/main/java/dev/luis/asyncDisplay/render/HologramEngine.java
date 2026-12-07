@@ -28,6 +28,8 @@ import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Stage;
 import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.stats.LookCounter;
+import dev.luis.asyncDisplay.stats.ObjectStats;
 import dev.luis.asyncDisplay.seat.SeatManager;
 import dev.luis.asyncDisplay.seat.Seats;
 import dev.luis.asyncDisplay.model.ModelLibrary;
@@ -140,6 +142,8 @@ public final class HologramEngine implements Stage {
     private final EditorMarks marks = new EditorMarks();
     private final CollisionEngine collisions;
     private final EntityBudget budget;
+    private final ObjectStats stats;
+    private final LookCounter looks = new LookCounter();
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
@@ -159,8 +163,10 @@ public final class HologramEngine implements Stage {
     private boolean rejoined;
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
-                          ModelLibrary library, SkinService skins, Actions actions, Selection selection) {
+                          ModelLibrary library, SkinService skins, Actions actions, Selection selection,
+                          ObjectStats stats) {
         this.selection = selection;
+        this.stats = stats;
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
@@ -282,7 +288,11 @@ public final class HologramEngine implements Stage {
 
     public boolean click(Player player, boolean leftClick) {
         String barrier = collisions.aimed(player, settings.clickReach());
-        return barrier != null ? clickTarget(player, barrier, leftClick) : models.click(player, leftClick);
+        if (barrier != null) return clickTarget(player, barrier, leftClick);
+        String model = models.aimed(player, leftClick);
+        if (model == null) return false;
+        stats.click(model, player.getUniqueId());
+        return models.click(model, player, leftClick);
     }
 
     public boolean aimed(Location eye, double limit) {
@@ -363,7 +373,9 @@ public final class HologramEngine implements Stage {
                 eye.getPitch(), leftClick, limit);
         if (aim == null) return false;
         if (ApiHooks.clicked(player, aim.name(), leftClick)) return true;
-        return life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance());
+        if (!life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance())) return false;
+        stats.click(aim.name(), player.getUniqueId());
+        return true;
     }
 
     public String target(int entityId) {
@@ -375,6 +387,7 @@ public final class HologramEngine implements Stage {
         if (object == null) return false;
         String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
         if (ApiHooks.clicked(player, carrier == null ? name : carrier, leftClick)) return true;
+        stats.click(ObjectStats.root(object, store::get), player.getUniqueId());
         SeatManager seats = SeatManager.get();
         if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
         boolean handled = switch (object.type()) {
@@ -636,7 +649,10 @@ public final class HologramEngine implements Stage {
         Perf.stage(1, () -> holograms(now, snapshot, rangeTick));
         Perf.stage(2, () -> models.tick(snapshot, previews, reborn, now, rangeTick));
         Perf.stage(3, () -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
-        Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        Perf.stage(4, () -> {
+            life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod());
+            looks.tick(store.all(), snapshot, this::target, store::get, stats, settings.tickPeriod());
+        });
         ApiHooks.ticked(snapshot, this::target);
         if (rangeTick) hints();
         if (rangeTick) Countdowns.sync(store.all());

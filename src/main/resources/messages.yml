@@ -24,6 +24,7 @@ help:
   - "<#00B0FF>/display search <text> <white>- finds objects by name, group or text"
   - "<#00B0FF>/display group <name> [group|none]"
   - "<#00B0FF>/display select [name|group:name|clear] <white>- edit several objects together"
+  - "<#00B0FF>/display stats [name] <white>- who looks at and clicks your objects"
   - "<#00B0FF>/display editor|undo|reload|debug"
 
 help-template:
@@ -188,6 +189,20 @@ group:
   followed: "{prefix}Attached objects follow: <#00B0FF>{names}"
   bad-name: "{prefix}<#FF0000>Group names use a-z, 0-9, _ and -, up to 32 characters."
 
+stats:
+  disabled: "{prefix}<#FF0000>Statistics are off. Turn them on with stats.enabled in config.yml."
+  empty: "{prefix}Nobody has looked at or clicked an object yet."
+  top-header: "{prefix}Most seen objects in the last 7 days <gray>(click a name for details)"
+  top-entry: "<gray>{place}. <click:run_command:'/display stats {name}'><#00B0FF>{name}</click> <white>seen <#00B0FF>{looks}<white>, clicked <#00B0FF>{clicks}<white>, players <#00B0FF>{players}<white> <gray>({total} seen in total)"
+  header: "{prefix}Statistics of <#00B0FF>{name}"
+  together: "<gray>Counted together with <white>{names}<gray>, they belong to one NPC or model."
+  period: "<white>{period}<gray>: <white>seen <#00B0FF>{looks}<white>, clicked <#00B0FF>{clicks}<white>, players <#00B0FF>{players}<white>"
+  hint: "<gray>Seen counts each time a player starts looking at it."
+  periods:
+    today: "Today"
+    week: "Last 7 days"
+    total: "In total"
+
 versions:
   restored: "{prefix}<#00B0FF>{name} <white>is back at the chosen state. /display undo takes it back."
 copy:
@@ -245,6 +260,7 @@ log:
   scan-failed: "Could not read the objects folder: {name}"
   editor-save-failed: "Could not save the editor inventory backup of {name}"
   editor-restore-failed: "Could not restore the editor inventory of {name}. The file in the editor folder stays."
+  stats-failed: "Could not save the object statistics: {reason}"
 
 yml:
   broken: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Nothing was changed, the built-in values are used until you fix it and reload."
@@ -303,6 +319,7 @@ redo:
   conflict: "{prefix}<#FF0000>{name} was changed again in the same places. Nothing redone, the step is dropped."
 
 dialog:
+  stats: "<sprite:items:item/spyglass> <white>Last 7 days: seen <#00B0FF>{looks}<white>, clicked <#00B0FF>{clicks}<white>, players <#00B0FF>{players}<white> <gray>({total} seen in total)"
   home:
     title: "<#00B0FF>AsyncDisplay"
     count: "<gray>{count} objects on this server"

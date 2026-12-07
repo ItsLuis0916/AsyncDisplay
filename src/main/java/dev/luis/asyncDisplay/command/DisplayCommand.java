@@ -23,6 +23,7 @@ import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.seat.SeatBlocks;
 import dev.luis.asyncDisplay.seat.SeatManager;
 import dev.luis.asyncDisplay.seat.Seats;
+import dev.luis.asyncDisplay.stats.ObjectStats;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import org.bukkit.command.Command;
@@ -42,7 +43,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select", "search");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select", "search", "stats");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
                     "group");
@@ -138,6 +139,7 @@ public final class DisplayCommand implements TabExecutor {
             case "copy" -> copy(sender, args);
             case "group" -> group(sender, name, args);
             case "select" -> select(player, name);
+            case "stats" -> stats(sender, name);
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
             case "seat" -> seat(sender, player, args);
@@ -372,6 +374,58 @@ public final class DisplayCommand implements TabExecutor {
         } else {
             messages.send(player, "object.unknown", "name", target);
         }
+    }
+
+    private void stats(CommandSender sender, String name) {
+        Messages messages = plugin.messages();
+        ObjectStats stats = plugin.stats();
+        if (!stats.enabled()) {
+            messages.send(sender, "stats.disabled");
+            return;
+        }
+        ObjectStore store = plugin.service().store();
+        if (name == null) {
+            List<String> roots = store.all().stream()
+                    .filter(object -> ObjectStats.root(object, store::get).equals(object.name()))
+                    .map(DisplayObject::name).toList();
+            List<ObjectStats.Ranked> top = stats.top(roots, stats.settings().top());
+            if (top.isEmpty()) {
+                messages.send(sender, "stats.empty");
+                return;
+            }
+            messages.send(sender, "stats.top-header");
+            for (int i = 0; i < top.size(); i++) {
+                ObjectStats.Ranked entry = top.get(i);
+                ObjectStats.Numbers week = entry.summary().week();
+                messages.send(sender, "stats.top-entry", "place", String.valueOf(i + 1), "name", entry.name(),
+                        "looks", String.valueOf(week.looks()), "clicks", String.valueOf(week.clicks()),
+                        "players", String.valueOf(week.players()),
+                        "total", String.valueOf(entry.summary().total().looks()));
+            }
+            return;
+        }
+        DisplayObject object = store.get(name);
+        if (object == null) {
+            messages.send(sender, "object.unknown", "name", name);
+            return;
+        }
+        String root = ObjectStats.root(object, store::get);
+        List<String> members = new ArrayList<>(List.of(root));
+        members.addAll(Groups.followers(store.all(), root));
+        members.remove(name);
+        ObjectStats.Summary summary = stats.summary(root);
+        messages.send(sender, "stats.header", "name", name);
+        if (!members.isEmpty()) messages.send(sender, "stats.together", "names", String.join(", ", members));
+        period(sender, "today", summary.today());
+        period(sender, "week", summary.week());
+        period(sender, "total", summary.total());
+        messages.send(sender, "stats.hint");
+    }
+
+    private void period(CommandSender sender, String period, ObjectStats.Numbers numbers) {
+        plugin.messages().send(sender, "stats.period", "period", plugin.messages().raw("stats.periods." + period),
+                "looks", String.valueOf(numbers.looks()), "clicks", String.valueOf(numbers.clicks()),
+                "players", String.valueOf(numbers.players()));
     }
 
     private void group(CommandSender sender, String name, String[] args) {
@@ -643,6 +697,8 @@ public final class DisplayCommand implements TabExecutor {
         if (args.length == 1) {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
+            plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("stats")) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
             options.addAll(List.of("all", "holograms", "npcs", "models"));

@@ -771,7 +771,7 @@ final class ModelEngine {
                 (float) box.getHeight(), outbox);
     }
 
-    boolean click(Player player, boolean leftClick) {
+    String aimed(Player player, boolean leftClick) {
         Location eye = player.getEyeLocation();
         String world = player.getWorld().getName();
         String best = null;
@@ -787,7 +787,7 @@ final class ModelEngine {
             nearest = hit.getHitPosition().distance(eye.toVector());
             best = candidate.getKey();
         }
-        return best != null && trigger(best, player);
+        return best;
     }
 
     boolean click(String name, Player player, boolean leftClick) {

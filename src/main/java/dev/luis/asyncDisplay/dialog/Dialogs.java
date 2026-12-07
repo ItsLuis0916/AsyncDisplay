@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.stats.ObjectStats;
 import org.bukkit.inventory.meta.SkullMeta;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.destroystokyo.paper.profile.PlayerProfile;
@@ -118,6 +119,7 @@ public final class Dialogs implements Listener {
     private static final String OWN = "c";
 
     private final JavaPlugin plugin;
+    private ObjectStats stats;
     private final Supplier<Settings> settings;
     private final Supplier<Messages> messages;
     private final Supplier<Messages> forms;
@@ -184,6 +186,10 @@ public final class Dialogs implements Listener {
         this.service = service;
         this.editor = editor;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    public void stats(ObjectStats stats) {
+        this.stats = stats;
     }
 
     public void open(Player player, String object) {
@@ -1079,6 +1085,13 @@ public final class Dialogs implements Listener {
                 case "countdown-token" -> Countdowns.token(object.name(), YamlPaths.last(page.path()));
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
+        }
+        if (stats != null && stats.enabled() && page.form().equals(rootForm(object))) {
+            ObjectStats.Summary summary = stats.summary(ObjectStats.root(object, service.store()::get));
+            lines.add(messages.get().text("dialog.stats", "looks", String.valueOf(summary.week().looks()),
+                    "clicks", String.valueOf(summary.week().clicks()),
+                    "players", String.valueOf(summary.week().players()),
+                    "total", String.valueOf(summary.total().looks())));
         }
 
         lines.addAll(scopeLines(object, page, form));

@@ -4,7 +4,7 @@
 with `/display reload`. Values shown are the defaults. Sections appear in file order.
 
 - [render](#render) · [store](#store) · [bedrock](#bedrock) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
-  [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [life](#life) · [create](#create) ·
+  [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [life](#life) · [stats](#stats) · [create](#create) ·
   [interact](#interact) · [collision](#collision) · [npc](#npc) · [limits](#limits) · [editor](#editor) ·
   [dialog](#dialog) · [defaults](#defaults) · [import](#import)
 
@@ -195,6 +195,20 @@ Reactions. See [Reactions](reactions.md).
 | `defaults.transition-ticks` | `4` | Client interpolation of looks |
 | `defaults.attribute-scale-ticks` | `8` | Steps of `POP` on NPCs without a rig |
 | `defaults.glow-color` | `aqua` | Default `GLOW` colour |
+
+## stats
+
+Look and click counting, see [Statistics](statistics.md).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Count looks and clicks. Off keeps the files and hides the line in the dialog |
+| `keep-days` | `30` | How many days of day files are kept (at least 7) |
+| `look-range` | `12.0` | How far a player may be away for a look to count, in blocks |
+| `look-padding` | `0.25` | Extra margin around an object a player already looks at, so small head movements do not count twice |
+| `look-ticks` | `10` | How often looks are checked, in ticks |
+| `save-seconds` | `60` | How often new counts are written to `stats/` |
+| `top` | `10` | Lines in the `/display stats` list |
 
 ## create
 
