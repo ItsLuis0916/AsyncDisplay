@@ -137,6 +137,10 @@ public final class TextFormat {
         return flat;
     }
 
+    public static Component withoutObjects(Component component) {
+        return component == null ? null : strip(component);
+    }
+
     private static Component strip(Component node) {
         List<Component> children = node.children().stream().map(TextFormat::strip).toList();
         if (!(node instanceof ObjectComponent)) return node.children(children);

@@ -30,6 +30,7 @@ import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.util.Placeholders;
+import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
@@ -2843,16 +2844,19 @@ public final class Dialogs implements Listener {
 
     private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
                       List<ActionButton> buttons, int columns) {
-        ActionButton exit = page.parent() == null
+        ActionButton back = page.parent() == null
                 ? button(player, label("close"), tip("button.close"), view -> player.closeDialog())
                 : back(player, page.parent());
+        boolean bedrock = Bedrock.detect(settings.get().bedrockEnabled()).is(player.getUniqueId());
+        ActionButton exit = bedrock ? BedrockDialog.button(back) : back;
+        List<ActionButton> actions = bedrock ? BedrockDialog.buttons(buttons) : buttons;
+        DialogBase base = DialogBase.builder(bedrock ? BedrockDialog.text(title) : title).canCloseWithEscape(true)
+                .pause(false).afterAction(AFTER_CLICK).body(bedrock ? BedrockDialog.body(body) : body)
+                .inputs(bedrock ? BedrockDialog.inputs(inputs) : inputs).build();
         DialogType type = Page.pinsSave(inputs.size(), buttons.size())
-                ? DialogType.confirmation(buttons.get(0), exit)
-                : DialogType.multiAction(buttons, exit, columns);
-        Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(title).canCloseWithEscape(true).pause(false).afterAction(AFTER_CLICK)
-                        .body(body).inputs(inputs).build())
-                .type(type));
+                ? DialogType.confirmation(actions.get(0), exit)
+                : DialogType.multiAction(actions, exit, columns);
+        Dialog dialog = Dialog.create(builder -> builder.empty().base(base).type(type));
         opened.merge(player.getUniqueId(), 1L, Long::sum);
         player.showDialog(dialog);
     }

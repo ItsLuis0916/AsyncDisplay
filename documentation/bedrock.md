@@ -20,6 +20,9 @@ same output as Java players.
 - Bedrock players always get one display per row, also for `animation.lines.per-line: false`, and one display that
   turns to them for `style.double-sided`.
 - Collision is block sized, see [Collision](collision.md). Seats work through Geyser, `seats.bedrock: false` refuses them.
+- The editor (`/display`, `/npc`, `/hologram`) reaches Bedrock players as Geyser forms. Icons are left out there
+  (Geyser would print them as `[item/...]`), and light text colours on buttons are dropped, because Bedrock buttons
+  are light grey.
 
 ## Per object
 

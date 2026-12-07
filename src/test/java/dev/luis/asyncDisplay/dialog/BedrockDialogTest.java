@@ -1,0 +1,31 @@
+package dev.luis.asyncDisplay.dialog;
+
+import dev.luis.asyncDisplay.util.TextFormat;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BedrockDialogTest {
+
+    @Test
+    void lightColoursAreDroppedOnLightBedrockButtons() {
+        Component label = BedrockDialog.readable(TextFormat.parse("<white>tp_npc <#FFFF55>(2) <#00B0FF>Shop <dark_gray>x"));
+        List<String> colours = new ArrayList<>();
+        collect(label, colours);
+        assertTrue(colours.contains("#00b0ff"), colours::toString);
+        assertTrue(colours.contains(NamedTextColor.DARK_GRAY.asHexString().toLowerCase(java.util.Locale.ROOT)));
+        assertTrue(colours.stream().noneMatch(c -> c.equals("#ffffff") || c.equals("#ffff55")));
+        assertEquals("tp_npc (2) Shop x", net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(label));
+    }
+
+    private static void collect(Component node, List<String> colours) {
+        if (node.color() != null) colours.add(node.color().asHexString().toLowerCase(java.util.Locale.ROOT));
+        node.children().forEach(child -> collect(child, colours));
+    }
+}
