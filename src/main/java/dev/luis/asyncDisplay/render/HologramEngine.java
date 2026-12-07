@@ -650,8 +650,8 @@ public final class HologramEngine implements Stage {
         Perf.stage(2, () -> models.tick(snapshot, previews, reborn, now, rangeTick));
         Perf.stage(3, () -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
         Perf.stage(4, () -> {
-            life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod());
-            looks.tick(store.all(), snapshot, this::target, store::get, stats, settings.tickPeriod());
+            life.tick(store.visible(), snapshot, reborn, now, settings.tickPeriod());
+            looks.tick(store.visible(), snapshot, this::target, store::get, stats, settings.tickPeriod());
         });
         ApiHooks.ticked(snapshot, this::target);
         if (rangeTick) hints();
@@ -743,13 +743,13 @@ public final class HologramEngine implements Stage {
         if (rangeTick) worlds.clear();
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            DisplayObject kept = store.get(entry.getKey());
+            DisplayObject kept = store.visible(entry.getKey());
             if (kept != null && kept.type() == ObjectType.HOLOGRAM) continue;
             drop(entry.getKey(), entry.getValue());
             iterator.remove();
         }
 
-        for (DisplayObject object : store.all()) {
+        for (DisplayObject object : store.visible()) {
             if (object.type() != ObjectType.HOLOGRAM) continue;
             try {
                 tickOne(object, now, snapshot, rangeTick);

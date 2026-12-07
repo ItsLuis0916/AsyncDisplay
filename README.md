@@ -44,6 +44,7 @@ YAML file.
 - Copy the style or reactions of one object to others with `/display copy`
 - Groups and favourites in the object list; search by name, group, type or text
 - Statistics per object: seen, clicked and players for today, 7 days and in total
+- Show a group only on set dates, weekdays and hours, or turn it off
 - Edit several objects together: select in the list, by group or with the Edit tool, then change, move or delete them in one undo step
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts

@@ -23,6 +23,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 public final class ObjectStore {
 
@@ -66,6 +67,7 @@ public final class ObjectStore {
     private final Set<String> temporary = ConcurrentHashMap.newKeySet();
     private volatile BiConsumer<DisplayObject, DisplayObject> listener = (before, after) -> {
     };
+    private volatile Predicate<DisplayObject> visible;
 
     public ObjectStore(Path root, int undoLimit) throws IOException {
         this.objectsDir = root.resolve("objects");
@@ -82,6 +84,26 @@ public final class ObjectStore {
 
     public Collection<DisplayObject> all() {
         return objects.values();
+    }
+
+    public void visibility(Predicate<DisplayObject> filter) {
+        this.visible = filter;
+    }
+
+    public Collection<DisplayObject> visible() {
+        Predicate<DisplayObject> filter = visible;
+        if (filter == null) return objects.values();
+        List<DisplayObject> shown = new ArrayList<>(objects.size());
+        for (DisplayObject object : objects.values()) {
+            if (filter.test(object)) shown.add(object);
+        }
+        return shown;
+    }
+
+    public DisplayObject visible(String name) {
+        DisplayObject object = get(name);
+        Predicate<DisplayObject> filter = visible;
+        return object == null || filter == null || filter.test(object) ? object : null;
     }
 
     public boolean broken(String name) {

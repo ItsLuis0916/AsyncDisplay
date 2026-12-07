@@ -162,13 +162,13 @@ final class ModelEngine {
 
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            DisplayObject object = store.get(entry.getKey());
+            DisplayObject object = store.visible(entry.getKey());
             if (object != null && object.type() == ObjectType.MODEL) continue;
             drop(entry.getValue());
             iterator.remove();
         }
 
-        for (DisplayObject object : store.all()) {
+        for (DisplayObject object : store.visible()) {
             if (object.type() != ObjectType.MODEL) continue;
             try {
                 update(object, previews.get(object.name()), now);

@@ -20,6 +20,7 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display search <text>` | Same as `/display list all <text>` | yes |
 | `/display select [name\|group:<name>\|clear]` | Without an argument opens the selection. A name selects or unselects it, `group:<name>` adds a whole group, `clear` empties the selection, see [Edit together](editor.md#edit-several-objects-together) | no |
 | `/display stats [name]` | Without a name the most seen objects of the last 7 days, with a name its numbers for today, 7 days and in total, see [Statistics](statistics.md) | yes |
+| `/display group-visible <group> [on\|off\|schedule ...]` | Show or hide a whole group, or only at set dates, weekdays and hours, see [Show a group only at set times](editor.md#show-a-group-only-at-set-times) | yes |
 | `/display group <name> [group\|none]` | Put an object into a group, `none` takes it out, without a group it tells the current one. Attached objects follow | yes |
 | `/display delete <name>` | Move an object to the trash; objects attached to it stay where they are | yes |
 | `/display clone <name> [new name]` | Duplicate an object | yes |

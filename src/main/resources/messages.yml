@@ -25,6 +25,7 @@ help:
   - "<#00B0FF>/display group <name> [group|none]"
   - "<#00B0FF>/display select [name|group:name|clear] <white>- edit several objects together"
   - "<#00B0FF>/display stats [name] <white>- who looks at and clicks your objects"
+  - "<#00B0FF>/display group-visible <group> [on|off|schedule] <white>- show a group only at set times"
   - "<#00B0FF>/display editor|undo|reload|debug"
 
 help-template:
@@ -32,6 +33,15 @@ help-template:
   - "<#00B0FF>/display template save|apply <template> <object>"
   - "<#00B0FF>/display template delete <template>"
 
+
+help-group-visible:
+  - "<#00B0FF>/display group-visible <group> <white>- is the group shown right now"
+  - "<#00B0FF>/display group-visible <group> on|off <white>- show or hide it for everyone"
+  - "<#00B0FF>/display group-visible <group> schedule <white>- open the schedule"
+  - "<#00B0FF>/display group-visible <group> schedule dates 01.12.-26.12. [once]"
+  - "<#00B0FF>/display group-visible <group> schedule days sat,sun"
+  - "<#00B0FF>/display group-visible <group> schedule time 18:00-23:00"
+  - "<#00B0FF>/display group-visible <group> schedule dates|days|time all <white>- drop one condition, clear drops all"
 
 help-seat:
   - "<#00B0FF>/display seat add [x y z] [yaw] <white>- make stairs or a slab sittable"
@@ -203,6 +213,21 @@ stats:
     week: "Last 7 days"
     total: "In total"
 
+group-visible:
+  state: "{prefix}Group <#00B0FF>{group} <gray>(objects: {count})<white>: {state}"
+  dates: "<gray>Dates: <white>{dates} <gray>{repeat}"
+  days: "<gray>Weekdays: <white>{days}"
+  time: "<gray>Time: <white>{time} <gray>(server time)"
+  yearly: "every year"
+  once: "this time only"
+  bad-dates: "{prefix}<#FF0000>{value} is not a date range. Write it like 01.12.-26.12. or 01.12.2026-06.01.2027"
+  bad-days: "{prefix}<#FF0000>{value} are not weekdays. Write them like mon,tue,fri or sat,sun"
+  bad-time: "{prefix}<#FF0000>{value} is not a time range. Write it like 18:00-23:00"
+  examples:
+    dates: [ "01.12.-26.12.", "all" ]
+    days: [ "mon,tue,wed,thu,fri", "sat,sun", "all" ]
+    time: [ "18:00-23:00", "08:00-20:00", "all" ]
+
 versions:
   restored: "{prefix}<#00B0FF>{name} <white>is back at the chosen state. /display undo takes it back."
 copy:
@@ -265,6 +290,7 @@ log:
 yml:
   broken: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Nothing was changed, the built-in values are used until you fix it and reload."
   unreadable: "{prefix}<#FF0000>{name} could not be read, save it as UTF-8. Nothing was changed, the built-in values are used until you fix it and reload."
+  groups-failed: "Could not read or save groups.yml: {reason}"
 
 store:
   damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."
@@ -363,6 +389,35 @@ dialog:
     closed: "<white>▶ {group} <gray>({count})"
     favorites: "Favourites"
     none: "No group"
+    hidden: "{group} <#FF5555>hidden"
+    timed: "{group} <gray>on a schedule"
+  groupvisible:
+    title: "<#00B0FF>{group} <gray>▷ Shown when"
+    visible: "Shown (off hides the group for everyone)"
+    dates: "Only between these dates, like 01.12.-26.12. (empty: all year)"
+    yearly: "Repeat the dates every year"
+    day: "{day}"
+    time: "Only at these hours, like 18:00-23:00 (empty: all day)"
+    now: "<white>Right now: <#00B0FF>{state} <gray>(objects: {count})"
+    clock: "<gray>Server time: <white>{day} {date} {time}"
+    hint: "<gray>All conditions you set must fit. Checked every minute."
+    saved: "<#55FF55>Saved. Right now: {state}"
+    bad-dates: "<#FF5555>{value} is not a date range. Write it like 01.12.-26.12."
+    bad-time: "<#FF5555>{value} is not a time range. Write it like 18:00-23:00."
+    no-group: "<#FF5555>Choose a group first, then save."
+    states:
+      "off": "hidden, turned off"
+      shown: "shown"
+      timed-shown: "shown, on a schedule"
+      timed-hidden: "hidden until the schedule fits"
+  weekdays:
+    monday: "Monday"
+    tuesday: "Tuesday"
+    wednesday: "Wednesday"
+    thursday: "Thursday"
+    friday: "Friday"
+    saturday: "Saturday"
+    sunday: "Sunday"
   list:
     option: "<white>{label} <gray>({count})"
     sort: "<white>Sort: <gray>{sort}"
@@ -860,6 +915,7 @@ dialog:
     partner: "Edit {partner}"
     reactionsat: "Reactions at {partner}"
     emotenear: "Emote when near"
+    groupvisible: "Shown when..."
     rigon: "Rig: turn on"
     attachsave: "Save"
     lines: "Line by line: {label}"

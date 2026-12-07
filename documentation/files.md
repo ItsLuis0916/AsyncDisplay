@@ -12,6 +12,7 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `messages.yml` | All messages | `/display reload` |
 | `gui/hologram.yml` | Dialog layout, labels, icons and tooltips | `/display reload` |
 | `gui/editor.yml` | Editor tool names and lore | `/display reload` |
+| `groups.yml` | Groups that are hidden or on a schedule, see [Show a group only at set times](editor.md#show-a-group-only-at-set-times) | Read again within a minute |
 | `seats.yml` | Stairs and slabs made sittable | `/display seat` or `/display reload` |
 | `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
 | `stats/` | Look and click [statistics](statistics.md), one file per day and `total.yml` | Written by the plugin |

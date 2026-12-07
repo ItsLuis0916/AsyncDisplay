@@ -98,6 +98,48 @@ your player, not in the object file, so starring something is not a change and n
 `type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat,
 `/display search <text>` is short for `/display list all <text>`.
 
+### Show a group only at set times
+
+A whole group can be turned off, or shown only on some dates, weekdays or hours, for example Christmas decorations from
+01.12. to 26.12. every year, or a market NPC only on weekends. On an object's **Group** page, **Shown when...** opens
+these settings for its group:
+
+- **Shown**: off hides the group for everyone, whatever the schedule says.
+- **Dates**: `01.12.-26.12.`, a single day `24.12.`, or with years `20.12.2026-06.01.2027`. Ranges over New Year work.
+  **Repeat every year** ignores the year; dates with a year are used once.
+- **Weekdays**: one switch per day. All on means every day.
+- **Hours**: `18:00-23:00`, also over midnight (`22:00-02:00`). Server time, the page shows the current one.
+
+Every condition you set must fit; an empty one always fits. Hidden objects are gone for all players: no packets, no
+reactions, no clicks, no seats. They stay in the list and can be edited. The schedule is checked every minute, a change
+on the page applies at once. In the list a hidden group says **hidden**, a group with a schedule that is shown right now
+says **on a schedule**.
+
+The same from chat or the console:
+
+| Command | Does |
+|---|---|
+| `/display group-visible <group>` | Tells whether the group is shown now, and its schedule |
+| `/display group-visible <group> on\|off` | Shows or hides it |
+| `/display group-visible <group> schedule` | Opens the page (console: same as without `schedule`) |
+| `/display group-visible <group> schedule dates 01.12.-26.12. [once]` | Sets the dates, `once` for one time only |
+| `/display group-visible <group> schedule days sat,sun` | Sets the weekdays (`mon` to `sun`) |
+| `/display group-visible <group> schedule time 18:00-23:00` | Sets the hours |
+| `/display group-visible <group> schedule dates\|days\|time all` | Drops one condition, `schedule clear` drops all |
+
+Saved in `groups.yml`, one entry per group that is not simply shown. You can edit the file by hand; it is read again
+within a minute.
+
+```yaml
+christmas:
+  visible: true
+  schedule:
+    dates: 01.12.-26.12.
+    yearly: true
+    days: [ SATURDAY, SUNDAY ]
+    time: 18:00-23:00
+```
+
 ### Edit several objects together
 
 The selection belongs to you and lasts until you log out. There are three ways to fill it:

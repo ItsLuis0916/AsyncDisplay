@@ -314,13 +314,13 @@ final class NpcEngine {
 
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            DisplayObject object = store.get(entry.getKey());
+            DisplayObject object = store.visible(entry.getKey());
             if (object != null && object.type() == ObjectType.NPC) continue;
             drop(entry.getValue());
             iterator.remove();
         }
 
-        for (DisplayObject object : store.all()) {
+        for (DisplayObject object : store.visible()) {
             if (object.type() != ObjectType.NPC) continue;
             try {
                 update(object, previews.get(object.name()), online, now, rangeTick);

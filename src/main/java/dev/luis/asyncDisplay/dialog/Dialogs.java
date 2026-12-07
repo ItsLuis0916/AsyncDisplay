@@ -1,6 +1,14 @@
 package dev.luis.asyncDisplay.dialog;
 
 import dev.luis.asyncDisplay.stats.ObjectStats;
+import dev.luis.asyncDisplay.object.GroupSchedule;
+import dev.luis.asyncDisplay.object.GroupVisibility;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.EnumSet;
 import org.bukkit.inventory.meta.SkullMeta;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.destroystokyo.paper.profile.PlayerProfile;
@@ -120,6 +128,7 @@ public final class Dialogs implements Listener {
 
     private final JavaPlugin plugin;
     private ObjectStats stats;
+    private GroupVisibility groups;
     private final Supplier<Settings> settings;
     private final Supplier<Messages> messages;
     private final Supplier<Messages> forms;
@@ -190,6 +199,14 @@ public final class Dialogs implements Listener {
 
     public void stats(ObjectStats stats) {
         this.stats = stats;
+    }
+
+    public void groups(GroupVisibility groups) {
+        this.groups = groups;
+    }
+
+    public void groupVisible(Player player, String group) {
+        render(player, new Page(null, Page.GROUP_VISIBLE, group, false, 0, null));
     }
 
     public void open(Player player, String object) {
@@ -304,6 +321,7 @@ public final class Dialogs implements Listener {
             case Page.SELECTION_EDIT -> showSelectionEdit(player, page, status);
             case Page.SELECTION_DELETE -> confirmSelectionDelete(player, page, status);
             case Page.ATTACH_PICK -> showAttachPick(player, page, status);
+            case Page.GROUP_VISIBLE -> showGroupVisible(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -682,7 +700,88 @@ public final class Dialogs implements Listener {
 
     private String groupLabel(String group) {
         if (group.equals(ObjectList.FAVORITES)) return messages.get().raw("dialog.group.favorites");
-        return group.isEmpty() ? messages.get().raw("dialog.group.none") : group;
+        if (group.isEmpty()) return messages.get().raw("dialog.group.none");
+        if (groups == null || groups.rule(group).plain()) return group;
+        return Messages.fill(messages.get().raw(groups.hidden(group) ? "dialog.group.hidden" : "dialog.group.timed"),
+                "group", group);
+    }
+
+    private void showGroupVisible(Player player, Page page, Component status) {
+        String group = page.path();
+        GroupVisibility.Rule rule = groups.rule(group);
+        GroupSchedule schedule = rule.schedule();
+        int width = settings.get().dialogWidth();
+        long count = service.store().all().stream().filter(object -> Groups.of(object.config()).equals(group)).count();
+        List<DialogInput> inputs = new ArrayList<>();
+        inputs.add(DialogInput.bool("visible", messages.get().text("dialog.groupvisible.visible"))
+                .initial(rule.visible()).build());
+        inputs.add(DialogInput.text("dates", messages.get().text("dialog.groupvisible.dates")).width(width)
+                .initial(schedule.datesText()).build());
+        inputs.add(DialogInput.bool("yearly", messages.get().text("dialog.groupvisible.yearly"))
+                .initial(schedule.from() == null || schedule.yearly()).build());
+        for (DayOfWeek day : DayOfWeek.values()) {
+            inputs.add(DialogInput.bool(dayKey(day), messages.get().text("dialog.groupvisible.day",
+                            "day", messages.get().raw("dialog.weekdays." + dayKey(day))))
+                    .initial(schedule.days().isEmpty() || schedule.days().contains(day)).build());
+        }
+        inputs.add(DialogInput.text("time", messages.get().text("dialog.groupvisible.time")).width(width)
+                .initial(schedule.timesText()).build());
+
+        List<ActionButton> buttons = List.of(button(player, label("save"),
+                tip("button.groupvisible-save", "group", group), view -> {
+            String dates = text(view, "dates").trim();
+            String time = text(view, "time").trim();
+            LocalDate[] range = dates.isEmpty() ? null : GroupSchedule.parseDates(dates, LocalDate.now().getYear());
+            LocalTime[] hours = time.isEmpty() ? null : GroupSchedule.parseTimes(time);
+            if (!dates.isEmpty() && range == null) {
+                render(player, page, messages.get().text("dialog.groupvisible.bad-dates",
+                        "value", StateLine.escape(dates)));
+                return;
+            }
+            if (!time.isEmpty() && hours == null) {
+                render(player, page, messages.get().text("dialog.groupvisible.bad-time",
+                        "value", StateLine.escape(time)));
+                return;
+            }
+            Set<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
+            for (DayOfWeek day : DayOfWeek.values()) {
+                if (Boolean.TRUE.equals(view.getBoolean(dayKey(day)))) days.add(day);
+            }
+            if (days.size() == DayOfWeek.values().length) days.clear();
+            Boolean visible = view.getBoolean("visible");
+            Boolean yearly = view.getBoolean("yearly");
+            boolean every = !Boolean.FALSE.equals(yearly) && !GroupSchedule.hasYear(dates);
+            GroupSchedule next = GroupSchedule.NONE.dates(range, every).days(days).times(hours);
+            groups.set(group, new GroupVisibility.Rule(!Boolean.FALSE.equals(visible), next));
+            Bukkit.getAsyncScheduler().runNow(plugin, task -> groups.save());
+            render(player, page, messages.get().text("dialog.groupvisible.saved",
+                    "state", StateLine.escape(visibilityState(group))));
+        }));
+
+        LocalDateTime now = LocalDateTime.now();
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, width));
+        body.add(DialogBody.plainMessage(joined(List.of(
+                messages.get().text("dialog.groupvisible.now", "state", StateLine.escape(visibilityState(group)),
+                        "count", String.valueOf(count)),
+                messages.get().text("dialog.groupvisible.clock",
+                        "day", messages.get().raw("dialog.weekdays." + dayKey(now.getDayOfWeek())),
+                        "date", now.format(DateTimeFormatter.ofPattern("dd.MM.", Locale.ROOT)),
+                        "time", now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))),
+                messages.get().text("dialog.groupvisible.hint"))), width));
+        send(player, page, iconed("form.group", messages.get().text("dialog.groupvisible.title", "group", group)),
+                body, inputs, buttons);
+    }
+
+    private String visibilityState(String group) {
+        GroupVisibility.Rule rule = groups.rule(group);
+        String key = !rule.visible() ? "off" : rule.schedule().empty() ? "shown"
+                : groups.hidden(group) ? "timed-hidden" : "timed-shown";
+        return messages.get().raw("dialog.groupvisible.states." + key);
+    }
+
+    private static String dayKey(DayOfWeek day) {
+        return day.name().toLowerCase(Locale.ROOT);
     }
 
     private ObjectList.View view(Player player) {
@@ -1529,6 +1628,12 @@ public final class Dialogs implements Listener {
         return switch (action) {
             case "grab" -> save(player, page, label, tooltip, fields, saved -> editor.grab(player, name));
             case "emotenear" -> save(player, page, label, tooltip, fields, saved -> emoteNear(player, page));
+            case "groupvisible" -> save(player, page, label, tooltip, fields, saved -> {
+                DisplayObject found = service.store().get(name);
+                String group = found == null ? "" : Groups.of(found.config());
+                if (group.isEmpty()) render(player, page, messages.get().text("dialog.groupvisible.no-group"));
+                else render(player, Page.push(page, new Page(null, Page.GROUP_VISIBLE, group, false, 0, null)));
+            });
             case "movehere" -> button(player, label, tooltip, view -> {
                 DisplayObject found = service.store().get(name);
                 if (found == null) {

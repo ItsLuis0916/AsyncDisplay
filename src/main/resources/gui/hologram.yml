@@ -120,6 +120,7 @@ symbols:
     partner: "<sprite:items:item/lead>"
     reactionsat: "<sprite:items:item/heart_of_the_sea>"
     emotenear: "<sprite:items:item/heart_of_the_sea>"
+    groupvisible: "<sprite:blocks:block/redstone_lamp_on>"
     rigon: "<sprite:items:item/bone>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
@@ -445,6 +446,12 @@ tooltips:
     emotenear:
       - "<gray>Adds the reaction Comes near ▷ Emote"
       - "<gray>Then pick the emote and save"
+    groupvisible:
+      - "<gray>Turn the whole group off, or show it"
+      - "<gray>only on some dates, weekdays or hours"
+    groupvisible-save:
+      - "<gray>Applies to every object in {group}"
+      - "<gray>Hidden objects are gone for all players"
     rigon:
       - "<gray>Turns on the rig for {name}"
       - "<gray>All emotes then play fully"
@@ -740,6 +747,7 @@ screens:
       - "<gray>Groups sort the object list. Attached holograms follow their NPC or model."
     fields:
       - { key: group, type: group, label: "Group" }
+    actions: [ groupvisible ]
 
   attach:
     title: "<#00B0FF>{name} <gray>▷ Follows"

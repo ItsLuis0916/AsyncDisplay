@@ -12,6 +12,7 @@ import dev.luis.asyncDisplay.config.YamlMerge;
 import dev.luis.asyncDisplay.rig.MineSkinKey;
 import dev.luis.asyncDisplay.stats.ObjectStats;
 import dev.luis.asyncDisplay.stats.StatsSettings;
+import dev.luis.asyncDisplay.object.GroupVisibility;
 import java.time.Clock;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickGate;
@@ -134,6 +135,8 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile StatsSettings statsSettings;
     private ObjectStats stats;
     private ScheduledTask statsSaver;
+    private GroupVisibility groups;
+    private ScheduledTask groupCheck;
 
     private static final String SPAWN_TEMPLATE = "templates/npc/spawn-npc.yml";
     private static final String SHIPPED = ".shipped";
@@ -170,6 +173,11 @@ public final class Main extends JavaPlugin implements Listener {
             throw new UncheckedIOException(exception);
         }
         service = new ObjectService(this, store, () -> messages, () -> check);
+        groups = new GroupVisibility(getDataFolder().toPath().resolve("groups.yml"), Clock.systemDefaultZone(),
+                reason -> getLogger().warning(Messages.fill(messages.raw("log.groups-failed"), "reason", reason)),
+                store::visibility);
+        groups.load();
+        groups.refresh();
         service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
         actions = new Actions(this, () -> settings);
         getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
@@ -185,6 +193,7 @@ public final class Main extends JavaPlugin implements Listener {
                 templates, () -> spawnTemplate, () -> symbolLibrary, () -> skins, selection);
         editor.dialogs(dialogs);
         dialogs.stats(stats);
+        dialogs.groups(groups);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
         capture = new Capture(this, () -> settings, () -> messages, service, library);
@@ -247,6 +256,8 @@ public final class Main extends JavaPlugin implements Listener {
         grabber.clear();
         Map<String, YamlMerge.Broken> broken = load();
         seats.blocks().load();
+        groups.load();
+        groups.refresh();
         service.poll();
         templates.reload();
         library.clear();
@@ -388,6 +399,10 @@ public final class Main extends JavaPlugin implements Listener {
         long save = statsSettings.saveSeconds();
         statsSaver = getServer().getAsyncScheduler().runAtFixedRate(this, task -> stats.flush(), save, save,
                 TimeUnit.SECONDS);
+        groupCheck = getServer().getAsyncScheduler().runAtFixedRate(this, task -> {
+            groups.reloadIfChanged();
+            groups.refresh();
+        }, 60L, 60L, TimeUnit.SECONDS);
     }
 
     private void stop() {
@@ -395,6 +410,7 @@ public final class Main extends JavaPlugin implements Listener {
         if (watcher != null) watcher.cancel();
         if (statsSaver != null) statsSaver.cancel();
         if (stats != null) stats.flush();
+        if (groupCheck != null) groupCheck.cancel();
         if (folderWatch != null) folderWatch.close();
         if (engine != null) engine.shutdown();
         ticking.set(false);
@@ -533,6 +549,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public ObjectStats stats() {
         return stats;
+    }
+
+    public GroupVisibility groups() {
+        return groups;
     }
 
     public HologramEngine engine() {
