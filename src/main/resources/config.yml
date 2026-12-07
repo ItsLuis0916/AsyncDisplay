@@ -588,6 +588,7 @@ dialog:
     chat-per-page: 10
   callback-minutes: 30
   edit-radius: 8
+  emote-near: wave
   max-inputs: 12
 
 defaults:

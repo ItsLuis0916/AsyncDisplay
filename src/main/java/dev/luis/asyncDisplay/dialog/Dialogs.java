@@ -150,6 +150,8 @@ public final class Dialogs implements Listener {
     private static final String EMOTE_PREVIEW = "emote";
     private static final String ATTACH_FORM = "attach";
     private static final String REACTIONS_FORM = "reactions";
+    private static final String REACTION_FORM = "reaction";
+    private static final String REACTION_CONTENT_FORM = "reactioneffect";
     private static final String NO_TARGET = "-";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
@@ -1417,6 +1419,7 @@ public final class Dialogs implements Listener {
         Component tooltip = tip("button." + action, facts(player, name));
         return switch (action) {
             case "grab" -> save(player, page, label, tooltip, fields, saved -> editor.grab(player, name));
+            case "emotenear" -> save(player, page, label, tooltip, fields, saved -> emoteNear(player, page));
             case "movehere" -> button(player, label, tooltip, view -> {
                 DisplayObject found = service.store().get(name);
                 if (found == null) {
@@ -1784,13 +1787,14 @@ public final class Dialogs implements Listener {
                 saved -> render(player, Page.push(page, new Page(name, Page.ATTACH_PICK, "", false, 0, null)), saved)));
     }
 
-    private double head(String name) {
-        Target live = engine.get().target(name);
-        Position at = engine.get().position(name);
-        if (live != null && at != null) return live.box().getMaxY() - at.y();
-        DisplayObject object = service.store().get(name);
+    private double head(String target) {
+        Target live = engine.get().target(target);
+        Position at = engine.get().position(target);
+        double name = engine.get().nameTop(target);
+        if (live != null && at != null) return Math.max(live.box().getMaxY() - at.y(), name);
+        DisplayObject object = service.store().get(target);
         double scale = object == null ? 1.0D : object.config().getDouble("style.scale", 1.0D);
-        return plugin.getConfig().getDouble("dialog.attach.head-fallback", 1.8D) * scale;
+        return Math.max(plugin.getConfig().getDouble("dialog.attach.head-fallback", 1.8D) * scale, name);
     }
 
     private double gap() {
@@ -2026,6 +2030,11 @@ public final class Dialogs implements Listener {
             marks |= fallback;
             buttons.add(emotePickButton(player, page, emote, fallback, spawn, width));
         }
+        if (marks && !spawn && human(object) && !object.config().getBoolean("rig.enabled", false)
+                && !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank()) {
+            buttons.add(button(player, label("rigon"), width, tip("button.rigon", "name", page.object()),
+                    view -> turnRigOn(player, page)));
+        }
 
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
@@ -2077,6 +2086,41 @@ public final class Dialogs implements Listener {
                     }
                     render(player, page, status);
                 });
+    }
+
+    private void emoteNear(Player player, Page page) {
+        String name = page.object();
+        DisplayObject object = service.store().get(name);
+        if (object == null) {
+            show(player, page, null);
+            return;
+        }
+        int index = object.config().getMapList(Reaction.KEY).size();
+        String first = plugin.getConfig().getString("dialog.emote-near", "wave");
+        change(player, page, config -> {
+            List<Map<?, ?>> reactions = new ArrayList<>(config.getMapList(Reaction.KEY));
+            Map<String, Object> near = new LinkedHashMap<>();
+            near.put("trigger", "NEAR");
+            near.put("effect", "EMOTE");
+            near.put("value", first);
+            reactions.add(near);
+            config.set(Reaction.KEY, reactions);
+        }, (result, status) -> {
+            if (result != ObjectStore.Result.OK) {
+                show(player, page, status);
+                return;
+            }
+            String path = YamlPaths.join(Reaction.KEY, String.valueOf(index));
+            Page list = Page.push(page, new Page(name, REACTIONS_FORM, "", false, 0, null));
+            Page item = Page.push(list, new Page(name, REACTION_FORM, path, true, 0, null));
+            Page content = Page.push(item, new Page(name, REACTION_CONTENT_FORM, path, false, 0, null));
+            openEmotes(player, content, YamlPaths.join(path, "value"), EmotePicker.Mode.REACTION, first);
+        });
+    }
+
+    private void turnRigOn(Player player, Page page) {
+        change(player, page, config -> config.set("rig.enabled", true), (result, status) -> render(player, page,
+                result == ObjectStore.Result.OK ? messages.get().text("dialog.emotes.rig-on") : status));
     }
 
     private void useEmote(Player player, Page page) {

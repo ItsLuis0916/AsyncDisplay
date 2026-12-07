@@ -198,8 +198,8 @@ what it does and how it plays without a rig.
 
 - A click plays the emote on that NPC, only for you. Nothing is saved yet.
 - **Use** puts the emote into the form and goes back. Everything else you typed there stays, press Save to keep it.
-- On an NPC without a rig, emotes marked ◇ only play as a simpler move (for example a swing). Turn on the rig for the
-  full clip.
+- On an NPC without a rig, emotes marked ◇ only play as a simpler move (for example a swing). **Rig: turn on** right
+  there switches the rig on (needs the MineSkin key); the NPC changes after a few seconds.
 - On the spawn NPC page there is no NPC yet, so a click only picks the emote.
 
 To just watch an emote once, use `/display emote <npc> <emote>`.
