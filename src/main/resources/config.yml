@@ -604,6 +604,7 @@ dialog:
     height-range: [ -100, 400, 10 ]
     within-range: [ 0, 32, 1 ]
   close-delay-ticks: 4
+  effect-preview-ticks: 80
   input-width: 300
   button-width: 150
   columns: 2

@@ -243,7 +243,8 @@ text:
   - "<fx:counter:1800><#99FC00>Counter 12,500 coins"
 ```
 
-Effects start again with every frame, only change text when a step changes, and play only while a player is within
+Plain `text:` without frames and pages shows `animation.text-effect` and row effects as well: the text then counts as one
+frame that never changes. Effects start again with every frame, only change text when a step changes, and play only while a player is within
 `text-effects.animate-distance` (32); farther away the row stands still. Effects work on rows without placeholders; a placeholder in another row of the
 same board is fine.
 

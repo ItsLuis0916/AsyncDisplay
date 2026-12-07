@@ -1328,6 +1328,16 @@ public final class HologramEngine implements Stage {
         return true;
     }
 
+    public synchronized boolean replayEffect(String name) {
+        Live entry = live.get(name);
+        if (entry == null) return false;
+        long now = System.currentTimeMillis();
+        renderer.replay(name, now);
+        renderer.replay(name + BEDROCK_SUFFIX, now);
+        entry.dirty = true;
+        return true;
+    }
+
     public synchronized NpcStats npcStats() {
         NpcEngine.Stats stats = npcs.stats();
         return new NpcStats(stats.npcs(), stats.viewers(), stats.rigs(), stats.rigViewers(), stats.rigParts(),

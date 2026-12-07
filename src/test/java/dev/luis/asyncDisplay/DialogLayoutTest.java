@@ -53,7 +53,7 @@ class DialogLayoutTest {
             Set.of("form.animation", "form.modelanimation"), Set.of("form.npcactions", "form.interactive"),
             Set.of("form.hover", "form.linehover", "form.menuhover"), Set.of("form.timing", "form.reactiontiming"),
             Set.of("trigger.LOOK", "emote.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
-            Set.of("button.remove", "button.removepoint"),
+            Set.of("button.remove", "button.removepoint"), Set.of("button.spawn", "button.newnpc"),
             Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
             Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"),

@@ -52,11 +52,16 @@ editor:
 
 `/display` without arguments opens the main menu: buttons for holograms, NPCs and models with their counts,
 **Nearby**, **Search** and **New object**. From there you can create objects, switch the editor mode, change editor
-settings and open any object. `/display edit` without a name opens the object you look at, or else the nearest one
+settings and open any object. **Packs** lists the saved packs, a click places one in front of you (see
+[Packs](packs.md)); **Statistics** shows the most looked at objects of the last 7 days, a click opens one (see
+[Statistics](statistics.md)). The NPC list (`/npc`) starts with **New NPC**, which opens the NPC assistant. `/display edit` without a name opens the object you look at, or else the nearest one
 within `dialog.edit-radius` (8) blocks. An object's dialog links to its pages (text, style, position, animation,
 reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has
 a hover tooltip with what it does and the current value. The **Text** and **Pages** pages of a text hologram link straight
-to its **Text effect** (typewriter, rainbow and the others). The **Style** page of an item or block hides the fields that
+to its **Text effect** (typewriter, rainbow and the others). **Play effect** there saves, hides the menu for
+`dialog.effect-preview-ticks` (80) so you see the effect from its start, then opens the page again; **Play sound** only
+plays the typed sound. **Click hint** (the text above the hotbar while a player looks at a clickable object) sits next
+to **Reactions** on the first page of holograms, NPCs and models. The **Style** page of an item or block hides the fields that
 only change text (alignment, wrapping, text opacity and shadow, background).
 
 New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
@@ -73,7 +78,8 @@ to* the view distance (an object without its own value uses `render.default-view
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
 opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
-not saved is discarded. Results of a search go back to the list the search started from, with its filter.
+not saved is discarded. After **Save** on a sub page the exit button turns into **Done**: it and Esc close the menu
+and take you back to the game, **Back: ...** stays as a button next to Save. Results of a search go back to the list the search started from, with its filter.
 **Previous page** and **Next page** only show where there is a page to go to.
 
 ### Object list, groups and favourites
@@ -89,9 +95,12 @@ everything attached to it follows in the same step (one `/display undo` takes it
 As soon as one group exists, the list shows a row per group with the number of objects. In a list of one type
 (holograms, NPCs) a row says `(2 of 4)` when the group also holds objects of other types. A group row always starts a new
 line of the list and takes the whole line, its objects follow below it. Click a row to open or close it. Long names are cut at the end.
-Groups start closed, **No group** comes last and starts open. **Favourite** on an object's page puts it into the
-**Favourites** row at the top of your list. Favourites belong to you, other admins keep their own (they are stored on
-your player, not in the object file, so starring something is not a change and never lands in the undo history).
+Groups start closed, **No group** comes last and starts open. Every named group row has **Shown when...** next to it,
+the group's schedule; it is there also while the group is hidden, so a hidden group comes back from the list.
+**Add to favourites** on an object's page puts it into the **Favourites** row at the top of your list, **Remove from
+favourites** takes it out. New objects are never favourites. Favourites belong to you, other admins keep their own
+(they are stored on your player by name, not in the object file, so starring something is not a change and never lands
+in the undo history; an object made later under a starred name shows the star again).
 
 **Search** matches every word against the name, the group, the type (`npc`, `hologram`, `model`, and `text`, `item` or
 `block` for holograms) and the text. `group:shop` shows only that group, `group:none` the objects without a group,
@@ -149,7 +158,8 @@ The selection belongs to you and lasts until you log out. There are three ways t
   is closed. A list without groups, such as search results, starts with **All results**. Ticking ends when you leave
   the list (search included).
 - In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at. Chat confirms it
-  with the new count (*Selected npc_shop (4 selected)*).
+  with the new count (*Selected npc_shop (4 selected)*). When you switch editor mode on while objects are still
+  selected from before, chat says how many, with a click that clears them.
 - `/display select <name>`, `/display select group:<name>`.
 
 Selected objects glow yellow (`editor.highlight.selection-color`), only for you, also outside editor mode and also while

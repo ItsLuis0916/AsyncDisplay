@@ -122,6 +122,8 @@ public final class EditorMode implements Listener {
         session.task = player.getScheduler().runAtFixedRate(plugin, task -> tick(player, session),
                 () -> sessions.remove(uuid, session), 1L, 1L);
         messages.get().send(player, "editor.entered");
+        int kept = dialogs == null ? 0 : dialogs.selectedCount(player);
+        if (kept > 0) messages.get().send(player, "editor.selection-kept", "count", String.valueOf(kept));
         return true;
     }
 

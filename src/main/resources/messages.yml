@@ -241,12 +241,12 @@ group:
 stats:
   disabled: "{prefix}<#FF0000>Statistics are off. Turn them on with stats.enabled in config.yml."
   empty: "{prefix}Nobody has looked at or clicked an object yet."
-  top-header: "{prefix}Most seen objects in the last 7 days <gray>(click a name for details)"
-  top-entry: "<gray>{place}. <click:run_command:'/display stats {name}'><#00B0FF>{name}</click> <white>seen <#00B0FF>{looks}<white>, clicked <#00B0FF>{clicks}<white>, players <#00B0FF>{players}<white> <gray>({total} seen in total)"
+  top-header: "{prefix}Most looked at in the last 7 days <gray>(click a name for details)"
+  top-entry: "<gray>{place}. <click:run_command:'/display stats {name}'><#00B0FF>{name}</click>  <white>Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}  <white>Players <#00B0FF>{players}  <gray>(all time: {total} looks)"
   header: "{prefix}Statistics of <#00B0FF>{name}"
   together: "<gray>Counted together with <white>{names}<gray>, they belong to one NPC or model."
-  period: "<white>{period}<gray>: <white>seen <#00B0FF>{looks}<white>, clicked <#00B0FF>{clicks}<white>, players <#00B0FF>{players}<white>"
-  hint: "<gray>Seen counts each time a player starts looking at it."
+  period: "<white>{period}<gray>:  <white>Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}  <white>Players <#00B0FF>{players}"
+  hint: "<gray>A look counts each time a player turns to it. A click counts on its own, also without a look first."
   periods:
     today: "Today"
     week: "Last 7 days"
@@ -353,6 +353,7 @@ undo:
 
 editor:
   entered: "{prefix}Editor mode on. Your inventory is saved."
+  selection-kept: "{prefix}<#00B0FF>{count} <white>objects are still selected from before, the wand adds to them. <click:run_command:'/display select clear'><hover:show_text:'/display select clear'><#00B0FF>Clear the selection</hover></click>"
   left: "{prefix}Editor mode off. Your inventory is back."
   recovered: "{prefix}Your inventory from the editor is back."
   save-failed: "{prefix}<#FF0000>Could not save your inventory. Editor mode stays off."
@@ -384,7 +385,19 @@ redo:
   conflict: "{prefix}<#FF0000>{name} was changed again in the same places. Nothing redone, the step is dropped."
 
 dialog:
-  stats: "<sprite:items:item/spyglass> <white>Last 7 days: seen <#00B0FF>{looks}<white>, clicked <#00B0FF>{clicks}<white>, players <#00B0FF>{players}<white> <gray>({total} seen in total)"
+  stats: "<sprite:items:item/spyglass> <white>Last 7 days  Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}  <white>Players <#00B0FF>{players}"
+  packs:
+    title: "<#00B0FF>Packs"
+    intro: "<gray>{count} packs in the {folder} folder. Click one to place it in front of you. Save a pack with Save group as pack in the list."
+    empty: "<gray>No packs yet. Open a group in the list and press Save group as pack. Packs from others go into plugins/AsyncDisplay/{folder}."
+    entry: "<white>{file}"
+    failed: "<#FF5555>{file} was not placed, the chat says why."
+  ranking:
+    title: "<#00B0FF>Statistics"
+    intro: "<gray>Most looked at in the last 7 days. A look counts each time a player turns to the object, a click counts on its own."
+    empty: "<gray>Nobody has looked at or clicked an object yet."
+    disabled: "<gray>Statistics are off on this server. An admin can turn them on in the config."
+    entry: "<white>{place}. <#00B0FF>{name}  <white>Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}"
   home:
     title: "<#00B0FF>AsyncDisplay"
     count: "<gray>{count} objects on this server"
@@ -806,6 +819,7 @@ dialog:
       wide: "Wide"
       slim: "Slim"
     item-transform:
+      none: "Normal"
       ground: "On the ground"
       fixed: "Item frame"
       gui: "Inventory icon"
@@ -965,6 +979,7 @@ dialog:
     type: "Type"
     back: "Back"
     close: "Close"
+    done: "Done"
     save: "Save"
     objects: "Main menu"
     refresh: "Refresh"
@@ -979,6 +994,7 @@ dialog:
     duplicate: "Duplicate"
     undo: "Undo"
     play: "Play transition"
+    playeffect: "Play effect"
     fromhand: "From hand"
     trigger: "Play animation"
     copyequipment: "Copy my equipment"
@@ -1005,9 +1021,10 @@ dialog:
     restore: "Restore"
     copystyle: "Copy to..."
     copyrun: "Copy"
-    playsound: "Play"
+    playsound: "Play sound"
     skinpreview: "Preview skin"
     spawn: "Spawn NPC"
+    newnpc: "New NPC"
     spawncreate: "Create"
     symbol: "Pick symbol"
     selectline: "Go to line"
@@ -1017,8 +1034,8 @@ dialog:
     filternpcs: "NPCs"
     filtermodels: "Models"
     filtermenus: "Menus"
-    favorite: "Favourite"
-    unfavorite: "Not favourite"
+    favorite: "Add to favourites"
+    unfavorite: "Remove from favourites"
     select: "Select several"
     selection: "Selected: {count}"
     together: "Edit together"
@@ -1030,6 +1047,8 @@ dialog:
     search: "Search"
     sort: "Sort"
     nearby: "Nearby"
+    packs: "Packs"
+    stats: "Statistics"
 
 npc-set-keys:
   - seat

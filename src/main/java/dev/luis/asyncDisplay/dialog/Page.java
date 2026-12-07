@@ -23,6 +23,8 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String SELECTION_DELETE = "@selectiondelete";
     public static final String ATTACH_PICK = "@attachpick";
     public static final String GROUP_VISIBLE = "@groupvisible";
+    public static final String PACKS = "@packs";
+    public static final String STATS = "@stats";
 
     public static boolean pinsSave(int inputs, int buttons) {
         return inputs > 0 && buttons == 1;

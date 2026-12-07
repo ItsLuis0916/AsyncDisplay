@@ -29,8 +29,9 @@ link. All objects of a pack have to be in the same world.
 
 ## Placing a pack
 
-`/display pack import <file> [here|original]` places the pack with its centre `packs.place-distance` (3) blocks in front
-of you, so nothing lands inside you.
+**Packs** in the main menu lists every pack in the `packs` folder; a click places it like `here` below and closes the
+menu. With no packs yet it says how to save one. `/display pack import <file> [here|original]` places the pack with its
+centre `packs.place-distance` (3) blocks in front of you, so nothing lands inside you.
 
 - `here` (the default) turns the whole pack with your view, in steps of `packs.turn-step` (90°): what faced the person
   who saved it now faces the way you look.

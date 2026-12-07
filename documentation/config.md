@@ -418,6 +418,7 @@ See [Editor](editor.md).
 | `menu-attach.ahead`, `menu-attach.height` | `1.3`, `1.2` | Start values in blocks of **In front of an NPC** on a [menu](menus.md#in-front-of-an-npc) |
 | `menu-attach.ahead-range`, `.height-range`, `.within-range` | `[0, 400, 10]`, `[-100, 400, 10]`, `[0, 32, 1]` | Slider ranges there: min, max, step (cm, cm, blocks) |
 | `close-delay-ticks` | `4` | Delay before a dialog is reopened or closed |
+| `effect-preview-ticks` | `80` | Play effect hides the menu this long so the text effect can be seen, then reopens it |
 | `input-width`, `button-width` | `300`, `150` | Widths in the dialogs |
 | `columns` | `2` | Button columns |
 | `multiline-height` | `100` | Height of multi-line fields |

@@ -94,7 +94,7 @@ public final class ObjectList {
     }
 
     public static final List<String> HOME =
-            List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor");
+            List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor", "packs", "stats");
 
     public static final String GROUP_TOKEN = "group:";
     public static final String TYPE_TOKEN = "type:";
