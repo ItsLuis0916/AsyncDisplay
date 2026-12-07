@@ -99,7 +99,8 @@ symbols:
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
-    preview: "<sprite:items:item/ender_pearl>"
+    emotes: "<sprite:items:item/ender_pearl>"
+    useemote: "<sprite:items:item/emerald>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"
@@ -120,6 +121,13 @@ symbols:
     search: "<sprite:items:item/echo_shard>"
     sort: "<sprite:items:item/hopper>"
     nearby: "<sprite:items:item/recovery_compass_00>"
+  emotegroup:
+    gestures: "<sprite:items:item/leather_helmet>"
+    dances: "<sprite:items:item/disc_fragment_5>"
+    sitting: "<sprite:items:item/campfire>"
+    tools: "<sprite:items:item/iron_pickaxe>"
+    posture: "<sprite:items:item/leather_chestplate>"
+    other: "<sprite:items:item/iron_hoe>"
   emote:
     wave: "<sprite:items:item/pink_dye>"
     swing: "<sprite:items:item/golden_sword>"
@@ -226,6 +234,13 @@ tooltips:
   removetemplate:
     - "<gray>Moves this template to the trash"
     - "<white>Reactions: <#00B0FF>{count}"
+  emotepick:
+    - "<gray>{about}"
+    - "<white>{rig}"
+    - "<gray>{click}"
+  emotegroup:
+    - "<gray>{about}"
+    - "<white>Emotes: <#00B0FF>{count}"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -328,9 +343,12 @@ tooltips:
       - "<gray>Moves the chosen line down"
     line-selectline:
       - "<gray>Opens the chosen line for typing"
-    preview:
-      - "<gray>Plays the chosen emote on this NPC, only for you"
-      - "<gray>Nothing is saved, your changes stay in the form"
+    emotes:
+      - "<gray>All emotes by kind, with a preview"
+      - "<gray>Your changes stay in the form"
+    useemote:
+      - "<gray>Puts {emote} into the form"
+      - "<gray>Save there to keep it"
     add:
       - "<gray>Adds a new entry"
       - "<white>Entries: <#00B0FF>{count}"
@@ -476,6 +494,14 @@ tooltips:
     static: "does not move"
     when: "who is around"
     cancel-on-end: "stops the wait"
+
+emote-groups:
+  - { key: gestures, label: "Gestures", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
+  - { key: dances, label: "Dances", about: "Dances, most of them loop", emotes: [ dance, floss, dab, running-man, griddy, shuffle ] }
+  - { key: sitting, label: "Sitting", about: "Sit, kneel and get up again", emotes: [ sit, sitting, sit-down, seated, stand-up, kneel ] }
+  - { key: tools, label: "With tools", about: "Work with a tool in the hand", emotes: [ swing, hammer, gavel, weigh, sweep ] }
+  - { key: posture, label: "Posture", about: "Standing, looking and moving", emotes: [ breathe, look-around, scout, sneak, jump, stretch, arms-crossed, lean ] }
+  - { key: other, label: "Own emotes", about: "Emotes this server added itself" }
 
 preview:
   text: "minecraft:name_tag"

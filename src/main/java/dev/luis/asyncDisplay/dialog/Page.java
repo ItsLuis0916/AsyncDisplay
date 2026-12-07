@@ -18,6 +18,7 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String COPY = "@copy";
     public static final String SPAWN = "@spawn";
     public static final String SYMBOLS = "@symbols";
+    public static final String EMOTES = "@emotes";
 
     public static boolean pinsSave(int inputs, int buttons) {
         return inputs > 0 && buttons == 1;

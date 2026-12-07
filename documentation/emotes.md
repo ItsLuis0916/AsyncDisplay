@@ -100,7 +100,8 @@ with arms (`npc.emotes.arm-entities`); `none` plays nothing.
 Forearms and shins are own bones (`right-forearm`, `left-forearm`, `right-shin`, `left-shin`), so arms bend at the
 elbow and legs at the knee.
 
-In the editor every page that picks an emote has a **Preview** button, see [Emote preview](editor.md#emote-preview).
+In the editor every page that picks an emote has a **Choose emote** button with all emotes by kind and a preview, see
+[Emote picker](editor.md#emote-picker).
 
 ## Chains, blending, facing
 
