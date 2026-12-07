@@ -74,3 +74,4 @@ Pull requests of this repository:
 | #14 | 2026-12-07 | Text effects when a page turns |
 | #15 | 2026-12-07 | Clearer selection and lists |
 | #16 | 2026-12-07 | Documentation pass and new GIFs |
+| #17 | 2026-12-08 | Developer API, per-player undo, action bar hints, countdowns, statistics, group schedules, packs, image and QR holograms, 3D menus, newcomer fixes |
