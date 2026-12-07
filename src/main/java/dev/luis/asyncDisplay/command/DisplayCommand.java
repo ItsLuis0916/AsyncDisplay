@@ -53,7 +53,7 @@ public final class DisplayCommand implements TabExecutor {
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
                     "group");
-    private static final List<String> CONTENTS = List.of("text", "item", "block", "image", "npc");
+    private static final List<String> CONTENTS = List.of("text", "item", "block", "image", "npc", "menu");
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
@@ -143,6 +143,8 @@ public final class DisplayCommand implements TabExecutor {
                 if (content.equals("npc")) {
                     String entity = args.length > 3 ? args[3].toLowerCase(Locale.ROOT) : null;
                     service.createNpc(sender, name, entity, dialogs.inFront(player), null);
+                } else if (content.equals("menu")) {
+                    service.createMenu(sender, name, dialogs.inFront(player), null);
                 } else {
                     service.create(sender, name, content.toUpperCase(Locale.ROOT), dialogs.inFront(player), null);
                 }

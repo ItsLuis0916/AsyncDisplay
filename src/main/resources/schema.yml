@@ -1,5 +1,16 @@
 types:
   number:
+    - menu.spacing
+    - menu.row-spacing
+    - menu.list-width
+    - menu.list-row-height
+    - menu.icon-size
+    - menu.label-size
+    - menu.text-size
+    - menu.title-size
+    - menu.show-within
+    - menu.reach
+    - menu.hover.scale
     - position.x
     - position.y
     - position.z
@@ -88,8 +99,13 @@ types:
     - animation.text-effect.width
     - animation.text-effect.duration-millis
     - animation.text-effect.gap
+    - menu.columns
+    - menu.switch-millis
+    - menu.click-cooldown-millis
+    - menu.hover.millis
   bool:
     - image.dither
+    - menu.back.auto
     - reactions.*.cancel-on-end
     - hint.enabled
     - countdowns.*.zeros
@@ -143,6 +159,20 @@ types:
     - image.file
     - image.url
     - image.qr
+    - menu.start
+    - menu.back.text
+    - menu.hover.glow
+    - menu.hover.color
+    - menu.sounds.hover
+    - menu.sounds.click
+    - menu.sounds.page
+    - menu.pages.*.title
+    - menu.pages.*.buttons.*.label
+    - menu.pages.*.buttons.*.hover-label
+    - menu.pages.*.buttons.*.value
+    - menu.pages.*.buttons.*.if
+    - menu.pages.*.buttons.*.also
+    - menu.pages.*.buttons.*.also.*
     - reactions.*.value
     - reactions.*.value.*
     - pages.*
@@ -191,6 +221,7 @@ types:
     - animation.interactive.pages.*.lines.*.click
     - animation.interactive.pages.*.lines.*.hover-group
   item:
+    - menu.pages.*.buttons.*.item
     - item
     - equipment.main-hand
     - equipment.off-hand
@@ -199,12 +230,14 @@ types:
     - equipment.leggings
     - equipment.boots
   block:
+    - menu.pages.*.buttons.*.block
     - block
   model:
     - model
   glow:
     - reactions.*.color
   color:
+    - menu.button-background
     - style.background
     - animation.text-effect.color
     - animation.text-effect.second-color
@@ -263,3 +296,9 @@ options:
     values: [NONE, BAR, DOTS]
   - keys: [animation.bar.grow]
     values: [RIGHT, LEFT, BOTH]
+  - keys: [menu.layout]
+    values: [GRID, LIST]
+  - keys: [menu.pages.*.buttons.*.kind]
+    values: [TEXT, ITEM, BLOCK]
+  - keys: [menu.pages.*.buttons.*.action]
+    values: [NONE, PAGE, BACK, COMMAND, CONSOLE, MESSAGE, SOUND, DIALOG, SERVER, TELEPORT, GIVE]

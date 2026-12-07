@@ -69,6 +69,18 @@ symbols:
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
     group: "<sprite:items:item/chest_minecart>"
+    menu: "<sprite:blocks:block/chiseled_bookshelf_occupied>"
+    menupages: "<sprite:items:item/book>"
+    menupage: "<sprite:items:item/paper>"
+    menubutton: "<sprite:blocks:block/target_top>"
+    menubuttonmore: "<sprite:items:item/white_bundle>"
+    menulayout: "<sprite:blocks:block/crafting_table_top>"
+    menusizes: "<sprite:items:item/turtle_scute>"
+    menuhover: "<sprite:items:item/spectral_arrow>"
+    menustyle: "<sprite:items:item/painting>"
+    menulook: "<sprite:items:item/glass_bottle>"
+    menuattach: "<sprite:items:item/lead>"
+    menusounds: "<sprite:items:item/music_disc_creator>"
   group:
     favorites: "<sprite:items:item/golden_carrot>"
     named: "<sprite:items:item/chest_minecart>"
@@ -141,6 +153,7 @@ symbols:
     filterholograms: "<sprite:items:item/oak_sign>"
     filternpcs: "<head:entity/player/wide/ari>"
     filtermodels: "<sprite:items:item/brush>"
+    filtermenus: "<sprite:blocks:block/chiseled_bookshelf_empty>"
     search: "<sprite:items:item/echo_shard>"
     sort: "<sprite:items:item/hopper>"
     nearby: "<sprite:items:item/recovery_compass_00>"
@@ -215,6 +228,7 @@ symbols:
     image: "<sprite:items:item/filled_map>"
     npc: "<head:entity/player/wide/steve>"
     model: "<sprite:items:item/armor_stand>"
+    menu: "<sprite:blocks:block/chiseled_bookshelf_occupied>"
 
 intros:
   selection:
@@ -305,6 +319,9 @@ tooltips:
       - "<white>Count: <#00B0FF>{count}"
     filtermodels:
       - "<gray>Lists all models"
+      - "<white>Count: <#00B0FF>{count}"
+    filtermenus:
+      - "<gray>Lists all menus"
       - "<white>Count: <#00B0FF>{count}"
     nearby:
       - "<gray>Lists objects close to you"
@@ -471,6 +488,9 @@ tooltips:
     attachsave:
       - "<gray>Saves who it follows and the height"
       - "<white>Follows now: <#00B0FF>{target}"
+    menuattach:
+      - "<gray>Puts the menu in front of the NPC or model"
+      - "<gray>on the side where you stand now"
     add:
       - "<gray>Adds a new entry"
       - "<white>Entries: <#00B0FF>{count}"
@@ -631,6 +651,15 @@ tooltips:
     reactioneffect: "What the reaction shows"
     reactionmotion: "Size, height, speed"
     reactiontiming: "Delay, duration, cooldown"
+    menupages: "Pages and their buttons"
+    menulayout: "Grid or list, columns, spacing"
+    menusizes: "Icons, labels, title"
+    menulook: "Backgrounds and the Back button"
+    menuhover: "What a looked at button does"
+    menustyle: "Size, facing, view distance"
+    menuattach: "Stand in front of an NPC"
+    menusounds: "Hover, click and page sounds"
+    menubuttonmore: "Hover label and more actions"
   fields:
     style-billboard: "turns to player"
     style-double-sided: "fixed facing only"
@@ -677,6 +706,7 @@ emote-groups:
   - { key: other, label: "Own emotes", about: "Emotes this server added itself" }
 
 preview:
+  menu: "minecraft:item_frame"
   text: "minecraft:name_tag"
   image: "minecraft:filled_map"
   npc: "minecraft:player_head"
@@ -1536,3 +1566,153 @@ screens:
       - { key: duration-millis, type: int, label: "Duration, 0 = automatic", default: 0, empty: 0, range: [ 0, 60, 0.5 ], unit: secs }
       - { key: cooldown-millis, type: int, label: "Cooldown", default: 0, empty: 0, range: [ 0, 600, 0.5 ], unit: secs }
       - { key: cancel-on-end, type: bool, label: "Cancel delay when it ends early", default: true, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE ] }
+
+  menu:
+    title: "<#00B0FF>{name}"
+    state:
+      - "<sprite:items:item/filled_map> <white>{world^}"
+      - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
+      - "<gray>Every player sees their own page. Look at a button and click it."
+    links:
+      - { label: "Pages and buttons", form: menupages }
+      - { label: "Layout", form: menulayout }
+      - { label: "Sizes", form: menusizes }
+      - { label: "Hover", form: menuhover }
+      - { label: "Style", form: menustyle }
+      - { label: "Colours and Back button", form: menulook }
+      - { label: "Sounds", form: menusounds }
+      - { label: "Position", form: position, free: true }
+    extra-links:
+      - { label: "In front of an NPC", form: menuattach }
+      - { label: "Group", form: group }
+    actions: [ grab, movehere, teleport, duplicate, versions, undo, favorite, delete ]
+    object-actions: [ center, editor ]
+
+  menupages:
+    title: "<#00B0FF>{name} <gray>▷ Pages"
+    state:
+      - "<sprite:items:item/book> <white>Pages <#00B0FF>{menu.pages#}  <white>First <#00B0FF>{menu.start^}"
+      - "<gray>A button opens another page with the click Open a page. Back goes one page back."
+    fields:
+      - { key: menu.start, type: option, menupages: true, label: "Players see this page first" }
+    list:
+      path: menu.pages
+      item: menupage
+      map: true
+      new:
+        title: "<white>New page"
+        buttons:
+          - { kind: TEXT, label: "<white>New button", action: NONE }
+
+  menupage:
+    title: "<#00B0FF>{name} <gray>▷ Page"
+    state:
+      - "<sprite:items:item/paper> <white>Buttons <#00B0FF>{buttons#}"
+      - "<gray>Buttons in this order: left to right, then the next row. Move up and down on a button page."
+    fields:
+      - { key: title, type: text, label: "Title above the buttons (empty = no title)" }
+    list:
+      path: buttons
+      item: menubutton
+      new: { kind: TEXT, label: "<white>New button", action: NONE }
+
+  menubutton:
+    title: "<#00B0FF>{name} <gray>▷ Button"
+    state:
+      - "<sprite:blocks:block/target_top> <white>{kind^|TEXT} <gray>▷ <#00B0FF>{action^|NONE}"
+      - "<gray>Pick what it shows and what a click does, save, then fill in the rest."
+    fields:
+      - { key: kind, type: option, label: "Shows", default: TEXT, options: [ TEXT, ITEM, BLOCK ] }
+      - { key: action, type: option, label: "A click", default: NONE, options: [ NONE, PAGE, BACK, COMMAND, CONSOLE, MESSAGE, SOUND, SERVER, TELEPORT, GIVE, DIALOG ] }
+      - { key: label, type: text, label: "Text of the button. Items and blocks show it below (empty = none)" }
+      - { key: item, type: text, label: "Item, like diamond_sword", format: id, kinds: [ ITEM ] }
+      - { key: block, type: text, label: "Block, like grass_block", format: id, kinds: [ BLOCK ] }
+      - { key: value, type: option, menupages: true, label: "Opens the page", actions: [ PAGE ] }
+      - { key: value, type: text, label: "Command, without the slash", actions: [ COMMAND, CONSOLE ] }
+      - { key: value, type: text, label: "Chat message, %player% works", actions: [ MESSAGE ] }
+      - { key: value, type: text, preview: sound, label: "Sound: key volume pitch", actions: [ SOUND ] }
+      - { key: value, type: text, label: "Teleport: world x y z, optional yaw pitch", actions: [ TELEPORT ] }
+      - { key: value, type: text, label: "Give: item amount name | lore | lore", actions: [ GIVE ] }
+      - { key: value, type: text, label: "Server behind the proxy, or the id of the dialog", actions: [ SERVER, DIALOG ] }
+    links:
+      - { label: "More: condition, hover text, extra actions", form: menubuttonmore }
+
+  menubuttonmore:
+    title: "<#00B0FF>{name} <gray>▷ Button ▷ More"
+    state:
+      - "<gray>Only players who pass the condition see the button."
+    fields:
+      - { key: if, type: text, label: "Only shown if, empty = always. Like perm:shop or %vault_eco_balance% >= 100" }
+      - { key: hover-label, type: text, label: "Text while looked at (empty = same text in the hover colour)" }
+      - { key: also, type: lines, label: "Also run, one per line, written like NPC click actions", height: 60 }
+
+  menulayout:
+    title: "<#00B0FF>{name} <gray>▷ Layout"
+    state:
+      - "<sprite:blocks:block/crafting_table_top> <white>{menu.layout^|GRID}  <white>Columns <#00B0FF>{menu.columns|3}"
+      - "<gray>Grid: icons with a label below. List: one row per button, icon on the left."
+    fields:
+      - { key: menu.layout, type: option, label: "Layout", default: GRID, options: [ GRID, LIST ] }
+      - { key: menu.columns, type: int, label: "Grid: buttons per row", default: 3, range: [ 1, 9, 1 ], unit: plain }
+      - { key: menu.spacing, type: number, label: "Grid: button width", default: 0.7, range: [ 20, 300, 5 ], unit: cm }
+      - { key: menu.row-spacing, type: number, label: "Grid: row height", default: 0.7, range: [ 20, 300, 5 ], unit: cm }
+      - { key: menu.list-width, type: number, label: "List: width", default: 1.8, range: [ 50, 600, 10 ], unit: cm }
+      - { key: menu.list-row-height, type: number, label: "List: row height", default: 0.32, range: [ 15, 200, 1 ], unit: cm }
+
+  menusizes:
+    title: "<#00B0FF>{name} <gray>▷ Sizes"
+    state:
+      - "<gray>The whole menu grows with Size on the Style page."
+    fields:
+      - { key: menu.icon-size, type: number, label: "Icon size", default: 0.42, range: [ 10, 200, 1 ], unit: cm }
+      - { key: menu.label-size, type: number, label: "Label size", default: 0.55, range: [ 20, 300, 5 ], unit: percent }
+      - { key: menu.text-size, type: number, label: "Text button size", default: 0.8, range: [ 20, 300, 5 ], unit: percent }
+      - { key: menu.title-size, type: number, label: "Title size", default: 1, range: [ 20, 300, 5 ], unit: percent }
+
+  menuhover:
+    title: "<#00B0FF>{name} <gray>▷ Hover"
+    state:
+      - "<gray>A button you look at grows, glows and changes colour. Own value none turns glow or colour off."
+    fields:
+      - { key: menu.hover.scale, type: number, label: "Grows to", default: 1.15, range: [ 100, 200, 5 ], unit: percent }
+      - { key: menu.hover.glow, type: color, presets: glow, label: "Glow colour" }
+      - { key: menu.hover.color, type: color, presets: glow, label: "Text colour" }
+      - { key: menu.hover.millis, type: int, label: "Change takes", default: 120, range: [ 0, 1000, 10 ], unit: ms }
+
+  menustyle:
+    title: "<#00B0FF>{name} <gray>▷ Style"
+    state:
+      - "<gray>Fixed faces one way and turns with Rotate. Turns sideways faces every player."
+    fields:
+      - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
+      - { key: style.billboard, type: option, label: "Facing", default: FIXED, options: [ FIXED, VERTICAL, CENTER ] }
+      - { key: style.view-distance, type: number, label: "Seen from up to", default: 48, range: [ 1, 512, 1 ], unit: blocks }
+      - { key: menu.show-within, type: number, label: "Opens when a player is within, 0 = always", default: 0, empty: 0, range: [ 0, 32, 1 ], unit: blocks }
+      - { key: menu.switch-millis, type: int, label: "Page turn takes", default: 300, range: [ 0, 2000, 50 ], unit: ms }
+      - { key: menu.reach, type: number, label: "Buttons work from up to", default: 8, range: [ 1, 32, 1 ], unit: blocks }
+      - { key: menu.click-cooldown-millis, type: int, label: "Click cooldown", default: 300, range: [ 0, 5000, 50 ], unit: ms }
+
+  menulook:
+    title: "<#00B0FF>{name} <gray>▷ Colours and Back button"
+    state:
+      - "<gray>The Back button shows on every page after the first."
+    fields:
+      - { key: menu.button-background, type: color, label: "Text buttons: background" }
+      - { key: style.background, type: color, label: "Title: background", default: transparent }
+      - { key: menu.back.auto, type: bool, label: "Show the Back button", default: true }
+      - { key: menu.back.text, type: text, label: "Back button text" }
+
+  menusounds:
+    title: "<#00B0FF>{name} <gray>▷ Sounds"
+    state:
+      - "<gray>Sound name, volume and pitch. Empty = the server default, none = silent."
+    fields:
+      - { key: menu.sounds.hover, type: text, preview: sound, label: "When a button is looked at" }
+      - { key: menu.sounds.click, type: text, preview: sound, label: "On a click" }
+      - { key: menu.sounds.page, type: text, preview: sound, label: "When the page turns" }
+
+  menuattach:
+    title: "<#00B0FF>{name} <gray>▷ In front of an NPC"
+    custom: menuattach
+    links:
+      - { label: "Advanced: exact offset", form: attachoffset, attached: true }

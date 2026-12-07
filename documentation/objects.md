@@ -5,7 +5,7 @@ Every object is one file in `objects/<name>.yml`. The file name is the object na
 | Key | Meaning |
 |---|---|
 | `id` | Unique id (UUID), written by the plugin |
-| `type` | `HOLOGRAM`, `NPC` or `MODEL` |
+| `type` | `HOLOGRAM`, `NPC`, `MODEL` or `MENU` (see [Menus in the world](menus.md)) |
 | `position.world`, `.x`, `.y`, `.z`, `.yaw`, `.pitch` | Where it stands |
 | `style.*` | Look, see below |
 | `reactions` | See [Reactions and templates](reactions.md) |

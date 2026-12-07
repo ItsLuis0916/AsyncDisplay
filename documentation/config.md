@@ -415,6 +415,8 @@ See [Editor](editor.md).
 | `attach.gap` | `0.25` | Blocks between the head and a new or newly attached label |
 | `attach.head-fallback` | `1.8` | Head height (times the size) when the NPC is not loaded |
 | `attach.above-min`, `attach.above-max`, `attach.above-step` | `-100`, `300`, `5` | Range of the **Height above the head** slider, in cm |
+| `menu-attach.ahead`, `menu-attach.height` | `1.3`, `1.2` | Start values in blocks of **In front of an NPC** on a [menu](menus.md#in-front-of-an-npc) |
+| `menu-attach.ahead-range`, `.height-range`, `.within-range` | `[0, 400, 10]`, `[-100, 400, 10]`, `[0, 32, 1]` | Slider ranges there: min, max, step (cm, cm, blocks) |
 | `close-delay-ticks` | `4` | Delay before a dialog is reopened or closed |
 | `input-width`, `button-width` | `300`, `150` | Widths in the dialogs |
 | `columns` | `2` | Button columns |
@@ -432,10 +434,17 @@ See [Editor](editor.md).
 | `emote-near` | `wave` | First emote of the reaction that **Emote when near** adds |
 | `max-inputs` | `12` | Most inputs on a dialog page |
 
+## menus
+
+The look every [menu](menus.md) has unless its own file sets the key under `menu`: `layout`, `columns`, `spacing`,
+`row-spacing`, `list-width`, `list-row-height`, `icon-size`, `label-size`, `text-size`, `title-size`, `show-within`,
+`reach`, `button-background`, `click-cooldown-millis`, `switch-millis`, `hover.*`, `back.*` and `sounds.*`. The
+defaults and their meaning are listed in [Layout and look](menus.md#layout-and-look).
+
 ## defaults
 
-What a new object starts with. `defaults.text`, `defaults.item`, `defaults.block`, `defaults.image`, `defaults.model` and `defaults.npc`
-each hold the keys of an object file.
+What a new object starts with. `defaults.text`, `defaults.item`, `defaults.block`, `defaults.image`, `defaults.model`,
+`defaults.npc` and `defaults.menu` each hold the keys of an object file. `defaults.menu` is the starter menu with two pages.
 
 ```yaml
 defaults:

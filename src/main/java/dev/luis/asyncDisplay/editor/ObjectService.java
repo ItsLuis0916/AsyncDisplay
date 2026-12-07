@@ -308,6 +308,15 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
+    public void createMenu(CommandSender sender, String name, Position position, Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.MENU.name());
+        position.write(config);
+        defaults(config, "menu");
+        insert(sender, name, config.saveToString(), then);
+    }
+
     public void createNpc(CommandSender sender, String name, String entity, Position position,
                           Consumer<ObjectStore.Result> then) {
         YamlConfiguration config = new YamlConfiguration();

@@ -27,7 +27,7 @@ public final class Placement {
     }
 
     public static Position settled(ObjectType type, Position at, int range, IntToDoubleFunction surface) {
-        if (type == ObjectType.HOLOGRAM) return at;
+        if (type == ObjectType.HOLOGRAM || type == ObjectType.MENU) return at;
         return new Position(at.world(), at.x(), ground(at.y(), range, surface), at.z(), at.yaw(), at.pitch());
     }
 
