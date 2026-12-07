@@ -15,7 +15,7 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/npc create [name]` | Build a whole spawn NPC with its hologram, see [Spawn NPC](editor.md#spawn-npc) | no |
 | `/display create <name> [text\|item\|block]` | Create a hologram | no |
 | `/display create <name> npc [entity]` | Create an NPC | no |
-| `/display edit <name>` | Open the object's dialog | no |
+| `/display edit [name]` | Open the object's dialog; without a name the object you look at, else the nearest one (`dialog.edit-radius`) | no |
 | `/display list [all\|holograms\|npcs\|models] [search] [page]` | List objects. The search works like in the dialog, `group:<name>` lists one group | yes |
 | `/display group <name> [group\|none]` | Put an object into a group, `none` takes it out, without a group it tells the current one. Attached objects follow | yes |
 | `/display delete <name>` | Move an object to the trash | yes |

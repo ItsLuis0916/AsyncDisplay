@@ -597,7 +597,7 @@ screens:
       - { label: "Style", form: style }
       - { label: "Position", form: position }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
-      - { label: "Bedrock", form: bedrockview }
+      - { label: "Bedrock players", form: bedrockview }
       - { label: "Collision", form: collision }
     extra-links:
       - { label: "Attach", form: attach }
@@ -637,7 +637,7 @@ screens:
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
-      - { label: "Bedrock", form: bedrockview }
+      - { label: "Bedrock players", form: bedrockview }
       - { label: "Collision", form: collision }
       - { label: "Group", form: group }
     life-links:
@@ -648,7 +648,7 @@ screens:
   npclook:
     title: "<#00B0FF>{name} <gray>▷ Look"
     state:
-      - "<gray>Skin, pose, glow, size, click box"
+      - "<gray>Glow here is always on, only when looked at: Reactions"
     fields:
       - { key: skin, type: text, preview: skin, label: "Skin: player name, viewer or none", default: "none" }
       - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
@@ -687,6 +687,9 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Behaviour"
     state:
       - "<gray>Looking at players, then idle emote"
+      - "<gray>An emote when someone comes near: Reactions"
+    links:
+      - { label: "Emote when near", form: reactions }
     fields:
       - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
       - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
@@ -698,6 +701,9 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
     state:
       - "<sprite:items:item/fire_charge> <white>Right {actions.right#}  <white>Left {actions.left#}"
+      - "<gray>A Clicked reaction does the same and can add sound and effects"
+    links:
+      - { label: "Click reactions", form: reactions }
     fields:
       - { key: actions.right, type: lines, label: "Right click: Command, Console, Message, Sound or Dialog", height: 48 }
       - { key: actions.left, type: lines, label: "Left click", height: 48 }
@@ -722,7 +728,7 @@ screens:
       - { label: "Size and range", form: modelstyle }
       - { label: "Position", form: position }
       - { label: "Animation", form: modelanimation }
-      - { label: "Bedrock", form: modelbedrock }
+      - { label: "Bedrock players", form: modelbedrock }
       - { label: "Collision", form: modelcollision }
       - { label: "Group", form: group }
     life-links:
@@ -791,7 +797,7 @@ screens:
     state:
       - "<sprite:items:item/writable_book> <white>Rows <#00B0FF>{text#}"
     fields:
-      - { key: text, type: lines, mini: true, label: "One line per row, MiniMessage works" }
+      - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
       - { key: style.double-sided, type: bool, label: "Readable from behind (fixed facing)", default: false }
 
   item:
@@ -893,11 +899,12 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Pages"
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
-      - "<gray>Page 1 is what everyone sees, a click turns the page for that player"
+      - "<gray>Page 1 is what everyone sees, a click turns the page for that player. The first Add keeps your text as page 1."
     fields:
       - { key: page-every-seconds, type: int, label: "Turn by itself every, 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
     list:
       path: pages
+      seed: text
       item: textpage
       new: [ "<white>New page", "<gray>Page {page} of {pages}" ]
 

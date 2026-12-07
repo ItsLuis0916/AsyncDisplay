@@ -1,5 +1,8 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.store.YamlPaths;
+import org.bukkit.configuration.ConfigurationSection;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -59,5 +62,16 @@ public final class LineSheet {
         if (to == from) return from;
         lines.add(to, lines.remove(from));
         return to;
+    }
+
+    public static String title(String label) {
+        int end = label.indexOf(". ");
+        return end < 0 ? label : label.substring(0, end);
+    }
+
+    public static int seed(ConfigurationSection target, String path, String from) {
+        if (from.isEmpty() || !(target.getList(from) instanceof List<?> current) || current.isEmpty()) return 0;
+        YamlPaths.set(target, path + ".0", new ArrayList<>(current));
+        return 1;
     }
 }

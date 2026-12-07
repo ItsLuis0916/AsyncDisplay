@@ -189,6 +189,7 @@ object:
   deleted: "{prefix}<#00B0FF>{name} <white>moved to the trash folder."
   saved: "{prefix}<#00B0FF>{name} <white>saved."
   unknown: "{prefix}<#FF0000>There is no object called {name}."
+  edit-none: '{prefix}<#FF0000>Look at an object or stand next to it, or type /display edit \<name>.'
   exists: "{prefix}<#FF0000>{name} already exists."
   bad-name: "{prefix}<#FF0000>Names use a-z, 0-9, _ and -, up to 48 characters."
   bad-number: "{prefix}<#FF0000>{value} is not a number."
@@ -340,7 +341,7 @@ dialog:
     mode-message: "sends a message"
     command: "Command, without the slash"
     message: "Message, one line per row"
-    skin: "Skin: player name or viewer"
+    skin: "Skin: a player name, or viewer = every player sees their own"
     emote: "Emote when someone comes near"
     bad-color: "Pick a colour or type a name or a hex code like #00BFFC."
     bad-name: "Names use a-z, 0-9, _ and -."
@@ -394,6 +395,7 @@ dialog:
     loops: "Loops until another emote plays"
     click-preview: "Click: preview on the NPC"
     click-pick: "Click: pick it"
+  lines-one: "Edit line by line"
   emote-about:
     wave: "Raises a hand and waves hello"
     swing: "Swings the main arm once"
@@ -706,7 +708,7 @@ dialog:
     editor: "Editor settings"
     emotes: "Choose emote"
     useemote: "Use: {emote}"
-    lines: "Lines: {label}"
+    lines: "Line by line: {label}"
     versions: "Versions"
     restore: "Restore"
     copystyle: "Copy to..."

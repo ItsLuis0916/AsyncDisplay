@@ -85,7 +85,12 @@ public final class DisplayCommand implements TabExecutor {
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
-        String name = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null;
+        boolean editHere = sub.equals("edit") && args.length == 1 && player != null;
+        String name = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : editHere ? closest(player) : null;
+        if (editHere && name == null) {
+            messages.send(sender, "object.edit-none");
+            return;
+        }
 
         if (NAMED.contains(sub)) {
             if (name == null) {
@@ -653,5 +658,22 @@ public final class DisplayCommand implements TabExecutor {
         }
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.stream().distinct().filter(option -> option.startsWith(prefix)).sorted().toList();
+    }
+
+    private String closest(Player player) {
+        String aimed = plugin.editor().grabber().aim(player);
+        if (aimed != null) return aimed;
+        double best = Math.pow(plugin.getConfig().getDouble("dialog.edit-radius", 8.0D), 2);
+        String found = null;
+        for (DisplayObject object : plugin.service().store().all()) {
+            Position at = plugin.engine().position(object.name());
+            if (at == null || !at.world().equals(player.getWorld().getName())) continue;
+            double distance = player.getLocation().distanceSquared(at.toLocation(player.getWorld()));
+            if (distance < best) {
+                best = distance;
+                found = object.name();
+            }
+        }
+        return found;
     }
 }

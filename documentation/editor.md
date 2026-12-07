@@ -86,7 +86,8 @@ AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay
 **Spawn NPC** (in the create dialog, or `/npc create [name]`) builds a whole spawn NPC in one step: an NPC with a rig
 (idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it. It asks for name,
 title, colour (palette or own name / `#RRGGBB`), a symbol from the symbol list (`gui/symbols.yml`), two hologram lines,
-what a click does (a command or a chat message), skin and the emote when someone comes near. Looking makes it glow in the
+what a click does (a command or a chat message), skin (`viewer` = every player sees their own) and the emote when
+someone comes near. A name typed in the create dialog is carried over. Looking makes it glow in the
 colour, pop and ring, a click runs the command or sends the message with a sound. The objects are called `npc_<name>` and
 `hologram_<name>` and are created as one undo step.
 
@@ -133,7 +134,7 @@ reactions, its style or both to one or more other objects. Which keys each part 
 ### Lines editor
 
 Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions,
-waypoints) has a **Lines** button. It opens the lines one at a time: the list on top is numbered and shows each line
+waypoints) has an **Edit line by line** button (**Line by line: <field>** when a page has more than one). It opens the lines one at a time: the list on top is numbered and shows each line
 rendered like in game (colours, bold, heads, placeholders filled in for you), the chosen line is marked. Type into the
 line, pick another line with the slider and use **Add**, **Remove**, **Move up**, **Move down** or **Go to line**;
 **Save** writes all lines and goes back.
