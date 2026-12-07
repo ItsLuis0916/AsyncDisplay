@@ -447,6 +447,7 @@ dialog:
     picked: "<white>Picked {emote}. Use puts it into the form."
     none: "<white>This NPC is not shown near you, so the preview cannot play. Use still works."
     used: "<white>Emote set to {emote}. Not saved yet."
+    kept: "<white>{emote} is already saved here."
     nothing: "nothing"
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"

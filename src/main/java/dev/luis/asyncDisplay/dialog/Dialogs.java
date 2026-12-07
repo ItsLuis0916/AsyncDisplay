@@ -2178,12 +2178,16 @@ public final class Dialogs implements Listener {
             render(player, back);
             return;
         }
+        boolean saved = false;
         if (pick.mode() == EmotePicker.Mode.SPAWN) {
             spawnDrafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put("emote", emote.key());
         } else {
             drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), emote.key());
+            DisplayObject object = service.store().get(page.object());
+            Object stored = object == null ? null : YamlPaths.get(object.config(), pick.path());
+            saved = stored != null && emote.equals(Emote.parse(String.valueOf(stored)));
         }
-        render(player, back, messages.get().text("dialog.preview.used", "emote",
+        render(player, back, messages.get().text(saved ? "dialog.preview.kept" : "dialog.preview.used", "emote",
                 StateLine.escape(labels().emote(emote))));
     }
 
