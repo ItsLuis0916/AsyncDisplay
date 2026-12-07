@@ -282,8 +282,8 @@ public final class HologramEngine implements Stage {
                 false, limit) != null;
     }
 
-    public boolean near(Location eye, double limit) {
-        return life.near(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), limit);
+    public boolean facing(Location eye, double cos, double limit) {
+        return life.facing(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), cos, limit);
     }
 
     public double lookReach() {

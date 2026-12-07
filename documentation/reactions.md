@@ -72,7 +72,8 @@ while an item is in the hand, so far right clicks with an empty hand only work w
 
 `life.click.client-reach` (6.0, 0 = off) raises the player's entity interaction range on the Java client only, and only
 while the player looks at a clickable NPC, model or hologram within its click `range` and that reach (same ray as
-`LOOK`, solid blocks stop it), or stands within `life.click.client-reach-near` (7.5, 0 = off) of one. The second part
+`LOOK`, solid blocks stop it), or while the look points within `life.click.client-reach-cone` (30 degrees, 0 = off) of
+one that is within that reach. The second part
 makes the first click after turning to an object count: the look reaches the server a moment after the turn, and a
 click before that would otherwise be lost. Once neither holds, the client gets back exactly the server's value
 (modifiers such as creative included), so mobs and players are targeted at normal range. Packets go out only on a change. The

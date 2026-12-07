@@ -177,7 +177,7 @@ Reactions. See [Reactions](reactions.md).
 | `command-cooldown-millis` | `1000` | Least cooldown of `COMMAND` and `CONSOLE` |
 | `click.range` | `12.0` | Default click range of reactions |
 | `click.client-reach` | `6.0` | Client interaction range while looking at a clickable object (0 = off) |
-| `click.client-reach-near` | `7.5` | The range is already lifted while a clickable object is this close, so the first click after turning to it counts (0 = only while looking) |
+| `click.client-reach-cone` | `30` | Degrees around the look within which a clickable object in click reach already lifts the range, so a click right after turning to it counts (0 = only the exact look) |
 | `click.entity-guard-slack` | `0.0` | Extra blocks allowed before real entity interactions are cancelled |
 | `glow-text.background-alpha` | `48` | Background alpha of glowing text (0 to 255) |
 | `glow-text.tint-text` | `false` | Tint the text itself when glowing |

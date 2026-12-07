@@ -236,7 +236,7 @@ life:
   click:
     range: 12.0
     client-reach: 6.0
-    client-reach-near: 7.5
+    client-reach-cone: 30
     entity-guard-slack: 0.0
   glow-text:
     background-alpha: 48

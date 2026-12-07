@@ -31,7 +31,7 @@ Beyond `npc.rig.lod-distance` (16 blocks) every rig NPC is a plain player entity
 `LEFT_CLICK`, `RIGHT_CLICK` and `CLICK` reactions work from `range` blocks (`life.click.range`, default 12) with a
 clear line of sight. A solid block in between stops the click. The client only reports a right click in the air while an
 item is in the hand; with an empty hand `life.click.client-reach` (6.0) lifts the interaction range, but only while the
-player looks at a clickable object or stands within `life.click.client-reach-near` (7.5) of one. Set the reaction's own `range` high enough, and remember `range: 6` on a reaction
+player looks at a clickable object or is turning to one (`life.click.client-reach-cone`, 30 degrees). Set the reaction's own `range` high enough, and remember `range: 6` on a reaction
 means 6 blocks, not the object's distance. See [Clicks from a distance](reactions.md#clicks-from-a-distance).
 
 ## A command in a reaction does nothing

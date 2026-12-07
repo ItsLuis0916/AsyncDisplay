@@ -226,15 +226,29 @@ public final class LifeEngine {
         return best == null ? null : new Aim(best, nearest);
     }
 
-    public boolean near(World world, double x, double y, double z, double limit) {
-        double squared = limit * limit;
+    public boolean facing(World world, double x, double y, double z, float yaw, float pitch, double cos,
+                          double limit) {
+        if (cos > 1.0D) return false;
+        double yawRad = Math.toRadians(yaw);
+        double pitchRad = Math.toRadians(pitch);
+        double flat = Math.cos(pitchRad);
+        double dx = -Math.sin(yawRad) * flat;
+        double dy = -Math.sin(pitchRad);
+        double dz = Math.cos(yawRad) * flat;
         List<Aimable> current = aims;
         for (int i = 0; i < current.size(); i++) {
             Aimable aimable = current.get(i);
-            if (aimable.left() <= 0.0D && aimable.right() <= 0.0D) continue;
+            double reach = Math.min(limit, Math.max(aimable.left(), aimable.right()));
+            if (reach <= 0.0D) continue;
             for (Target part : aimable.parts()) {
-                if (part != null && part.world() == world
-                        && Sight.distanceSquared(x, y, z, part.box()) <= squared) return true;
+                if (part == null || part.world() != world) continue;
+                BoundingBox box = part.box();
+                if (Sight.distanceSquared(x, y, z, box) > reach * reach) continue;
+                double tx = box.getCenterX() - x;
+                double ty = box.getCenterY() - y;
+                double tz = box.getCenterZ() - z;
+                double length = Math.sqrt(tx * tx + ty * ty + tz * tz);
+                if (length < 1.0E-6D || tx * dx + ty * dy + tz * dz >= cos * length) return true;
             }
         }
         return false;
