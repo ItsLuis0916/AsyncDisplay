@@ -100,8 +100,29 @@ and bytes per player, placeholder calls and, for text effects, the updates per t
 Recording to `debug.perf-recording-file` (`perf.jfr` in the plugin folder). The default time is `debug.perf-seconds`
 (30), the longest `debug.perf-max-seconds` (600).
 
-Measured on a test server (Leaf 26.2, 6 cores) with 100 viewers at the spawn: 0.36 ms of main thread per tick, nearly
-all of it PlaceholderAPI.
+### Measurements
+
+Test server with Leaf 26.2 on 6 cores, a spawn with about 26 objects (NPCs with look and near reactions, labels, a welcome
+board) and a stress area with 580 more (500 animated holograms with placeholders, 50 models, 30 rig NPCs). 100 simulated
+viewers, 20 s per scenario:
+
+| Scenario | Main thread per tick | Render thread per tick (async) |
+|---|---|---|
+| 100 viewers join at once | 2.5 ms | 3.3 ms |
+| 100 viewers at the spawn | 0.67 ms | 2.3 ms |
+| 100 viewers in the stress area | 1.6 ms | 7.3 ms |
+| Viewers far away | 0.5 ms | 1.1 ms |
+
+Simulated viewers do not receive packets, so they do not show the text packet cache. With one real client 62 to 93 text
+packets were reused and 0 to 2 encoded per 10 s.
+
+Client frame rate of one real client (no performance mods, render distance 12) compared with empty land:
+
+| Place | FPS | Entities drawn |
+|---|---|---|
+| Spawn | 417-639 | 54 |
+| Stress area, 580 objects in view | 617-682 | 120 (entity budget) |
+| Empty land | 1514-2271 | 0 |
 
 Text lines are encoded once per entity, text and client version and the finished packet is reused for every viewer and
 every repeat (`render.text-packet-cache`, entries, 0 = off; `/display debug perf` shows reused / encoded). With one real
