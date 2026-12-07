@@ -51,6 +51,7 @@ public final class PacketBoard {
     private final Map<Integer, String> perViewerText = new ConcurrentHashMap<>();
     private final Map<UUID, Double> lifts = new ConcurrentHashMap<>();
     private final Map<UUID, Float> factors = new ConcurrentHashMap<>();
+    private final Set<UUID> carried = ConcurrentHashMap.newKeySet();
     private final Set<UUID> retimed = new HashSet<>();
     private final Map<UUID, Map<Integer, String>> sentText = new ConcurrentHashMap<>();
     private final Map<UUID, BitSet> stale = new ConcurrentHashMap<>();
@@ -256,8 +257,12 @@ public final class PacketBoard {
         return flat && pop.mode() != BedrockPop.Mode.NONE && overlay != null && overlay.scale() != 1.0F;
     }
 
+    private boolean popped(UUID viewer) {
+        return popping(overlays.get(viewer)) || flat && pop.mode() != BedrockPop.Mode.NONE && carried.contains(viewer);
+    }
+
     private boolean restyled(UUID viewer) {
-        return tint(viewer) != null || popping(overlays.get(viewer));
+        return tint(viewer) != null || popped(viewer);
     }
 
     public void glowAlpha(int alpha) {
@@ -278,7 +283,7 @@ public final class PacketBoard {
         String glow = tint(viewer.getUniqueId());
         TextColor color = GlowColors.exact(glow);
         Component shown = color == null ? text : tinted(text, color);
-        row.sendTextTo(viewer, popping(overlays.get(viewer.getUniqueId())) ? pop.apply(shown) : shown);
+        row.sendTextTo(viewer, popped(viewer.getUniqueId()) ? pop.apply(shown) : shown);
     }
 
     private static Component tinted(Component text, TextColor color) {
@@ -475,6 +480,14 @@ public final class PacketBoard {
         float size = flat ? 1.0F : factor;
         boolean moved = lift(uuid) != offset;
         boolean resized = factor(uuid) != size;
+        boolean carry = flat && factor != 1.0F;
+        if (carry != carried.contains(uuid)) {
+            if (carry) carried.add(uuid);
+            else carried.remove(uuid);
+            if (viewers.contains(uuid) && pop.mode() != BedrockPop.Mode.NONE) {
+                text(viewer, overlays.getOrDefault(uuid, Overlay.NONE));
+            }
+        }
         if (!moved && !resized) return;
         if (offset == 0.0D) lifts.remove(uuid);
         else lifts.put(uuid, offset);
@@ -949,6 +962,7 @@ public final class PacketBoard {
     public void forgetViewer(UUID uuid) {
         lifts.remove(uuid);
         factors.remove(uuid);
+        carried.remove(uuid);
         retimed.remove(uuid);
         drop(uuid);
         stale.remove(uuid);
