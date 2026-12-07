@@ -172,7 +172,7 @@ class DialogLayoutTest {
     private static List<Integer> heights(Map<?, ?> field, int multiline) {
         return switch (String.valueOf(field.get("type"))) {
             case "bool" -> List.of(CHECKBOX);
-            case "color" -> List.of(WIDGET, LABEL + WIDGET);
+            case "color", "group" -> List.of(WIDGET, LABEL + WIDGET);
             case "option", "preset" -> List.of(WIDGET);
             case "lines" -> List.of(LABEL + (field.get("height") instanceof Number set ? set.intValue() : multiline));
             default -> List.of(field.get("range") == null ? LABEL + WIDGET : WIDGET);

@@ -13,6 +13,7 @@ import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.EmoteSupport;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.Bukkit;
 import dev.luis.asyncDisplay.object.Position;
@@ -39,9 +40,10 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group");
     private static final List<String> NAMED =
-            List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
+            List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
+                    "group");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "npc");
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
@@ -126,6 +128,7 @@ public final class DisplayCommand implements TabExecutor {
                 }
             }
             case "copy" -> copy(sender, args);
+            case "group" -> group(sender, name, args);
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
             case "seat" -> seat(sender, player, args);
@@ -313,7 +316,7 @@ public final class DisplayCommand implements TabExecutor {
         if (view.sort() == ObjectList.Sort.CHANGED) view = view.nextSort().page(query.page());
         List<DisplayObject> arranged = ObjectList.arrange(ObjectList.scoped(plugin.service().store().all(), view,
                 viewer, 0.0D), view, viewer, name -> 0L);
-        ObjectList.Slice slice = ObjectList.slice(arranged, view.page(),
+        ObjectList.Slice<DisplayObject> slice = ObjectList.slice(arranged, view.page(),
                 plugin.getConfig().getInt("dialog.list.chat-per-page", 10));
         plugin.messages().send(sender, "list.header",
                 "filter", ObjectList.filter(view, plugin.messages()::raw), "count", String.valueOf(arranged.size()),
@@ -330,6 +333,29 @@ public final class DisplayCommand implements TabExecutor {
                     "y", String.valueOf(Math.round(at.y())),
                     "z", String.valueOf(Math.round(at.z())));
         }
+    }
+
+    private void group(CommandSender sender, String name, String[] args) {
+        Messages messages = plugin.messages();
+        if (args.length < 3) {
+            String current = Groups.of(plugin.service().store().get(name).config());
+            if (current.isEmpty()) messages.send(sender, "group.current-none", "name", name);
+            else messages.send(sender, "group.current", "name", name, "group", current);
+            return;
+        }
+        String raw = args[2].toLowerCase(Locale.ROOT);
+        String group = raw.equals(Groups.NONE) ? "" : raw;
+        if (!group.isEmpty() && !Groups.valid(group)) {
+            messages.send(sender, "group.bad-name");
+            return;
+        }
+        List<String> followers = Groups.followers(plugin.service().store().all(), name);
+        plugin.service().edit(sender, name, config -> Groups.set(config, group), result -> {
+            if (result != ObjectStore.Result.OK) return;
+            if (group.isEmpty()) messages.send(sender, "group.cleared", "name", name);
+            else messages.send(sender, "group.set", "name", name, "group", group);
+            if (!followers.isEmpty()) messages.send(sender, "group.followed", "names", String.join(", ", followers));
+        });
     }
 
     private void set(CommandSender sender, String name, String[] args) {
@@ -567,6 +593,11 @@ public final class DisplayCommand implements TabExecutor {
                 "reactions", String.valueOf(packets.reactions()));
     }
 
+    private void groupTokens(List<String> options) {
+        options.add(ObjectList.GROUP_TOKEN + Groups.NONE);
+        Groups.all(plugin.service().store().all()).forEach(group -> options.add(ObjectList.GROUP_TOKEN + group));
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
@@ -576,6 +607,12 @@ public final class DisplayCommand implements TabExecutor {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
             options.addAll(List.of("all", "holograms", "npcs", "models"));
+            groupTokens(options);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("list")) {
+            groupTokens(options);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("group")) {
+            options.addAll(Groups.all(plugin.service().store().all()));
+            options.add(Groups.NONE);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
             options.addAll(TEMPLATE_ACTIONS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {

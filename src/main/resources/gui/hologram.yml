@@ -61,6 +61,11 @@ symbols:
     reactiontiming: "<sprite:items:item/sugar>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
+    group: "<sprite:items:item/chest_minecart>"
+  group:
+    favorites: "<sprite:items:item/golden_carrot>"
+    named: "<sprite:items:item/chest_minecart>"
+    none: "<sprite:items:item/hopper_minecart>"
   trigger:
     LOOK: "<sprite:items:item/spyglass>"
     LOOK_AWAY: "<sprite:items:item/prismarine_crystals>"
@@ -127,6 +132,8 @@ symbols:
     search: "<sprite:items:item/echo_shard>"
     sort: "<sprite:items:item/hopper>"
     nearby: "<sprite:items:item/recovery_compass_00>"
+    favorite: "<sprite:items:item/golden_carrot>"
+    unfavorite: "<sprite:items:item/gunpowder>"
   emotegroup:
     gestures: "<sprite:items:item/leather_helmet>"
     dances: "<sprite:items:item/disc_fragment_5>"
@@ -189,6 +196,9 @@ symbols:
     model: "<sprite:items:item/armor_stand>"
 
 intros:
+  search:
+    - "<gray>Each word narrows the list: name, group, type (npc, hologram, model) or text."
+    - "<gray>group:shop shows one group, group:none the objects without a group."
   versions:
     - "<gray>Earlier states of <white>{name}<gray>, newest first."
     - "<gray>Click one to bring it back. That is saved as a change too, so /display undo works."
@@ -231,7 +241,7 @@ tooltips:
     - "<white>{text}"
     - "<gray>Click: save and open"
   object:
-    - "<white>Type: <#00B0FF>{type}"
+    - "<white>Type: <#00B0FF>{type} <white>Group: <#00B0FF>{group}"
     - "<white>{world} <#00B0FF>{position}"
     - "<white>Distance: <#00B0FF>{distance} m"
   template:
@@ -264,7 +274,7 @@ tooltips:
       - "<gray>Lists objects close to you"
       - "<white>Radius: <#00B0FF>{radius} m"
     search:
-      - "<gray>Find objects by name or text"
+      - "<gray>Find objects by name, group, type or text"
       - "<white>Search: <#00B0FF>{search}"
     new:
       - "<gray>Hologram, item, block or NPC"
@@ -307,6 +317,12 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
+    favorite:
+      - "<gray>Puts {name} at the top of your list"
+      - "<gray>Only for you"
+    unfavorite:
+      - "<gray>Takes {name} off the top of your list"
+      - "<gray>Only for you"
     copystyle:
       - "<gray>Copies reactions or style of this object"
       - "<gray>to one or more other objects"
@@ -444,7 +460,15 @@ tooltips:
     fromhand:
       - "<gray>Takes the item in your hand"
       - "<white>Now: <#00B0FF>{current}"
+  group:
+    open:
+      - "<white>{group}<gray>: {count} objects"
+      - "<gray>Click: close"
+    closed:
+      - "<white>{group}<gray>: {count} objects"
+      - "<gray>Click: open"
   about:
+    group: "Sorts it into a group of the list"
     textpages: "Text pages a click turns, per player"
     texteffect: "Typewriter, marquee, wave, counter and more"
     text: "Rows of the hologram"
@@ -518,6 +542,11 @@ tooltips:
     static: "does not move"
     when: "who is around"
     cancel-on-end: "stops the wait"
+
+groups:
+  none: "No group"
+  entry: "{group} <gray>({count})"
+  new: "Or a new group (a-z, 0-9, _ and -)"
 
 emote-groups:
   - { key: gestures, label: "Gestures", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
@@ -596,10 +625,18 @@ screens:
       - { label: "Collision", form: collision }
     extra-links:
       - { label: "Follows", form: attach }
+      - { label: "Group", form: group }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, favorite, delete ]
     object-actions: [ center, editor ]
+
+  group:
+    title: "<#00B0FF>{name} <gray>▷ Group"
+    state:
+      - "<gray>Groups sort the object list. Attached holograms follow their NPC or model."
+    fields:
+      - { key: group, type: group, label: "Group" }
 
   attach:
     title: "<#00B0FF>{name} <gray>▷ Follows"
@@ -633,9 +670,10 @@ screens:
       - { label: "Position", form: position }
       - { label: "Bedrock", form: bedrockview }
       - { label: "Collision", form: collision }
+      - { label: "Group", form: group }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, favorite, delete ]
     object-actions: [ center, editor ]
 
   npclook:
@@ -723,9 +761,10 @@ screens:
       - { label: "Animation", form: modelanimation }
       - { label: "Bedrock", form: modelbedrock }
       - { label: "Collision", form: modelcollision }
+      - { label: "Group", form: group }
     life-links:
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, favorite, delete ]
     object-actions: [ center, editor ]
 
   modelstyle:

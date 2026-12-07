@@ -120,6 +120,8 @@ types:
     - skin
   target:
     - attach.to
+  group:
+    - group
   waypoint:
     - path.points
     - path.points.*
