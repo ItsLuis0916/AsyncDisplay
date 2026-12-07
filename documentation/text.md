@@ -46,7 +46,7 @@ spaces is sent empty and without background on Bedrock.
 
 ## Pages
 
-A text hologram can have `pages:` instead of one text. Page 1 is what everyone sees; a click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only, and after the last page it starts again. `page-every-seconds` turns the pages by itself as well (0 = only on click). `{page}` and `{pages}` show the numbers.
+A text hologram can have `pages:` instead of one text. Page 1 is what everyone sees; a click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only, and after the last page it starts again. `page-every-seconds` turns the pages by itself as well (0 = only on click). `{page}` and `{pages}` show the numbers. A text effect (`animation.text-effect` or `<fx:...>` at the start of a row) plays again each time a player turns to a page.
 
 ```yaml
 pages:
