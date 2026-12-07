@@ -55,7 +55,7 @@ class DialogLayoutTest {
             Set.of("button.remove", "button.removepoint"),
             Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
-            Set.of("form.savetemplate", "button.savetemplate"));
+            Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote"));
     private static final List<String> UNBOUNDED = List.of("position.x", "position.y", "position.z");
     private static final Pattern SPRITE = Pattern.compile("<sprite:(items|blocks):((?:item|block)/[a-z0-9_]+)>");
     private static final Pattern HEAD = Pattern.compile("<head:([a-z0-9_/]+)>");
@@ -182,7 +182,7 @@ class DialogLayoutTest {
     void oneIconAlwaysMeansTheSameThing() throws Exception {
         ConfigurationSection symbols = load("gui/hologram.yml").getConfigurationSection("symbols");
         Map<String, Set<String>> uses = new LinkedHashMap<>();
-        for (String group : List.of("form", "trigger", "button", "emote", "type")) {
+        for (String group : List.of("form", "trigger", "button", "emote", "emotegroup", "type")) {
             ConfigurationSection section = symbols.getConfigurationSection(group);
             for (String key : section.getKeys(false)) {
                 uses.computeIfAbsent(section.getString(key), icon -> new HashSet<>()).add(group + "." + key);

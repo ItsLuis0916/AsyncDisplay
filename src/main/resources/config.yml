@@ -552,6 +552,9 @@ dialog:
   symbols:
     columns: 8
     button-width: 40
+  emotes:
+    columns: 3
+    button-width: 100
   close-delay-ticks: 4
   input-width: 300
   button-width: 150
