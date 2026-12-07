@@ -246,6 +246,8 @@ intros:
   delete:
     - "<gray>The file goes to the trash folder."
     - "<gray>Undo brings it back."
+  delete-followers:
+    - "<white>{names} <gray>hang on it. They stay where they are now and no longer follow it."
   editor:
     - "<gray>Grid applies while you hold an object."
     - "<gray><key:key.swapOffhand> toggles it while holding."

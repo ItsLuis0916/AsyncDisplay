@@ -146,7 +146,8 @@ public final class HologramEngine implements Stage {
 
     private long ticks;
     private volatile long lastTickNanos;
-    private boolean stopped;
+    private volatile boolean stopped;
+    private boolean cleaned;
     private boolean rejoined;
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
@@ -1179,8 +1180,25 @@ public final class HologramEngine implements Stage {
                 stats.rigPackets(), stats.rigMicros());
     }
 
-    public synchronized void shutdown() {
+    public void shutdown() {
         stopped = true;
+        Thread cleanup = new Thread(() -> {
+            synchronized (this) {
+                cleanup();
+            }
+        }, "AsyncDisplay-Shutdown");
+        cleanup.setDaemon(true);
+        cleanup.start();
+        try {
+            cleanup.join(settings.shutdownWaitMillis());
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void cleanup() {
+        if (cleaned) return;
+        cleaned = true;
         marks.clear();
         collisions.shutdown();
         live.forEach(this::drop);

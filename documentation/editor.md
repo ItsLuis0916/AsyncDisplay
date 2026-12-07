@@ -233,8 +233,12 @@ under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
   restore is a change of its own, so `/display undo` takes it back. Entries written before this version have no time and
   show as an older change.
 - `/display undo` reverts changes, creations, deletions and imports. Its message names the parts it took back
-  (`Undone on npc_shop: Skin, Reactions.`). The Undo tool can also redo. The history keeps
-  `store.undo-limit` steps (default 50) in `history.yml`.
+  (`Undone on npc_shop: Skin, Reactions. It was your own step.`). The Undo tool can also redo. The history keeps
+  `store.undo-limit` steps (default 50) per player in `history.yml`.
+- Every player has an own history, and so do the console and plugins using the API: undo never takes back someone
+  else's step. An undo only reverts the keys of that step, so what someone else changed on the same object afterwards
+  stays. If they changed the same keys, the step is dropped and the message says so. Steps saved before this version
+  belong to nobody and can only be restored through **Versions**.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
 
 ## Changing a file while you edit it

@@ -42,6 +42,7 @@ How objects are sent to players. See [View distance and performance](performance
 | `merge-lines.enabled` | `true` | Send animated holograms with still lines as one display |
 | `merge-lines.spacing-tolerance` | `0.03` | Allowed difference to the client line height (0 = exact) |
 | `fold-cache` | `true` | Build fold transition layouts once per page |
+| `shutdown-wait-millis` | `2000` | How long `/display reload` and a stop wait for a running render tick before going on; the old engine still cleans up when that tick ends |
 
 ## store
 

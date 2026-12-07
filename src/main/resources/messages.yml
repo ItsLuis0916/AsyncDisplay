@@ -197,6 +197,7 @@ copy:
 object:
   created: "{prefix}<#00B0FF>{name} <white>created."
   deleted: "{prefix}<#00B0FF>{name} <white>moved to the trash folder."
+  detached: "{prefix}<white>{names} stayed where they were and no longer follow anything."
   saved: "{prefix}<#00B0FF>{name} <white>saved."
   unknown: "{prefix}<#FF0000>There is no object called {name}."
   edit-none: '{prefix}<#FF0000>Look at an object or stand next to it, or type /display edit \<name>.'
@@ -210,6 +211,7 @@ object:
   centered: "{prefix}<#00B0FF>{name} <white>centred on its block."
 
 invalid:
+  attach-loop: "{prefix}<#FF0000>{name} cannot hang on {target}: that chain leads back to {name}. Nothing saved."
   index: "{prefix}<#FF0000>{key}: list entries are numbered 0, 1, 2 without gaps. Add them one by one or write the whole list as [first, second]. Nothing saved."
   key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
   number: "{prefix}<#FF0000>{key}: {value} is not a number. Nothing saved."
@@ -254,13 +256,15 @@ store:
   scan-failed: "{prefix}<#FF0000>Could not read the objects folder: {name}"
 
 undo:
-  change: "{prefix}Undone on <#00B0FF>{name}<white>: {what}."
-  create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder."
-  delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back."
-  import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}"
-  group: "{prefix}Last step undone on <#00B0FF>{count} <white>objects: <#00B0FF>{names}"
+  change: "{prefix}Undone on <#00B0FF>{name}<white>: {what}. {by}"
+  create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder. {by}"
+  delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back. {by}"
+  import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}<white>. {by}"
+  group: "{prefix}Last step undone on <#00B0FF>{count} <white>objects: <#00B0FF>{names}<white>. {by}"
   kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
-  empty: "{prefix}<#FF0000>Nothing to undo."
+  empty: "{prefix}<#FF0000>Nothing of yours to undo. Steps of other players and the console stay as they are."
+  by-own: "It was your own step."
+  conflict: "{prefix}<#FF0000>{name} was changed again since your step, in the same places. Nothing undone, the step is dropped."
 
 editor:
   entered: "{prefix}Editor mode on. Your inventory is saved."
@@ -285,13 +289,14 @@ editor:
     scale: "Size"
 
 redo:
-  change: "{prefix}Redone on <#00B0FF>{name}<white>: {what}."
-  create: "{prefix}Creating <#00B0FF>{name} <white>redone."
-  delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again."
-  import: "{prefix}Import redone, <#00B0FF>{count} <white>objects."
-  group: "{prefix}Last step redone on <#00B0FF>{count} <white>objects."
+  change: "{prefix}Redone on <#00B0FF>{name}<white>: {what}. {by}"
+  create: "{prefix}Creating <#00B0FF>{name} <white>redone. {by}"
+  delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again. {by}"
+  import: "{prefix}Import redone, <#00B0FF>{count} <white>objects. {by}"
+  group: "{prefix}Last step redone on <#00B0FF>{count} <white>objects. {by}"
   kept: "{prefix}<#FF0000>{name} was changed in the meantime and stays."
-  empty: "{prefix}<#FF0000>Nothing to redo."
+  empty: "{prefix}<#FF0000>Nothing of yours to redo."
+  conflict: "{prefix}<#FF0000>{name} was changed again in the same places. Nothing redone, the step is dropped."
 
 dialog:
   home:

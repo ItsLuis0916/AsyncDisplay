@@ -130,6 +130,10 @@ public final class ObjectStore {
         return undo.size();
     }
 
+    public synchronized int undoSize(String source) {
+        return undo.size(source);
+    }
+
     public synchronized List<Change> scan() throws IOException {
         List<Change> changes = new ArrayList<>();
         Set<String> present = new HashSet<>();
@@ -180,17 +184,25 @@ public final class ObjectStore {
     }
 
     public synchronized Result put(String name, String content) {
+        return put(UndoStack.API, name, content);
+    }
+
+    public synchronized Result put(String source, String name, String content) {
         if (!DisplayObject.validName(name)) return Result.INVALID;
         String before = knownContent(name);
         Result result = apply(name, content);
         if (result == Result.OK && !Objects.equals(before, content)) {
-            undo.push(new UndoStack.Entry(name, before, content));
+            undo.push(new UndoStack.Entry(name, before, content).by(source));
             saveHistory();
         }
         return result;
     }
 
     public synchronized Result putAll(Map<String, String> contents) {
+        return putAll(UndoStack.API, contents);
+    }
+
+    public synchronized Result putAll(String source, Map<String, String> contents) {
         List<UndoStack.Entry> done = new ArrayList<>();
         Result result = Result.OK;
         for (Map.Entry<String, String> entry : contents.entrySet()) {
@@ -205,53 +217,78 @@ public final class ObjectStore {
             done.add(new UndoStack.Entry(name, before, entry.getValue()));
         }
         if (!done.isEmpty()) {
-            undo.push(UndoStack.Entry.group(done));
+            undo.push(UndoStack.Entry.group(source, done));
             saveHistory();
         }
         return result;
     }
 
     public synchronized Result delete(String name) {
+        return delete(UndoStack.API, name);
+    }
+
+    public synchronized Result delete(String source, String name) {
         String before = knownContent(name);
         if (before == null) return Result.MISSING;
         Result result = apply(name, null);
         if (result == Result.OK) {
-            undo.push(new UndoStack.Entry(name, before, null));
+            undo.push(new UndoStack.Entry(name, before, null).by(source));
             saveHistory();
         }
         return result;
     }
 
     public synchronized Undone undo() {
-        UndoStack.Entry entry = undo.pop();
+        return undone(undo.pop());
+    }
+
+    public synchronized Undone undo(String source) {
+        return undone(undo.pop(source));
+    }
+
+    private Undone undone(UndoStack.Entry entry) {
         if (entry == null) return null;
         Undone result = entry.group().isEmpty()
                 ? step(entry, entry.after(), entry.before(), () -> undo.undone(entry))
-                : group(entry.group(), true);
+                : group(entry, true);
         saveHistory();
         return result;
     }
 
     public synchronized Undone redo() {
-        UndoStack.Entry entry = undo.popRedo();
+        return redone(undo.popRedo());
+    }
+
+    public synchronized Undone redo(String source) {
+        return redone(undo.popRedo(source));
+    }
+
+    private Undone redone(UndoStack.Entry entry) {
         if (entry == null) return null;
         Undone result = entry.group().isEmpty()
                 ? step(entry, entry.before(), entry.after(), () -> undo.redone(entry))
-                : group(entry.group(), false);
+                : group(entry, false);
         saveHistory();
         return result;
     }
 
     private Undone step(UndoStack.Entry entry, String expected, String target, Runnable done) {
         Kind kind = entry.before() == null ? Kind.CREATE : entry.after() == null ? Kind.DELETE : Kind.CHANGE;
-        Result result = Objects.equals(knownContent(entry.name()), expected)
-                ? apply(entry.name(), target) : Result.CONFLICT;
+        Result result = settle(entry.name(), expected, target);
         if (result == Result.OK) done.run();
         return new Undone(entry.name(), result, kind, List.of(), List.of(),
                 Versions.parts(Versions.changed(entry.before(), entry.after())));
     }
 
-    private Undone group(List<UndoStack.Entry> changes, boolean back) {
+    private Result settle(String name, String expected, String target) {
+        String now = knownContent(name);
+        if (Objects.equals(now, expected)) return apply(name, target);
+        String merged = Versions.patch(now, expected, target);
+        return merged == null ? Result.CONFLICT : apply(name, merged);
+    }
+
+    private Undone group(UndoStack.Entry entry, boolean back) {
+        List<UndoStack.Entry> changes = entry.group();
         List<String> moved = new ArrayList<>();
         List<String> kept = new ArrayList<>();
         List<UndoStack.Entry> done = new ArrayList<>();
@@ -260,7 +297,7 @@ public final class ObjectStore {
             String target = back ? change.before() : change.after();
             String now = knownContent(change.name());
             if (now == null && target == null) continue;
-            if (Objects.equals(now, expected) && apply(change.name(), target) == Result.OK) {
+            if (settle(change.name(), expected, target) == Result.OK) {
                 moved.add(change.name());
                 done.add(change);
             } else {
@@ -268,8 +305,8 @@ public final class ObjectStore {
             }
         }
         if (!done.isEmpty()) {
-            if (back) undo.undone(UndoStack.Entry.group(done));
-            else undo.redone(UndoStack.Entry.group(done));
+            if (back) undo.undone(UndoStack.Entry.group(entry.source(), done));
+            else undo.redone(UndoStack.Entry.group(entry.source(), done));
         }
         Kind kind = changes.stream().allMatch(change -> change.before() == null) ? Kind.IMPORT : Kind.GROUP;
         return new Undone("", Result.OK, kind, moved, kept, List.of());

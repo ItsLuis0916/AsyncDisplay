@@ -19,7 +19,7 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display list [all\|holograms\|npcs\|models] [search] [page]` | List objects. The search works like in the dialog, `group:<name>` lists one group | yes |
 | `/display select [name\|group:<name>\|clear]` | Without an argument opens the selection. A name selects or unselects it, `group:<name>` adds a whole group, `clear` empties the selection, see [Edit together](editor.md#edit-several-objects-together) | no |
 | `/display group <name> [group\|none]` | Put an object into a group, `none` takes it out, without a group it tells the current one. Attached objects follow | yes |
-| `/display delete <name>` | Move an object to the trash | yes |
+| `/display delete <name>` | Move an object to the trash; objects attached to it stay where they are | yes |
 | `/display clone <name> [new name]` | Duplicate an object | yes |
 | `/display movehere <name>` | Move an object in front of you | no |
 | `/display tp <name>` | Teleport to an object | no |
@@ -44,7 +44,7 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display import fancy [--dry]` | Import Fancy plugins and AsyncHoloAnim | yes |
 | `/display capture [radius] [name]` | Capture display entities into a model | no |
 | `/display editor` | Editor mode on or off | no |
-| `/display undo` | Undo the last change | yes |
+| `/display undo` | Undo your own last change (each player, the console and the API have their own history) | yes |
 | `/display reload` | Reload the plugin | yes |
 | `/display debug` | Show runtime statistics | yes |
 | `/display debug perf [seconds] [jfr]` | Measure for a while: main and render thread time and allocations per tick, packets and bytes per player, placeholder calls. `jfr` also writes a Java Flight Recording to `debug.perf-recording-file` | yes |

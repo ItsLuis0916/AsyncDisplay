@@ -150,6 +150,10 @@ public final class Settings {
         return Math.max(100L, whole("store.watch-millis", 1000L));
     }
 
+    public long shutdownWaitMillis() {
+        return Math.max(0L, whole("render.shutdown-wait-millis", 2000L));
+    }
+
     public long fullScanMillis() {
         return Math.max(1000L, whole("store.full-scan-millis", 30000L));
     }

@@ -168,6 +168,10 @@ or right click on it runs the carrier's `actions` (NPC) or click animation (mode
 carrier. `attach` is read from YAML and JSON object files alike. On Bedrock, where labels cannot grow, a label takes
 the pop tint (`bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
 
+Deleting a carrier keeps what hangs on it: the attached objects stay exactly where they were shown and no longer follow
+anything. Delete and detach are one step, so `/display undo` brings the carrier back with its labels attached. An
+object can not follow itself or something that already follows it; such a save is rejected.
+
 ### In the editor
 
 No typing needed:
@@ -195,7 +199,7 @@ ranges can be tightened under `limits` in `config.yml`.
 ```
 
 A number in a key is a list position, counted from 0. The next free position adds an entry, a gap is rejected. A whole
-list can also be written as `[first, second]`. From the console and RCON, `/display` waits for the change to finish
+list can also be written as `[first, second]`; `pages.0` on a hologram without pages starts the page list. From the console and RCON, `/display` waits for the change to finish
 before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
 The keys and their types are listed in `schema.yml` inside the jar: numbers, integers, booleans, text, items, blocks,

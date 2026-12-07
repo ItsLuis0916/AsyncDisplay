@@ -34,6 +34,7 @@ render:
     enabled: true
     spacing-tolerance: 0.03
   fold-cache: true
+  shutdown-wait-millis: 2000
 
 store:
   watch-millis: 1000

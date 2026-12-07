@@ -389,7 +389,7 @@ public final class Dialogs implements Listener {
     private Map<String, String> facts(Player player, String name) {
         Map<String, String> facts = new HashMap<>();
         facts.put("grid", grid(player));
-        facts.put("steps", String.valueOf(service.store().undoSize()));
+        facts.put("steps", String.valueOf(service.store().undoSize(ObjectService.source(player))));
         DisplayObject object = service.store().get(name);
         if (object == null) return facts;
         YamlConfiguration config = object.config();
@@ -700,6 +700,7 @@ public final class Dialogs implements Listener {
         lineSpecs.remove(event.getPlayer().getUniqueId());
         spawnDrafts.remove(event.getPlayer().getUniqueId());
         emotePicks.remove(event.getPlayer().getUniqueId());
+        skinHeads.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -2657,6 +2658,11 @@ public final class Dialogs implements Listener {
         List<DialogBody> body = new ArrayList<>();
         body.add(DialogBody.item(preview(object)).showDecorations(false).build());
         body.addAll(intro(status, "delete", "name", page.object()));
+        List<String> riders = service.store().all().stream()
+                .filter(other -> Attach.read(other.config()) instanceof Attach attach
+                        && attach.to().equals(object.name()))
+                .map(DisplayObject::name).sorted().toList();
+        if (!riders.isEmpty()) body.addAll(intro(null, "delete-followers", "names", String.join(", ", riders)));
         send(player, page, iconed("type." + kind(object), messages.get().text("dialog.delete-title", "name", page.object())),
                 body, List.of(), List.of(button(player, label("delete"),
                         tip("button.confirmdelete", facts(player, page.object())), view -> run(player,
