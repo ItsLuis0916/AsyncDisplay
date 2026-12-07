@@ -381,7 +381,7 @@ public final class Settings {
     public List<String> bedrockFallbackText() {
         return file.isList("models.bedrock.fallback-text")
                 ? file.getStringList("models.bedrock.fallback-text")
-                : List.of("<#00B0FF>{name}");
+                : List.of();
     }
 
     public double clickReach() {

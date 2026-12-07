@@ -82,8 +82,7 @@ models:
     text-scale: 1.5
     text-background: "#b0000000"
     text-shadow: true
-    fallback-text:
-      - "<white><b>{name}"
+    fallback-text: []
   click:
     reach: 6.0
     cancel-event: true

@@ -41,8 +41,8 @@ Models follow `bedrock.mode`:
 | `OFF` | Nothing |
 | `HOLOGRAM` | The lines from `bedrock.text` instead of the model |
 
-When a model has no part Bedrock can show, `bedrock.text` of the object or `models.bedrock.fallback-text` (white and
-bold by default) appears above it, with `models.bedrock.text-background` and `models.bedrock.text-shadow`. Geyser may
+When a model has no part Bedrock can show, `bedrock.text` of the object or `models.bedrock.fallback-text` (empty by
+default, so nothing; `<white><b>{name}` shows the object name) appears above it, with `models.bedrock.text-background` and `models.bedrock.text-shadow`. Geyser may
 ignore text size and background: `models.bedrock.text-scale` sets the row spacing, so use bold or more lines for a
 larger label.
 
@@ -58,5 +58,5 @@ larger label.
 | `models.bedrock.text-gap` | `0.35` | Distance of the label above the model |
 | `models.bedrock.text-scale` | `1.5` | Row spacing of the label |
 | `models.bedrock.text-background`, `text-shadow` | `#b0000000`, `true` | Look of the label |
-| `models.bedrock.fallback-text` | `<white><b>{name}` | Label of models without a visible part |
+| `models.bedrock.fallback-text` | `[]` | Label of models without a visible part, `{name}` is the object name |
 | `life.bedrock.pop`, `life.bedrock.pop-color` | `tint`, `#FFFF55` | What `POP` does on Bedrock |

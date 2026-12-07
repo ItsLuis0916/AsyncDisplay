@@ -18,6 +18,12 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import java.util.LinkedHashMap;
 import dev.luis.asyncDisplay.dialog.Dialogs;
+import dev.luis.asyncDisplay.dialog.Labels;
+import dev.luis.asyncDisplay.util.Similar;
+import org.bukkit.Material;
+import com.google.common.base.Suppliers;
+import java.util.Arrays;
+import java.util.function.Supplier;
 import dev.luis.asyncDisplay.editor.Capture;
 import dev.luis.asyncDisplay.editor.ModelImport;
 import dev.luis.asyncDisplay.editor.ObjectService;
@@ -62,6 +68,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import dev.luis.asyncDisplay.store.FolderWatch;
 import java.io.File;
+import java.io.InputStream;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Set;
+import dev.luis.asyncDisplay.config.ShippedFile;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -108,8 +119,13 @@ public final class Main extends JavaPlugin implements Listener {
     private Messages spawnTemplate;
     private Messages symbolLibrary;
 
+    private static final String SPAWN_TEMPLATE = "templates/npc/spawn-npc.yml";
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
             "gui/editor.yml", "templates.yml");
+
+    private static final Supplier<List<String>> ITEMS = Suppliers.memoize(() ->
+            Arrays.stream(Material.values()).filter(material -> material.isItem() && !material.isLegacy())
+                    .map(material -> material.getKey().getKey()).toList());
 
     private ScheduledTask ticker;
     private ScheduledTask watcher;
@@ -208,6 +224,7 @@ public final class Main extends JavaPlugin implements Listener {
         grabber.clear();
         load();
         seats.blocks().load();
+        service.poll();
         templates.reload();
         library.clear();
         skins.forgetFailures();
@@ -229,13 +246,32 @@ public final class Main extends JavaPlugin implements Listener {
         messages = Messages.load(this, "messages.yml");
         forms = Messages.load(this, "gui/hologram.yml");
         toolTexts = Messages.load(this, "gui/editor.yml");
-        spawnTemplate = Messages.load(this, "templates/npc/spawn-npc.yml");
+        refreshShipped(SPAWN_TEMPLATE);
+        spawnTemplate = Messages.load(this, SPAWN_TEMPLATE);
         symbolLibrary = Messages.load(this, "gui/symbols.yml");
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
-                raw -> HologramEngine.entity(raw) != null, this::attachable, false);
+                raw -> HologramEngine.entity(raw) != null, this::attachable, false)
+                .similarItems(raw -> Similar.closest(Labels.shortId(raw), ITEMS.get(), 3));
+    }
+
+    private void refreshShipped(String resource) {
+        try (InputStream shipped = getResource(resource);
+             InputStream known = getResource(resource.replace(".yml", ".known"))) {
+            if (shipped == null || known == null) return;
+            Set<String> hashes = Set.copyOf(new String(known.readAllBytes(), StandardCharsets.UTF_8).lines()
+                    .map(String::trim).filter(line -> !line.isEmpty()).toList());
+            Path trash = getDataFolder().toPath().resolve("trash")
+                    .resolve(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")))
+                    .resolve(resource).getParent();
+            if (ShippedFile.refresh(getDataFolder().toPath().resolve(resource), shipped.readAllBytes(), hashes, trash)) {
+                getLogger().info(Messages.fill(messages.raw("log.shipped-updated"), "name", resource));
+            }
+        } catch (IOException exception) {
+            getLogger().warning(Messages.fill(messages.raw("log.shipped-failed"), "name", resource));
+        }
     }
 
     private String mineSkinKey() {

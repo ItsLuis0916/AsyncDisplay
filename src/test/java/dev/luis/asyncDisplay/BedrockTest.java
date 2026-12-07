@@ -89,7 +89,7 @@ class BedrockTest {
     void shippedConfigKeepsBedrockVisible() {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(new InputStreamReader(
                 Objects.requireNonNull(getClass().getResourceAsStream("/config.yml")), StandardCharsets.UTF_8));
-        assertFalse(config.getStringList("models.bedrock.fallback-text").isEmpty());
+        assertTrue(config.getStringList("models.bedrock.fallback-text").isEmpty());
         assertTrue(config.getStringList("models.bedrock.unseen-blocks").contains("head"));
     }
 

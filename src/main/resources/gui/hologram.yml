@@ -580,7 +580,7 @@ tooltips:
     reactiontiming: "Delay, duration, cooldown"
   fields:
     style-billboard: "turns to player"
-    style-double-sided: "readable from behind"
+    style-double-sided: "fixed facing only"
     collision-mode: "blocks walking"
     collision-padding: "grows the box"
     animation-clip: "from the model"
@@ -810,7 +810,7 @@ screens:
     links:
       - { label: "Click reactions", form: reactions }
     fields:
-      - { key: actions.right, type: lines, label: "Right click: Command, Console, Message, Sound or Dialog", height: 48 }
+      - { key: actions.right, type: lines, label: "Right click, one per line. Examples: shop · console: give %player% diamond · message: Hello", height: 48 }
       - { key: actions.left, type: lines, label: "Left click", height: 48 }
       - { key: actions.cooldown-millis, type: int, label: "Cooldown", default: 500, range: [ 0, 10000, 50 ], unit: ms }
 
@@ -911,7 +911,7 @@ screens:
       - "<sprite:items:item/writable_book> <white>Rows <#00B0FF>{text#}"
     fields:
       - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
-      - { key: style.double-sided, type: bool, label: "Readable from behind (fixed facing)", default: false }
+      - { key: style.double-sided, type: bool, label: "Readable from behind", default: false }
 
   item:
     title: "<#00B0FF>{name} <gray>▷ Item"
