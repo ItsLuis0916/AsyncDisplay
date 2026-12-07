@@ -162,7 +162,22 @@ same curve. The label's own reactions join the group: a `TEXT` reaction still ch
 
 A linked label is part of the carrier's hitbox: its interaction box reaches down to the top of the carrier, and a left
 or right click on it runs the carrier's `actions` (NPC) or click animation (model), the same as a click on the
-carrier. `attach` is read from YAML and JSON object files alike.
+carrier. `attach` is read from YAML and JSON object files alike. On Bedrock, where labels cannot grow, a label takes
+the pop tint (`bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
+
+### In the editor
+
+No typing needed:
+
+- **NPC or model page:** without a label it shows **New hologram above** (makes `hologram_<name>` above the head) and
+  **Choose hologram** (free holograms in this world, nearest first). With a label it shows **Edit <label>** and
+  **Detach <label>**; a detached label stays where it is.
+- **Hologram page ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
+  **Height above the head** with a slider. Side offsets and the raw offset are under **Advanced: offset**.
+- Pages say what they change: *Counts for npc_guide too* (position, reactions, click actions, walk path) or *Only this
+  hologram* (text, style, animation, Bedrock, collision). The main page lists both groups.
+- Shared settings are edited in one place: an attached hologram without own reactions shows **Edit <npc>** instead of
+  its own Reactions page.
 
 ## Setting values by command
 

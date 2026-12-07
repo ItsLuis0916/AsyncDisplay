@@ -30,7 +30,7 @@ YAML file.
 ## Features
 
 - Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, `[if:]` lines, per-viewer placeholders
-- NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions
+- NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions, plus a label above the head that follows them (picked in the dialog, height by slider)
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands
 - Reactions can be limited with `if:` conditions (permission or placeholder), and click actions can send players to another server, teleport them or give items

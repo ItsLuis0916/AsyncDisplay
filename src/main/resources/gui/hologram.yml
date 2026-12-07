@@ -4,6 +4,7 @@ symbols:
     textpages: "<sprite:items:item/globe_banner_pattern>"
     textpage: "<sprite:items:item/flow_banner_pattern>"
     attach: "<sprite:items:item/lead>"
+    attachoffset: "<sprite:items:item/prismarine_shard>"
     npc: "<head:entity/player/wide/steve>"
     npclook: "<head:entity/player/wide/alex>"
     npcequipment: "<sprite:items:item/diamond_chestplate>"
@@ -101,6 +102,11 @@ symbols:
     editor: "<sprite:items:item/comparator>"
     emotes: "<sprite:items:item/ender_pearl>"
     useemote: "<sprite:items:item/emerald>"
+    attachnew: "<sprite:items:item/oak_hanging_sign>"
+    attachpick: "<sprite:items:item/flower_pot>"
+    attachdrop: "<sprite:items:item/flint_and_steel>"
+    attachsave: "<sprite:items:item/emerald>"
+    partner: "<sprite:items:item/lead>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"
@@ -234,6 +240,9 @@ tooltips:
   removetemplate:
     - "<gray>Moves this template to the trash"
     - "<white>Reactions: <#00B0FF>{count}"
+  attachtarget:
+    - "<gray>{about}"
+    - "<white>Distance: <#00B0FF>{distance} blocks"
   emotepick:
     - "<gray>{about}"
     - "<white>{rig}"
@@ -349,6 +358,21 @@ tooltips:
     useemote:
       - "<gray>Puts {emote} into the form"
       - "<gray>Save there to keep it"
+    attachnew:
+      - "<gray>New hologram that follows {name}"
+      - "<gray>Sits above the head, edit its text next"
+    attachpick:
+      - "<gray>An existing hologram follows {name}"
+      - "<gray>Lists free holograms, nearest first"
+    attachdrop:
+      - "<gray>{hologram} stops following {name}"
+      - "<gray>It stays where it is now"
+    partner:
+      - "<gray>Opens {partner}"
+      - "<gray>Shared settings are edited there"
+    attachsave:
+      - "<gray>Saves who it follows and the height"
+      - "<white>Follows now: <#00B0FF>{target}"
     add:
       - "<gray>Adds a new entry"
       - "<white>Entries: <#00B0FF>{count}"
@@ -430,6 +454,7 @@ tooltips:
     position: "World, coordinates, rotation"
     animation: "Frames, transitions, bar, sound"
     attach: "Follow an NPC or model"
+    attachoffset: "Offset to the side and exact height"
     bedrockview: "What Bedrock players see"
     collision: "Solid for players"
     modelcollision: "Solid for players"
@@ -472,7 +497,6 @@ tooltips:
     reactionmotion: "Size, height, speed"
     reactiontiming: "Delay, duration, cooldown"
   fields:
-    attach-to: "follow this"
     item-transform: "held pose"
     style-billboard: "turns to player"
     style-double-sided: "readable from behind"
@@ -566,23 +590,30 @@ screens:
       - { label: "Item", form: item, when: [ ITEM ] }
       - { label: "Block", form: block, when: [ BLOCK ] }
       - { label: "Style", form: style }
-      - { label: "Position", form: position }
+      - { label: "Position", form: position, free: true }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
       - { label: "Bedrock", form: bedrockview }
       - { label: "Collision", form: collision }
     extra-links:
-      - { label: "Attach", form: attach }
+      - { label: "Follows", form: attach }
     life-links:
       - { label: "Reactions", form: reactions }
     actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   attach:
-    title: "<#00B0FF>{name} <gray>▷ Attach"
+    title: "<#00B0FF>{name} <gray>▷ Follows"
+    custom: attach
+    scope: shared
+    links:
+      - { label: "Advanced: offset", form: attachoffset, attached: true }
+
+  attachoffset:
+    title: "<#00B0FF>{name} <gray>▷ Follows ▷ Offset"
     state:
-      - "<sprite:items:item/lead> <white>Follows <#00B0FF>{attach.to}"
+      - "<gray>Offset from the feet of <white>{attach.to}<gray>, in centimetres"
+    scope: own
     fields:
-      - { key: attach.to, type: text, label: "NPC or model, empty = free" }
       - { key: attach.offset.x, type: number, label: "Offset X", default: 0, range: [ -500, 500, 5 ], unit: cm }
       - { key: attach.offset.y, type: number, label: "Offset Y", default: 0, range: [ -500, 500, 5 ], unit: cm }
       - { key: attach.offset.z, type: number, label: "Offset Z", default: 0, range: [ -500, 500, 5 ], unit: cm }
@@ -609,6 +640,7 @@ screens:
 
   npclook:
     title: "<#00B0FF>{name} <gray>▷ Look"
+    scope: own
     state:
       - "<gray>Skin, pose, glow, size, click box"
     fields:
@@ -626,6 +658,7 @@ screens:
 
   npcrig:
     title: "<#00B0FF>{name} <gray>▷ Rig"
+    scope: own
     state:
       - "<gray>Smooth emotes. Needs a MineSkin key in the config"
     fields:
@@ -635,6 +668,7 @@ screens:
 
   npcequipment:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
+    scope: own
     state:
       - "<gray>Hands, armor. Copy mine: NPC page"
     fields:
@@ -647,6 +681,7 @@ screens:
 
   npcbehaviour:
     title: "<#00B0FF>{name} <gray>▷ Behaviour"
+    scope: own
     state:
       - "<gray>Looking at players, then idle emote"
     fields:
@@ -658,6 +693,7 @@ screens:
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
+    scope: shared
     state:
       - "<sprite:items:item/fire_charge> <white>Right {actions.right#}  <white>Left {actions.left#}"
     fields:
@@ -667,6 +703,7 @@ screens:
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"
+    scope: shared
     state:
       - "<sprite:items:item/golden_boots> <white>Waypoints <#00B0FF>{path.points#}"
     fields:
@@ -693,6 +730,7 @@ screens:
 
   modelstyle:
     title: "<#00B0FF>{name} <gray>▷ Size and range"
+    scope: own
     state:
       - "<sprite:items:item/armor_stand> <white>{model}"
     fields:
@@ -702,6 +740,7 @@ screens:
 
   modelanimation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
+    scope: own
     state:
       - "<gray>Trigger first, then clip and sound"
     fields:
@@ -715,6 +754,7 @@ screens:
 
   modelbedrock:
     title: "<#00B0FF>{name} <gray>▷ Bedrock"
+    scope: own
     state:
       - "<sprite:blocks:block/amethyst_block> <white>{bedrock.mode^|SIMPLIFIED}"
     fields:
@@ -724,6 +764,7 @@ screens:
 
   bedrockview:
     title: "<#00B0FF>{name} <gray>▷ Bedrock"
+    scope: own
     state:
       - "<sprite:blocks:block/bedrock> <white>Visible {bedrock.visible|true}  <white>Own rows <#00B0FF>{bedrock.text#}"
     fields:
@@ -733,6 +774,7 @@ screens:
 
   collision:
     title: "<#00B0FF>{name} <gray>▷ Collision"
+    scope: own
     state:
       - "<sprite:blocks:block/iron_block> <white>{collision.mode^|OFF}"
     fields:
@@ -741,6 +783,7 @@ screens:
 
   modelcollision:
     title: "<#00B0FF>{name} <gray>▷ Collision"
+    scope: own
     state:
       - "<sprite:blocks:block/cobblestone> <white>{collision.mode^|BOX}"
     fields:
@@ -749,6 +792,7 @@ screens:
 
   text:
     title: "<#00B0FF>{name} <gray>▷ Text"
+    scope: own
     state:
       - "<sprite:items:item/writable_book> <white>Rows <#00B0FF>{text#}"
     fields:
@@ -757,6 +801,7 @@ screens:
 
   item:
     title: "<#00B0FF>{name} <gray>▷ Item"
+    scope: own
     state:
       - "<sprite:items:item/golden_apple> <white>{item^}"
     fields:
@@ -766,6 +811,7 @@ screens:
 
   block:
     title: "<#00B0FF>{name} <gray>▷ Block"
+    scope: own
     state:
       - "<sprite:blocks:block/bricks> <white>{block^}"
     fields:
@@ -774,6 +820,7 @@ screens:
 
   style:
     title: "<#00B0FF>{name} <gray>▷ Style"
+    scope: own
     state:
       - "<gray>Size, text, background, view, ground shadow"
     fields:
@@ -791,6 +838,7 @@ screens:
 
   position:
     title: "<#00B0FF>{name} <gray>▷ Position"
+    scope: shared
     state:
       - "<gray>World and coordinates, then rotation"
     summary: [ [ position.world ], [ position.x, position.y, position.z ] ]
@@ -804,6 +852,7 @@ screens:
 
   animation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
+    scope: own
     state:
       - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}  <sprite:items:item/item_frame> <white>Frames {frames#}"
     links:
@@ -852,6 +901,7 @@ screens:
 
   textpages:
     title: "<#00B0FF>{name} <gray>▷ Pages"
+    scope: own
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
       - "<gray>Page 1 is what everyone sees, a click turns the page for that player"
@@ -1141,6 +1191,7 @@ screens:
 
   reactions:
     title: "<#00B0FF>{name} <gray>▷ Reactions"
+    scope: shared
     state:
       - "<sprite:items:item/heart_of_the_sea> <white>Reactions <#00B0FF>{reactions#}"
       - "<gray>Only the triggering player sees them"
