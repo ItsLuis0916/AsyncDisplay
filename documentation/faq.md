@@ -58,8 +58,9 @@ Give `asyncdisplay.admin`, see [Permissions](permissions.md). Operators have it 
 
 ## A button or setting from the changelog is missing in the dialog
 
-Lists in `gui/hologram.yml` are not merged on update. Rename or delete `gui/hologram.yml` and run `/display reload` to
-get the current layout. Keys of `config.yml` and `messages.yml` are merged automatically.
+A list you changed in `gui/hologram.yml` (for example the `fields` of a page) stays yours as a whole, so new buttons of
+that page do not reach it. Compare it with `.shipped/gui/hologram.yml`, or delete the list and run `/display reload` to
+get the current one. Lists and texts you never changed follow the update by themselves, see [Updates](files.md#updates).
 
 ## `/npc` or `/hologram` opens another plugin
 

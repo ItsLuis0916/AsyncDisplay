@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.command;
 import dev.luis.asyncDisplay.render.PacketDisplay;
 import dev.luis.asyncDisplay.Main;
 import dev.luis.asyncDisplay.config.Messages;
+import dev.luis.asyncDisplay.config.YamlMerge;
 import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.dialog.ObjectList;
 import dev.luis.asyncDisplay.editor.ObjectService;
@@ -35,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class DisplayCommand implements TabExecutor {
@@ -177,8 +179,10 @@ public final class DisplayCommand implements TabExecutor {
             case "editor" -> editor.toggle(player);
             case "undo" -> service.undo(sender, null);
             case "reload" -> {
-                plugin.reload();
+                Map<String, YamlMerge.Broken> broken = plugin.reload();
                 plugin.messages().send(sender, "reloaded");
+                broken.forEach((file, error) -> plugin.messages().send(sender, Main.brokenKey("yml.", error),
+                        Main.brokenValues(file, error)));
             }
             case "debug" -> {
                 if ("perf".equals(name)) perf(sender, args.length > 2 ? args[2] : null, args.length > 3);

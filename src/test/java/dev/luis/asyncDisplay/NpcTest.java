@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -67,7 +68,7 @@ class NpcTest {
     void mergeLeavesBrokenAndRetypedFilesAlone(@TempDir Path folder) throws Exception {
         Path file = folder.resolve("config.yml");
         Files.writeString(file, "prefix: [broken");
-        assertEquals(0, YamlMerge.apply(file, new StringReader(JAR)));
+        assertThrows(YamlMerge.Broken.class, () -> YamlMerge.apply(file, new StringReader(JAR)));
         assertEquals("prefix: [broken", Files.readString(file));
         Files.writeString(file, "prefix: x\ndialog: off-on-purpose\nforms: {}\n");
         YamlMerge.apply(file, new StringReader(JAR));

@@ -43,6 +43,12 @@ The console says how many keys were added or updated. `.shipped/` is written by 
 exists (the first start with this version) only new keys are added, so a file from an older version keeps its old
 texts until you delete it once (it is written again). Back up your edits first.
 
+- A file you deleted is written again on the next start or `/display reload`.
+- A file with a YAML mistake is not touched and not updated. The console, and the player who ran `/display reload`,
+  get the file name, the line and the problem. Until you fix it, the plugin uses the built-in values for that file.
+- An updated file keeps your comments and the one-line rows of the shipped file (for example the
+  `- { key: ..., type: ..., label: ... }` fields of a dialog page). Quotes can change, the values do not.
+
 ## An object file
 
 `objects/<name>.yml`, one of `HOLOGRAM`, `NPC` or `MODEL`. The object keys are described in [Objects](objects.md). The

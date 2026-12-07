@@ -234,9 +234,15 @@ log:
   shipped-updated: "{name} was never changed, so the new version replaced it. The old one is in trash."
   shipped-failed: "{name} could not be checked for a new version."
   broken: "{name}.yml is not readable. The file stays untouched."
+  yml-broken: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
+  yml-unreadable: "{name} could not be read (save it as UTF-8). The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   scan-failed: "Could not read the objects folder: {name}"
   editor-save-failed: "Could not save the editor inventory backup of {name}"
   editor-restore-failed: "Could not restore the editor inventory of {name}. The file in the editor folder stays."
+
+yml:
+  broken: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Nothing was changed, the built-in values are used until you fix it and reload."
+  unreadable: "{prefix}<#FF0000>{name} could not be read, save it as UTF-8. Nothing was changed, the built-in values are used until you fix it and reload."
 
 store:
   damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."

@@ -74,6 +74,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
 import dev.luis.asyncDisplay.config.ShippedFile;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -139,7 +140,6 @@ public final class Main extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         load();
-        if (!new File(getDataFolder(), "templates.yml").exists()) saveResource("templates.yml", false);
         templates = new Templates(getDataFolder().toPath());
         templates.reload();
         Placeholders.detect();
@@ -224,11 +224,11 @@ public final class Main extends JavaPlugin implements Listener {
         if (bde != null) bde.close();
     }
 
-    public void reload() {
+    public Map<String, YamlMerge.Broken> reload() {
         seats.standAll();
         stop();
         grabber.clear();
-        load();
+        Map<String, YamlMerge.Broken> broken = load();
         seats.blocks().load();
         service.poll();
         templates.reload();
@@ -236,12 +236,14 @@ public final class Main extends JavaPlugin implements Listener {
         skins.forgetFailures();
         start();
         getServer().getOnlinePlayers().forEach(this::reach);
+        return broken;
     }
 
-    private void load() {
+    private Map<String, YamlMerge.Broken> load() {
         saveDefaultConfig();
         Map<String, Integer> merged = new LinkedHashMap<>();
-        for (String resource : MERGED) merge(resource, merged);
+        Map<String, YamlMerge.Broken> broken = new LinkedHashMap<>();
+        for (String resource : MERGED) merge(resource, merged, broken);
         reloadConfig();
         getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
@@ -258,10 +260,21 @@ public final class Main extends JavaPlugin implements Listener {
         symbolLibrary = Messages.load(this, "gui/symbols.yml");
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
+        broken.forEach((resource, error) -> getLogger().warning(TextFormat.plain(Messages.fill(
+                messages.raw(brokenKey("log.yml-", error)), brokenValues(resource, error)))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
                 raw -> HologramEngine.entity(raw) != null, this::attachable, false)
                 .similarItems(raw -> Similar.closest(Labels.shortId(raw), ITEMS.get(), 3));
+        return broken;
+    }
+
+    public static String brokenKey(String prefix, YamlMerge.Broken error) {
+        return prefix + (error.line() > 0 ? "broken" : "unreadable");
+    }
+
+    public static String[] brokenValues(String resource, YamlMerge.Broken error) {
+        return new String[]{"name", resource, "line", String.valueOf(error.line()), "problem", error.problem()};
     }
 
     private void refreshShipped(String resource) {
@@ -289,11 +302,14 @@ public final class Main extends JavaPlugin implements Listener {
         }
     }
 
-    private void merge(String resource, Map<String, Integer> merged) {
+    private void merge(String resource, Map<String, Integer> merged, Map<String, YamlMerge.Broken> broken) {
+        Path data = getDataFolder().toPath();
+        if (!Files.exists(data.resolve(resource))) saveResource(resource, false);
         try (Reader reader = new InputStreamReader(getResource(resource), StandardCharsets.UTF_8)) {
-            Path data = getDataFolder().toPath();
             int added = YamlMerge.apply(data.resolve(resource), reader, data.resolve(SHIPPED).resolve(resource));
             if (added > 0) merged.put(resource, added);
+        } catch (YamlMerge.Broken exception) {
+            broken.put(resource, exception);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
