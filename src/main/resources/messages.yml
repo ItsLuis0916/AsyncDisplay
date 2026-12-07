@@ -220,10 +220,13 @@ list:
 
 selection:
   changed: "{prefix}<#00B0FF>{count} <white>objects changed. /display undo takes it back."
+  changed-one: "{prefix}<#00B0FF>1 <white>object changed. /display undo takes it back."
   deleted: "{prefix}<#00B0FF>{count} <white>objects moved to the trash. /display undo brings them back."
+  deleted-one: "{prefix}<#00B0FF>1 <white>object moved to the trash. /display undo brings it back."
   nothing: "{prefix}<#FF0000>Nothing to change."
   empty: "{prefix}<#FF0000>Nothing selected."
   added: "{prefix}<#00B0FF>{count} <white>objects selected."
+  added-one: "{prefix}<#00B0FF>1 <white>object selected."
   cleared: "{prefix}Selection cleared."
   attached-stay: "{prefix}<white>{names} <gray>moves only with its NPC or model. Its height is on its Follows page."
   changed-riding: "{prefix}<#00B0FF>{count} <white>objects changed, <#00B0FF>{riding} <white>of them move with their NPC or model. /display undo takes it back."
@@ -346,6 +349,7 @@ undo:
   delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back. {by}"
   import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}<white>. {by}"
   group: "{prefix}Last step undone on <#00B0FF>{count} <white>objects: <#00B0FF>{names}<white>. {by}"
+  group-one: "{prefix}Last step undone on <#00B0FF>{names}<white>. {by}"
   kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   empty: "{prefix}<#FF0000>Nothing of yours to undo. Steps of other players and the console stay as they are."
   by-own: "It was your own step."
@@ -354,6 +358,7 @@ undo:
 editor:
   entered: "{prefix}Editor mode on. Your inventory is saved."
   selection-kept: "{prefix}<#00B0FF>{count} <white>objects are still selected from before, the wand adds to them. <click:run_command:'/display select clear'><hover:show_text:'/display select clear'><#00B0FF>Clear the selection</hover></click>"
+  selection-kept-one: "{prefix}<#00B0FF>1 <white>object is still selected from before, the wand adds to it. <click:run_command:'/display select clear'><hover:show_text:'/display select clear'><#00B0FF>Clear the selection</hover></click>"
   left: "{prefix}Editor mode off. Your inventory is back."
   recovered: "{prefix}Your inventory from the editor is back."
   save-failed: "{prefix}<#FF0000>Could not save your inventory. Editor mode stays off."
@@ -380,6 +385,7 @@ redo:
   delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again. {by}"
   import: "{prefix}Import redone, <#00B0FF>{count} <white>objects. {by}"
   group: "{prefix}Last step redone on <#00B0FF>{count} <white>objects. {by}"
+  group-one: "{prefix}Last step redone on <#00B0FF>1 <white>object. {by}"
   kept: "{prefix}<#FF0000>{name} was changed in the meantime and stays."
   empty: "{prefix}<#FF0000>Nothing of yours to redo."
   conflict: "{prefix}<#FF0000>{name} was changed again in the same places. Nothing redone, the step is dropped."
@@ -423,7 +429,9 @@ dialog:
   selection:
     title: "<#00B0FF>Selection <gray>({count})"
     edit-title: "<#00B0FF>{count} objects together"
+    edit-title-one: "<#00B0FF>1 object"
     delete-title: "<#FF0000>Delete {count} objects?"
+    delete-title-one: "<#FF0000>Delete 1 object?"
     added: "<white>{name} <gray>selected <white>({count})"
     removed: "<white>{name} <gray>unselected <white>({count})"
     cleared: "<white>Selection cleared."
