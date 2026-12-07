@@ -6,6 +6,7 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.store.YamlPaths;
+import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
@@ -401,6 +402,47 @@ class ClickReachTest {
         assertTrue(shown.get(uuid).plain());
         at.accept(-0.5D, Double.MAX_VALUE);
         assertEquals(1.5F, shown.get(uuid).scale());
+    }
+
+    @Test
+    void aPageTypesItsTextAfterTheSwitch() throws Exception {
+        World world = fake(World.class, Map.of());
+        Map<UUID, Overlay> shown = new HashMap<>();
+        Fake stage = new Fake() {
+            @Override
+            public void show(String name, UUID viewer, Overlay overlay) {
+                shown.put(viewer, overlay);
+            }
+        };
+        stage.targets.put("sign", new Target(world, BOX, 48.0F));
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        List<DisplayObject> objects = List.of(DisplayObject.parse("sign",
+                """
+                type: HOLOGRAM
+                position: {world: w, x: 0, y: 0, z: 5}
+                animation: {text-effect: {type: TYPEWRITER, step-millis: 100}}
+                pages:
+                - [one]
+                - ['<white>second page']
+                page-every-seconds: 2
+                """));
+        UUID uuid = UUID.randomUUID();
+        Map<UUID, Viewer> online = new HashMap<>();
+        online.put(uuid, new Viewer(fake(Player.class, Map.of("getUniqueId", uuid)),
+                new Location(world, 0.0D, 1.0D, 1.0D, 0.0F, 0.0F), false));
+        List<String> rows = new ArrayList<>();
+        for (long now = 100L; now <= 3_900L; now += 50L) {
+            engine.tick(objects, online, List.of(), now, 1);
+            Overlay overlay = shown.get(uuid);
+            if (overlay != null && overlay.text() != null) rows.add(TextFormat.plain(overlay.text().getFirst()));
+        }
+        int typing = -1;
+        for (int i = 0; i < rows.size() && typing < 0; i++) {
+            if (rows.get(i).startsWith("se") && !rows.get(i).startsWith("second page")) typing = i;
+        }
+        assertTrue(typing >= 0, rows.toString());
+        assertTrue(rows.subList(typing, rows.size()).contains("second page"), rows.toString());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -42,6 +43,7 @@ public final class LifeEngine {
 
     private static final long MILLIS_PER_TICK = 50L;
     private static final String ATTACH_KEY = Attach.KEY;
+    private static final String TEXT_EFFECT = "animation.text-effect";
 
     private static final class Presence {
         private final Player player;
@@ -83,13 +85,18 @@ public final class LifeEngine {
 
         private Pages pages;
         private String pagesOwner;
+        private TextEffect pageEffect;
+        private boolean typedPages;
 
         private Subject(DisplayObject[] sources, List<Reaction> reactions, String[] owners, long now) {
             this.sources = sources;
             for (DisplayObject source : sources) {
                 if (pages != null || !source.yaml().contains(Pages.KEY)) continue;
                 pages = Pages.read(source.config());
-                if (pages != null) pagesOwner = source.name();
+                if (pages == null) continue;
+                pagesOwner = source.name();
+                pageEffect = TextEffect.read(source.config().getConfigurationSection(TEXT_EFFECT));
+                typedPages = pages.moves(pageEffect);
             }
             this.names = new String[sources.length];
             for (int i = 0; i < sources.length; i++) names[i] = sources[i].name();
@@ -795,8 +802,11 @@ public final class LifeEngine {
         String color = glow < 0 ? null : reactions.get(glow).color();
         List<String> lines = text < 0 ? null : reactions.get(text).text();
         String owner = text < 0 ? null : subject.owners[text];
-        if (lines == null && subject.pages != null && presence.page != 0) {
-            lines = subject.pages.page(presence.page);
+        if (lines == null && subject.pages != null && (presence.page != 0 || subject.typedPages)) {
+            lines = subject.typedPages
+                    ? typed(subject.pages.page(presence.page), subject.pageEffect, now - presence.pageAt, lively(seen,
+                    subject))
+                    : subject.pages.page(presence.page);
             owner = subject.pagesOwner;
         }
 
@@ -816,6 +826,18 @@ public final class LifeEngine {
         presence.owner = owner;
         changes++;
         send(subject, viewer, next, owner);
+    }
+
+    static List<String> typed(List<String> page, TextEffect effect, long elapsed, boolean live) {
+        List<String> out = new ArrayList<>(page.size());
+        for (String line : page) out.add(TextEffect.animate(line, effect, elapsed, live));
+        return out;
+    }
+
+    private static boolean lively(Viewer viewer, Subject subject) {
+        if (viewer == null || subject.target == null) return false;
+        double limit = TextEffect.animateDistance();
+        return distanceSquared(viewer.eye(), subject) <= limit * limit;
     }
 
     private static boolean behind(Subject subject, Viewer viewer, Presence presence) {

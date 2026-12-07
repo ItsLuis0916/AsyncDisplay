@@ -208,7 +208,7 @@ Keys of a page line (a plain string is a line with only `text`):
 `animation.text-effect` animates the letters of every row; a row that starts with `<fx:type[:number][:#colour:#colour]>`
 gets its own effect (the number is the step in ms, the marquee width or the counter time). Row effects also work on
 boards that show all rows in one display (`per-line: false`, fold transitions such as `FLIP`, merged rows) and on
-hologram pages (`pages`, from the moment a player turns to the page): only the
+hologram pages (`pages` and `animation.interactive` pages, from the moment a player turns to the page): only the
 marked row animates, the other rows stay as they are.
 
 ![Text effects](../assets/text-effects.gif)
