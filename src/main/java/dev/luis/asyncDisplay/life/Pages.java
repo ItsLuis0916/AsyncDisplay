@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.animation.TextEffect;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -45,6 +46,15 @@ public final class Pages {
             filled.add(List.copyOf(page));
         }
         return new Pages(List.copyOf(filled), (long) (Math.max(0.0D, root.getDouble(EVERY, 0.0D)) * MILLIS));
+    }
+
+    public boolean moves(TextEffect fallback) {
+        for (List<String> page : pages) {
+            for (String line : page) {
+                if (TextEffect.moves(line, fallback)) return true;
+            }
+        }
+        return false;
     }
 
     public int size() {
