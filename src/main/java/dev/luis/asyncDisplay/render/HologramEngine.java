@@ -471,6 +471,10 @@ public final class HologramEngine implements Stage {
         return new ModelStats(stats.models(), stats.viewers(), stats.parts(), stats.packets(), stats.micros());
     }
 
+    public double nameTop(String name) {
+        return npcs.nameTop(name);
+    }
+
     public Bounds bounds(String name) {
         BoundingBox box = box(name);
         Position at = position(name);

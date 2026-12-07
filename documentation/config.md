@@ -386,6 +386,7 @@ See [Editor](editor.md).
 | `list.chat-per-page` | `10` | Rows per page of `/display list` |
 | `callback-minutes` | `30` | How long a dialog answer is accepted |
 | `edit-radius` | `8` | `/display edit` without a name opens the object you look at, else the nearest one within this many blocks |
+| `emote-near` | `wave` | First emote of the reaction that **Emote when near** adds |
 | `max-inputs` | `12` | Most inputs on a dialog page |
 
 ## defaults

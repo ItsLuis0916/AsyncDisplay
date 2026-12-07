@@ -138,7 +138,8 @@ period, never more often than `life.motion-step-ticks`; the client interpolates 
 
 A hologram attached to an NPC or model reacts together with its carrier, see [Attach and link](objects.md#attach-and-link).
 
-On an NPC, **Behaviour** links here as *Emote when near* and **Click actions** as *Click reactions*, and **Look**
+On an NPC, **Behaviour ▷ Emote when near** adds a *Comes near ▷ Emote* reaction (starting with
+`dialog.emote-near`, `wave`) and opens the emote picker for it; Save on the content page keeps the pick. **Behaviour** and **Click actions** as *Click reactions*, and **Look**
 says that its glow is always on while a `LOOK` + `GLOW` reaction only glows while someone looks.
 
 ## Templates

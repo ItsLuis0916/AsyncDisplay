@@ -82,4 +82,15 @@ class EmotePickerTest {
             Emote.register(Map.of());
         }
     }
+
+    @Test
+    void emoteWhenNearStartsFromAnEmoteEveryNpcCanPlay() throws Exception {
+        String first = load("config.yml").getString("dialog.emote-near");
+        Emote emote = Emote.parse(first);
+        assertTrue(emote != null && !emote.rigOnly() && !emote.loop(), first);
+        YamlConfiguration gui = load("gui/hologram.yml");
+        assertTrue(gui.getStringList("screens.npcbehaviour.actions").contains("emotenear"));
+        assertTrue(gui.getMapList("screens.npcbehaviour.links").isEmpty());
+        assertTrue(gui.isString("symbols.button.rigon"));
+    }
 }
