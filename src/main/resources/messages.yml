@@ -21,6 +21,7 @@ help:
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list [all|holograms|npcs|models] [search|group:name] [page]"
+  - "<#00B0FF>/display search <text> <white>- finds objects by name, group or text"
   - "<#00B0FF>/display group <name> [group|none]"
   - "<#00B0FF>/display select [name|group:name|clear] <white>- edit several objects together"
   - "<#00B0FF>/display editor|undo|reload|debug"
@@ -175,6 +176,9 @@ selection:
   added: "{prefix}<#00B0FF>{count} <white>objects selected."
   cleared: "{prefix}Selection cleared."
   attached-stay: "{prefix}<white>{names} <gray>moves only with its NPC or model. Its height is on its Follows page."
+  changed-riding: "{prefix}<#00B0FF>{count} <white>objects changed, <#00B0FF>{riding} <white>of them move with their NPC or model. /display undo takes it back."
+  picked: "{prefix}Selected <#00B0FF>{name} <white>({count} selected). /display select opens them."
+  unpicked: "{prefix}Unselected <#00B0FF>{name} <white>({count} selected)."
 
 group:
   set: "{prefix}<#00B0FF>{name} <white>is in group <#00B0FF>{group}<white>."
@@ -414,6 +418,9 @@ dialog:
     color: "Colour"
     own: "Own colour: a name or a hex code like #00BFFC"
     symbol: "Symbol next to the title"
+    symbol-none: "No symbol"
+    showcommand: "Hologram: show the command (or Click for more)"
+    showhint: "Hologram: show the click hint at the bottom"
     line1: "Hologram line 1"
     line2: "Hologram line 2"
     mode: "A click"
@@ -425,6 +432,7 @@ dialog:
     emote: "Emote when someone comes near"
     bad-color: "Pick a colour or type a name or a hex code like #00BFFC."
     bad-name: "Names use a-z, 0-9, _ and -."
+    no-name: "Enter a name first."
     bad-command: "Type the command the click should run."
   skin:
     found: "<white>Skin of {skin} found, its head is shown above. Not saved yet."
@@ -438,7 +446,7 @@ dialog:
     none: "<white>Type a sound with volume and pitch first, then press Play."
   versions:
     title: "<#00B0FF>{name} <gray>▷ Versions"
-    entry: "Before {time} <gray>· {changes}"
+    entry: "Before {time} <gray>· undoes {changes}"
     unknown-time: "an older change"
     nothing: "nothing visible"
   lines:
@@ -778,7 +786,7 @@ dialog:
       pop: "Pop"
       glow: "Glow"
       text: "New text"
-      bob: "Float"
+      bob: "Bob up and down"
       spin: "Spin"
       pulse: "Pulse"
       sway: "Sway"

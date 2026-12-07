@@ -24,15 +24,21 @@ public final class Together {
     }
 
     public static boolean fits(Map<?, ?> spec, List<DisplayObject> objects) {
-        if (objects.isEmpty()) return false;
-        for (DisplayObject object : objects) {
-            if (spec.get("types") instanceof List<?> types && !types.contains(object.type().name())) return false;
-            if (String.valueOf(spec.get("key")).contains(ANY)
-                    && indexes(object.config(), String.valueOf(spec.get("key"))).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
+        return objects.stream().anyMatch(object -> applies(spec, object));
+    }
+
+    public static boolean applies(Map<?, ?> spec, DisplayObject object) {
+        if (spec.get("types") instanceof List<?> types && !types.contains(object.type().name())) return false;
+        String key = String.valueOf(spec.get("key"));
+        return !key.contains(ANY) || !indexes(object.config(), key).isEmpty();
+    }
+
+    public static double[] relative(float yaw, double right, double up, double forward) {
+        int quarter = Math.floorMod(Math.round(yaw / 90.0F), 4);
+        double[][] facing = { { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 0 } };
+        double fx = facing[quarter][0];
+        double fz = facing[quarter][1];
+        return new double[] { fx * forward - fz * right, up, fz * forward + fx * right };
     }
 
     public static Common common(List<? extends ConfigurationSection> configs, String key, Object fallback) {

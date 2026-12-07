@@ -229,7 +229,8 @@ intros:
     - "<gray>group:shop shows one group, group:none the objects without a group."
   versions:
     - "<gray>Earlier states of <white>{name}<gray>, newest first."
-    - "<gray>Click one to bring it back. That is saved as a change too, so /display undo works."
+    - "<gray>Click one to bring it back. Every later change is undone too, each button names what it undoes."
+    - "<gray>That is saved as a change too, so /display undo works."
   versions-empty:
     - "<gray>No earlier states of <white>{name} <gray>in the history yet."
   copy:
@@ -238,6 +239,7 @@ intros:
   spawn:
     - "<gray>A spawn NPC with a hologram above it, in one step."
     - "<gray>Looking makes it glow, pop and ring, coming near plays the emote, a click runs the command or sends the message."
+    - "<gray>The hologram shows: the title, a Server NPC line, your two lines, the command and a click hint. The two switches drop the last two."
   symbols:
     - "<gray>Click a symbol to use it for the title."
   deletetemplate:
@@ -408,6 +410,7 @@ tooltips:
     restore:
       - "<gray>State before the change at <white>{time}"
       - "<gray>Changed then: <white>{changed}"
+      - "<gray>Undone now: <white>{lost}"
     lines:
       - "<gray>Opens these lines one by one, numbered"
       - "<gray>with a preview like in game"
@@ -634,9 +637,10 @@ selection:
   move: { range: 10, step: 0.5 }
   mixed: " <gray>(different)"
   different: "<gray>Different, keep each"
-  move-x: "Move east (+) or west (-)"
+  some: " <gray>(only {count} of them)"
+  move-x: "Move right (+) or left (-) of you"
   move-y: "Move up (+) or down (-)"
-  move-z: "Move south (+) or north (-)"
+  move-z: "Move away from you (+) or closer (-)"
   move-format: "%s: %s blocks"
 
 groups:
@@ -682,7 +686,7 @@ units:
   degrees: { format: "%s: %s°" }
 
 colors:
-  own: "<white>Own colour #AARRGGBB"
+  own: "<white>Own colour #AARRGGBB, used when Own value is picked above"
   own-glow: "<white>Own colour: a name or a hex code like #00BFFC"
   swatch: "<color:{color}>█</color> "
   presets-glow:
@@ -944,6 +948,8 @@ screens:
     fields:
       - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
       - { key: style.double-sided, type: bool, label: "Readable from behind", default: false }
+    links:
+      - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
 
   item:
     title: "<#00B0FF>{name} <gray>▷ Item"
@@ -968,15 +974,15 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Style"
     scope: own
     state:
-      - "<gray>Size, text, background, view, ground shadow"
+      - "<gray>Size, facing, view, ground shadow, and for text also alignment and background"
     fields:
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.billboard, type: option, label: "Facing", default: CENTER, options: [ CENTER, FIXED, VERTICAL, HORIZONTAL ] }
-      - { key: style.alignment, type: option, label: "Text: alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ] }
-      - { key: style.line-width, type: int, label: "Text: wraps after", default: 1000, range: [ 10, 1000, 10 ], unit: pixels }
-      - { key: style.opacity, type: int, label: "Text: visible", default: 255, range: [ 0, 100, 5 ], unit: opacity }
-      - { key: style.shadow, type: bool, label: "Text: shadow", default: true }
-      - { key: style.background, type: color, label: "Background", default: transparent }
+      - { key: style.alignment, type: option, label: "Text: alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ], content: [ TEXT ] }
+      - { key: style.line-width, type: int, label: "Text: wraps after", default: 1000, range: [ 10, 1000, 10 ], unit: pixels, content: [ TEXT ] }
+      - { key: style.opacity, type: int, label: "Text: opacity", default: 255, range: [ 0, 100, 5 ], unit: opacity, content: [ TEXT ] }
+      - { key: style.shadow, type: bool, label: "Text: shadow", default: true, content: [ TEXT ] }
+      - { key: style.background, type: color, label: "Background", default: transparent, content: [ TEXT ] }
       - { key: style.view-distance, type: number, label: "View: seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
       - { key: style.see-through, type: bool, label: "View: through blocks", default: false }
       - { key: style.shadow-radius, type: number, label: "Ground shadow: radius", default: 0, range: [ 0, 500, 10 ], unit: cm }
@@ -1058,6 +1064,8 @@ screens:
       seed: text
       item: textpage
       new: [ "<white>New page", "<gray>Page {page} of {pages}" ]
+    links:
+      - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
 
   textpage:
     title: "<#00B0FF>{name} <gray>▷ Page"
@@ -1119,8 +1127,8 @@ screens:
   texteffect:
     title: "<#00B0FF>{name} <gray>▷ Text effect"
     state:
-      - "<sprite:items:item/written_book> <white>{text-effect.type^|NONE}  <white>{text-effect.step-millis|auto} ms"
-      - "<gray>Plays on every row of the frame"
+      - "<sprite:items:item/written_book> <white>Effect: {text-effect.type^|NONE}"
+      - "<gray>Plays on every row of the text, on each page and each frame."
     fields:
       - { key: text-effect.type, type: option, label: "Effect", default: NONE, options: [ NONE, TYPEWRITER, SCRAMBLE, MARQUEE, WAVE, RAINBOW, GRADIENT, COUNTER, BLINK ] }
       - { key: text-effect.step-millis, type: int, label: "One step every", default: 50, range: [ 20, 2000, 10 ], unit: ms }
@@ -1435,10 +1443,10 @@ screens:
   reactionwhen:
     title: "<#00B0FF>{name} <gray>▷ Trigger settings"
     state:
-      - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|auto}"
+      - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|standard}"
       - "<gray>Only if: a permission like perm:name or !perm:name, or a placeholder like %vault_eco_balance% >= 1000"
     fields:
-      - { key: range, type: number, label: "Range, 0 = default", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
+      - { key: range, type: number, label: "Range, 0 = standard ({standard} blocks)", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
       - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
       - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
       - { key: if, type: text, label: "Only if, empty = always" }

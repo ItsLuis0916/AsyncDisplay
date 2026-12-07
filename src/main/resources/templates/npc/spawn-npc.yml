@@ -5,7 +5,7 @@ hologram-offset: 2.05
 defaults:
   title: ""
   color: "#00BFFC"
-  symbol: "⚐"
+  symbol: "⚑"
   line1: "Make sure to check this out"
   line2: "and have fun!"
   skin: viewer
@@ -39,6 +39,8 @@ click:
         - ""
   sound:
     - { trigger: CLICK, effect: SOUND, value: "minecraft:entity.experience_orb.pickup 0.8 1.2", range: 6 }
+symbols: [ "⚑", "★", "◆", "✉", "⌂", "🗡", "🛡", "⚡", "🔥", "❤", "♪", "⚓", "☀", "✔" ]
+hint: "<#fff874>▼ <b><u>CLICK</b> below ▼"
 action:
   command: "<{color}>⏵ <white>Command: <{color}><u>/{command}</u>"
   message: "<{color}>⏵ <white>Click for more"
@@ -54,6 +56,6 @@ hologram:
     - "<white>"
     - "{action}"
     - "<white>"
-    - "<#fff874>▼ <b><u>CLICK</b> below ▼"
+    - "{hint}"
   style: { billboard: CENTER, scale: 1.0, view-distance: 128, background: transparent, shadow: true }
   attach: { to: "{npc}", offset: { y: 2.05 } }

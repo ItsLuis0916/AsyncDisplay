@@ -167,6 +167,12 @@ public final class ObjectService {
 
     public void editAll(CommandSender sender, Collection<String> names,
                         BiConsumer<DisplayObject, YamlConfiguration> change, Consumer<ObjectStore.Result> then) {
+        editAll(sender, names, change, List.of(), then);
+    }
+
+    public void editAll(CommandSender sender, Collection<String> names,
+                        BiConsumer<DisplayObject, YamlConfiguration> change, Collection<String> riding,
+                        Consumer<ObjectStore.Result> then) {
         submit(sender, () -> {
             scan();
             Map<String, String> contents = new LinkedHashMap<>();
@@ -206,7 +212,11 @@ public final class ObjectService {
                 return ObjectStore.Result.REJECTED;
             }
             ObjectStore.Result result = store.putAll(source(sender), contents);
-            if (result == ObjectStore.Result.OK) {
+            long along = riding.stream().filter(name -> !contents.containsKey(name)).count();
+            if (result == ObjectStore.Result.OK && along > 0) {
+                messages.get().send(sender, "selection.changed-riding",
+                        "count", String.valueOf(contents.size() + along), "riding", String.valueOf(along));
+            } else if (result == ObjectStore.Result.OK) {
                 messages.get().send(sender, "selection.changed", "count", String.valueOf(contents.size()));
             }
             return result;

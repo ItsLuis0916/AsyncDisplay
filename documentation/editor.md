@@ -55,7 +55,15 @@ editor:
 settings and open any object. `/display edit` without a name opens the object you look at, or else the nearest one
 within `dialog.edit-radius` (8) blocks. An object's dialog links to its pages (text, style, position, animation,
 reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has
-a hover tooltip with what it does and the current value.
+a hover tooltip with what it does and the current value. The **Text** and **Pages** pages of a text hologram link straight
+to its **Text effect** (typewriter, rainbow and the others). The **Style** page of an item or block hides the fields that
+only change text (alignment, wrapping, text opacity and shadow, background).
+
+New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
+`create.wall-gap` blocks in front of it instead of inside it.
+
+**Versions** on an object's page lists its earlier states, newest first. Each button names what it undoes (*Before 10:51
+· undoes Style, Pages, Group*): bringing back a state also takes back every change made after it.
 
 Sliders always name their unit: centimetres for small moves, blocks for distances, % for sizes and text visibility
 (stored as `style.opacity` 0-255), seconds or milliseconds for times and blocks per second for walking. Labels avoid
@@ -79,15 +87,16 @@ An attached hologram takes the group of its NPC or model when you attach it, and
 everything attached to it follows in the same step (one `/display undo` takes it all back).
 
 As soon as one group exists, the list shows a row per group with the number of objects. In a list of one type
-(holograms, NPCs) a row says `(2 of 4)` when the group also holds objects of other types. Click a row to open or close
-it. Long names are cut at the end.
+(holograms, NPCs) a row says `(2 of 4)` when the group also holds objects of other types. A group row always starts a new
+line of the list and takes the whole line, its objects follow below it. Click a row to open or close it. Long names are cut at the end.
 Groups start closed, **No group** comes last and starts open. **Favourite** on an object's page puts it into the
 **Favourites** row at the top of your list. Favourites belong to you, other admins keep their own (they are stored on
 your player, not in the object file, so starring something is not a change and never lands in the undo history).
 
 **Search** matches every word against the name, the group, the type (`npc`, `hologram`, `model`, and `text`, `item` or
 `block` for holograms) and the text. `group:shop` shows only that group, `group:none` the objects without a group,
-`type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat.
+`type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat,
+`/display search <text>` is short for `/display list all <text>`.
 
 ### Edit several objects together
 
@@ -97,18 +106,21 @@ The selection belongs to you and lasts until you log out. There are three ways t
   every group row gets an **All in ...** row next to it that selects or unselects the whole group, also while the group
   is closed. A list without groups, such as search results, starts with **All results**. Ticking ends when you leave
   the list (search included).
-- In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at.
+- In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at. Chat confirms it
+  with the new count (*Selected npc_shop (4 selected)*).
 - `/display select <name>`, `/display select group:<name>`.
 
-Selected objects glow yellow (`editor.highlight.selection-color`), only for you, also outside editor mode, so they do
-not look like the object's own glow. As long as something is selected the list shows **Selected: N** instead of
+Selected objects glow yellow (`editor.highlight.selection-color`), only for you, also outside editor mode and also while
+you look at them, so they do not look like the object's own glow or the aqua glow of the aimed object. As long as something is selected the list shows **Selected: N** instead of
 **Select several**. That button, sneak + left click with the Edit tool or `/display select` opens the selection page:
 
-- **Edit together** shows one form with the settings all selected objects have: group, view distance, size, for NPCs
-  glow and glow colour, for holograms the background, and the range of their reactions when every one of them has
-  reactions. A field whose objects differ says *different* and keeps each value until you change it. Three sliders move
-  every object by the same number of blocks; walk paths move along. An attached hologram only moves with its NPC or
-  model, its height stays as set on its **Follows** page (side offsets under **Advanced: side and exact height**).
+- **Edit together** shows one form with group, view distance and size, and the settings some of the objects have: glow
+  and glow colour for NPCs, the background for holograms, the range of their reactions. Such a field says *(only 2 of
+  them)* and changes only those. A field whose objects differ says *different* and keeps each value until you change it.
+  Three sliders move every object by the same number of blocks, seen from you: right or left, up or down, away or closer
+  (snapped to the nearest compass direction). Walk paths move along. An attached hologram only moves with its NPC or
+  model, its height stays as set on its **Follows** page (side offsets under **Advanced: side and exact height**). The
+  chat line counts it: *3 objects changed, 1 of them moves with their NPC or model*.
 - **Delete all** asks once, then moves all files to the trash.
 - **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
 
@@ -135,15 +147,21 @@ AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay
 **Spawn NPC** (in the create dialog, or `/npc create [name]`) builds a whole spawn NPC in one step: an NPC with a rig
 (idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it (see
 [Attach in the editor](objects.md#in-the-editor)). It asks for name,
-title, colour (palette or own name / `#RRGGBB`), a symbol from the symbol list (`gui/symbols.yml`), two hologram lines,
-what a click does (a command or a chat message), skin (`viewer` = every player sees their own) and the emote when
-someone comes near. A name typed in the create dialog is carried over. Looking makes it glow in the
+title, colour (palette or own name / `#RRGGBB`), a symbol next to the title (the short list `symbols:` in the template,
+names from `gui/symbols.yml`, or none), two hologram lines, what a click does (a command or a chat message), skin
+(`viewer` = every player sees their own) and the emote when someone comes near. A name typed in the create dialog is
+carried over. **Create** sits in the footer next to **Back**, so it is reached without scrolling.
+
+The dialog says what the hologram shows: the title, a *Server NPC* line, your two lines, the command (or *Click for
+more*) and a click hint. **Hologram: show the command** and **Hologram: show the click hint** drop those rows; the
+empty row in front of a dropped row goes with it. Looking makes it glow in the
 colour, pop and ring, a click runs the command or sends the message with a sound. The objects are called `npc_<name>` and
 `hologram_<name>` and are created as one undo step.
 
 The template is `templates/npc/spawn-npc.yml`; edit it to change what every new spawn NPC gets. These placeholders are
 filled in: `{name}`, `{title}`, `{color}`, `{symbol}`, `{line1}`, `{line2}`, `{command}`, `{skin}`, `{emote}`, and a
-`{message}` row that becomes the message lines. An empty `title` uses the name in capitals.
+`{message}` row that becomes the message lines. An empty `title` uses the name in capitals. A hologram row holding
+`{action}` or `{hint}` is the row the two switches remove; `hint:` sets the click hint text.
 
 ```yaml
 names:
@@ -153,7 +171,7 @@ hologram-offset: 2.05
 defaults:
   title: ""
   color: "#00BFFC"
-  symbol: "⚐"
+  symbol: "⚑"
   skin: viewer
   emote: wave
 npc:
@@ -166,9 +184,9 @@ click:
     - { trigger: CLICK, effect: COMMAND, value: "{command}", range: 6 }
 ```
 
-The symbol list in `gui/symbols.yml` is a list of `{ symbol, name }` entries shown as buttons (`dialog.symbols.columns`
-and `dialog.symbols.button-width` in `config.yml`). Test a symbol in game before you add it: some characters show as a
-box or a blob with the client font.
+The symbol list in `gui/symbols.yml` is a list of `{ symbol, name }` entries; the template's `symbols:` picks the ones
+the assistant offers (only symbols of that list are shown). Test a symbol in game before you add it: some characters
+show as a box or a blob with the client font.
 
 ### Copy to...
 

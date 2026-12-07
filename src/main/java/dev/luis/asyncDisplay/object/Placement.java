@@ -11,6 +11,11 @@ public final class Placement {
     private Placement() {
     }
 
+    public static double clear(double wanted, Double wall, double gap) {
+        if (wall == null || wall >= wanted) return wanted;
+        return Math.max(0.0D, wall - gap);
+    }
+
     public static void move(ConfigurationSection config, Position target) {
         List<String> points = config.getStringList("path.points");
         WalkPath.Point first = points.isEmpty() ? null : WalkPath.parse(points.get(0));

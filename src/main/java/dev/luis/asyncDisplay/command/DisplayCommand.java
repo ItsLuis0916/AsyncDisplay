@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select", "search");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
                     "group");
@@ -144,6 +144,13 @@ public final class DisplayCommand implements TabExecutor {
             case "emote" -> emote(sender, name, args);
             case "edit" -> dialogs.open(player, name);
             case "list" -> list(sender, args);
+            case "search" -> {
+                String[] query = new String[args.length + 1];
+                query[0] = "list";
+                query[1] = "all";
+                System.arraycopy(args, 1, query, 2, args.length - 1);
+                list(sender, query);
+            }
             case "delete" -> service.delete(sender, name, null);
             case "clone" -> {
                 String target = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : service.freeName(name);

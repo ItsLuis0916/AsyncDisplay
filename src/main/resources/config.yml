@@ -271,6 +271,7 @@ life:
 
 create:
   distance: 3.0
+  wall-gap: 0.6
   ground-range: 64
   ground-tolerance: 0.1
 

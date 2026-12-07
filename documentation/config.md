@@ -201,6 +201,7 @@ Reactions. See [Reactions](reactions.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `distance` | `3.0` | How far in front of you a new object appears |
+| `wall-gap` | `0.6` | A new object stops this many blocks in front of a closer wall, tree or fence |
 | `ground-range` | `64` | Range for finding the ground |
 | `ground-tolerance` | `0.1` | Tolerance when standing a model on the ground |
 

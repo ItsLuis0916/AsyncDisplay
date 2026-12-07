@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -52,16 +53,26 @@ class MultiEditTest {
     }
 
     @Test
-    void fieldsFitOnlyWhenEveryObjectHasThem() {
+    void fieldsShowWhenOneObjectHasThemAndApplyOnlyThere() {
         Map<String, Object> glow = Map.of("key", "glow.enabled", "types", List.of("NPC"));
         Map<String, Object> range = Map.of("key", "reactions.*.range");
         DisplayObject npc = object("npc", ObjectType.NPC, "reactions: [{range: 4}]");
         DisplayObject label = object("label", ObjectType.HOLOGRAM, "text: [hi]");
-        assertTrue(Together.fits(glow, List.of(npc)));
-        assertFalse(Together.fits(glow, List.of(npc, label)));
-        assertTrue(Together.fits(range, List.of(npc)));
-        assertFalse(Together.fits(range, List.of(npc, label)));
+        assertTrue(Together.fits(glow, List.of(npc, label)));
+        assertFalse(Together.fits(glow, List.of(label)));
+        assertTrue(Together.fits(range, List.of(npc, label)));
+        assertFalse(Together.applies(range, label));
+        assertFalse(Together.applies(glow, label));
+        assertTrue(Together.applies(glow, npc));
         assertFalse(Together.fits(Map.of("key", "group"), List.of()));
+    }
+
+    @Test
+    void movesAreRelativeToTheViewerSnappedToTheGrid() {
+        assertArrayEquals(new double[] { -1, 0, 2 }, Together.relative(0.0F, 1, 0, 2));
+        assertArrayEquals(new double[] { -2, 3, -1 }, Together.relative(95.0F, 1, 3, 2));
+        assertArrayEquals(new double[] { 1, 0, -2 }, Together.relative(180.0F, 1, 0, 2));
+        assertArrayEquals(new double[] { 2, 0, 1 }, Together.relative(-80.0F, 1, 0, 2));
     }
 
     @Test

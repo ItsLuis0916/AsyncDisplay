@@ -19,6 +19,10 @@ public final class FieldFilter {
                 && listed(field.get("targets"), target);
     }
 
+    public static boolean shows(Map<?, ?> field, String content) {
+        return listed(field.get("content"), content);
+    }
+
     public static boolean useful(ConfigurationSection form, String trigger, String effect) {
         return useful(form, trigger, effect, "");
     }

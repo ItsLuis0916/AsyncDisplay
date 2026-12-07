@@ -298,6 +298,10 @@ public final class Settings {
         return real("create.distance", 3.0D);
     }
 
+    public double createWallGap() {
+        return Math.max(0.0D, real("create.wall-gap", 0.6D));
+    }
+
     public int dialogWidth() {
         return clamp(integer("dialog.input-width", 300), 1, 1024);
     }

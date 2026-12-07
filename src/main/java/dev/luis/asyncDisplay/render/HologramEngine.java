@@ -667,7 +667,8 @@ public final class HologramEngine implements Stage {
         players.addAll(marks.highlights().keySet());
         players.addAll(selection.all().keySet());
         for (UUID uuid : players) {
-            Set<String> wanted = new HashSet<>(selection.all().getOrDefault(uuid, Set.of()));
+            Set<String> picked = selection.all().getOrDefault(uuid, Set.of());
+            Set<String> wanted = new HashSet<>(picked);
             String aimed = marks.highlights().get(uuid);
             if (aimed != null && !aimed.equals(EditorMarks.NOTHING)) wanted.add(aimed);
             for (String old : marks.lit.getOrDefault(uuid, Set.of())) {
@@ -675,7 +676,7 @@ public final class HologramEngine implements Stage {
             }
             if (wanted.isEmpty()) marks.lit.remove(uuid);
             else marks.lit.put(uuid, wanted);
-            for (String name : wanted) apply(name, uuid, name.equals(aimed) ? glow : chosen);
+            for (String name : wanted) apply(name, uuid, name.equals(aimed) && !picked.contains(name) ? glow : chosen);
         }
     }
 

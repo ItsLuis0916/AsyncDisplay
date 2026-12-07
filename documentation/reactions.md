@@ -41,7 +41,7 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `POP` | Pop | Scales the object up | `scale` |
 | `GLOW` | Glow | Glow colour | `color`: a colour name (`aqua`, `red`, ...) or `#RRGGBB` |
 | `TEXT` | New text | Replaces the text | `text` |
-| `BOB` | Float | Floats up and down | `height`, `period-millis` |
+| `BOB` | Bob up and down | Floats up and down | `height`, `period-millis` |
 | `SPIN` | Spin | Turns | `period-millis` |
 | `PULSE` | Pulse | Grows and shrinks softly | `scale`, `period-millis` |
 | `SWAY` | Sway | Tilts left and right | `angle`, `period-millis` |
@@ -60,9 +60,9 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `TELEPORT` | Teleport | Teleports the player (async, Folia safe) | `value`: `world x y z [yaw pitch]`, placeholders work |
 | `GIVE` | Give item | Gives an item, what does not fit drops at the feet | `value`: `item [amount] [name] \| lore \| lore`, MiniMessage in name and lore, at most `actions.give-max-amount` |
 
-`BOB` is called **Float** in the dialog and `FLOAT` **Float and tilt**.
+`BOB` is called **Bob up and down** in the dialog and `FLOAT` **Float and tilt**.
 
-Further keys: `if` (see below), `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
+Further keys: `if` (see below), `range` (0 = the standard range of the trigger, the dialog names it in blocks), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
 delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause
 while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown. NPC click actions take the same as lines: `server: lobby`, `teleport: world 0 64 0`, `give: diamond 3 <aqua>Shiny | <gray>From the NPC`.
 The dialog shows the `-millis` values in seconds (**Delay**, **Duration, 0 = automatic**, **Cooldown**, **Idle every, 0 = nonstop**)
