@@ -7,7 +7,7 @@ public enum EditorTool {
 
     public enum Action {
         NONE, GRAB_MOVE, GRAB_ROTATE, GRAB_SCALE, PLACE, CENTER, CREATE, CLONE, EDIT, DELETE, UNDO, REDO, SNAP,
-        SETTINGS, WAYPOINT, EXIT
+        SETTINGS, WAYPOINT, EXIT, SELECT, SELECTION
     }
 
     public int slot() {
@@ -32,13 +32,13 @@ public enum EditorTool {
             return this == MOVE && sneak ? Action.CENTER : Action.NONE;
         }
         if (this == UNDO) return right ? Action.REDO : Action.UNDO;
-        if (!right) return Action.WAYPOINT;
+        if (!right) return this == EDIT && sneak ? Action.SELECTION : Action.WAYPOINT;
         return switch (this) {
             case MOVE -> sneak ? Action.CENTER : Action.GRAB_MOVE;
             case ROTATE -> Action.GRAB_ROTATE;
             case SCALE -> Action.GRAB_SCALE;
             case CREATE -> sneak ? Action.CLONE : Action.CREATE;
-            case EDIT -> Action.EDIT;
+            case EDIT -> sneak ? Action.SELECT : Action.EDIT;
             case DELETE -> Action.DELETE;
             case GRID -> sneak ? Action.SETTINGS : Action.SNAP;
             default -> Action.NONE;

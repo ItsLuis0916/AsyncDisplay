@@ -26,6 +26,7 @@ import dev.luis.asyncDisplay.editor.EditorGuard;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ToolItems;
+import dev.luis.asyncDisplay.editor.Selection;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
 import dev.luis.asyncDisplay.life.Templates;
@@ -90,6 +91,7 @@ public final class Main extends JavaPlugin implements Listener {
     private EditorMode editor;
     private volatile Messages toolTexts;
     private Dialogs dialogs;
+    private final Selection selection = new Selection();
     private Bedrock bedrock;
     private SeatManager seats;
     private ModelLibrary library;
@@ -145,7 +147,7 @@ public final class Main extends JavaPlugin implements Listener {
         editor = new EditorMode(this, () -> settings, () -> messages, () -> engine, service, grabber,
                 new ToolItems(this, () -> settings, () -> toolTexts), gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
-                templates, () -> spawnTemplate, () -> symbolLibrary, () -> skins);
+                templates, () -> spawnTemplate, () -> symbolLibrary, () -> skins, selection);
         editor.dialogs(dialogs);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
@@ -278,7 +280,7 @@ public final class Main extends JavaPlugin implements Listener {
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions);
+        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions, selection);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;

@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.render;
 
+import dev.luis.asyncDisplay.editor.Selection;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
@@ -52,6 +53,8 @@ import org.bukkit.util.RayTraceResult;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -114,6 +117,7 @@ public final class HologramEngine implements Stage {
     }
 
     private final Plugin plugin;
+    private final Selection selection;
     private final Settings settings;
     private final ObjectStore store;
     private final InteractionManager interactions;
@@ -145,7 +149,8 @@ public final class HologramEngine implements Stage {
     private boolean rejoined;
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
-                          ModelLibrary library, SkinService skins, Actions actions) {
+                          ModelLibrary library, SkinService skins, Actions actions, Selection selection) {
+        this.selection = selection;
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
@@ -568,12 +573,8 @@ public final class HologramEngine implements Stage {
     }
 
     private void marks(Map<UUID, Viewer> snapshot, List<UUID> reborn, boolean rangeTick) {
-        if (marks.idle()) return;
+        if (marks.idle() && selection.all().isEmpty()) return;
         List<UUID> gone = marks.drainLeft();
-        for (UUID uuid : gone) {
-            String old = marks.lit.remove(uuid);
-            if (old != null) apply(old, uuid, Overlay.NONE);
-        }
         for (PacketBoard label : marks.labels.values()) {
             gone.forEach(label::forgetViewer);
             reborn.forEach(label::forgetViewer);
@@ -585,16 +586,20 @@ public final class HologramEngine implements Stage {
 
     private void highlight() {
         Overlay glow = new Overlay(1.0F, 0.0F, 0.0F, settings.highlightColor(), null, 0);
-        marks.highlights().forEach((uuid, name) -> {
-            String old = marks.lit.get(uuid);
-            if (old != null && !old.equals(name)) apply(old, uuid, Overlay.NONE);
-            if (name.equals(EditorMarks.NOTHING)) {
-                marks.lit.remove(uuid);
-                return;
+        Set<UUID> players = new HashSet<>(marks.lit.keySet());
+        players.addAll(marks.highlights().keySet());
+        players.addAll(selection.all().keySet());
+        for (UUID uuid : players) {
+            Set<String> wanted = new HashSet<>(selection.all().getOrDefault(uuid, Set.of()));
+            String aimed = marks.highlights().get(uuid);
+            if (aimed != null && !aimed.equals(EditorMarks.NOTHING)) wanted.add(aimed);
+            for (String old : marks.lit.getOrDefault(uuid, Set.of())) {
+                if (!wanted.contains(old)) apply(old, uuid, Overlay.NONE);
             }
-            marks.lit.put(uuid, name);
-            apply(name, uuid, glow);
-        });
+            if (wanted.isEmpty()) marks.lit.remove(uuid);
+            else marks.lit.put(uuid, wanted);
+            for (String name : wanted) apply(name, uuid, glow);
+        }
     }
 
     private void labels(Map<UUID, Viewer> viewers, boolean rangeTick) {
