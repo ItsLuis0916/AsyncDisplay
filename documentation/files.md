@@ -12,13 +12,13 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `messages.yml` | All messages | `/display reload` |
 | `gui/hologram.yml` | Dialog layout, labels, icons and tooltips | `/display reload` |
 | `gui/editor.yml` | Editor tool names and lore | `/display reload` |
-| `seats.yml` | Stairs and slabs made sittable | `/display seat` |
+| `seats.yml` | Stairs and slabs made sittable | `/display seat` or `/display reload` |
 | `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
 | `skins/` | Skin cache, rig parts in `skins/rig/` | |
 | `editor/` | Inventories of players in editor mode | Do not edit |
 | `trash/` | Deleted objects and templates, one folder per time | |
 | `history.yml` | Undo history and the earlier versions of objects, with the time of each change | |
-| `templates/npc/spawn-npc.yml` | Template of the spawn NPC dialog, see [Spawn NPC](editor.md#spawn-npc) | Edit freely |
+| `templates/npc/spawn-npc.yml` | Template of the spawn NPC dialog, see [Spawn NPC](editor.md#spawn-npc) | Edit freely; a copy you never changed is replaced by a newer version on start (old copy in `trash/`) |
 | `gui/symbols.yml` | Symbols offered by the spawn NPC dialog | `/display reload` |
 
 A broken object file is reported and left untouched. If a file was changed by hand while you edit the same object in
@@ -26,7 +26,7 @@ game, it is reloaded and nothing is overwritten.
 
 Object, model and template files are watched with the operating system's file events: the folders are only read when
 something changed, plus one full check every `store.full-scan-millis` (30 s). `store.watch-millis` (1 s) is how often
-the events are looked at. Saving a file in an editor is enough, you do not need `/display reload`.
+the events are looked at. Saving a file in an editor is enough, you do not need `/display reload`. A reload reads the object folder right away as well.
 
 ## Updates
 

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -36,6 +37,7 @@ public final class ValueCheck {
     private final Predicate<String> entity;
     private final Predicate<String> target;
     private final boolean cachedSkins;
+    private Function<String, List<String>> similarItems = raw -> List.of();
 
     public ValueCheck(ConfigurationSection schema, ConfigurationSection limits,
                       Predicate<String> item, Predicate<String> block, Predicate<String> model) {
@@ -88,7 +90,7 @@ public final class ValueCheck {
         return switch (rule.type()) {
             case "number", "int" -> number(rule, path, value);
             case "bool" -> value instanceof Boolean ? null : new Problem("invalid.bool", path, text, "true, false");
-            case "item" -> item.test(text) ? null : new Problem("invalid.item", path, text, "");
+            case "item" -> item.test(text) ? null : itemProblem(path, text);
             case "block" -> block.test(text) ? null : new Problem("invalid.block", path, text, "");
             case "model" -> model.test(text) ? null : new Problem("invalid.model", path, text, "");
             case "color" -> COLOR.matcher(text.trim().toLowerCase(Locale.ROOT)).matches()
@@ -104,6 +106,17 @@ public final class ValueCheck {
             case "group" -> Groups.valid(text) ? null : new Problem("invalid.group", path, text, "");
             default -> null;
         };
+    }
+
+    public ValueCheck similarItems(Function<String, List<String>> similar) {
+        similarItems = similar;
+        return this;
+    }
+
+    private Problem itemProblem(String path, String text) {
+        List<String> near = similarItems.apply(text);
+        return near.isEmpty() ? new Problem("invalid.item", path, text, "")
+                : new Problem("invalid.item-near", path, text, String.join(", ", near));
     }
 
     private static Problem emote(String path, String text) {

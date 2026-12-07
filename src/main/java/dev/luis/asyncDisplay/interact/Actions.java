@@ -41,9 +41,9 @@ public final class Actions {
     public void run(Player player, ClickCommand command) {
         String value = command.value() == null ? "" : command.value().replace(PLAYER_TOKEN, player.getName());
         switch (command.action()) {
-            case COMMAND -> player.getScheduler().run(plugin, task -> player.performCommand(value), null);
+            case COMMAND -> player.getScheduler().run(plugin, task -> player.performCommand(unslashed(value)), null);
             case CONSOLE -> Bukkit.getGlobalRegionScheduler().run(plugin,
-                    task -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value));
+                    task -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), unslashed(value)));
             case MESSAGE -> player.sendMessage(TextFormat.parse(Placeholders.apply(player, value)));
             case SOUND -> sound(player, value);
             case DIALOG -> dialog(player, value);
@@ -53,6 +53,13 @@ public final class Actions {
             case PAGE_NEXT, PAGE_PREV, PAGE -> {
             }
         }
+    }
+
+    static String unslashed(String command) {
+        String trimmed = command.trim();
+        int start = 0;
+        while (start < trimmed.length() && trimmed.charAt(start) == '/') start++;
+        return trimmed.substring(start);
     }
 
     private void server(Player player, String server) {
