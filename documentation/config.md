@@ -1,6 +1,6 @@
 # Config reference
 
-`plugins/AsyncDisplay/config.yml`. New keys from updates are merged in on load; your values are kept. Apply changes
+`plugins/AsyncDisplay/config.yml`. Updates add new keys and refresh values you never changed on load; your own values are kept, see [Updates](files.md#updates). Apply changes
 with `/display reload`. Values shown are the defaults. Sections appear in file order.
 
 - [render](#render) · [store](#store) · [bedrock](#bedrock) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·

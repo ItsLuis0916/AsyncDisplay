@@ -204,7 +204,7 @@ symbols:
 
 intros:
   selection:
-    - "<white>{count} <gray>objects selected: <white>{names}"
+    - "<gray>Selected (<white>{count}<gray>): <white>{names}"
     - "<gray>Edit together changes them all in one step, /display undo takes it back."
     - "<gray>Editor mode: sneak + right click with the Edit tool selects or unselects what you look at."
   selection-empty:
