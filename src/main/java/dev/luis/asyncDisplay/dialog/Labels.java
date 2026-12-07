@@ -59,7 +59,14 @@ public record Labels(ConfigurationSection messages) {
 
     public static String fullId(String input) {
         String id = input.trim();
-        return id.isEmpty() || id.split("[\\[{]", 2)[0].contains(":") ? id : NAMESPACE + id;
+        int cut = id.length();
+        for (char mark : new char[]{'[', '{'}) {
+            int at = id.indexOf(mark);
+            if (at >= 0) cut = Math.min(cut, at);
+        }
+        String name = id.substring(0, cut).trim().toLowerCase(Locale.ROOT).replace(' ', '_');
+        String rest = id.substring(cut);
+        return name.isEmpty() || name.contains(":") ? name + rest : NAMESPACE + name + rest;
     }
 
     public static String entityId(String input) {

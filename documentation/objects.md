@@ -25,7 +25,7 @@ Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`
 |---|---|
 | `content` | `TEXT`, `ITEM` or `BLOCK` |
 | `text` | List of rows ([MiniMessage](text.md)) |
-| `item`, `item-transform` | Shown item and its display transform: `NONE`, `GROUND`, `FIXED`, `GUI`, `HEAD`, `THIRDPERSON_RIGHTHAND`, `THIRDPERSON_LEFTHAND`, `FIRSTPERSON_RIGHTHAND`, `FIRSTPERSON_LEFTHAND` |
+| `item`, `item-transform` | Shown item (in the dialog `diamond sword` or `DIAMOND_SWORD` work too, a wrong name lists the three closest) and its display transform: `NONE`, `GROUND`, `FIXED`, `GUI`, `HEAD`, `THIRDPERSON_RIGHTHAND`, `THIRDPERSON_LEFTHAND`, `FIRSTPERSON_RIGHTHAND`, `FIRSTPERSON_LEFTHAND` |
 | `block` | Block state |
 | `style.scale`, `style.view-distance` | Size and visibility range (view distance 1 to 512, see [View distance](performance.md)) |
 | `style.billboard` | `CENTER`, `FIXED`, `VERTICAL`, `HORIZONTAL` |
@@ -108,6 +108,8 @@ reactions:
 `server:`, `teleport:` or `give:` followed by the value (`server: lobby` sends the player to another server, `teleport: world 0 64 0`
 teleports, `give: diamond 3 <aqua>Shiny | <gray>From the NPC` hands out an item, see [Effects](reactions.md#effects)). `%player%` is replaced with the player name. `console:` runs with console rights.
 `dialog:` takes an id from `npc.dialogs` in `config.yml` or the key of a registered dialog.
+A line without a prefix is a player command (`shop`). A leading `/` is dropped, here and in `COMMAND` and `CONSOLE`
+reactions, so `/shop` works too.
 
 ```yaml
 actions:

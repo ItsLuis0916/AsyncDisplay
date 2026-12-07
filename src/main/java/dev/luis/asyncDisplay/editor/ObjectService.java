@@ -348,6 +348,19 @@ public final class ObjectService {
         }, from, then);
     }
 
+    private static final List<String> IDENTITY = List.of("type", "id");
+    private static final String ATTACH_TO = "attach.to";
+
+    public static ValueCheck.Problem fresh(ValueCheck check, ConfigurationSection config, Set<String> group) {
+        YamlConfiguration known = new YamlConfiguration();
+        for (String key : IDENTITY) {
+            if (config.contains(key)) known.set(key, config.get(key));
+        }
+        String target = config.getString(ATTACH_TO);
+        if (target != null && group.contains(target)) known.set(ATTACH_TO, target);
+        return check.check(known, config);
+    }
+
     public void createGroup(CommandSender sender, Map<String, String> contents, Consumer<ObjectStore.Result> then) {
         for (String yaml : contents.values()) {
             YamlConfiguration config = new YamlConfiguration();
@@ -356,7 +369,7 @@ public final class ObjectService {
             } catch (org.bukkit.configuration.InvalidConfigurationException exception) {
                 return;
             }
-            ValueCheck.Problem problem = check.get().check(new YamlConfiguration(), config);
+            ValueCheck.Problem problem = fresh(check.get(), config, contents.keySet());
             if (problem != null) {
                 messages.get().send(sender, problem.message(),
                         "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
