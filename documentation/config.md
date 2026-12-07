@@ -366,6 +366,9 @@ See [Editor](editor.md).
 |---|---|---|
 | `versions.max` | `10` | Most entries in the **Versions** list |
 | `versions.time-format` | `dd.MM. HH:mm` | Time format of the **Versions** list |
+| `versions.changes-length` | `34` | Letters of the changed parts shown on a **Versions** entry, the rest is cut |
+| `back-length` | `22` | Letters of the page name on the **Back** button, the rest is cut |
+| `selection.names` | `12` | Names listed on the selection page before it says how many more |
 | `symbols.columns` | `8` | Columns of the symbol picker of the spawn NPC dialog |
 | `symbols.button-width` | `40` | Width of a symbol button |
 | `emotes.columns`, `emotes.button-width` | `3`, `100` | Layout of the emote picker |

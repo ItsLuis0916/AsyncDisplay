@@ -50,8 +50,10 @@ editor:
 
 ## Dialogs
 
-`/display` without arguments opens the object list. From there you can create objects, switch the editor mode, change
-editor settings and open any object. An object's dialog links to its pages (text, style, position, animation,
+`/display` without arguments opens the main menu: buttons for holograms, NPCs and models with their counts,
+**Nearby**, **Search** and **New object**. From there you can create objects, switch the editor mode, change editor
+settings and open any object. `/display edit` without a name opens the object you look at, or else the nearest one
+within `dialog.edit-radius` (8) blocks. An object's dialog links to its pages (text, style, position, animation,
 reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has
 a hover tooltip with what it does and the current value.
 
@@ -113,6 +115,13 @@ not look like the object's own glow. As long as something is selected the list s
 Every save and every delete of the selection is one step in the history: one `/display undo` takes back all objects of
 it. Changing the group of an NPC or model also moves its attached objects into that group in the same step.
 
+### Label above an NPC
+
+On an NPC or model page, **New hologram above** makes a label that follows it and **Choose hologram** attaches one of
+the free holograms nearby. On the hologram, **Follows** picks the carrier and sets **Height above the head** with a
+slider; **Detach** on the NPC page lets the label go again. Each page says whether it counts for the NPC and its label
+together or only for the hologram. Details: [Attach in the editor](objects.md#in-the-editor).
+
 ### `/npc` and `/hologram`
 
 `/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and
@@ -134,7 +143,7 @@ colour, pop and ring, a click runs the command or sends the message with a sound
 
 The template is `templates/npc/spawn-npc.yml`; edit it to change what every new spawn NPC gets. These placeholders are
 filled in: `{name}`, `{title}`, `{color}`, `{symbol}`, `{line1}`, `{line2}`, `{command}`, `{skin}`, `{emote}`, and a
-`{message}` row that becomes the message lines.
+`{message}` row that becomes the message lines. An empty `title` uses the name in capitals.
 
 ```yaml
 names:
@@ -142,7 +151,7 @@ names:
   hologram: "hologram_{name}"
 hologram-offset: 2.05
 defaults:
-  title: "{NAME}"
+  title: ""
   color: "#00BFFC"
   symbol: "⚐"
   skin: viewer
@@ -195,7 +204,7 @@ that the skin does not exist. Press it again if the lookup is still running.
 
 ### Emote picker
 
-**Choose emote** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction, the
+**Choose emote** appears on every page that picks an emote (idle emote, **Rig: animation while standing**, an `EMOTE` reaction, the
 spawn NPC). It opens a page with all emotes sorted by kind: Gestures, Dances, Sitting, With tools and Posture, plus
 Own emotes for clips a server added to `rig/emotes.yml`. Each emote has an icon, and its tooltip says in one sentence
 what it does and how it plays without a rig.
