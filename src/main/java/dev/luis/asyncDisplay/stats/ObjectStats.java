@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.Consumer;
 
@@ -76,12 +77,24 @@ public final class ObjectStats {
     private final Set<Long> dirtyDays = ConcurrentHashMap.newKeySet();
     private volatile boolean dirtyTotals;
     private long pruned = Long.MIN_VALUE;
+    private volatile Predicate<UUID> ignored = player -> false;
 
     public ObjectStats(Path folder, Supplier<StatsSettings> settings, Clock clock, Consumer<String> warn) {
         this.folder = folder;
         this.settings = settings;
         this.clock = clock;
         this.warn = warn;
+    }
+
+    public void ignore(Predicate<UUID> who) {
+        ignored = who == null ? player -> false : who;
+    }
+
+    public void forget(String root) {
+        if (totals.remove(root) != null) dirtyTotals = true;
+        for (Map.Entry<Long, Map<String, Day>> day : days.entrySet()) {
+            if (day.getValue().remove(root) != null) dirtyDays.add(day.getKey());
+        }
     }
 
     public StatsSettings settings() {
@@ -101,7 +114,7 @@ public final class ObjectStats {
     }
 
     private void count(String root, UUID player, boolean look) {
-        if (root == null || player == null || !enabled()) return;
+        if (root == null || player == null || !enabled() || ignored.test(player)) return;
         long today = today();
         long hash = hash(player);
         Day day = days.computeIfAbsent(today, ignored -> new ConcurrentHashMap<>())

@@ -173,6 +173,7 @@ public final class Main extends JavaPlugin implements Listener {
             throw new UncheckedIOException(exception);
         }
         service = new ObjectService(this, store, () -> messages, () -> check);
+        store.onCreate(stats::forget);
         groups = new GroupVisibility(getDataFolder().toPath().resolve("groups.yml"), Clock.systemDefaultZone(),
                 reason -> getLogger().warning(Messages.fill(messages.raw("log.groups-failed"), "reason", reason)),
                 store::visibility);

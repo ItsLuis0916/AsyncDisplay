@@ -23,6 +23,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public final class ObjectStore {
@@ -68,6 +69,8 @@ public final class ObjectStore {
     private volatile BiConsumer<DisplayObject, DisplayObject> listener = (before, after) -> {
     };
     private volatile Predicate<DisplayObject> visible;
+    private volatile Consumer<String> created = name -> {
+    };
 
     public ObjectStore(Path root, int undoLimit) throws IOException {
         this.objectsDir = root.resolve("objects");
@@ -148,6 +151,11 @@ public final class ObjectStore {
         }
     }
 
+    public void onCreate(Consumer<String> hook) {
+        created = hook == null ? name -> {
+        } : hook;
+    }
+
     public synchronized int undoSize() {
         return undo.size();
     }
@@ -213,6 +221,7 @@ public final class ObjectStore {
         if (!DisplayObject.validName(name)) return Result.INVALID;
         String before = knownContent(name);
         Result result = apply(name, content);
+        if (result == Result.OK && before == null && content != null) created.accept(name);
         if (result == Result.OK && !Objects.equals(before, content)) {
             undo.push(new UndoStack.Entry(name, before, content).by(source));
             saveHistory();
@@ -236,6 +245,7 @@ public final class ObjectStore {
             String before = knownContent(name);
             result = apply(name, entry.getValue());
             if (result != Result.OK) break;
+            if (before == null && entry.getValue() != null) created.accept(name);
             done.add(new UndoStack.Entry(name, before, entry.getValue()));
         }
         if (!done.isEmpty()) {

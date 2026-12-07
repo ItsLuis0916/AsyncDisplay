@@ -27,6 +27,10 @@ final class EditorMarks {
         editors.put(uuid, highlight == null ? NOTHING : highlight);
     }
 
+    boolean editing(UUID uuid) {
+        return editors.containsKey(uuid);
+    }
+
     void off(UUID uuid) {
         if (editors.remove(uuid) != null) left.add(uuid);
     }

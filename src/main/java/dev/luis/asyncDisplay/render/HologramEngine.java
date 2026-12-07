@@ -167,6 +167,7 @@ public final class HologramEngine implements Stage {
                           ObjectStats stats) {
         this.selection = selection;
         this.stats = stats;
+        stats.ignore(marks::editing);
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
