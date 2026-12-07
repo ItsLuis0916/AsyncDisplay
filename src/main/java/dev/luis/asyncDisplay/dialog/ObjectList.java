@@ -238,9 +238,7 @@ public final class ObjectList {
 
     public static String shorten(String text, int max) {
         if (text.length() <= max) return text;
-        int keep = Math.max(2, max - 1);
-        int tail = keep / 2;
-        return text.substring(0, keep - tail) + "\u2026" + text.substring(text.length() - tail);
+        return text.substring(0, Math.max(1, max - 1)) + "\u2026";
     }
 
     public static ObjectType type(String raw) {

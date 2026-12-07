@@ -518,6 +518,12 @@ tooltips:
     unselectgroup:
       - "<gray>Takes all {count} objects of {group}"
       - "<gray>out of the selection"
+    selectresults:
+      - "<gray>Selects all {count} results"
+      - "<gray>also those on other pages"
+    unselectresults:
+      - "<gray>Takes all {count} results"
+      - "<gray>out of the selection"
   group:
     open:
       - "<white>{group}<gray>: {count} objects"

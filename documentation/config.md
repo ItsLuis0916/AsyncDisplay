@@ -343,6 +343,7 @@ See [Editor](editor.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `tools.<tool>.material`, `.model` | move `BLAZE_ROD`, rotate `CLOCK`, scale `SLIME_BALL`, create `NETHER_STAR`, edit `NAME_TAG`, delete `SHEARS`, undo `RECOVERY_COMPASS`, grid `AMETHYST_SHARD`, exit `RED_DYE`; model empty | Item of each tool and an optional item model |
+| `highlight.selection-color` | `yellow` | Glow of the objects you selected for [Edit together](editor.md#edit-several-objects-together), only for you |
 | `highlight.color`, `highlight.every-ticks` | `aqua`, `3` | Glow of the aimed or held object |
 | `labels.enabled` | `true` | Name above objects in editor mode |
 | `labels.format`, `.range`, `.scale`, `.offset`, `.background` | `<gray>{name}`, `32`, `0.45`, `0.15`, `#80000000` | Look of the labels |

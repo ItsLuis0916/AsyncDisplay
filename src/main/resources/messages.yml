@@ -321,9 +321,13 @@ dialog:
     unchecked: "<gray>☐ "
     group-all: "<white>☑ All in {group} <gray>({count})"
     group-some: "<gray>☐ All in {group} ({chosen}/{count})"
+    results-all: "<white>☑ All results <gray>({count})"
+    results-some: "<gray>☐ All results ({chosen}/{count})"
     more: "{names} and {count} more"
   group:
     open: "<white>▼ {group} <gray>({count})"
+    open-part: "<white>▼ {group} <gray>({count} of {total})"
+    closed-part: "<white>▶ {group} <gray>({count} of {total})"
     closed: "<white>▶ {group} <gray>({count})"
     favorites: "Favourites"
     none: "No group"
@@ -539,6 +543,7 @@ dialog:
     unchanged: "<gray>Nothing changed."
     favorite: "<#55FF55>{name} is at the top of your list now."
     unfavorite: "<white>{name} is no longer at the top of your list."
+    saved-group: "<#55FF55>Saved as group {group}."
     failed: "<#FF0000>{reason}"
     failed-unknown: "<#FF0000>Nothing saved."
   editor:

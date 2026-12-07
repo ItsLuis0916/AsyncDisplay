@@ -515,6 +515,7 @@ editor:
     exit: { material: RED_DYE, model: "" }
   highlight:
     color: aqua
+    selection-color: yellow
     every-ticks: 3
   labels:
     enabled: true
