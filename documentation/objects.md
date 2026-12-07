@@ -176,7 +176,7 @@ No typing needed:
   **Choose hologram** (free holograms in this world, nearest first). With a label it shows **Edit <label>** and
   **Detach <label>**; a detached label stays where it is.
 - **Hologram page ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
-  **Height above the head** with a slider. Side offsets and the raw offset are under **Advanced: offset**.
+  **Height above the head** with a slider. Side offsets and the exact height are under **Advanced: side and exact height**.
 - Pages say what they change: *Counts for npc_guide too* (position, reactions, click actions, walk path) or *Only this
   hologram* (text, style, animation, Bedrock, collision). The main page lists both groups.
 - Shared settings are edited in one place: an attached hologram without own reactions shows **Reactions at <npc>**

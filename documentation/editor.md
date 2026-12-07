@@ -55,6 +55,11 @@ editor settings and open any object. An object's dialog links to its pages (text
 reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has
 a hover tooltip with what it does and the current value.
 
+Sliders always name their unit: centimetres for small moves, blocks for distances, % for sizes and text visibility
+(stored as `style.opacity` 0-255), seconds or milliseconds for times and blocks per second for walking. Labels avoid
+engine words: *Speed curve* is the easing, *Click area* the hit box, *Width from the middle* a half width, *Seen from up
+to* the view distance (an object without its own value uses `render.default-view-distance`).
+
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
 opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
@@ -97,7 +102,7 @@ Edit tool or `/display select` opens the selection page:
   glow and glow colour, for holograms the background, and the range of their reactions when every one of them has
   reactions. A field whose objects differ says *different* and keeps each value until you change it. Three sliders move
   every object by the same number of blocks; walk paths move along. An attached hologram only moves with its NPC or
-  model, its height stays as set on its **Follows** page (side offsets under **Advanced: offset**).
+  model, its height stays as set on its **Follows** page (side offsets under **Advanced: side and exact height**).
 - **Delete all** asks once, then moves all files to the trash.
 - **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
 
