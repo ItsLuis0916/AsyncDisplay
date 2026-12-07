@@ -303,7 +303,9 @@ public final class HologramEngine implements Stage {
         double limit = block == null ? reach : block.getHitPosition().distance(eye.toVector());
         LifeEngine.Aim aim = life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
                 eye.getPitch(), leftClick, limit);
-        return aim != null && life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance());
+        if (aim == null) return false;
+        if (ApiHooks.clicked(player, aim.name(), leftClick)) return true;
+        return life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance());
     }
 
     public String target(int entityId) {
@@ -313,6 +315,8 @@ public final class HologramEngine implements Stage {
     public boolean clickTarget(Player player, String name, boolean leftClick) {
         DisplayObject object = store.get(name);
         if (object == null) return false;
+        String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
+        if (ApiHooks.clicked(player, carrier == null ? name : carrier, leftClick)) return true;
         SeatManager seats = SeatManager.get();
         if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
         boolean handled = switch (object.type()) {
@@ -574,6 +578,7 @@ public final class HologramEngine implements Stage {
         Perf.stage(2, () -> models.tick(snapshot, previews, reborn, now, rangeTick));
         Perf.stage(3, () -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
         Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
+        ApiHooks.ticked(snapshot, this::target);
         Perf.stage(5, () -> marks(snapshot, reborn, rangeTick));
         Perf.stage(6, wire::flush);
         packets.roll();
@@ -821,7 +826,7 @@ public final class HologramEngine implements Stage {
             if (still != null) still.sync(snapshot, check);
             if (entry.flat != null) entry.flat.sync(snapshot, check);
         }
-        boolean linked = life.clicks(name) || carrierClicks(name);
+        boolean linked = life.clicks(name) || carrierClicks(name) || ApiHooks.clickable(name);
         if (linked != entry.linked) {
             entry.linked = linked;
             touch(entry, name);
@@ -1022,11 +1027,13 @@ public final class HologramEngine implements Stage {
             entry.key = name;
             entry.java = board(name, origin, false);
             Live admitted = entry;
-            entry.java.admit(uuid -> budget.allows(uuid, admitted.key));
+            entry.java.admit(uuid -> budget.allows(uuid, admitted.key) && ApiHooks.sees(uuid, name));
         }
         boolean flat = settings.bedrockEnabled() && spec.bedrockVisible();
         if (flat && entry.flat == null) {
             entry.flat = board(name + BEDROCK_SUFFIX, origin, true);
+            Live carried = entry;
+            entry.flat.admit(uuid -> ApiHooks.sees(uuid, carried.key) && ApiHooks.sees(uuid, name));
             entry.flat.style(spec.style());
         } else if (!flat && entry.flat != null) {
             entry.flat.remove();

@@ -39,6 +39,7 @@ This documentation describes the current release. The short overview with pictur
 | [Bedrock](bedrock.md) | What Bedrock players see and how to tune it |
 | [Commands](commands.md) | Every `/display` subcommand |
 | [Permissions](permissions.md) | The one permission |
+| [Developer API](api.md) | Objects, temporary per-player objects and events from your own plugin |
 | [Config reference](config.md) | Every `config.yml` option with its default |
 | [Files](files.md) | The plugin folder, what is reloaded live, what is merged on update |
 | [FAQ and troubleshooting](faq.md) | MineSkin key, rig after upload, click range, missing buttons and more |

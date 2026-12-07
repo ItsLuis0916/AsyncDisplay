@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
+import dev.luis.asyncDisplay.bridge.ApiBridge;
 import dev.luis.asyncDisplay.command.DisplayCommand;
 import dev.luis.asyncDisplay.command.TypeCommand;
 import dev.luis.asyncDisplay.config.Messages;
@@ -118,6 +119,7 @@ public final class Main extends JavaPlugin implements Listener {
     private ClientReach clientReach;
     private Messages spawnTemplate;
     private Messages symbolLibrary;
+    private ApiBridge api;
 
     private static final String SPAWN_TEMPLATE = "templates/npc/spawn-npc.yml";
     private static final String SHIPPED = ".shipped";
@@ -195,6 +197,8 @@ public final class Main extends JavaPlugin implements Listener {
         typeCommand("hologram", ObjectType.HOLOGRAM);
 
         start();
+        api = new ApiBridge(this, service, () -> check);
+        api.enable();
         getServer().getOnlinePlayers().forEach(this::track);
         getServer().getOnlinePlayers().forEach(
                 player -> player.getScheduler().run(this, task -> {
@@ -204,6 +208,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (api != null) api.disable();
         if (editor != null) editor.shutdown();
         if (clientReach != null) clientReach.shutdown(getServer().getOnlinePlayers());
         if (seats != null) seats.shutdown();

@@ -511,6 +511,7 @@ final class ModelEngine {
             for (Live entry : live.values()) {
                 if (viewer.eye().getWorld() != entry.origin.getWorld()) continue;
                 if (viewer.bedrock() && entry.spec.hiddenOnBedrock()) continue;
+                if (!ApiHooks.sees(viewing.getKey(), entry.source.name())) continue;
                 double distance = viewer.eye().distance(entry.origin);
                 if (distance <= entry.spec.style().viewDistance()) candidates.add(new Candidate(entry, distance));
             }

@@ -513,7 +513,7 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
-    private void defaults(YamlConfiguration config, String key) {
+    public void defaults(YamlConfiguration config, String key) {
         ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults." + key);
         if (defaults == null) return;
         for (Map.Entry<String, Object> entry : defaults.getValues(true).entrySet()) {

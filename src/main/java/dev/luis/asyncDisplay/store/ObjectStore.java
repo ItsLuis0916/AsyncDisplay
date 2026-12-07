@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 
 public final class ObjectStore {
 
@@ -62,6 +63,9 @@ public final class ObjectStore {
     private final Map<String, DisplayObject> objects = new ConcurrentHashMap<>();
     private final Map<String, Seen> seen = new ConcurrentHashMap<>();
     private final Set<String> broken = ConcurrentHashMap.newKeySet();
+    private final Set<String> temporary = ConcurrentHashMap.newKeySet();
+    private volatile BiConsumer<DisplayObject, DisplayObject> listener = (before, after) -> {
+    };
 
     public ObjectStore(Path root, int undoLimit) throws IOException {
         this.objectsDir = root.resolve("objects");
@@ -84,6 +88,44 @@ public final class ObjectStore {
         return broken.contains(name);
     }
 
+    public boolean temporary(String name) {
+        return name != null && temporary.contains(name);
+    }
+
+    public void listen(BiConsumer<DisplayObject, DisplayObject> listener) {
+        this.listener = listener == null ? (before, after) -> {
+        } : listener;
+    }
+
+    public synchronized Result putTemporary(String name, String content) {
+        if (!DisplayObject.validName(name)) return Result.INVALID;
+        if (!temporary.contains(name) && (objects.containsKey(name) || seen.containsKey(name)
+                || broken.contains(name) || Files.exists(objectsDir.resolve(name + SUFFIX)))) return Result.CONFLICT;
+        DisplayObject parsed;
+        try {
+            parsed = DisplayObject.parse(name, content);
+        } catch (InvalidConfigurationException exception) {
+            return Result.INVALID;
+        }
+        temporary.add(name);
+        changed(objects.put(name, parsed), parsed);
+        return Result.OK;
+    }
+
+    public synchronized Result removeTemporary(String name) {
+        if (name == null || !temporary.remove(name)) return Result.MISSING;
+        changed(objects.remove(name), null);
+        return Result.OK;
+    }
+
+    private void changed(DisplayObject before, DisplayObject after) {
+        if (before == null && after == null) return;
+        try {
+            listener.accept(before, after);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     public synchronized int undoSize() {
         return undo.size();
     }
@@ -96,7 +138,7 @@ public final class ObjectStore {
             for (Path file : files) {
                 String fileName = file.getFileName().toString();
                 String name = fileName.substring(0, fileName.length() - SUFFIX.length());
-                if (!DisplayObject.validName(name)) continue;
+                if (!DisplayObject.validName(name) || temporary.contains(name)) continue;
                 present.add(name);
                 try {
                     BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
@@ -110,7 +152,8 @@ public final class ObjectStore {
                     if (known != null && known.content().equals(content)) continue;
 
                     try {
-                        objects.put(name, DisplayObject.parse(name, content));
+                        DisplayObject parsed = DisplayObject.parse(name, content);
+                        changed(objects.put(name, parsed), parsed);
                         broken.remove(name);
                         changes.add(new Change(name, false));
                     } catch (InvalidConfigurationException exception) {
@@ -127,7 +170,10 @@ public final class ObjectStore {
             if (present.contains(name)) continue;
             seen.remove(name);
             broken.remove(name);
-            if (objects.remove(name) != null) changes.add(new Change(name, false));
+            DisplayObject gone = objects.remove(name);
+            if (gone == null) continue;
+            changed(gone, null);
+            changes.add(new Change(name, false));
         }
 
         return changes;
@@ -252,7 +298,7 @@ public final class ObjectStore {
                 return Result.INVALID;
             }
         }
-        if (broken.contains(name)) return Result.CONFLICT;
+        if (broken.contains(name) || temporary.contains(name)) return Result.CONFLICT;
         try {
             String disk = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
             if (!Objects.equals(disk, knownContent(name))) return Result.CONFLICT;
@@ -264,13 +310,13 @@ public final class ObjectStore {
                     Files.move(file, target.resolve(name + SUFFIX), StandardCopyOption.REPLACE_EXISTING);
                 }
                 seen.remove(name);
-                objects.remove(name);
+                changed(objects.remove(name), null);
                 return Result.OK;
             }
 
             write(file, content);
             seen.put(name, new Seen(content, Files.getLastModifiedTime(file).toMillis(), Files.size(file)));
-            objects.put(name, parsed);
+            changed(objects.put(name, parsed), parsed);
             return Result.OK;
         } catch (IOException exception) {
             return Result.FAILED;

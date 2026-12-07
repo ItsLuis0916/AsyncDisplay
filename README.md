@@ -44,6 +44,7 @@ YAML file.
 - Edit several objects together: select in the list, by group or with the Edit tool, then change, move or delete them in one undo step
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
+- Developer API: create and change objects from your own plugin, temporary per-player objects, click, look, near and change events
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders
 
 ## Requirements
