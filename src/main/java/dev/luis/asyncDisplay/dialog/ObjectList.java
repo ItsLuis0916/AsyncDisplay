@@ -188,7 +188,12 @@ public final class ObjectList {
     }
 
     public static List<String> controls(int page, int pages) {
-        return pages > 1 ? List.of("previous", "next", "sort", "search") : List.of("sort", "search");
+        List<String> controls = new ArrayList<>();
+        if (page > 0) controls.add("previous");
+        if (page < pages - 1) controls.add("next");
+        controls.add("sort");
+        controls.add("search");
+        return controls;
     }
 
     public static List<String> controls(int page, int pages, boolean empty) {

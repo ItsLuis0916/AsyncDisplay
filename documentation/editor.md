@@ -20,8 +20,12 @@ away and the hotbar holds nine tools:
 | 9 | Exit editor | Click leaves the mode |
 
 While you hold an object the scroll wheel does not change the slot. Sneak + scroll switches between Move, Rotate and
-Size, swap hands toggles the grid, drop cancels the grab. While a path is being recorded, a left click with a tool adds
-a waypoint. Rotating a hologram sets its billboard to `FIXED`.
+Size, swap hands toggles the grid, drop cancels the grab; the action bar names these keys while you hold something.
+While a path is being recorded, a left click with a tool adds a waypoint. Rotating a hologram sets its billboard to
+`FIXED`.
+
+**Grab** on an object's page (or `/display grab <name>`) turns editor mode on for you if it was off. Once you place or
+cancel that grab, editor mode switches off again and your inventory comes back.
 
 Only in this mode you can fly, every object has a small name above it (also invisible ones) and the aimed or held
 object glows. Your game mode stays as it is.
@@ -52,7 +56,10 @@ reactions and so on) and offers actions such as grab, move here, teleport, dupli
 a hover tooltip with what it does and the current value.
 
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
-closes. Input that was not saved is discarded.
+closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
+opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
+not saved is discarded. Results of a search go back to the list the search started from, with its filter.
+**Previous page** and **Next page** only show where there is a page to go to.
 
 ### Object list, groups and favourites
 
@@ -202,11 +209,12 @@ under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
 
 ## Undo and trash
 
-- **Versions** on an object's page lists its earlier states from `history.yml`, newest first, with the time and what
-  changed then (up to `dialog.versions.max`, time as `dialog.versions.time-format`). A click brings that state back; the
+- **Versions** on an object's page lists its earlier states from `history.yml`, newest first; every button shows the
+  time and the parts that changed then (Text, Pages, Style, ...), the tooltip the exact keys (up to `dialog.versions.max`, time as `dialog.versions.time-format`). A click brings that state back; the
   restore is a change of its own, so `/display undo` takes it back. Entries written before this version have no time and
   show as an older change.
-- `/display undo` reverts changes, creations, deletions and imports. The Undo tool can also redo. The history keeps
+- `/display undo` reverts changes, creations, deletions and imports. Its message names the parts it took back
+  (`Undone on npc_shop: Skin, Reactions.`). The Undo tool can also redo. The history keeps
   `store.undo-limit` steps (default 50) in `history.yml`.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
 

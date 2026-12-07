@@ -38,6 +38,12 @@ public final class Versions {
         return versions;
     }
 
+    public static List<String> parts(List<String> changed) {
+        Set<String> parts = new LinkedHashSet<>();
+        for (String key : changed) parts.add(key.split("\\.", 2)[0]);
+        return List.copyOf(parts);
+    }
+
     public static List<String> changed(String before, String after) {
         Map<String, Object> old = leaves(before);
         Map<String, Object> now = leaves(after);

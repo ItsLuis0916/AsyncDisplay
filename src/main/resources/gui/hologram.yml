@@ -331,7 +331,8 @@ tooltips:
       - "<gray>Closes the menu"
       - "<gray>Unsaved fields are dropped"
     back:
-      - "<gray>One page back"
+      - "<gray>One page back, Esc does the same"
+      - "<white>To: <#00B0FF>{target}"
       - "<gray>Unsaved fields are dropped"
     save:
       - "<gray>Writes the changed fields"

@@ -45,7 +45,8 @@ public final class ObjectStore {
         GROUP
     }
 
-    public record Undone(String name, Result result, Kind kind, List<String> removed, List<String> kept) {
+    public record Undone(String name, Result result, Kind kind, List<String> removed, List<String> kept,
+                         List<String> changed) {
     }
 
     private record Seen(String content, long modified, long size) {
@@ -200,7 +201,8 @@ public final class ObjectStore {
         Result result = Objects.equals(knownContent(entry.name()), expected)
                 ? apply(entry.name(), target) : Result.CONFLICT;
         if (result == Result.OK) done.run();
-        return new Undone(entry.name(), result, kind, List.of(), List.of());
+        return new Undone(entry.name(), result, kind, List.of(), List.of(),
+                Versions.parts(Versions.changed(entry.before(), entry.after())));
     }
 
     private Undone group(List<UndoStack.Entry> changes, boolean back) {
@@ -224,7 +226,7 @@ public final class ObjectStore {
             else undo.redone(UndoStack.Entry.group(done));
         }
         Kind kind = changes.stream().allMatch(change -> change.before() == null) ? Kind.IMPORT : Kind.GROUP;
-        return new Undone("", Result.OK, kind, moved, kept);
+        return new Undone("", Result.OK, kind, moved, kept, List.of());
     }
 
     public synchronized List<UndoStack.Entry> history() {
