@@ -412,7 +412,6 @@ dialog:
     none: "Type at least one target name."
   spawn:
     heading: "<#00B0FF>Spawn NPC"
-    symbols-title: "<#00B0FF>Spawn NPC <gray>▷ Symbol"
     name: "Name (npc_ and hologram_ are added)"
     title: "Title (empty = the name in capitals)"
     color: "Colour"
@@ -463,17 +462,14 @@ dialog:
   preview:
     playing: "<white>Preview: {emote}, only you see it. Use puts it into the form."
     fallback: "<white>Preview: this NPC has no rig, so {emote} plays as {fallback}. Use puts it into the form."
-    picked: "<white>Picked {emote}. Use puts it into the form."
     none: "<white>This NPC is not shown near you, so the preview cannot play. Use still works."
     used: "<white>Emote set to {emote}. Not saved yet."
     kept: "<white>{emote} is already saved here."
     nothing: "nothing"
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
-    title-spawn: "<#00B0FF>Spawn NPC <gray>▷ Emotes"
     group: "<white>{group}<gray>: {about}"
     help: "<gray>Click an emote to see it on the NPC, only you see it. Use puts it into the form."
-    help-spawn: "<gray>Click an emote to pick it. Use puts it into the form."
     rig-hint: "<gray>This NPC has no rig. Emotes marked {mark} play as a simpler move."
     mark: "◇"
     marked: "{emote} ◇"
@@ -483,7 +479,6 @@ dialog:
     plays-rig: "Plays fully with the rig"
     loops: "Loops until another emote plays"
     click-preview: "Click: preview on the NPC"
-    click-pick: "Click: pick it"
     rig-on: "<#55FF55>Rig is on. The NPC changes in a few seconds, then the preview plays the full emote."
   lines-one: "Edit line by line"
   attach:

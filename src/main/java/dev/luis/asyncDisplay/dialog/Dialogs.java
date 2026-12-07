@@ -2092,10 +2092,6 @@ public final class Dialogs implements Listener {
         List<Emote> supported;
         boolean capable;
         switch (mode) {
-            case SPAWN -> {
-                supported = EmoteSupport.supported(SPAWN_ENTITY, plugin.getConfig());
-                capable = true;
-            }
             case CLIP -> {
                 supported = List.of(Emote.values());
                 capable = true;
@@ -2112,8 +2108,7 @@ public final class Dialogs implements Listener {
     private void showEmotes(Player player, Page page, Component status) {
         EmotePick pick = emotePicks.get(player.getUniqueId());
         DisplayObject object = page.object() == null ? null : service.store().get(page.object());
-        boolean spawn = pick != null && pick.mode() == EmotePicker.Mode.SPAWN;
-        List<EmotePicker.Group> groups = pick == null || !spawn && object == null ? List.of()
+        List<EmotePicker.Group> groups = pick == null || object == null ? List.of()
                 : emoteGroups(object, pick.mode());
         if (groups.isEmpty()) {
             render(player, page.parent() == null ? Page.home() : page.parent(), status);
@@ -2121,7 +2116,7 @@ public final class Dialogs implements Listener {
         }
         int index = Math.floorMod(page.index(), groups.size());
         EmotePicker.Group open = groups.get(index);
-        boolean rigged = spawn ? !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank() : rigged(object);
+        boolean rigged = rigged(object);
         int width = width("dialog.emotes.button-width", 100);
 
         List<ActionButton> buttons = new ArrayList<>();
@@ -2144,9 +2139,9 @@ public final class Dialogs implements Listener {
         for (Emote emote : open.emotes()) {
             boolean fallback = emote.rigOnly() && !rigged;
             marks |= fallback;
-            buttons.add(emotePickButton(player, page, emote, fallback, spawn, width));
+            buttons.add(emotePickButton(player, page, emote, fallback, width));
         }
-        if (marks && !spawn && human(object) && !object.config().getBoolean("rig.enabled", false)
+        if (marks && human(object) && !object.config().getBoolean("rig.enabled", false)
                 && !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank()) {
             buttons.add(button(player, label("rigon"), width, tip("button.rigon", "name", page.object()),
                     view -> turnRigOn(player, page)));
@@ -2156,19 +2151,17 @@ public final class Dialogs implements Listener {
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
         List<Component> lines = new ArrayList<>();
         lines.add(messages.get().text("dialog.emotes.group", "group", open.label(), "about", open.about()));
-        lines.add(messages.get().text(spawn ? "dialog.emotes.help-spawn" : "dialog.emotes.help"));
+        lines.add(messages.get().text("dialog.emotes.help"));
         if (marks) {
             lines.add(messages.get().text("dialog.emotes.rig-hint", "mark", messages.get().raw("dialog.emotes.mark")));
         }
         body.add(DialogBody.plainMessage(joined(lines), settings.get().dialogWidth()));
-        Component title = spawn ? messages.get().text("dialog.emotes.title-spawn")
-                : messages.get().text("dialog.emotes.title", "name", page.object());
+        Component title = messages.get().text("dialog.emotes.title", "name", page.object());
         send(player, page, iconed("button.emotes", title), body, List.of(), buttons,
                 columns("dialog.emotes.columns"));
     }
 
-    private ActionButton emotePickButton(Player player, Page page, Emote emote, boolean fallback, boolean spawn,
-                                         int width) {
+    private ActionButton emotePickButton(Player player, Page page, Emote emote, boolean fallback, int width) {
         String key = emote.key();
         String icon = forms.get().yaml().isString("symbols.emote." + key) ? "emote." + key : "emote.other";
         String name = labels().emote(emote);
@@ -2179,7 +2172,7 @@ public final class Dialogs implements Listener {
                 ? Messages.fill(messages.get().raw("dialog.emotes.plays-as"), "fallback", fallback(emote))
                 : messages.get().raw(emote.loop() ? "dialog.emotes.loops"
                 : emote.rigOnly() ? "dialog.emotes.plays-rig" : "dialog.emotes.plays-same");
-        String click = messages.get().raw(spawn ? "dialog.emotes.click-pick" : "dialog.emotes.click-preview");
+        String click = messages.get().raw("dialog.emotes.click-preview");
         return button(player, iconed(icon, Component.text(shownName)), width,
                 tip("emotepick", "about", about, "rig", rig, "click", click), view -> {
                     EmotePick pick = emotePicks.get(player.getUniqueId());
@@ -2190,9 +2183,7 @@ public final class Dialogs implements Listener {
                     emotePicks.put(player.getUniqueId(), new EmotePick(pick.path(), pick.mode(), key));
                     String shown = StateLine.escape(name);
                     Component status;
-                    if (spawn) {
-                        status = messages.get().text("dialog.preview.picked", "emote", shown);
-                    } else if (!engine.get().emote(page.object(), player.getUniqueId(), List.of(emote))) {
+                    if (!engine.get().emote(page.object(), player.getUniqueId(), List.of(emote))) {
                         status = messages.get().text("dialog.preview.none");
                     } else if (fallback) {
                         status = messages.get().text("dialog.preview.fallback", "emote", shown,
@@ -2247,15 +2238,10 @@ public final class Dialogs implements Listener {
             render(player, back);
             return;
         }
-        boolean saved = false;
-        if (pick.mode() == EmotePicker.Mode.SPAWN) {
-            spawnDrafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put("emote", emote.key());
-        } else {
-            drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), emote.key());
-            DisplayObject object = service.store().get(page.object());
-            Object stored = object == null ? null : YamlPaths.get(object.config(), pick.path());
-            saved = stored != null && emote.equals(Emote.parse(String.valueOf(stored)));
-        }
+        drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), emote.key());
+        DisplayObject object = service.store().get(page.object());
+        Object stored = object == null ? null : YamlPaths.get(object.config(), pick.path());
+        boolean saved = stored != null && emote.equals(Emote.parse(String.valueOf(stored)));
         render(player, back, messages.get().text(saved ? "dialog.preview.kept" : "dialog.preview.used", "emote",
                 StateLine.escape(labels().emote(emote))));
     }

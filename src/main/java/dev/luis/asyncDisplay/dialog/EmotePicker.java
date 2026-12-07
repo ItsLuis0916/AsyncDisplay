@@ -13,7 +13,7 @@ public final class EmotePicker {
 
     public static final String OTHER = "other";
 
-    public enum Mode { REACTION, IDLE, CLIP, SPAWN }
+    public enum Mode { REACTION, IDLE, CLIP }
 
     public record Group(String key, String label, String about, List<Emote> emotes) {
     }
