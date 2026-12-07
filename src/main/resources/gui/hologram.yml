@@ -112,6 +112,7 @@ symbols:
     attachdrop: "<sprite:items:item/flint_and_steel>"
     attachsave: "<sprite:items:item/emerald>"
     partner: "<sprite:items:item/lead>"
+    reactionsat: "<sprite:items:item/heart_of_the_sea>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"

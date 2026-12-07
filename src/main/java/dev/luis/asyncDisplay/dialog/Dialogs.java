@@ -1746,8 +1746,10 @@ public final class Dialogs implements Listener {
     }
 
     private ActionButton partnerButton(Player player, Page page, List<Field> fields, String partner, String form) {
-        Component text = messages.get().text("dialog.button.partner", "partner", StateLine.escape(partner));
-        return save(player, page, iconed("button.partner", text), tip("button.partner", "partner", partner), fields,
+        Component text = messages.get().text(form == null ? "dialog.button.partner" : "dialog.button.reactionsat",
+                "partner", StateLine.escape(partner));
+        return save(player, page, iconed(form == null ? "button.partner" : "button.reactionsat", text),
+                tip("button.partner", "partner", partner), fields,
                 saved -> {
                     DisplayObject other = service.store().get(partner);
                     if (other == null) {
