@@ -11,18 +11,24 @@ reactions:
   - { trigger: RIGHT_CLICK, effect: MESSAGE, value: "<green>Hello %player%" }
 ```
 
+## In the editor
+
+**Reactions ▷ Add** adds a new reaction (*Looked at ▷ Pop*). Pick the trigger and the reaction, **Save**, then fine-tune
+it on **Content**, **Size and motion**, **Timing** and **Trigger settings**. The tables below give the names used in the
+dialog next to the names in the file.
+
 ## Triggers
 
-| Trigger | Fires when |
-|---|---|
-| `LOOK` | A player starts looking at the object |
-| `LOOK_AWAY` | A player stops looking at it |
-| `NEAR` | A player comes within range |
-| `LEAVE` | A player leaves the range |
-| `LEFT_CLICK` | A player left clicks it |
-| `RIGHT_CLICK` | A player right clicks it |
-| `CLICK` | A player left or right clicks it (one reaction, one cooldown for both; `ANY_CLICK` is read as `CLICK`) |
-| `IDLE` | Continuously, or every `every-millis` |
+| Trigger | In the dialog | Fires when |
+|---|---|---|
+| `LOOK` | Looked at | A player starts looking at the object |
+| `LOOK_AWAY` | Looked away | A player stops looking at it |
+| `NEAR` | Comes near | A player comes within range |
+| `LEAVE` | Walks away | A player leaves the range |
+| `LEFT_CLICK` | Left click | A player left clicks it |
+| `RIGHT_CLICK` | Right click | A player right clicks it |
+| `CLICK` | Left or right click | A player left or right clicks it (one reaction, one cooldown for both; `ANY_CLICK` is read as `CLICK`) |
+| `IDLE` | Idle | Continuously, or every `every-millis` |
 
 Looking and walking up are measured on the object's hitbox: `LOOK` fires within `life.look.range` (4.5) blocks of the
 box, `NEAR` within `life.near.radius` (3.5, with `life.near.hysteresis` 1.0). `LOOK` uses the same hitbox as clicks and
@@ -30,37 +36,40 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 
 ## Effects
 
-| Effect | Does | Main keys |
-|---|---|---|
-| `POP` | Scales the object up | `scale` |
-| `GLOW` | Glow colour | `color`: a colour name (`aqua`, `red`, ...) or `#RRGGBB` |
-| `TEXT` | Replaces the text | `text` |
-| `BOB` | Floats up and down | `height`, `period-millis` |
-| `SPIN` | Turns | `period-millis` |
-| `PULSE` | Grows and shrinks softly | `scale`, `period-millis` |
-| `SWAY` | Tilts left and right | `angle`, `period-millis` |
-| `FLOAT` | Floats and tilts a little | `height`, `angle`, `period-millis` |
-| `SHAKE` | A short wobble that dies down | `angle`, `period-millis`, `duration-millis` |
-| `BOUNCE` | Hops, lower each time | `height`, `period-millis`, `duration-millis` |
-| `EMOTE` | NPC emote, or a chain `wave>bow` | `value` |
-| `ANIMATION` | Plays a model clip | `value` |
-| `SOUND` | Sound for the player | `value`: `sound [volume] [pitch]` |
-| `PARTICLE` | Particles around the object (particles without extra data, or dust) | `value`, `count`, `color` |
-| `COMMAND` | The player runs a command | `value` |
-| `CONSOLE` | The console runs a command | `value` |
-| `MESSAGE` | Chat message | `value`: one string (`<newline>` breaks lines) or a list, one row per entry |
-| `DIALOG` | Opens a dialog | `value` |
-| `SERVER` | Sends the player to another server behind Velocity or BungeeCord (plugin message `Connect` on `actions.proxy-channel`; Velocity needs `bungee-plugin-message-channel = true`) | `value`: server name |
-| `TELEPORT` | Teleports the player (async, Folia safe) | `value`: `world x y z [yaw pitch]`, placeholders work |
-| `GIVE` | Gives an item, what does not fit drops at the feet | `value`: `item [amount] [name] \| lore \| lore`, MiniMessage in name and lore, at most `actions.give-max-amount` |
+| Effect | In the dialog | Does | Main keys |
+|---|---|---|---|
+| `POP` | Pop | Scales the object up | `scale` |
+| `GLOW` | Glow | Glow colour | `color`: a colour name (`aqua`, `red`, ...) or `#RRGGBB` |
+| `TEXT` | New text | Replaces the text | `text` |
+| `BOB` | Float | Floats up and down | `height`, `period-millis` |
+| `SPIN` | Spin | Turns | `period-millis` |
+| `PULSE` | Pulse | Grows and shrinks softly | `scale`, `period-millis` |
+| `SWAY` | Sway | Tilts left and right | `angle`, `period-millis` |
+| `FLOAT` | Float and tilt | Floats and tilts a little | `height`, `angle`, `period-millis` |
+| `SHAKE` | Shake | A short wobble that dies down | `angle`, `period-millis`, `duration-millis` |
+| `BOUNCE` | Bounce | Hops, lower each time | `height`, `period-millis`, `duration-millis` |
+| `EMOTE` | Emote | NPC emote, or a chain `wave>bow` | `value` |
+| `ANIMATION` | Animation | Plays a model clip | `value` |
+| `SOUND` | Sound | Sound for the player | `value`: `sound [volume] [pitch]` |
+| `PARTICLE` | Particles | Particles around the object (particles without extra data, or dust) | `value`, `count`, `color` |
+| `COMMAND` | Player command | The player runs a command | `value` |
+| `CONSOLE` | Console command | The console runs a command | `value` |
+| `MESSAGE` | Chat message | Chat message | `value`: one string (`<newline>` breaks lines) or a list, one row per entry |
+| `DIALOG` | Dialog window | Opens a dialog | `value` |
+| `SERVER` | Send to server | Sends the player to another server behind Velocity or BungeeCord (plugin message `Connect` on `actions.proxy-channel`; Velocity needs `bungee-plugin-message-channel = true`) | `value`: server name |
+| `TELEPORT` | Teleport | Teleports the player (async, Folia safe) | `value`: `world x y z [yaw pitch]`, placeholders work |
+| `GIVE` | Give item | Gives an item, what does not fit drops at the feet | `value`: `item [amount] [name] \| lore \| lore`, MiniMessage in name and lore, at most `actions.give-max-amount` |
+
+`BOB` is called **Float** in the dialog and `FLOAT` **Float and tilt**.
 
 Further keys: `if` (see below), `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
 delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause
 while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown. NPC click actions take the same as lines: `server: lobby`, `teleport: world 0 64 0`, `give: diamond 3 <aqua>Shiny | <gray>From the NPC`.
-Defaults are under `life` in `config.yml`, accepted ranges under `limits.reactions` (see [Config](config.md#limits)).
+The dialog shows the `-millis` values in seconds (**Delay**, **Duration, 0 = automatic**, **Cooldown**, **Idle every, 0 = nonstop**)
+and writes them back in milliseconds. Defaults are under `life` in `config.yml`, accepted ranges under `limits.reactions` (see [Config](config.md#limits)).
 
-`COMMAND` and `CONSOLE` values are written **without** the leading slash: `value: kit`. `%player%` is replaced with the
-name of the player who triggered it.
+`COMMAND` and `CONSOLE` values work with or without the leading slash, `kit` and `/kit` run the same command. `%player%`
+is replaced with the name of the player who triggered it.
 
 ## Clicks from a distance
 
@@ -139,8 +148,9 @@ period, never more often than `life.motion-step-ticks`; the client interpolates 
 A hologram attached to an NPC or model reacts together with its carrier, see [Attach and link](objects.md#attach-and-link).
 
 On an NPC, **Behaviour ▷ Emote when near** adds a *Comes near ▷ Emote* reaction (starting with
-`dialog.emote-near`, `wave`) and opens the emote picker for it; Save on the content page keeps the pick. **Behaviour** and **Click actions** as *Click reactions*, and **Look**
-says that its glow is always on while a `LOOK` + `GLOW` reaction only glows while someone looks.
+`dialog.emote-near`, `wave`) and opens the emote picker for it; Save on the content page keeps the pick. **Click actions**
+links to the reactions as *Click reactions*, and **Look** says that its glow is always on while a `LOOK` + `GLOW`
+reaction only glows while someone looks.
 
 ## Templates
 

@@ -53,3 +53,24 @@ names the pull request it came from. The pull requests of the earlier private re
 | #53 | 2026-12-06 | GPL-3.0 instead of MIT |
 | #54 | 2026-12-06 | Reuse encoded text packets |
 | #55 | 2026-12-06 | Smoother GIFs and documentation gaps |
+
+Pull requests of this repository:
+
+| PR | Merged | Title |
+|---|---|---|
+| #1 | 2026-12-07 | Remove the NPC Emotes page |
+| #2 | 2026-12-07 | Emote picker sorted by kind |
+| #3 | 2026-12-07 | Object groups, favourites and a wider search |
+| #4 | 2026-12-07 | Attached holograms easier to set up |
+| #5 | 2026-12-07 | Edit several objects together |
+| #6 | 2026-12-07 | Clearer editor navigation and history |
+| #7 | 2026-12-07 | New performance numbers and Bedrock notes |
+| #8 | 2026-12-07 | Friendlier editor: pages keep the text, plainer labels |
+| #9 | 2026-12-07 | Friendlier editor: plain words and units |
+| #10 | 2026-12-07 | Spawn NPC wizard, input and reload fixes |
+| #11 | 2026-12-07 | Text effects on every board type, first click counts |
+| #12 | 2026-12-07 | Shipped texts refresh on update, small fixes |
+| #13 | 2026-12-07 | Emote when near in one step, labels above NPC names |
+| #14 | 2026-12-07 | Text effects when a page turns |
+| #15 | 2026-12-07 | Clearer selection and lists |
+| #16 | 2026-12-07 | Documentation pass and new GIFs |
