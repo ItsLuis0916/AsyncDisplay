@@ -41,7 +41,8 @@ public final class ObjectStore {
         CHANGE,
         CREATE,
         DELETE,
-        IMPORT
+        IMPORT,
+        GROUP
     }
 
     public record Undone(String name, Result result, Kind kind, List<String> removed, List<String> kept) {
@@ -222,7 +223,8 @@ public final class ObjectStore {
             if (back) undo.undone(UndoStack.Entry.group(done));
             else undo.redone(UndoStack.Entry.group(done));
         }
-        return new Undone("", Result.OK, Kind.IMPORT, moved, kept);
+        Kind kind = changes.stream().allMatch(change -> change.before() == null) ? Kind.IMPORT : Kind.GROUP;
+        return new Undone("", Result.OK, kind, moved, kept);
     }
 
     public synchronized List<UndoStack.Entry> history() {

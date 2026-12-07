@@ -54,6 +54,25 @@ a hover tooltip with what it does and the current value.
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. Input that was not saved is discarded.
 
+### Object list, groups and favourites
+
+Each object can be in one group (`group:` in its file). Pick it on the object's **Group** page from the groups that
+exist already, or type a new name there (`a-z`, `0-9`, `_` and `-`; spaces become `-`). `/display group <name> <group>`
+does the same, `none` takes the object out of its group. Objects without `group:` are in no group; nothing is grouped
+for you.
+
+An attached hologram takes the group of its NPC or model when you attach it, and when an NPC or model changes its group,
+everything attached to it follows in the same step (one `/display undo` takes it all back).
+
+As soon as one group exists, the list shows a row per group with the number of objects. Click a row to open or close it.
+Groups start closed, **No group** comes last and starts open. **Favourite** on an object's page puts it into the
+**Favourites** row at the top of your list. Favourites belong to you, other admins keep their own (they are stored on
+your player, not in the object file, so starring something is not a change and never lands in the undo history).
+
+**Search** matches every word against the name, the group, the type (`npc`, `hologram`, `model`, and `text`, `item` or
+`block` for holograms) and the text. `group:shop` shows only that group, `group:none` the objects without a group,
+`type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat.
+
 ### `/npc` and `/hologram`
 
 `/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and
