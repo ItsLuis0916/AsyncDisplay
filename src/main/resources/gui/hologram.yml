@@ -113,6 +113,8 @@ symbols:
     attachsave: "<sprite:items:item/emerald>"
     partner: "<sprite:items:item/lead>"
     reactionsat: "<sprite:items:item/heart_of_the_sea>"
+    emotenear: "<sprite:items:item/heart_of_the_sea>"
+    rigon: "<sprite:items:item/bone>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"
@@ -431,6 +433,12 @@ tooltips:
     partner:
       - "<gray>Opens {partner}"
       - "<gray>Shared settings are edited there"
+    emotenear:
+      - "<gray>Adds the reaction Comes near ▷ Emote"
+      - "<gray>Then pick the emote and save"
+    rigon:
+      - "<gray>Turns on the rig for {name}"
+      - "<gray>All emotes then play fully"
     attachsave:
       - "<gray>Saves who it follows and the height"
       - "<white>Follows now: <#00B0FF>{target}"
@@ -792,8 +800,7 @@ screens:
     state:
       - "<gray>Looking at players, then idle emote"
       - "<gray>An emote when someone comes near: Reactions"
-    links:
-      - { label: "Emote when near", form: reactions }
+    actions: [ emotenear ]
     fields:
       - { key: look.enabled, type: bool, label: "Looks at players", default: false }
       - { key: look.radius, type: number, label: "Looks at players within", default: 6, range: [ 1, 64, 1 ], unit: blocks }
