@@ -555,6 +555,17 @@ public final class ObjectService {
         }
     }
 
+    public void apply(CommandSender sender, Supplier<ObjectStore.Result> action, Consumer<ObjectStore.Result> then) {
+        submit(sender, () -> {
+            scan();
+            return action.get();
+        }, "", then);
+    }
+
+    public ValueCheck check() {
+        return check.get();
+    }
+
     public void run(Runnable task) {
         if (!io.isShutdown()) io.execute(task);
     }

@@ -32,6 +32,7 @@ import com.google.common.base.Suppliers;
 import java.util.Arrays;
 import java.util.function.Supplier;
 import dev.luis.asyncDisplay.editor.Capture;
+import dev.luis.asyncDisplay.editor.Packs;
 import dev.luis.asyncDisplay.editor.ModelImport;
 import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.editor.ValueCheck;
@@ -121,6 +122,7 @@ public final class Main extends JavaPlugin implements Listener {
     private BdeClient bde;
     private ModelImport modelImport;
     private Capture capture;
+    private Packs packs;
     private Actions actions;
     private SkinService skins;
     private Templates templates;
@@ -198,6 +200,8 @@ public final class Main extends JavaPlugin implements Listener {
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
         capture = new Capture(this, () -> settings, () -> messages, service, library);
+        packs = new Packs(this, () -> messages, service, library, this::reload);
+        dialogs.packs(packs);
 
         seats = new SeatManager(this, service.store(), this::getConfig, () -> messages,
                 uuid -> bedrock != null && bedrock.is(uuid), getDataFolder().toPath());
@@ -530,6 +534,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public ModelImport modelImport() {
         return modelImport;
+    }
+
+    public Packs packs() {
+        return packs;
     }
 
     public Capture capture() {

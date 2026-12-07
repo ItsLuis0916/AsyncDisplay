@@ -449,6 +449,10 @@ defaults:
 | `block` | `block: minecraft:stone`, `billboard: FIXED` |
 | `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `repeat: false`, `near-radius: 6.0`, `click-button: ANY`, `bedrock.mode: SIMPLIFIED` |
 
+## packs
+
+See [Packs](packs.md#settings): `folder`, `max-bytes`, `max-file-bytes`, `max-files`, `turn-step`.
+
 ## import
 
 See [Importing](importing.md).

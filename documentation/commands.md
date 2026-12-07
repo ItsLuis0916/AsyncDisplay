@@ -45,6 +45,9 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display seat stand [player]` | Stand a player up | yes |
 | `/display import <id\|file> [name]` | Import a model | no |
 | `/display import fancy [--dry]` | Import Fancy plugins and AsyncHoloAnim | yes |
+| `/display pack export <group\|selection> [name]` | Save a group or your selection as a `.zip` in `packs/`, see [Packs](packs.md) | yes (groups) |
+| `/display pack import <file> [here\|original]` | Place a pack where you stand, turned with your view or as saved; one undo step | no |
+| `/display pack list` | List the packs in `packs/` | yes |
 | `/display capture [radius] [name]` | Capture display entities into a model | no |
 | `/display editor` | Editor mode on or off | no |
 | `/display undo` | Undo your own last change (each player, the console and the API have their own history) | yes |

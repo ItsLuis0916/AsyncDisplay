@@ -77,6 +77,36 @@ template:
   shipped: "{prefix}<#FF0000>{name} comes with the plugin and cannot be deleted."
   delete-failed: "{prefix}<#FF0000>Could not delete template {name}."
 
+help-pack:
+  - "<#00B0FF>/display pack export <group|selection> [name] <white>- save objects as a .zip in packs/"
+  - "<#00B0FF>/display pack import <file> [here|original] <white>- place a pack where you stand"
+  - "<#00B0FF>/display pack list"
+
+pack:
+  exported: "{prefix}Saved <#00B0FF>packs/{file}.zip<white>: <#00B0FF>{count} <white>objects, <#00B0FF>{skins} <white>skins, <#00B0FF>{emotes} <white>own emotes, <#00B0FF>{models} <white>models."
+  imported: "{prefix}Pack <#00B0FF>{file} <white>placed with <#00B0FF>{count} <white>objects. /display undo removes all of them at once."
+  renamed: "{prefix}<#00B0FF>{from} <white>already exists, the copy is called <#00B0FF>{to}<white>."
+  regrouped: "{prefix}Group <#00B0FF>{from} <white>already exists, the pack uses <#00B0FF>{to}<white>."
+  remodeled: "{prefix}Model <#00B0FF>{from} <white>already exists with other parts, the pack uses <#00B0FF>{to}<white>."
+  console: "{prefix}<#FF0000>These objects run console commands: <white>{names}<#FF0000>. Check them before players click."
+  emotes: "{prefix}<#00B0FF>{count} <white>own emotes added to rig/emotes.yml: <#00B0FF>{names}<white>. Reloading."
+  header: "{prefix}<#00B0FF>{count} <white>packs in packs/"
+  entry: "<#00B0FF>{file} <gray>{count} objects, {size} KB"
+  entry-damaged: "<#FF0000>{file} <gray>cannot be read"
+  none: "{prefix}No packs yet. /display pack export <group|selection> saves one."
+  unknown: "{prefix}<#FF0000>There is no pack called {file} in packs/."
+  bad-name: "{prefix}<#FF0000>Pack names use a-z, 0-9, _ and -, up to 48 characters ({file})."
+  empty: "{prefix}<#FF0000>Nothing to save for {file}."
+  no-group: "{prefix}<#FF0000>There is no group called {group}."
+  no-selection: "{prefix}<#FF0000>You have nothing selected. Select objects first with /display select."
+  worlds: "{prefix}<#FF0000>The objects for {file} are in more than one world. A pack holds one place."
+  failed: "{prefix}<#FF0000>Could not write the pack {file}."
+  too-big: "{prefix}<#FF0000>{file} is larger than the pack limits allow ({detail}, see packs.max-bytes and packs.max-file-bytes). Nothing was placed."
+  unexpected: "{prefix}<#FF0000>{file} contains {detail}, which does not belong in a pack. Nothing was placed."
+  no-info: "{prefix}<#FF0000>{file} has no pack.yml. Nothing was placed."
+  format: "{prefix}<#FF0000>{file} was saved by a newer AsyncDisplay (format {detail}). Nothing was placed."
+  damaged: "{prefix}<#FF0000>{file} cannot be read ({detail}). Nothing was placed."
+
 help-center:
   - "<#00B0FF>/display center <name> <white>- move to the block centre"
 
@@ -942,6 +972,8 @@ dialog:
     selectmore: "Select more"
     deleteall: "Delete all"
     clearselection: "Clear selection"
+    exportpack: "Save as pack"
+    exportgroup: "Save group as pack"
     search: "Search"
     sort: "Sort"
     nearby: "Nearby"

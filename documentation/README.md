@@ -35,6 +35,7 @@ This documentation describes the current release. The short overview with pictur
 
 | Page | What you find there |
 |---|---|
+| [Packs](packs.md) | Save a group or selection as one zip and place it again, on this or another server |
 | [Importing](importing.md) | BDEngine models, capture, FancyNpcs, FancyHolograms, AsyncHoloAnim |
 | [Bedrock](bedrock.md) | What Bedrock players see and how to tune it |
 | [Statistics](statistics.md) | How often each object is seen and clicked, and by how many players |

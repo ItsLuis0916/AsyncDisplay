@@ -150,6 +150,8 @@ symbols:
     selectmore: "<sprite:items:item/snowball>"
     deleteall: "<sprite:items:item/tnt_minecart>"
     clearselection: "<sprite:items:item/bone_meal>"
+    exportpack: "<sprite:items:item/brown_bundle>"
+    exportgroup: "<sprite:items:item/brown_bundle>"
   emotegroup:
     gestures: "<sprite:items:item/leather_helmet>"
     dances: "<sprite:items:item/disc_fragment_5>"
@@ -373,6 +375,14 @@ tooltips:
     clearselection:
       - "<gray>Unselects everything, nothing is deleted"
       - "<white>Selected: <#00B0FF>{count}"
+    exportpack:
+      - "<gray>Saves the selected objects, their skins and own emotes"
+      - "<gray>as one .zip in the packs folder"
+      - "<white>File: <#00B0FF>{file}.zip <gray>({count} objects)"
+    exportgroup:
+      - "<gray>Saves the whole group, its skins and own emotes"
+      - "<gray>as one .zip in the packs folder"
+      - "<white>File: <#00B0FF>{group}.zip <gray>({count} objects)"
     favorite:
       - "<gray>Puts {name} at the top of your list"
       - "<gray>Only for you"

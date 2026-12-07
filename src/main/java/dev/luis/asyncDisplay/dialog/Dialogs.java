@@ -25,6 +25,7 @@ import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ObjectService;
+import dev.luis.asyncDisplay.editor.Packs;
 import dev.luis.asyncDisplay.editor.Selection;
 import dev.luis.asyncDisplay.editor.Together;
 import dev.luis.asyncDisplay.editor.Snap;
@@ -146,6 +147,7 @@ public final class Dialogs implements Listener {
     private static final int REMEMBERED_LISTS = 16;
     private final Set<UUID> selecting = ConcurrentHashMap.newKeySet();
     private final Selection selection;
+    private Packs packs;
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
     private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Object>> drafts = new ConcurrentHashMap<>();
@@ -597,6 +599,15 @@ public final class Dialogs implements Listener {
                 while (buttons.size() % columns != 0) buttons.add(spacer(player, page, width));
                 buttons.add(groupHeader(player, page, row, width, totals.getOrDefault(row.group(), row.count())));
                 if (choosing) buttons.add(selectGroup(player, page, row, width));
+                boolean export = !choosing && row.open() && packs != null && !row.group().isEmpty()
+                        && !row.group().equals(ObjectList.FAVORITES);
+                if (export) {
+                    List<String> members = service.store().all().stream()
+                            .filter(object -> Groups.of(object.config()).equals(row.group()))
+                            .map(DisplayObject::name).toList();
+                    buttons.add(exportPack(player, page, width, "exportgroup", members, row.group(),
+                            "group", row.group(), "count", String.valueOf(members.size())));
+                }
                 while (buttons.size() % columns != 0) buttons.add(spacer(player, page, width));
                 continue;
             }
@@ -1694,6 +1705,17 @@ public final class Dialogs implements Listener {
         return selection;
     }
 
+    public void packs(Packs packs) {
+        this.packs = packs;
+    }
+
+    private ActionButton exportPack(Player player, Page page, int width, String id, List<String> names, String file,
+                                    String... values) {
+        return button(player, label(id), width, tip("button." + id, values),
+                view -> run(player, (sender, done) -> packs.export(sender, names, file,
+                        player.getLocation().getYaw(), done), (result, status) -> render(player, page, status)));
+    }
+
     public void select(Player player, String name) {
         boolean on = selection.toggle(player.getUniqueId(), name);
         int count = selected(player).size();
@@ -1758,6 +1780,14 @@ public final class Dialogs implements Listener {
             selecting.add(player.getUniqueId());
             browse(player, page, null, false, "");
         }));
+        if (!objects.isEmpty() && packs != null) {
+            Set<String> groups = objects.stream().map(object -> Groups.of(object.config()))
+                    .collect(java.util.stream.Collectors.toSet());
+            String file = groups.size() == 1 && !groups.iterator().next().isEmpty()
+                    ? groups.iterator().next() : "selection";
+            buttons.add(exportPack(player, page, width, "exportpack", objects.stream().map(DisplayObject::name)
+                    .toList(), file, "count", count, "file", file));
+        }
         if (!objects.isEmpty()) {
             buttons.add(button(player, label("deleteall"), width, tip("button.deleteall", "count", count),
                     view -> render(player, Page.push(page, Page.of(null, Page.SELECTION_DELETE)))));

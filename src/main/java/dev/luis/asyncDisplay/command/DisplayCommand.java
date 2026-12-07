@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select", "search", "stats", "group-visible");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select", "search", "stats", "group-visible", "pack");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
                     "group");
@@ -60,6 +60,9 @@ public final class DisplayCommand implements TabExecutor {
     private static final List<String> SEAT_ACTIONS = List.of("add", "remove", "sit", "stand");
     private static final List<String> GROUP_VISIBLE_ACTIONS = List.of("on", "off", "schedule");
     private static final List<String> SCHEDULE_PARTS = List.of("dates", "days", "time", "clear");
+    private static final List<String> PACK_ACTIONS = List.of("export", "import", "list");
+    private static final List<String> PACK_MODES = List.of("here", "original");
+    private static final String SELECTION = "selection";
     private static final List<String> LINE_KEYS =
             List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points",
                     "animation.frames");
@@ -149,6 +152,7 @@ public final class DisplayCommand implements TabExecutor {
             case "select" -> select(player, name);
             case "stats" -> stats(sender, name);
             case "group-visible" -> groupVisible(sender, player, args);
+            case "pack" -> pack(sender, player, args);
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
             case "seat" -> seat(sender, player, args);
@@ -216,6 +220,7 @@ public final class DisplayCommand implements TabExecutor {
         plugin.messages().send(sender, "help-npc");
         plugin.messages().send(sender, "help-template");
         plugin.messages().send(sender, "help-seat");
+        plugin.messages().send(sender, "help-pack");
     }
 
     private void seat(CommandSender sender, Player player, String[] args) {
@@ -542,6 +547,53 @@ public final class DisplayCommand implements TabExecutor {
         if (schedule.start() != null) messages.send(sender, "group-visible.time", "time", schedule.timesText());
     }
 
+    private void pack(CommandSender sender, Player player, String[] args) {
+        Messages messages = plugin.messages();
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        switch (action) {
+            case "list" -> plugin.packs().list(sender);
+            case "export" -> {
+                if (args.length < 3) {
+                    messages.send(sender, "help-pack");
+                    return;
+                }
+                String target = args[2].toLowerCase(Locale.ROOT);
+                if (target.startsWith(ObjectList.GROUP_TOKEN)) target = target.substring(ObjectList.GROUP_TOKEN.length());
+                List<String> chosen = player == null ? List.of() : List.copyOf(plugin.dialogs().selection()
+                        .of(player.getUniqueId(), name -> plugin.service().store().get(name) != null));
+                List<String> names;
+                String file;
+                if (target.equals(SELECTION) && !chosen.isEmpty()) {
+                    names = chosen;
+                    file = SELECTION;
+                } else {
+                    names = plugin.packs().groupNames(target);
+                    file = Groups.clean(target);
+                    if (names.isEmpty()) {
+                        messages.send(sender, target.equals(SELECTION) ? "pack.no-selection" : "pack.no-group",
+                                "group", Groups.clean(target));
+                        return;
+                    }
+                }
+                plugin.packs().export(sender, names, args.length > 3 ? args[3] : file,
+                        player == null ? 0.0F : player.getLocation().getYaw(), null);
+            }
+            case "import" -> {
+                if (player == null) {
+                    messages.send(sender, "players-only");
+                    return;
+                }
+                if (args.length < 3) {
+                    messages.send(sender, "help-pack");
+                    return;
+                }
+                boolean original = args.length > 3 && args[3].equalsIgnoreCase("original");
+                plugin.packs().importPack(player, args[2], original, null);
+            }
+            default -> messages.send(sender, "help-pack");
+        }
+    }
+
     private void group(CommandSender sender, String name, String[] args) {
         Messages messages = plugin.messages();
         if (args.length < 3) {
@@ -839,6 +891,15 @@ public final class DisplayCommand implements TabExecutor {
         } else if (args.length == 3 && args[0].equalsIgnoreCase("group")) {
             options.addAll(Groups.all(plugin.service().store().all()));
             options.add(Groups.NONE);
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("pack")) {
+            options.addAll(PACK_ACTIONS);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("export")) {
+            options.add(SELECTION);
+            options.addAll(Groups.all(plugin.service().store().all()));
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("import")) {
+            options.addAll(plugin.packs().files());
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("import")) {
+            options.addAll(PACK_MODES);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
             options.addAll(TEMPLATE_ACTIONS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {

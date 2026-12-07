@@ -660,6 +660,13 @@ defaults:
       radius: 6.0
       mode: HEAD
 
+packs:
+  folder: packs
+  max-bytes: 33554432
+  max-file-bytes: 8388608
+  max-files: 2000
+  turn-step: 90
+
 import:
   folders:
     npcs: FancyNpcs

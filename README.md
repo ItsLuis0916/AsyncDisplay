@@ -46,6 +46,7 @@ YAML file.
 - Statistics per object: seen, clicked and players for today, 7 days and in total
 - Show a group only on set dates, weekdays and hours, or turn it off
 - Edit several objects together: select in the list, by group or with the Edit tool, then change, move or delete them in one undo step
+- Packs: save a group or selection with its skins, models and own emotes as one zip, place it anywhere turned with your view, in one undo step
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
 - Developer API: create and change objects from your own plugin, temporary per-player objects, click, look, near and change events

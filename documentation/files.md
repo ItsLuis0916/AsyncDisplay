@@ -17,6 +17,7 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
 | `stats/` | Look and click [statistics](statistics.md), one file per day and `total.yml` | Written by the plugin |
 | `skins/` | Skin cache, rig parts in `skins/rig/` | |
+| `packs/` | Saved packs, one `.zip` each, see [Packs](packs.md) | Copy in and out freely |
 | `editor/` | Inventories of players in editor mode | Do not edit |
 | `trash/` | Deleted objects and templates, one folder per time | |
 | `history.yml` | Undo history and the earlier versions of objects, with the time of each change | |

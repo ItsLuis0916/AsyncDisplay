@@ -165,6 +165,8 @@ you look at them, so they do not look like the object's own glow or the aqua glo
   chat line counts it: *3 objects changed, 1 of them moves with their NPC or model*.
 - **Delete all** asks once, then moves all files to the trash.
 - **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
+- **Save as pack** writes the selection with its skins and own emotes into one zip in `packs/`, see [Packs](packs.md).
+  An open group in the list has the same button next to it as **Save group as pack**.
 
 Every save and every delete of the selection is one step in the history: one `/display undo` takes back all objects of
 it. Changing the group of an NPC or model also moves its attached objects into that group in the same step.
