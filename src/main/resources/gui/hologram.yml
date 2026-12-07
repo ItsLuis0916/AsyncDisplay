@@ -8,7 +8,6 @@ symbols:
     npclook: "<head:entity/player/wide/alex>"
     npcequipment: "<sprite:items:item/diamond_chestplate>"
     npcbehaviour: "<sprite:blocks:block/redstone_torch>"
-    npcemotes: "<sprite:blocks:block/jukebox_top>"
     npcrig: "<sprite:items:item/bone>"
     npcactions: "<sprite:items:item/fire_charge>"
     npcpath: "<sprite:items:item/golden_boots>"
@@ -105,7 +104,8 @@ symbols:
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
-    preview: "<sprite:items:item/ender_pearl>"
+    emotes: "<sprite:items:item/ender_pearl>"
+    useemote: "<sprite:items:item/emerald>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"
@@ -128,6 +128,13 @@ symbols:
     nearby: "<sprite:items:item/recovery_compass_00>"
     favorite: "<sprite:items:item/golden_carrot>"
     unfavorite: "<sprite:items:item/gunpowder>"
+  emotegroup:
+    gestures: "<sprite:items:item/leather_helmet>"
+    dances: "<sprite:items:item/disc_fragment_5>"
+    sitting: "<sprite:items:item/campfire>"
+    tools: "<sprite:items:item/iron_pickaxe>"
+    posture: "<sprite:items:item/leather_chestplate>"
+    other: "<sprite:items:item/iron_hoe>"
   emote:
     wave: "<sprite:items:item/pink_dye>"
     swing: "<sprite:items:item/golden_sword>"
@@ -237,10 +244,13 @@ tooltips:
   removetemplate:
     - "<gray>Moves this template to the trash"
     - "<white>Reactions: <#00B0FF>{count}"
-  emote:
-    - "<gray>Plays {emote} once"
-    - "<white>Idle emote: <#00B0FF>{idle}"
-    - "<gray>Click: save and play"
+  emotepick:
+    - "<gray>{about}"
+    - "<white>{rig}"
+    - "<gray>{click}"
+  emotegroup:
+    - "<gray>{about}"
+    - "<white>Emotes: <#00B0FF>{count}"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -349,9 +359,12 @@ tooltips:
       - "<gray>Moves the chosen line down"
     line-selectline:
       - "<gray>Opens the chosen line for typing"
-    preview:
-      - "<gray>Plays the chosen emote on this NPC, only for you"
-      - "<gray>Nothing is saved, your changes stay in the form"
+    emotes:
+      - "<gray>All emotes by kind, with a preview"
+      - "<gray>Your changes stay in the form"
+    useemote:
+      - "<gray>Puts {emote} into the form"
+      - "<gray>Save there to keep it"
     add:
       - "<gray>Adds a new entry"
       - "<white>Entries: <#00B0FF>{count}"
@@ -448,7 +461,6 @@ tooltips:
     npclook: "Skin, pose, glow, size"
     npcequipment: "Items in hands and armor"
     npcbehaviour: "Looking and idle emote"
-    npcemotes: "Play an emote"
     npcrig: "Smooth emotes with a rig"
     npcactions: "What a click runs"
     npcpath: "Waypoints and speed"
@@ -511,6 +523,14 @@ groups:
   none: "No group"
   entry: "{group} <gray>({count})"
   new: "Or a new group (a-z, 0-9, _ and -)"
+
+emote-groups:
+  - { key: gestures, label: "Gestures", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
+  - { key: dances, label: "Dances", about: "Dances, most of them loop", emotes: [ dance, floss, dab, running-man, griddy, shuffle ] }
+  - { key: sitting, label: "Sitting", about: "Sit, kneel and get up again", emotes: [ sit, sitting, sit-down, seated, stand-up, kneel ] }
+  - { key: tools, label: "With tools", about: "Work with a tool in the hand", emotes: [ swing, hammer, gavel, weigh, sweep ] }
+  - { key: posture, label: "Posture", about: "Standing, looking and moving", emotes: [ breathe, look-around, scout, sneak, jump, stretch, arms-crossed, lean ] }
+  - { key: other, label: "Own emotes", about: "Emotes this server added itself" }
 
 preview:
   text: "minecraft:name_tag"
@@ -613,7 +633,6 @@ screens:
       - { label: "Look", form: npclook }
       - { label: "Equipment", form: npcequipment }
       - { label: "Behaviour", form: npcbehaviour }
-      - { label: "Emotes", form: npcemotes }
       - { label: "Rig", form: npcrig }
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
@@ -674,14 +693,6 @@ screens:
       - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
       - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true, preview: emote }
       - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
-
-  npcemotes:
-    title: "<#00B0FF>{name} <gray>▷ Emotes"
-    state:
-      - "<gray>Click an emote to play it"
-    emote-buttons: true
-    links:
-      - { label: "Rig: turn on for all emotes", form: npcrig, unrigged: true }
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"

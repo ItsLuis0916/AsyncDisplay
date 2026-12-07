@@ -151,11 +151,20 @@ sound you typed, with its volume and pitch, only for you, and reopens the page w
 **Preview skin** next to the `skin` field of an NPC looks the typed player name up before you save, shows its head, or says
 that the skin does not exist. Press it again if the lookup is still running.
 
-### Emote preview
+### Emote picker
 
-**Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the
-emote you just picked on that NPC, only for you, and reopens the page with your unsaved choices. An NPC without a rig
-plays what it would really play (for example a swing) and the page says so. The Emotes page plays an emote right away.
+**Choose emote** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction, the
+spawn NPC). It opens a page with all emotes sorted by kind: Gestures, Dances, Sitting, With tools and Posture, plus
+Own emotes for clips a server added to `rig/emotes.yml`. Each emote has an icon, and its tooltip says in one sentence
+what it does and how it plays without a rig.
+
+- A click plays the emote on that NPC, only for you. Nothing is saved yet.
+- **Use** puts the emote into the form and goes back. Everything else you typed there stays, press Save to keep it.
+- On an NPC without a rig, emotes marked ◇ only play as a simpler move (for example a swing). Turn on the rig for the
+  full clip.
+- On the spawn NPC page there is no NPC yet, so a click only picks the emote.
+
+To just watch an emote once, use `/display emote <npc> <emote>`.
 
 The layout of the dialogs (labels, icons, tooltips, button lists) is in `gui/hologram.yml`; the list size and widths are
 under `dialog` in `config.yml`, see [Config reference](config.md#dialog).

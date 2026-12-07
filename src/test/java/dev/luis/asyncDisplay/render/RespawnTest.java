@@ -180,12 +180,8 @@ class RespawnTest {
     }
 
     @Test
-    void emotesPageLinksToTheRigAndClickLabelsRead() throws Exception {
+    void clickLabelsRead() throws Exception {
         ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
-        List<Map<?, ?>> links = screens.getMapList("npcemotes.links");
-        assertEquals(1, links.size());
-        assertEquals("npcrig", links.getFirst().get("form"));
-        assertEquals(Boolean.TRUE, links.getFirst().get("unrigged"));
         for (Map<?, ?> field : screens.getMapList("npcactions.fields")) {
             String label = String.valueOf(field.get("label"));
             assertFalse(label.contains("command:"), label);

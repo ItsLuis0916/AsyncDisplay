@@ -37,7 +37,7 @@ YAML file.
 - Display-entity models with clips, sounds, level of detail and optional collision
 - Seats on models, stairs and slabs
 - Editor mode with Move, Rotate, Size, Create, Edit, Delete, Undo and Grid tools; your inventory is saved and restored
-- Dialogs with a line-by-line text editor, colour swatches, emote, sound and skin preview, version history, and `/npc` and `/hologram` shortcuts
+- Dialogs with a line-by-line text editor, colour swatches, an emote picker sorted by kind, sound and skin preview, version history, and `/npc` and `/hologram` shortcuts
 - Spawn NPC template: an NPC with a label, reactions and click action in one step (`/npc create`)
 - Copy the style or reactions of one object to others with `/display copy`
 - Groups and favourites in the object list; search by name, group, type or text
