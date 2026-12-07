@@ -252,11 +252,6 @@ class DialogLayoutTest {
                 if (!screen.getMapList("fields").isEmpty()) shown.add("button.save");
                 for (String action : screen.getStringList("actions")) shown.add("button." + action);
                 for (String action : screen.getStringList("object-actions")) shown.add("button." + action);
-                if (screen.getBoolean("emote-buttons")) {
-                    for (String emote : gui.getConfigurationSection("symbols.emote").getKeys(false)) {
-                        shown.add("emote." + emote);
-                    }
-                }
                 if (screen.isConfigurationSection("list")) {
                     shown.add("form." + screen.getString("list.item"));
                     shown.add("button.add");

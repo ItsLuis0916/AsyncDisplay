@@ -8,7 +8,6 @@ symbols:
     npclook: "<head:entity/player/wide/alex>"
     npcequipment: "<sprite:items:item/diamond_chestplate>"
     npcbehaviour: "<sprite:blocks:block/redstone_torch>"
-    npcemotes: "<sprite:blocks:block/jukebox_top>"
     npcrig: "<sprite:items:item/bone>"
     npcactions: "<sprite:items:item/fire_charge>"
     npcpath: "<sprite:items:item/golden_boots>"
@@ -227,10 +226,6 @@ tooltips:
   removetemplate:
     - "<gray>Moves this template to the trash"
     - "<white>Reactions: <#00B0FF>{count}"
-  emote:
-    - "<gray>Plays {emote} once"
-    - "<white>Idle emote: <#00B0FF>{idle}"
-    - "<gray>Click: save and play"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -424,7 +419,6 @@ tooltips:
     npclook: "Skin, pose, glow, size"
     npcequipment: "Items in hands and armor"
     npcbehaviour: "Looking and idle emote"
-    npcemotes: "Play an emote"
     npcrig: "Smooth emotes with a rig"
     npcactions: "What a click runs"
     npcpath: "Waypoints and speed"
@@ -576,7 +570,6 @@ screens:
       - { label: "Look", form: npclook }
       - { label: "Equipment", form: npcequipment }
       - { label: "Behaviour", form: npcbehaviour }
-      - { label: "Emotes", form: npcemotes }
       - { label: "Rig", form: npcrig }
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
@@ -636,14 +629,6 @@ screens:
       - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
       - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true, preview: emote }
       - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
-
-  npcemotes:
-    title: "<#00B0FF>{name} <gray>▷ Emotes"
-    state:
-      - "<gray>Click an emote to play it"
-    emote-buttons: true
-    links:
-      - { label: "Rig: turn on for all emotes", form: npcrig, unrigged: true }
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
