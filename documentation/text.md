@@ -55,7 +55,8 @@ pages:
 page-every-seconds: 0
 ```
 
-In the editor, **Pages** on a text hologram lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor.
+In the editor, **Pages** on a text hologram lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor. The first **Add** on a
+hologram that has text keeps that text as page 1 and adds the new page as page 2, so nothing disappears.
 
 ## Conditions
 

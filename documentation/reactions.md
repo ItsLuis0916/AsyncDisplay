@@ -135,6 +135,9 @@ period, never more often than `life.motion-step-ticks`; the client interpolates 
 
 A hologram attached to an NPC or model reacts together with its carrier, see [Attach and link](objects.md#attach-and-link).
 
+On an NPC, **Behaviour** links here as *Emote when near* and **Click actions** as *Click reactions*, and **Look**
+says that its glow is always on while a `LOOK` + `GLOW` reaction only glows while someone looks.
+
 ## Templates
 
 A template is a named set of reactions. Applying a template adds its reactions to the existing ones.

@@ -177,8 +177,8 @@ No typing needed:
   **Height above the head** with a slider. Side offsets and the raw offset are under **Advanced: offset**.
 - Pages say what they change: *Counts for npc_guide too* (position, reactions, click actions, walk path) or *Only this
   hologram* (text, style, animation, Bedrock, collision). The main page lists both groups.
-- Shared settings are edited in one place: an attached hologram without own reactions shows **Edit <npc>** instead of
-  its own Reactions page.
+- Shared settings are edited in one place: an attached hologram without own reactions shows **Reactions at <npc>**
+  instead of its own Reactions page.
 
 ## Setting values by command
 

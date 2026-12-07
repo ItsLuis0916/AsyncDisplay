@@ -586,6 +586,7 @@ dialog:
     default-sort: distance
     chat-per-page: 10
   callback-minutes: 30
+  edit-radius: 8
   max-inputs: 12
 
 defaults:
