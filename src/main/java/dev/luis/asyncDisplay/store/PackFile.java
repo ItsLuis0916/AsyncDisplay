@@ -13,6 +13,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -363,5 +365,10 @@ public final class PackFile {
 
     private static double round(double value) {
         return Math.round(value * 1000.0D) / 1000.0D;
+    }
+
+    public static void restore(Path file, String before) throws IOException {
+        if (before == null) Files.deleteIfExists(file);
+        else Files.writeString(file, before, StandardCharsets.UTF_8);
     }
 }

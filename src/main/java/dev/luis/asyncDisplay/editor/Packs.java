@@ -345,14 +345,9 @@ public final class Packs {
             return ObjectStore.Result.REJECTED;
         }
 
+        String emotesBefore = emoteText();
         List<String> added = mergeEmotes(pack.emotes());
-        if (!added.isEmpty()) {
-            EmoteLibrary emotes = EmoteLibrary.read(emoteRoots());
-            Emote.register(emotes.fallbacks(), emotes.loops());
-            messages.get().send(sender, "pack.emotes", "count", String.valueOf(added.size()),
-                    "names", String.join(", ", added));
-            Bukkit.getGlobalRegionScheduler().run(plugin, task -> reload.run());
-        }
+        if (!added.isEmpty()) registerEmotes();
 
         Map<String, String> contents = new LinkedHashMap<>();
         Map<String, YamlConfiguration> placed = new LinkedHashMap<>();
@@ -376,15 +371,22 @@ public final class Packs {
             ValueCheck.Problem problem = ObjectService.fresh(service.check(), config, contents.keySet());
             if (problem != null) {
                 created.forEach(this::forgetModel);
+                restoreEmotes(emotesBefore, added);
                 messages.get().send(sender, problem.message(),
                         "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
                 return ObjectStore.Result.REJECTED;
             }
         }
-        ObjectStore.Result result = store.putAll(contents);
+        ObjectStore.Result result = store.putAll(ObjectService.source(sender), contents);
         if (result != ObjectStore.Result.OK) {
             created.forEach(this::forgetModel);
+            restoreEmotes(emotesBefore, added);
             return result;
+        }
+        if (!added.isEmpty()) {
+            messages.get().send(sender, "pack.emotes", "count", String.valueOf(added.size()),
+                    "names", String.join(", ", added));
+            Bukkit.getGlobalRegionScheduler().run(plugin, task -> reload.run());
         }
 
         seedSkins(pack.skins());
@@ -456,6 +458,31 @@ public final class Packs {
             } catch (IOException ignored) {
             }
         }
+    }
+
+    private void registerEmotes() {
+        EmoteLibrary emotes = EmoteLibrary.read(emoteRoots());
+        Emote.register(emotes.fallbacks(), emotes.loops());
+    }
+
+    private String emoteText() {
+        Path file = plugin.getDataFolder().toPath().resolve(EMOTES);
+        try {
+            return Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
+        } catch (IOException exception) {
+            return null;
+        }
+    }
+
+    private void restoreEmotes(String before, List<String> added) {
+        if (added.isEmpty()) return;
+        Path file = plugin.getDataFolder().toPath().resolve(EMOTES);
+        try {
+            PackFile.restore(file, before);
+        } catch (IOException exception) {
+            return;
+        }
+        registerEmotes();
     }
 
     private List<String> mergeEmotes(String raw) {

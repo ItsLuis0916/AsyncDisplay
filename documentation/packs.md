@@ -43,7 +43,8 @@ Placing is one step in the history: `/display undo` removes every placed object 
   new name and the objects use it.
 - Skins are added to the skin cache unless that skin is already there.
 - New emotes are added to `rig/emotes.yml` before the objects are checked; existing ones are never replaced and the
-  rest of the file stays as you wrote it. The plugin reloads once so they play.
+  rest of the file stays as you wrote it. The plugin reloads once so they play. If the import is refused after
+  that, `rig/emotes.yml` goes back to how it was. The import is one step of your own undo history.
 - Objects whose click actions or reactions run console commands are listed in red. Check them before players can
   click them.
 

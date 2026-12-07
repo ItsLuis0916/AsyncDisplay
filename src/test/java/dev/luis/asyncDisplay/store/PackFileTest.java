@@ -197,4 +197,15 @@ class PackFileTest {
         assertEquals("other: 1\n" + block, PackFile.insertEmotes("other: 1", block));
         assertNull(PackFile.insertEmotes("emotes: {}\n", block));
     }
+
+    @Test
+    void restorePutsBackTheEmotesFileAsItWas(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws java.io.IOException {
+        java.nio.file.Path file = dir.resolve("emotes.yml");
+        java.nio.file.Files.writeString(file, "emotes: {added: {}}");
+        PackFile.restore(file, null);
+        org.junit.jupiter.api.Assertions.assertFalse(java.nio.file.Files.exists(file));
+        PackFile.restore(file, "emotes: {}");
+        org.junit.jupiter.api.Assertions.assertEquals("emotes: {}", java.nio.file.Files.readString(file));
+    }
 }
