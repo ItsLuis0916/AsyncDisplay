@@ -38,6 +38,7 @@ import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
@@ -281,6 +282,10 @@ public final class HologramEngine implements Stage {
                 false, limit) != null;
     }
 
+    public boolean near(Location eye, double limit) {
+        return life.near(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), limit);
+    }
+
     public double lookReach() {
         return life.lookReach();
     }
@@ -514,7 +519,8 @@ public final class HologramEngine implements Stage {
     }
 
     private int visualRows(String raw, DisplayStyle style) {
-        return TextWidth.rows(TextFormat.parse(raw), lifeSettings.glyphWidths(), style.lineWidth());
+        return TextWidth.rows(TextFormat.parse(Placeholders.measured(TextEffect.bodies(raw))),
+                lifeSettings.glyphWidths(), style.lineWidth());
     }
 
     private int blockRows(HologramSpec spec) {
@@ -524,7 +530,7 @@ public final class HologramEngine implements Stage {
                     .max().orElse(1);
         }
         return spec.animation().frames().stream()
-                .mapToInt(frame -> visualRows(String.join("\n", frame.lines()), spec.style()))
+                .mapToInt(frame -> visualRows(TextEffect.bodies(frame.lines()), spec.style()))
                 .max().orElse(1);
     }
 
@@ -942,7 +948,7 @@ public final class HologramEngine implements Stage {
         } else if (spec.content() == HologramSpec.Content.TEXT) {
             double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
             Stream<String> texts = spec.framed()
-                    ? spec.animation().frames().stream().map(frame -> String.join("\n", frame.lines()))
+                    ? spec.animation().frames().stream().map(frame -> TextEffect.bodies(frame.lines()))
                     : Stream.of(String.join("\n", spec.text()));
             int limit = style.lineWidth();
             int widest = 0;

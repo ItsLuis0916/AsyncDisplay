@@ -160,6 +160,16 @@ class ClickReachTest {
     }
 
     @Test
+    void nearIgnoresTheLookSoTheReachIsLiftedBeforeTheFirstClick() throws Exception {
+        Setup setup = setup(MESSAGE_AND_SOUND);
+        assertTrue(setup.engine().near(setup.world(), 0.0D, 1.0D, -3.0D, 7.5D));
+        assertFalse(setup.engine().near(setup.world(), 0.0D, 1.0D, -3.0D, 7.4D));
+        assertFalse(setup.engine().near(fake(World.class, Map.of()), 0.0D, 1.0D, -3.0D, 7.5D));
+        Setup quiet = setup("- {trigger: LOOK, effect: GLOW, color: '#00BFFC'}\n");
+        assertFalse(quiet.engine().near(quiet.world(), 0.0D, 1.0D, -3.0D, 7.5D));
+    }
+
+    @Test
     void eachReactionKeepsItsOwnRange() throws Exception {
         Setup setup = setup("""
                 - {trigger: LEFT_CLICK, effect: MESSAGE, value: hi}

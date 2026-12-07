@@ -17,6 +17,8 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -252,6 +254,93 @@ class TextEffectSendTest {
             String hex = tag.substring(0, tag.indexOf('>'));
             assertEquals(String.format(Locale.ROOT, "#%06X", Integer.parseInt(hex.substring(1), 16)), hex);
         }
+    }
+
+    private List<String> typedRows(TransitionType type, boolean merged) throws Exception {
+        return typedRows(type, merged, "<gray>plain row");
+    }
+
+    private static Player named(UUID uuid) {
+        EntityScheduler scheduler = (EntityScheduler) Proxy.newProxyInstance(EntityScheduler.class.getClassLoader(),
+                new Class<?>[]{EntityScheduler.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("run")) {
+                        @SuppressWarnings("unchecked")
+                        java.util.function.Consumer<ScheduledTask> task =
+                                (java.util.function.Consumer<ScheduledTask>) args[1];
+                        task.accept(null);
+                    }
+                    return null;
+                });
+        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> uuid;
+                    case "getName" -> "plain";
+                    case "getScheduler" -> scheduler;
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> null;
+                });
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> typedRows(TransitionType type, boolean merged, String last) throws Exception {
+        AnimationSettings settings = new AnimationSettings("fx");
+        settings.setTransition(type);
+        settings.setPerLine(false);
+        settings.setMerged(merged);
+        settings.bar().setMode(BarMode.NONE);
+        settings.frames().add(new Frame(List.of("<#FFDF25><b>FLIP FX</b>", "<fx:typewriter:60><white>typed row",
+                last), 60_000L));
+        PacketBoard board = board();
+        UUID uuid = UUID.randomUUID();
+        Drive drive = new Drive(board, settings, online(viewer(named(uuid), -5.0D, 0.0F)));
+        Field rowsField = PacketBoard.class.getDeclaredField("rows");
+        rowsField.setAccessible(true);
+        Field sentField = PacketBoard.class.getDeclaredField("sentText");
+        sentField.setAccessible(true);
+        List<String> seen = new ArrayList<>();
+        for (long until = TICK; until <= 1_500L; until += TICK) {
+            drive.run(until);
+            Map<Integer, String> sent = ((Map<UUID, Map<Integer, String>>) sentField.get(board)).get(uuid);
+            String own = sent == null ? null : sent.get(0);
+            seen.add(own != null ? plain(TextFormat.parse(own))
+                    : plain(((List<PacketDisplay>) rowsField.get(board)).getFirst().text()));
+        }
+        return seen;
+    }
+
+    private static void typesOnlyTheMarkedRow(List<String> seen) {
+        for (String text : seen) {
+            assertFalse(text.contains("<fx:"), text);
+            String[] rows = text.split("\n", -1);
+            assertEquals(3, rows.length, text);
+            assertEquals("FLIP FX", rows[0]);
+            assertEquals("plain row", rows[2]);
+        }
+        assertTrue(seen.stream().map(text -> text.split("\n")[1])
+                .anyMatch(row -> row.startsWith("typ") && !row.startsWith("typed row")), seen.toString());
+        assertTrue(seen.getLast().split("\n")[1].startsWith("typed row"), seen.getLast());
+    }
+
+    @Test
+    void flipBoardTypesOnlyItsInlineRow() throws Exception {
+        typesOnlyTheMarkedRow(typedRows(TransitionType.FLIP, false));
+    }
+
+    @Test
+    void blockTypesOnlyItsInlineRow() throws Exception {
+        typesOnlyTheMarkedRow(typedRows(TransitionType.NONE, false));
+    }
+
+    @Test
+    void mergedBlockTypesOnlyItsInlineRow() throws Exception {
+        typesOnlyTheMarkedRow(typedRows(TransitionType.NONE, true));
+    }
+
+    @Test
+    void placeholderRowsKeepTheEffectOfTheirNeighbour() throws Exception {
+        typesOnlyTheMarkedRow(typedRows(TransitionType.NONE, true, "<gray>%player% row"));
+        typesOnlyTheMarkedRow(typedRows(TransitionType.FLIP, false, "<gray>%player% row"));
     }
 
     private static String plain(Component component) {

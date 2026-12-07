@@ -223,6 +223,7 @@ public final class Main extends JavaPlugin implements Listener {
         getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
+        Placeholders.measureAs(getConfig().getInt("render.placeholder-measure-chars", 8));
         Conditions.configure(getConfig().getLong("conditions.cache-millis", 1000L));
         PacketDisplay.textCache(getConfig().getInt("render.text-packet-cache", 4096));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
@@ -329,7 +330,8 @@ public final class Main extends JavaPlugin implements Listener {
                     FluidCollisionMode.NEVER, true);
             if (block != null) sight = block.getHitPosition().distance(eye.toVector());
         }
-        if (click > 0.0D) clientReach.aim(player, engine.aimed(eye, Math.min(sight, click)));
+        if (click > 0.0D) clientReach.aim(player, engine.near(eye, settings.clientReachNear())
+                || engine.aimed(eye, Math.min(sight, click)));
         return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight);
     }
 

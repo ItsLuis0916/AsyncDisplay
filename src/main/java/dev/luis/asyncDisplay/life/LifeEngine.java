@@ -226,6 +226,20 @@ public final class LifeEngine {
         return best == null ? null : new Aim(best, nearest);
     }
 
+    public boolean near(World world, double x, double y, double z, double limit) {
+        double squared = limit * limit;
+        List<Aimable> current = aims;
+        for (int i = 0; i < current.size(); i++) {
+            Aimable aimable = current.get(i);
+            if (aimable.left() <= 0.0D && aimable.right() <= 0.0D) continue;
+            for (Target part : aimable.parts()) {
+                if (part != null && part.world() == world
+                        && Sight.distanceSquared(x, y, z, part.box()) <= squared) return true;
+            }
+        }
+        return false;
+    }
+
     public boolean clicks(String name) {
         Subject subject = subjects.get(roots.getOrDefault(name, name));
         return subject != null && subject.clicks;

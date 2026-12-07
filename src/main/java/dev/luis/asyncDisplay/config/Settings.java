@@ -428,6 +428,10 @@ public final class Settings {
         return Math.max(0.0D, real("life.click.client-reach", 6.0D));
     }
 
+    public double clientReachNear() {
+        return Math.max(0.0D, real("life.click.client-reach-near", 7.5D));
+    }
+
     public double entityGuardSlack() {
         return Math.max(0.0D, real("life.click.entity-guard-slack", 1.0D));
     }

@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.interact;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.SoundSettings;
+import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.render.PacketBoard;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.util.Placeholders;
@@ -94,6 +95,8 @@ public final class InteractionManager {
 
         int rows = interact.rowCount();
         boolean pageChanged = session.renderedPage() != session.page();
+        if (pageChanged) session.shownAt(now);
+        boolean live = lively(snapshot, board);
         boolean refreshDue = now - session.lastRefresh() >= refreshMillis.getAsLong();
         boolean switching = session.phase() != ViewerSession.Switch.NONE;
         int opacity = board.style().textOpacity() & 0xFF;
@@ -113,15 +116,15 @@ public final class InteractionManager {
             }
         }
 
-        if (pageChanged || refreshDue) {
-            for (int index = 0; index < rows; index++) {
-                PageLine line = index < page.rowCount() ? page.lines().get(index) : null;
-                String raw = line == null ? "" : line.textFor(page.hot(index, session.hoveredRow()));
-                if (!pageChanged && !Placeholders.has(raw)) continue;
-                board.sendViewerText(viewer, index, raw);
-            }
-            session.lastRefresh(now);
+        for (int index = 0; index < rows; index++) {
+            PageLine line = index < page.rowCount() ? page.lines().get(index) : null;
+            String raw = line == null ? "" : line.textFor(page.hot(index, session.hoveredRow()));
+            boolean moving = TextEffect.moves(raw, settings.textEffect());
+            if (!pageChanged && !moving && !(refreshDue && Placeholders.has(raw))) continue;
+            board.sendViewerText(viewer, index,
+                    TextEffect.animate(raw, settings.textEffect(), now - session.shownAt(), live));
         }
+        if (pageChanged || refreshDue) session.lastRefresh(now);
 
         session.renderedPage(session.page());
 
@@ -160,6 +163,7 @@ public final class InteractionManager {
 
         Player viewer = snapshot.player();
         boolean pageChanged = session.renderedPage() != session.page();
+        if (pageChanged) session.shownAt(now);
         boolean refreshDue = now - session.lastRefresh() >= refreshMillis.getAsLong();
         boolean switching = session.phase() != ViewerSession.Switch.NONE;
         BlockLayout layout = BlockLayout.of(page, session.hoveredRow(), board::visualRows);
@@ -177,8 +181,10 @@ public final class InteractionManager {
             board.sendViewerTransform(viewer, 0, new Vector3f(0.0F, y, 0.0F), scale, 0, 0, opacity);
         }
 
-        if (pageChanged || refreshDue && Placeholders.has(layout.text())) {
-            board.sendViewerText(viewer, 0, layout.text());
+        boolean moving = TextEffect.moves(layout.text(), settings.textEffect());
+        if (pageChanged || moving || refreshDue && Placeholders.has(layout.text())) {
+            board.sendViewerText(viewer, 0, TextEffect.animate(layout.text(), settings.textEffect(),
+                    now - session.shownAt(), lively(snapshot, board)));
         }
         if (pageChanged || refreshDue) session.lastRefresh(now);
         session.renderedPage(session.page());
@@ -186,7 +192,9 @@ public final class InteractionManager {
         int hit = hitTest(snapshot.eye(), board, settings, interact, page, boardScale, session);
         if (hit == session.hoveredRow()) return;
         session.hoveredRow(hit);
-        if (!switching) board.sendViewerText(viewer, 0, BlockLayout.of(page, hit, board::visualRows).text());
+        if (!switching) board.sendViewerText(viewer, 0, TextEffect.animate(
+                BlockLayout.of(page, hit, board::visualRows).text(), settings.textEffect(), now - session.shownAt(),
+                lively(snapshot, board)));
 
         if (hit < 0) {
             hovered.remove(viewer.getUniqueId());
@@ -213,7 +221,13 @@ public final class InteractionManager {
         PageLine line = page.lines().get(index);
         if (!line.hasHoverText()) return;
 
-        board.sendViewerText(viewer, index, line.textFor(hover));
+        board.sendViewerText(viewer, index, TextEffect.animate(line.textFor(hover), null, 0L, false));
+    }
+
+    private static boolean lively(Viewer viewer, PacketBoard board) {
+        Location eye = viewer.eye();
+        double limit = TextEffect.animateDistance();
+        return eye.getWorld() == board.origin().getWorld() && eye.distanceSquared(board.origin()) <= limit * limit;
     }
 
     private record Row(Vector3f position, Vector3f scale) {

@@ -18,6 +18,7 @@ public final class Placeholders {
     private static final Pattern TOKEN = Pattern.compile("%([^%\\s]+)%");
     private static volatile boolean available;
     private static volatile Pattern shared;
+    private static volatile String standIn = "xxxxxxxx";
 
     private Placeholders() {
     }
@@ -39,6 +40,14 @@ public final class Placeholders {
             alternatives.add(one.toString());
         }
         shared = alternatives.isEmpty() ? null : Pattern.compile(String.join("|", alternatives));
+    }
+
+    public static void measureAs(int glyphs) {
+        standIn = Matcher.quoteReplacement("x".repeat(Math.max(0, glyphs)));
+    }
+
+    public static String measured(String raw) {
+        return raw == null || raw.indexOf('%') < 0 ? raw : TOKEN.matcher(raw).replaceAll(standIn);
     }
 
     public static boolean shares(String raw) {

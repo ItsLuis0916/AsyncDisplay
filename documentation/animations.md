@@ -206,7 +206,10 @@ Keys of a page line (a plain string is a line with only `text`):
 ## Text effects
 
 `animation.text-effect` animates the letters of every row; a row that starts with `<fx:type[:number][:#colour:#colour]>`
-gets its own effect (the number is the step in ms, the marquee width or the counter time).
+gets its own effect (the number is the step in ms, the marquee width or the counter time). Row effects also work on
+boards that show all rows in one display (`per-line: false`, fold transitions such as `FLIP`, merged rows) and on
+hologram pages (`pages`, from the moment a player turns to the page): only the
+marked row animates, the other rows stay as they are.
 
 ![Text effects](../assets/text-effects.gif)
 
@@ -241,7 +244,8 @@ text:
 ```
 
 Effects start again with every frame, only change text when a step changes, and play only while a player is within
-`text-effects.animate-distance` (32); farther away the row stands still. Effects work on rows without placeholders.
+`text-effects.animate-distance` (32); farther away the row stands still. Effects work on rows without placeholders; a placeholder in another row of the
+same board is fine.
 
 Keys of `animation.text-effect` (all optional, defaults under `text-effects` in `config.yml`, see
 [Config reference](config.md#text-effects)): `type`, `step-millis`, `update-millis`, `color-steps`, `width`, `gap`,
