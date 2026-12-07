@@ -7,7 +7,10 @@ same output as Java players.
   bob and spin reactions are not applied to it.
 - `POP` does not scale that text on Bedrock. While a pop runs, the text changes instead: `life.bedrock.pop` is `tint`
   (colour `life.bedrock.pop-color`, default `#FFFF55`), `bold` or `none`. `bold` shows nothing on text that is already
-  bold.
+  bold. A label attached to an NPC or model takes the same tint while its carrier pops.
+- Text size (`style.scale`) is ignored, Bedrock draws every row at its own name tag size.
+- Transitions (FLIP, ROLL, SLIDE, ...) are a plain swap on Bedrock: the next frame appears at once.
+- `skin: viewer` shows Bedrock players a default skin instead of their own.
 - Item and block holograms show `bedrock.text` instead. Text holograms and NPC names with `bedrock.text` show those rows
   instead of their own text, frames or pages.
 - `bedrock.visible: false` hides a hologram, model or NPC from Bedrock players completely.
