@@ -41,6 +41,7 @@ YAML file.
 - Spawn NPC template: an NPC with a label, reactions and click action in one step (`/npc create`)
 - Copy the style or reactions of one object to others with `/display copy`
 - Groups and favourites in the object list; search by name, group, type or text
+- Edit several objects together: select in the list, by group or with the Edit tool, then change, move or delete them in one undo step
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders

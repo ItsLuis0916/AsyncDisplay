@@ -13,7 +13,7 @@ away and the hotbar holds nine tools:
 | 2 | Rotate | Right click grabs, scroll turns, left click places |
 | 3 | Size | Right click grabs, scroll scales, left click places |
 | 4 | Create | Right click opens the create dialog, the object appears where you look. Sneak + right click clones the aimed object. Sneak + swap hands captures display entities into a model |
-| 5 | Edit | Right click opens the aimed object |
+| 5 | Edit | Right click opens the aimed object. Sneak + right click selects or unselects it, sneak + left click opens the selection |
 | 6 | Delete | Right click asks, then moves the object to the trash |
 | 7 | Undo / Redo | Left click undoes, right click redoes |
 | 8 | Grid | Right click toggles the grid, sneak + right click opens the editor settings |
@@ -72,6 +72,30 @@ your player, not in the object file, so starring something is not a change and n
 **Search** matches every word against the name, the group, the type (`npc`, `hologram`, `model`, and `text`, `item` or
 `block` for holograms) and the text. `group:shop` shows only that group, `group:none` the objects without a group,
 `type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat.
+
+### Edit several objects together
+
+The selection belongs to you and lasts until you log out. There are three ways to fill it:
+
+- **Select several** in the object list switches the list to ticking: a click on an object ticks or unticks it, and
+  every group row gets an **All in ...** row below it that selects or unselects the whole group, also while the group
+  is closed.
+- In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at.
+- `/display select <name>`, `/display select group:<name>`.
+
+Selected objects glow, only for you, also outside editor mode. **Selected: N** in the list, sneak + left click with the
+Edit tool or `/display select` opens the selection page:
+
+- **Edit together** shows one form with the settings all selected objects have: group, view distance, size, for NPCs
+  glow and glow colour, for holograms the background, and the range of their reactions when every one of them has
+  reactions. A field whose objects differ says *different* and keeps each value until you change it. Three sliders move
+  every object by the same number of blocks; walk paths move along. An attached hologram only moves with its NPC or
+  model, its height stays as set on its **Follows** page (side offsets under **Advanced: offset**).
+- **Delete all** asks once, then moves all files to the trash.
+- **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
+
+Every save and every delete of the selection is one step in the history: one `/display undo` takes back all objects of
+it. Changing the group of an NPC or model also moves its attached objects into that group in the same step.
 
 ### `/npc` and `/hologram`
 

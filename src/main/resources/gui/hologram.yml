@@ -134,6 +134,12 @@ symbols:
     nearby: "<sprite:items:item/recovery_compass_00>"
     favorite: "<sprite:items:item/golden_carrot>"
     unfavorite: "<sprite:items:item/gunpowder>"
+    select: "<sprite:items:item/magma_cream>"
+    selection: "<sprite:items:item/clay_ball>"
+    together: "<sprite:items:item/quartz>"
+    selectmore: "<sprite:items:item/snowball>"
+    deleteall: "<sprite:items:item/tnt_minecart>"
+    clearselection: "<sprite:items:item/bone_meal>"
   emotegroup:
     gestures: "<sprite:items:item/leather_helmet>"
     dances: "<sprite:items:item/disc_fragment_5>"
@@ -196,6 +202,19 @@ symbols:
     model: "<sprite:items:item/armor_stand>"
 
 intros:
+  selection:
+    - "<white>{count} <gray>objects selected: <white>{names}"
+    - "<gray>Edit together changes them all in one step, /display undo takes it back."
+    - "<gray>Editor mode: sneak + right click with the Edit tool selects or unselects what you look at."
+  selection-empty:
+    - "<gray>Nothing selected yet."
+    - "<gray>Tick objects in the list with Select more, or sneak + right click them with the Edit tool in editor mode."
+  selectionedit:
+    - "<gray>Only settings all {count} objects have. A field that says different keeps each value until you change it."
+    - "<gray>Move shifts every object by the same blocks. Attached holograms only move with their NPC or model."
+  selectiondelete:
+    - "<white>{names}"
+    - "<gray>All files go to the trash folder. /display undo brings them all back in one step."
   search:
     - "<gray>Each word narrows the list: name, group, type (npc, hologram, model) or text."
     - "<gray>group:shop shows one group, group:none the objects without a group."
@@ -317,6 +336,30 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
+    select:
+      - "<gray>Click objects to tick them, then edit them together"
+      - "<white>Selected now: <#00B0FF>{count}"
+    selection:
+      - "<gray>Opens the selection: edit together, delete or clear"
+      - "<white>Selected: <#00B0FF>{count}"
+    together:
+      - "<gray>One form for all selected objects"
+      - "<white>Selected: <#00B0FF>{count}"
+    savetogether:
+      - "<gray>Writes the changed fields and the move to all of them"
+      - "<white>Objects: <#00B0FF>{count} <gray>in one undo step"
+    selectmore:
+      - "<gray>Opens the list to tick more objects"
+      - "<white>Selected: <#00B0FF>{count}"
+    deleteall:
+      - "<gray>Asks before deleting all selected objects"
+      - "<white>Selected: <#00B0FF>{count}"
+    confirmdeleteall:
+      - "<gray>Moves all files to the trash"
+      - "<white>Objects: <#00B0FF>{count} <gray>in one undo step"
+    clearselection:
+      - "<gray>Unselects everything, nothing is deleted"
+      - "<white>Selected: <#00B0FF>{count}"
     favorite:
       - "<gray>Puts {name} at the top of your list"
       - "<gray>Only for you"
@@ -460,6 +503,19 @@ tooltips:
     fromhand:
       - "<gray>Takes the item in your hand"
       - "<white>Now: <#00B0FF>{current}"
+  selection:
+    select:
+      - "<gray>Adds it to the selection"
+      - "<white>Type: <#00B0FF>{type} <white>Group: <#00B0FF>{group}"
+    unselect:
+      - "<gray>Takes it out of the selection"
+      - "<white>Type: <#00B0FF>{type} <white>Group: <#00B0FF>{group}"
+    selectgroup:
+      - "<gray>Selects all {count} objects of {group}"
+      - "<gray>Also when the group is closed"
+    unselectgroup:
+      - "<gray>Takes all {count} objects of {group}"
+      - "<gray>out of the selection"
   group:
     open:
       - "<white>{group}<gray>: {count} objects"
@@ -542,6 +598,23 @@ tooltips:
     static: "does not move"
     when: "who is around"
     cancel-on-end: "stops the wait"
+
+selection:
+  fields:
+    - { key: group, type: group, label: "Group" }
+    - { key: style.view-distance, type: number, label: "View distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
+    - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
+    - { key: glow.enabled, type: bool, label: "Glow", default: false, types: [ NPC ] }
+    - { key: glow.color, type: option, label: "Glow: colour", default: white, types: [ NPC ], options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
+    - { key: style.background, type: color, label: "Background", default: default, types: [ HOLOGRAM ] }
+    - { key: reactions.*.range, type: number, label: "Reactions: range", default: 6, range: [ 1, 64, 1 ], unit: blocks }
+  move: { range: 10, step: 0.5 }
+  mixed: " <gray>(different)"
+  different: "<gray>Different, keep each"
+  move-x: "Move east (+) or west (-)"
+  move-y: "Move up (+) or down (-)"
+  move-z: "Move south (+) or north (-)"
+  move-format: "%s: %s blocks"
 
 groups:
   none: "No group"
