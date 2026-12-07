@@ -48,4 +48,21 @@ class LineSheetTest {
         assertNull(ColorSwatch.of("transparent"));
         assertNull(ColorSwatch.of("custom"));
     }
+
+    @Test
+    void sheetTitlesStopAtTheFirstSentence() {
+        assertEquals("One line per row", LineSheet.title("One line per row. Colours <#00BFFC> work"));
+        assertEquals("Message, one line per row", LineSheet.title("Message, one line per row"));
+    }
+
+    @Test
+    void theFirstPageKeepsTheTextThatWasShownBefore() throws Exception {
+        org.bukkit.configuration.file.YamlConfiguration config = new org.bukkit.configuration.file.YamlConfiguration();
+        config.loadFromString("text: [ \"<gold>Welcome\", \"line two\" ]" + System.lineSeparator() + "pages: []");
+        assertEquals(1, LineSheet.seed(config, "pages", "text"));
+        assertEquals(List.of(List.of("<gold>Welcome", "line two")), config.getList("pages"));
+        org.bukkit.configuration.file.YamlConfiguration empty = new org.bukkit.configuration.file.YamlConfiguration();
+        assertEquals(0, LineSheet.seed(empty, "pages", "text"));
+        assertEquals(0, LineSheet.seed(config, "pages", ""));
+    }
 }

@@ -112,6 +112,7 @@ symbols:
     attachdrop: "<sprite:items:item/flint_and_steel>"
     attachsave: "<sprite:items:item/emerald>"
     partner: "<sprite:items:item/lead>"
+    reactionsat: "<sprite:items:item/heart_of_the_sea>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
     restore: "<sprite:items:item/recovery_compass_16>"
@@ -554,11 +555,11 @@ tooltips:
     frames: "Pictures of the animation"
     transition: "How frames change"
     slide: "Direction of the slide"
-    timing: "Duration, distance, easing"
+    timing: "Duration, distance, speed curve"
     fade: "Fade between frames"
     bar: "Progress bar below the text"
     barshape: "Mode, row and size"
-    barplace: "Offset of the bar"
+    barplace: "Where the bar sits"
     barlook: "Colour, shadow, motion"
     barcolors: "Fill, track and box"
     bardots: "Count and look of dots"
@@ -578,23 +579,14 @@ tooltips:
     reactionmotion: "Size, height, speed"
     reactiontiming: "Delay, duration, cooldown"
   fields:
-    item-transform: "held pose"
     style-billboard: "turns to player"
     style-double-sided: "readable from behind"
-    style-line-width: "wraps after, pixels"
-    hitbox-width: "clickable"
-    hitbox-height: "clickable"
     collision-mode: "blocks walking"
     collision-padding: "grows the box"
-    look-mode: "what turns"
     animation-clip: "from the model"
     random-order: "shuffle frames"
-    lines-per-line: "own display each"
-    lines-row-delay-millis: "row after row"
     transition-fade-portion: "of the slide"
-    half-width: "of the bar"
     only-clickable: "skip plain rows"
-    click-cancel-event: "no block hit"
     hover-group: "rows react together"
     static: "does not move"
     when: "who is around"
@@ -603,7 +595,7 @@ tooltips:
 selection:
   fields:
     - { key: group, type: group, label: "Group" }
-    - { key: style.view-distance, type: number, label: "View distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
+    - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
     - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
     - { key: glow.enabled, type: bool, label: "Glow", default: false, types: [ NPC ] }
     - { key: glow.color, type: option, label: "Glow: colour", default: white, types: [ NPC ], options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
@@ -648,7 +640,10 @@ units:
   plain: { format: "%s: %s" }
   percent: { format: "%s: %s%%", factor: 100 }
   cm: { format: "%s: %s cm", factor: 100 }
-  speed: { format: "%s: %s cm/s", factor: 100 }
+  speed: { format: "%s: %s blocks/s" }
+  pixels: { format: "%s: %s px" }
+  chars: { format: "%s: %s characters" }
+  opacity: { format: "%s: %s%%", factor: 0.392156863 }
   blocks: { format: "%s: %s blocks" }
   secs: { format: "%s: %s s", factor: 0.001 }
   ms: { format: "%s: %s ms" }
@@ -695,7 +690,7 @@ screens:
       - { label: "Style", form: style }
       - { label: "Position", form: position, free: true }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
-      - { label: "Bedrock", form: bedrockview }
+      - { label: "Bedrock players", form: bedrockview }
       - { label: "Collision", form: collision }
     extra-links:
       - { label: "Follows", form: attach }
@@ -717,7 +712,7 @@ screens:
     custom: attach
     scope: shared
     links:
-      - { label: "Advanced: offset", form: attachoffset, attached: true }
+      - { label: "Advanced: side and exact height", form: attachoffset, attached: true }
 
   attachoffset:
     title: "<#00B0FF>{name} <gray>▷ Follows ▷ Offset"
@@ -725,9 +720,9 @@ screens:
       - "<gray>Offset from the feet of <white>{attach.to}<gray>, in centimetres"
     scope: own
     fields:
-      - { key: attach.offset.x, type: number, label: "Offset X", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: attach.offset.y, type: number, label: "Offset Y", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: attach.offset.z, type: number, label: "Offset Z", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: attach.offset.x, type: number, label: "Sideways (X)", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: attach.offset.y, type: number, label: "Height above the feet (Y)", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: attach.offset.z, type: number, label: "Forward or back (Z)", default: 0, range: [ -500, 500, 5 ], unit: cm }
 
   npc:
     title: "<#00B0FF>{name}"
@@ -742,7 +737,7 @@ screens:
       - { label: "Click actions", form: npcactions }
       - { label: "Walk path", form: npcpath }
       - { label: "Position", form: position }
-      - { label: "Bedrock", form: bedrockview }
+      - { label: "Bedrock players", form: bedrockview }
       - { label: "Collision", form: collision }
       - { label: "Group", form: group }
     life-links:
@@ -754,19 +749,19 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Look"
     scope: own
     state:
-      - "<gray>Skin, pose, glow, size, click box"
+      - "<gray>Glow here is always on, only when looked at: Reactions"
     fields:
-      - { key: skin, type: text, preview: skin, label: "Skin: player name, viewer or none", default: "none" }
+      - { key: skin, type: text, preview: skin, label: "Skin: a player name, viewer (each player sees their own) or none", default: "none" }
       - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
       - { key: name, type: lines, mini: true, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
-      - { key: seat, type: text, label: "Sits on: object or object#1 (empty = nowhere)", default: "" }
+      - { key: seat, type: text, label: "Sits on: a model with seats, model#2 for its 2nd seat (empty = stands)", default: "" }
       - { key: glow.enabled, type: bool, label: "Glow", default: false }
       - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
-      - { key: style.view-distance, type: number, label: "View distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
-      - { key: hitbox.width, type: number, label: "Click box: width (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
-      - { key: hitbox.height, type: number, label: "Click box: height (0 = auto)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
+      - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
+      - { key: hitbox.width, type: number, label: "Click box: width (0 = fits the NPC)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
+      - { key: hitbox.height, type: number, label: "Click box: height (0 = fits the NPC)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
 
   npcrig:
     title: "<#00B0FF>{name} <gray>▷ Rig"
@@ -776,16 +771,16 @@ screens:
     fields:
       - { key: rig.enabled, type: bool, label: "Rig: on", default: false }
       - { key: rig.model, type: option, label: "Rig: arm width", default: AUTO, options: [ AUTO, WIDE, SLIM ] }
-      - { key: rig.idle, type: option, label: "Rig: idle animation", default: "breathe", clips: true, preview: emote }
+      - { key: rig.idle, type: option, label: "Rig: animation while standing", default: "breathe", clips: true, preview: emote }
 
   npcequipment:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
     scope: own
     state:
-      - "<gray>Hands, armor. Copy mine: NPC page"
+      - "<gray>Item names like diamond_sword. To copy what you wear: NPC page"
     fields:
-      - { key: equipment.main-hand, type: text, label: "Hand: main", format: id }
-      - { key: equipment.off-hand, type: text, label: "Hand: off", format: id }
+      - { key: equipment.main-hand, type: text, label: "Main hand", format: id }
+      - { key: equipment.off-hand, type: text, label: "Off hand", format: id }
       - { key: equipment.helmet, type: text, label: "Armor: helmet", format: id }
       - { key: equipment.chestplate, type: text, label: "Armor: chestplate", format: id }
       - { key: equipment.leggings, type: text, label: "Armor: leggings", format: id }
@@ -796,18 +791,24 @@ screens:
     scope: own
     state:
       - "<gray>Looking at players, then idle emote"
+      - "<gray>An emote when someone comes near: Reactions"
+    links:
+      - { label: "Emote when near", form: reactions }
     fields:
-      - { key: look.enabled, type: bool, label: "Looking: at players", default: false }
-      - { key: look.radius, type: number, label: "Looking: radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
-      - { key: look.mode, type: option, label: "Looking: turns", default: HEAD, options: [ HEAD, BODY ] }
+      - { key: look.enabled, type: bool, label: "Looks at players", default: false }
+      - { key: look.radius, type: number, label: "Looks at players within", default: 6, range: [ 1, 64, 1 ], unit: blocks }
+      - { key: look.mode, type: option, label: "When looking, turns", default: HEAD, options: [ HEAD, BODY ] }
       - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true, preview: emote }
-      - { key: emote.idle-seconds, type: int, label: "Idle emote: every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
+      - { key: emote.idle-seconds, type: int, label: "Idle emote every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
   npcactions:
     title: "<#00B0FF>{name} <gray>▷ Click actions"
     scope: shared
     state:
       - "<sprite:items:item/fire_charge> <white>Right {actions.right#}  <white>Left {actions.left#}"
+      - "<gray>A Clicked reaction does the same and can add sound and effects"
+    links:
+      - { label: "Click reactions", form: reactions }
     fields:
       - { key: actions.right, type: lines, label: "Right click: Command, Console, Message, Sound or Dialog", height: 48 }
       - { key: actions.left, type: lines, label: "Left click", height: 48 }
@@ -819,8 +820,8 @@ screens:
     state:
       - "<sprite:items:item/golden_boots> <white>Waypoints <#00B0FF>{path.points#}"
     fields:
-      - { key: path.points, type: lines, label: "Waypoints: x y z pause-ms", height: 60 }
-      - { key: path.speed, type: number, label: "Speed", default: 2, range: [ 10, 1000, 10 ], unit: speed }
+      - { key: path.points, type: lines, label: "Waypoints, one per row: x y z and a pause in ms", height: 60 }
+      - { key: path.speed, type: number, label: "Walking speed", default: 2, range: [ 0.1, 10, 0.1 ], unit: speed }
       - { key: path.mode, type: option, label: "Mode", default: LOOP, options: [ LOOP, BOUNCE ] }
     actions: [ addpoint, removepoint, clearpoints, recordpoints ]
 
@@ -833,7 +834,7 @@ screens:
       - { label: "Size and range", form: modelstyle }
       - { label: "Position", form: position }
       - { label: "Animation", form: modelanimation }
-      - { label: "Bedrock", form: modelbedrock }
+      - { label: "Bedrock players", form: modelbedrock }
       - { label: "Collision", form: modelcollision }
       - { label: "Group", form: group }
     life-links:
@@ -847,9 +848,9 @@ screens:
     state:
       - "<sprite:items:item/armor_stand> <white>{model}"
     fields:
-      - { key: model, type: text, label: "Model name" }
+      - { key: model, type: text, label: "Model (file name in the models folder)" }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
-      - { key: style.view-distance, type: number, label: "View distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
+      - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
 
   modelanimation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
@@ -909,7 +910,7 @@ screens:
     state:
       - "<sprite:items:item/writable_book> <white>Rows <#00B0FF>{text#}"
     fields:
-      - { key: text, type: lines, mini: true, label: "One line per row, MiniMessage works" }
+      - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
       - { key: style.double-sided, type: bool, label: "Readable from behind (fixed facing)", default: false }
 
   item:
@@ -918,8 +919,8 @@ screens:
     state:
       - "<sprite:items:item/golden_apple> <white>{item^}"
     fields:
-      - { key: item, type: text, label: "Item", format: id }
-      - { key: item-transform, type: option, label: "Transform", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
+      - { key: item, type: text, label: "Item, like diamond_sword", format: id }
+      - { key: item-transform, type: option, label: "Shown like", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
     actions: [ fromhand ]
 
   block:
@@ -928,7 +929,7 @@ screens:
     state:
       - "<sprite:blocks:block/bricks> <white>{block^}"
     fields:
-      - { key: block, type: text, label: "Block state", format: id }
+      - { key: block, type: text, label: "Block, like stone or oak_stairs[facing=east]", format: id }
     actions: [ fromhand ]
 
   style:
@@ -940,11 +941,11 @@ screens:
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.billboard, type: option, label: "Facing", default: CENTER, options: [ CENTER, FIXED, VERTICAL, HORIZONTAL ] }
       - { key: style.alignment, type: option, label: "Text: alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ] }
-      - { key: style.line-width, type: int, label: "Text: line width", default: 1000, range: [ 10, 1000, 10 ], unit: plain }
-      - { key: style.opacity, type: int, label: "Text: opacity", default: 255, range: [ 0, 255, 5 ], unit: plain }
+      - { key: style.line-width, type: int, label: "Text: wraps after", default: 1000, range: [ 10, 1000, 10 ], unit: pixels }
+      - { key: style.opacity, type: int, label: "Text: visible", default: 255, range: [ 0, 100, 5 ], unit: opacity }
       - { key: style.shadow, type: bool, label: "Text: shadow", default: true }
       - { key: style.background, type: color, label: "Background", default: transparent }
-      - { key: style.view-distance, type: number, label: "View: distance", default: 512, range: [ 1, 512, 1 ], unit: blocks }
+      - { key: style.view-distance, type: number, label: "View: seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
       - { key: style.see-through, type: bool, label: "View: through blocks", default: false }
       - { key: style.shadow-radius, type: number, label: "Ground shadow: radius", default: 0, range: [ 0, 500, 10 ], unit: cm }
       - { key: style.shadow-strength, type: number, label: "Ground shadow: strength", default: 1, range: [ 0, 500, 5 ], unit: percent }
@@ -960,8 +961,8 @@ screens:
       - { key: position.x, type: number, label: "X" }
       - { key: position.y, type: number, label: "Y" }
       - { key: position.z, type: number, label: "Z" }
-      - { key: position.yaw, type: number, label: "Rotation: yaw", default: 0, range: [ -180, 360, 5 ], unit: degrees }
-      - { key: position.pitch, type: number, label: "Rotation: pitch", default: 0, range: [ -90, 90, 5 ], unit: degrees }
+      - { key: position.yaw, type: number, label: "Turn: left and right", default: 0, range: [ -180, 360, 5 ], unit: degrees }
+      - { key: position.pitch, type: number, label: "Turn: up and down", default: 0, range: [ -90, 90, 5 ], unit: degrees }
 
   animation:
     title: "<#00B0FF>{name} <gray>▷ Animation"
@@ -995,10 +996,10 @@ screens:
     state:
       - "<sprite:blocks:block/ladder> <white>One display per row {lines.per-line|true}"
     fields:
-      - { key: lines.per-line, type: bool, label: "One display per row (off: one block)", default: true }
+      - { key: lines.per-line, type: bool, label: "Each row on its own (off: all rows as one block)", default: true }
       - { key: lines.row-spacing, type: number, label: "Row spacing", default: 0.28, range: [ 0, 200, 1 ], unit: cm }
-      - { key: lines.row-start-offset, type: number, label: "First row offset", default: 0, range: [ -300, 300, 1 ], unit: cm }
-      - { key: lines.row-delay-millis, type: int, label: "Row delay", default: 60, range: [ 0, 2000, 10 ], unit: ms }
+      - { key: lines.row-start-offset, type: number, label: "First row: move up or down", default: 0, range: [ -300, 300, 1 ], unit: cm }
+      - { key: lines.row-delay-millis, type: int, label: "Rows appear one by one, delay", default: 60, range: [ 0, 2000, 10 ], unit: ms }
     actions: [ play ]
 
   frames:
@@ -1017,11 +1018,12 @@ screens:
     scope: own
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
-      - "<gray>Page 1 is what everyone sees, a click turns the page for that player"
+      - "<gray>Page 1 is what everyone sees, a click turns the page for that player. The first Add keeps your text as page 1."
     fields:
       - { key: page-every-seconds, type: int, label: "Turn by itself every, 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
     list:
       path: pages
+      seed: text
       item: textpage
       new: [ "<white>New page", "<gray>Page {page} of {pages}" ]
 
@@ -1038,7 +1040,7 @@ screens:
       - "<sprite:items:item/glow_item_frame> <white>Rows <#00B0FF>{text#}"
     fields:
       - { key: text, type: lines, mini: true, label: "One line per row" }
-      - { key: duration-millis, type: int, label: "Duration", default: 4000, range: [ 100, 30000, 100 ], unit: ms }
+      - { key: duration-millis, type: int, label: "Shown for", default: 4000, range: [ 100, 30000, 100 ], unit: ms }
 
   transition:
     title: "<#00B0FF>{name} <gray>▷ Transition"
@@ -1064,12 +1066,12 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Timing"
     state:
       - "<sprite:items:item/sugar> <white>{transition.duration-millis|400} ms  <white>{transition.easing^|EASE_IN_OUT}"
-      - "<gray>Enter distance -5 cm = same as exit"
+      - "<gray>Enter distance at -5 cm = the same as the exit distance"
     fields:
       - { key: transition.duration-millis, type: int, label: "Duration", default: 400, range: [ 0, 5000, 50 ], unit: ms }
       - { key: transition.distance, type: number, label: "Exit distance", default: 0.6, range: [ 0, 500, 5 ], unit: cm }
       - { key: transition.enter-distance, type: number, label: "Enter distance", empty: -0.05, range: [ -5, 500, 5 ], unit: cm }
-      - { key: transition.easing, type: option, label: "Easing", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
+      - { key: transition.easing, type: option, label: "Speed curve", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
       - { key: transition.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
 
   fade:
@@ -1079,8 +1081,8 @@ screens:
     fields:
       - { key: transition.fade, type: bool, label: "Fade", default: true }
       - { key: transition.fade-millis, type: int, label: "Fade time, 0 = auto", default: 0, range: [ 0, 5000, 50 ], unit: ms }
-      - { key: transition.fade-portion, type: number, label: "Fade portion", default: 1, range: [ 0, 100, 5 ], unit: percent }
-      - { key: transition.fade-easing, type: option, label: "Fade easing", default: LINEAR, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC ] }
+      - { key: transition.fade-portion, type: number, label: "Fades during", default: 1, range: [ 0, 100, 5 ], unit: percent }
+      - { key: transition.fade-easing, type: option, label: "Fade speed curve", default: LINEAR, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC ] }
 
   texteffect:
     title: "<#00B0FF>{name} <gray>▷ Text effect"
@@ -1089,8 +1091,8 @@ screens:
       - "<gray>Plays on every row of the frame"
     fields:
       - { key: text-effect.type, type: option, label: "Effect", default: NONE, options: [ NONE, TYPEWRITER, SCRAMBLE, MARQUEE, WAVE, RAINBOW, GRADIENT, COUNTER, BLINK ] }
-      - { key: text-effect.step-millis, type: int, label: "Step", default: 50, range: [ 20, 2000, 10 ], unit: ms }
-      - { key: text-effect.width, type: int, label: "Marquee or wave width", default: 24, range: [ 4, 80, 1 ], unit: plain }
+      - { key: text-effect.step-millis, type: int, label: "One step every", default: 50, range: [ 20, 2000, 10 ], unit: ms }
+      - { key: text-effect.width, type: int, label: "Marquee or wave width", default: 24, range: [ 4, 80, 1 ], unit: chars }
       - { key: text-effect.duration-millis, type: int, label: "Counter or gradient time", default: 1600, range: [ 100, 20000, 100 ], unit: ms }
       - { key: text-effect.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     actions: [ play ]
@@ -1113,7 +1115,7 @@ screens:
     fields:
       - { key: mode, type: option, label: "Mode", default: NONE, options: [ NONE, BAR, DOTS ] }
       - { key: grow, type: option, label: "Grows towards", default: RIGHT, options: [ RIGHT, LEFT, BOTH ] }
-      - { key: row, type: int, label: "Row, -1 = below", default: -1, range: [ -1, 20, 1 ], unit: plain }
+      - { key: row, type: int, label: "Sits on row (-1 = below the text)", default: -1, range: [ -1, 20, 1 ], unit: plain }
       - { key: length, type: number, label: "Length", default: 1, range: [ 5, 500, 5 ], unit: percent }
       - { key: thickness, type: number, label: "Thickness", default: 1, range: [ 5, 500, 5 ], unit: percent }
 
@@ -1122,9 +1124,9 @@ screens:
     state:
       - "<sprite:items:item/compass_00> <white>X {offset-x|0}  Y {offset-y|-0.35}"
     fields:
-      - { key: offset-x, type: number, label: "Offset X", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: offset-y, type: number, label: "Offset Y", default: -0.35, range: [ -500, 500, 5 ], unit: cm }
-      - { key: half-width, type: number, label: "Half width", default: 0.5, range: [ 0, 500, 5 ], unit: cm }
+      - { key: offset-x, type: number, label: "Move sideways", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: offset-y, type: number, label: "Move up or down", default: -0.35, range: [ -500, 500, 5 ], unit: cm }
+      - { key: half-width, type: number, label: "Width from the middle", default: 0.5, range: [ 0, 500, 5 ], unit: cm }
 
   barlook:
     title: "<#00B0FF>{name} <gray>▷ Bar behaviour"
@@ -1142,8 +1144,8 @@ screens:
       - "<gray>Track <reset>{background*|<#4D4D4D><st>                    </st>}"
       - "<gray>Box <white>{backdrop|transparent}"
     fields:
-      - { key: foreground, type: text, label: "Fill (MiniMessage)", default: "<#B716FA><st>                    </st>" }
-      - { key: background, type: text, label: "Track (MiniMessage)", default: "<#4D4D4D><st>                    </st>" }
+      - { key: foreground, type: text, label: "Fill: coloured text, like a coloured line", default: "<#B716FA><st>                    </st>" }
+      - { key: background, type: text, label: "Track: coloured text behind the fill", default: "<#4D4D4D><st>                    </st>" }
       - { key: backdrop, type: color, label: "Box behind the bar", default: transparent }
 
   bardots:
@@ -1178,7 +1180,7 @@ screens:
       - { key: enabled, type: bool, label: "Enabled", default: false }
       - { key: click.button, type: option, label: "Mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
       - { key: click.cooldown-millis, type: int, label: "Click cooldown", default: 300, range: [ 0, 5000, 50 ], unit: ms }
-      - { key: click.cancel-event, type: bool, label: "Cancel the click", default: true }
+      - { key: click.cancel-event, type: bool, label: "Click does not reach blocks behind it", default: true }
     links:
       - { label: "Pages", form: pages }
       - { label: "Hover", form: hover, path: hover }
@@ -1189,27 +1191,27 @@ screens:
   hover:
     title: "<#00B0FF>{name} <gray>▷ Hover"
     state:
-      - "<gray>Effect first, then hit box"
+      - "<gray>Effect first, then the click area"
     fields:
       - { key: scale, type: number, label: "Effect: size", default: 1.3, range: [ 50, 300, 5 ], unit: percent }
       - { key: duration-millis, type: int, label: "Effect: duration", default: 120, range: [ 0, 1000, 10 ], unit: ms }
       - { key: only-clickable, type: bool, label: "Effect: only clickable rows", default: true }
-      - { key: half-width, type: number, label: "Hit box: half width", default: 0.9, range: [ 0, 500, 5 ], unit: cm }
-      - { key: half-height, type: number, label: "Hit box: half height", default: 0.5, range: [ 0, 300, 5 ], unit: cm }
-      - { key: max-distance, type: number, label: "Hit box: reach", default: 8, range: [ 1, 32, 1 ], unit: blocks }
+      - { key: half-width, type: number, label: "Click area: width from the middle", default: 0.9, range: [ 0, 500, 5 ], unit: cm }
+      - { key: half-height, type: number, label: "Click area: height from the middle", default: 0.5, range: [ 0, 300, 5 ], unit: cm }
+      - { key: max-distance, type: number, label: "Click area: reach", default: 8, range: [ 1, 32, 1 ], unit: blocks }
 
   switch:
     title: "<#00B0FF>{name} <gray>▷ Page switch"
     state:
-      - "<gray>Motion first, then direction and easing"
+      - "<gray>Motion first, then direction and speed curve"
     fields:
       - { key: millis, type: int, label: "Motion: duration", default: 150, range: [ 0, 2000, 10 ], unit: ms }
       - { key: distance, type: number, label: "Motion: distance", default: 0.8, range: [ 0, 500, 5 ], unit: cm }
       - { key: row-delay-millis, type: int, label: "Motion: row delay", default: 0, range: [ 0, 1000, 10 ], unit: ms }
       - { key: out-direction, type: option, label: "Direction: out", default: RIGHT, options: [ RIGHT, LEFT ] }
       - { key: in-direction, type: option, label: "Direction: in", default: LEFT, options: [ LEFT, RIGHT ] }
-      - { key: out-easing, type: option, label: "Easing: out", default: EASE_IN_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
-      - { key: in-easing, type: option, label: "Easing: in", default: EASE_OUT_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
+      - { key: out-easing, type: option, label: "Speed curve: out", default: EASE_IN_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
+      - { key: in-easing, type: option, label: "Speed curve: in", default: EASE_OUT_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
 
   hoversound:
     title: "<#00B0FF>{name} <gray>▷ Hover sound"
@@ -1260,7 +1262,7 @@ screens:
     links:
       - { label: "Text and click", form: linetext }
       - { label: "Placement", form: lineplace }
-      - { label: "Hit box", form: linebox }
+      - { label: "Click area", form: linebox }
       - { label: "Hover", form: linehover }
 
   linetext:
@@ -1270,27 +1272,27 @@ screens:
     fields:
       - { key: text, type: text, label: "Text" }
       - { key: hover-text, type: text, label: "Text while hovered" }
-      - { key: click, type: text, label: "page-next, page:x, command:x, message:x" }
+      - { key: click, type: text, label: "Click: page-next, page:2, command:spawn or message:Hi (empty = nothing)" }
 
   lineplace:
     title: "<#00B0FF>{name} <gray>▷ Line placement"
     state:
       - "<sprite:items:item/compass_00> <white>X {offset-x|0}  Y {offset-y|0}  Z {offset-z|0}"
     fields:
-      - { key: line, type: int, label: "Row slot, -1 = auto", empty: -1, range: [ -1, 30, 1 ], unit: plain }
-      - { key: offset-x, type: number, label: "Offset X", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: offset-y, type: number, label: "Offset Y", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: offset-z, type: number, label: "Offset Z", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: line, type: int, label: "Row (-1 = next free)", empty: -1, range: [ -1, 30, 1 ], unit: plain }
+      - { key: offset-x, type: number, label: "Move sideways", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: offset-y, type: number, label: "Move up or down", default: 0, range: [ -500, 500, 5 ], unit: cm }
+      - { key: offset-z, type: number, label: "Move forward or back", default: 0, range: [ -500, 500, 5 ], unit: cm }
       - { key: scale, type: number, label: "Size, 0 = auto", default: 0, range: [ 0, 500, 5 ], unit: percent }
 
   linebox:
-    title: "<#00B0FF>{name} <gray>▷ Line hit box"
+    title: "<#00B0FF>{name} <gray>▷ Line click area"
     state:
       - "<sprite:items:item/shulker_shell> <white>{half-width|0} x {hit-half-height|0}"
     fields:
-      - { key: half-width, type: number, label: "Half width, 0 = auto", default: 0, range: [ 0, 500, 5 ], unit: cm }
-      - { key: hit-half-height, type: number, label: "Half height, 0 = auto", default: 0, range: [ 0, 300, 5 ], unit: cm }
-      - { key: hit-offset-y, type: number, label: "Offset Y", default: 0, range: [ -300, 300, 5 ], unit: cm }
+      - { key: half-width, type: number, label: "Click area: width from the middle, 0 = auto", default: 0, range: [ 0, 500, 5 ], unit: cm }
+      - { key: hit-half-height, type: number, label: "Click area: height from the middle, 0 = auto", default: 0, range: [ 0, 300, 5 ], unit: cm }
+      - { key: hit-offset-y, type: number, label: "Click area: move up or down", default: 0, range: [ -300, 300, 5 ], unit: cm }
 
   linehover:
     title: "<#00B0FF>{name} <gray>▷ Line hover"
@@ -1346,13 +1348,15 @@ screens:
       - "<sprite:items:item/glowstone_dust> <white>{value^}"
     fields:
       - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
-      - { key: value, type: text, label: "Clip, particle, command or dialog", effects: [ ANIMATION, PARTICLE, COMMAND, CONSOLE, DIALOG ] }
+      - { key: value, type: text, label: "Name of the model clip or of the dialog", effects: [ ANIMATION, DIALOG ] }
+      - { key: value, type: text, label: "Particle, like heart or flame", effects: [ PARTICLE ] }
+      - { key: value, type: text, label: "Command, without the slash", effects: [ COMMAND, CONSOLE ] }
       - { key: value, type: text, preview: sound, label: "Sound: key volume pitch", effects: [ SOUND ] }
       - { key: value, type: text, label: "Server name behind the proxy", effects: [ SERVER ] }
       - { key: value, type: text, label: "Teleport: world x y z, optional yaw pitch", effects: [ TELEPORT ] }
       - { key: value, type: text, label: "Give: item amount name | lore | lore", effects: [ GIVE ] }
-      - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row, MiniMessage works", height: 120, effects: [ MESSAGE ] }
-      - { key: text, type: lines, mini: true, label: "Replacement text, MiniMessage", height: 80, effects: [ TEXT ] }
+      - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row", height: 120, effects: [ MESSAGE ] }
+      - { key: text, type: lines, mini: true, label: "New text while it plays, one line per row", height: 80, effects: [ TEXT ] }
       - { key: color, type: color, presets: glow, label: "Glow colour", effects: [ GLOW ] }
 
   reactionmotion:
@@ -1363,7 +1367,7 @@ screens:
       - { key: scale, type: number, label: "Pop or pulse size", default: 1.2, range: [ 10, 500, 1 ], unit: percent, effects: [ POP, PULSE ] }
       - { key: height, type: number, label: "Float or bounce height", default: 0.15, range: [ 0, 200, 1 ], unit: cm, effects: [ BOB, FLOAT, BOUNCE ] }
       - { key: angle, type: number, label: "Tilt angle", default: 6, range: [ 0, 45, 1 ], unit: degrees, effects: [ SWAY, FLOAT, SHAKE ] }
-      - { key: period-millis, type: choice, label: "Period", choices: [ 0, 0.3, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 20, 30, 60 ], unit: secs, effects: [ BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE ] }
+      - { key: period-millis, type: choice, label: "Repeats every", choices: [ 0, 0.3, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 20, 30, 60 ], unit: secs, effects: [ BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE ] }
       - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain, effects: [ PARTICLE ] }
 
   reactiontiming:

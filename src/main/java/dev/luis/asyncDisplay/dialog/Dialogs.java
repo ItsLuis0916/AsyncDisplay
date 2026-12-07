@@ -651,6 +651,7 @@ public final class Dialogs implements Listener {
         drafts.remove(event.getPlayer().getUniqueId());
         lineSpecs.remove(event.getPlayer().getUniqueId());
         spawnDrafts.remove(event.getPlayer().getUniqueId());
+        emotePicks.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -684,7 +685,10 @@ public final class Dialogs implements Listener {
             else service.create(replies.sender(), name, content, at, then);
         }));
         buttons.add(button(player, label("spawn"), tip("button.spawn"), view -> {
-            spawnDrafts.put(player.getUniqueId(), new HashMap<>());
+            Map<String, String> draft = new HashMap<>();
+            String typed = text(view, "name").trim().toLowerCase(Locale.ROOT);
+            if (!typed.isEmpty()) draft.put("name", typed);
+            spawnDrafts.put(player.getUniqueId(), draft);
             render(player, Page.push(page, Page.of(null, Page.SPAWN)));
         }));
         if (page.parent() == null) buttons.add(objectsButton(player, page));
@@ -895,7 +899,7 @@ public final class Dialogs implements Listener {
         if (!previews.isEmpty()) buttons.add(emotesButton(player, page, fields, previews.get(0), pickMode));
         if (!sounds.isEmpty()) buttons.add(soundButton(player, page, fields, sounds.get(0)));
         if (!skinFields.isEmpty()) buttons.add(skinButton(player, page, fields, skinFields.get(0)));
-        for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet));
+        for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet, sheets.size() == 1));
         links(player, object, page, form, config, fields, buttons);
         boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
         if (root && object.type() != ObjectType.HOLOGRAM) hologramButtons(player, page, object, fields, buttons);
@@ -1363,6 +1367,7 @@ public final class Dialogs implements Listener {
             } else {
                 int size = YamlPaths.get(target, path) instanceof List<?> elements ? elements.size() : 0;
                 if (size == 0) target.set(path, new ArrayList<>());
+                if (size == 0) size = LineSheet.seed(target, path, list.getString("seed", ""));
                 YamlPaths.set(target, path + "." + size, template instanceof Map<?, ?> values
                         ? new LinkedHashMap<>(values) : template);
             }
@@ -1741,8 +1746,10 @@ public final class Dialogs implements Listener {
     }
 
     private ActionButton partnerButton(Player player, Page page, List<Field> fields, String partner, String form) {
-        Component text = messages.get().text("dialog.button.partner", "partner", StateLine.escape(partner));
-        return save(player, page, iconed("button.partner", text), tip("button.partner", "partner", partner), fields,
+        Component text = messages.get().text(form == null ? "dialog.button.partner" : "dialog.button.reactionsat",
+                "partner", StateLine.escape(partner));
+        return save(player, page, iconed(form == null ? "button.partner" : "button.reactionsat", text),
+                tip("button.partner", "partner", partner), fields,
                 saved -> {
                     DisplayObject other = service.store().get(partner);
                     if (other == null) {
@@ -2087,9 +2094,9 @@ public final class Dialogs implements Listener {
                 StateLine.escape(labels().emote(emote))));
     }
 
-    private ActionButton linesButton(Player player, Page page, List<Field> fields, LineSpec sheet) {
-        Component label = iconed("button.lines", messages.get().text("dialog.button.lines",
-                "label", StateLine.escape(TextFormat.plain(sheet.label()))));
+    private ActionButton linesButton(Player player, Page page, List<Field> fields, LineSpec sheet, boolean single) {
+        Component label = iconed("button.lines", messages.get().text(single ? "dialog.lines-one" : "dialog.button.lines",
+                "label", StateLine.escape(LineSheet.title(TextFormat.plain(sheet.label())))));
         return save(player, page, label, tip("button.lines"), fields, saved -> {
             lineSpecs.put(player.getUniqueId(), sheet);
             render(player, Page.push(page, new Page(page.object(), Page.LINES, sheet.path(), false, 0, null)), saved);
@@ -2366,7 +2373,7 @@ public final class Dialogs implements Listener {
         }
         if (choose) buttons.add(lineButton(player, page, lines, index, true, "selectline", (work, at) -> at));
         send(player, page, iconed("button.lines", messages.get().text("dialog.lines.title",
-                "name", page.object(), "label", StateLine.escape(TextFormat.plain(used.label())))),
+                "name", page.object(), "label", StateLine.escape(LineSheet.title(TextFormat.plain(used.label()))))),
                 body, inputs, buttons);
     }
 
