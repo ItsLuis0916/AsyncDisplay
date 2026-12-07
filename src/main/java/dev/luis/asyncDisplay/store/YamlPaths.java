@@ -28,6 +28,10 @@ public final class YamlPaths {
         return base + "." + key;
     }
 
+    public static String last(String path) {
+        return path == null ? "" : path.substring(path.lastIndexOf('.') + 1);
+    }
+
     public static Object get(ConfigurationSection root, String path) {
         Object current = root;
         for (String part : path.split("\\.")) {

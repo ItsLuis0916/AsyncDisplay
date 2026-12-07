@@ -11,12 +11,21 @@ public final class FieldFilter {
     }
 
     public static boolean fits(Map<?, ?> field, String trigger, String effect) {
-        return listed(field.get("triggers"), trigger) && listed(field.get("effects"), effect);
+        return fits(field, trigger, effect, "");
+    }
+
+    public static boolean fits(Map<?, ?> field, String trigger, String effect, String target) {
+        return listed(field.get("triggers"), trigger) && listed(field.get("effects"), effect)
+                && listed(field.get("targets"), target);
     }
 
     public static boolean useful(ConfigurationSection form, String trigger, String effect) {
+        return useful(form, trigger, effect, "");
+    }
+
+    public static boolean useful(ConfigurationSection form, String trigger, String effect, String target) {
         List<Map<?, ?>> fields = form.getMapList("fields");
-        return fields.isEmpty() || fields.stream().anyMatch(field -> fits(field, trigger, effect));
+        return fields.isEmpty() || fields.stream().anyMatch(field -> fits(field, trigger, effect, target));
     }
 
     private static boolean listed(Object allowed, String value) {

@@ -51,6 +51,8 @@ import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Conditions;
+import dev.luis.asyncDisplay.util.Countdown;
+import dev.luis.asyncDisplay.util.Countdowns;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -74,6 +76,7 @@ import dev.luis.asyncDisplay.store.FolderWatch;
 import java.io.File;
 import java.io.InputStream;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
 import dev.luis.asyncDisplay.config.ShippedFile;
@@ -257,6 +260,9 @@ public final class Main extends JavaPlugin implements Listener {
         PacketDisplay.textCache(getConfig().getInt("render.text-packet-cache", 4096));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
+        Countdowns.configure(new Countdown.Units(messages.raw("countdown.days"), messages.raw("countdown.hours"),
+                messages.raw("countdown.minutes"), messages.raw("countdown.seconds"), messages.raw("countdown.invalid"),
+                messages.raw("countdown.waiting")), ZoneId.systemDefault());
         forms = Messages.load(this, "gui/hologram.yml");
         toolTexts = Messages.load(this, "gui/editor.yml");
         refreshShipped(SPAWN_TEMPLATE);

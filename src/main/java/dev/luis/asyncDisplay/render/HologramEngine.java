@@ -39,6 +39,7 @@ import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.util.Countdowns;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -638,6 +639,7 @@ public final class HologramEngine implements Stage {
         Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
         ApiHooks.ticked(snapshot, this::target);
         if (rangeTick) hints();
+        if (rangeTick) Countdowns.sync(store.all());
         Perf.stage(5, () -> marks(snapshot, reborn, rangeTick));
         Perf.stage(6, wire::flush);
         packets.roll();

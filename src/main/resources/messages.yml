@@ -748,6 +748,23 @@ dialog:
       right: "To the right"
       left: "To the left"
       both: "Both sides"
+    target:
+      date: "A date"
+      daily: "Every day"
+      weekly: "Some weekdays"
+      hourly: "Every full hour"
+      every: "Every few minutes"
+      placeholder: "A placeholder"
+    unit:
+      auto: "Find out by itself"
+      unix-seconds: "Unix seconds"
+      unix-millis: "Unix milliseconds"
+      seconds-left: "Seconds left"
+    format:
+      long: "2h 14m 5s"
+      short: "2h 14m"
+      clock: "2:14:05"
+      own: "Own look"
     trigger:
       look: "Looked at"
       look-away: "Looked away"
@@ -811,6 +828,7 @@ dialog:
     addpoint: "Add waypoint here"
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
+    showcountdown: "Show in the text"
     recordpoints: "Record waypoints"
     center: "Center on block"
     editor: "Editor settings"
@@ -954,3 +972,12 @@ import:
 
 look-hint:
   standard: "<white>Right click to open"
+
+countdown:
+  days: "d"
+  hours: "h"
+  minutes: "m"
+  seconds: "s"
+  invalid: "?"
+  waiting: "..."
+  preview-invalid: "not complete yet"

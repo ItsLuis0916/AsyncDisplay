@@ -70,3 +70,33 @@ text:
 ```
 
 Lines with a condition are resolved per player like placeholders, so they refresh with `render.placeholder-refresh-millis`, and each result is cached for `conditions.cache-millis`.
+
+## Countdowns
+
+A text hologram can carry countdowns. In the editor: the hologram, Countdowns, Add. Pick what it counts down to, save,
+then fill in the rest. The dialog shows the current value as a preview. Show in the text adds the countdown as a new
+line; to use it anywhere else (another hologram, an NPC name, a click hint) copy the token the dialog shows, for
+example `%countdown_spawn_timer1%` (object name, then the countdown's key).
+
+```yaml
+countdowns:
+  timer1:
+    target: WEEKLY          # DATE, DAILY, WEEKLY, HOURLY, EVERY or PLACEHOLDER
+    time: "20:00"           # DAILY and WEEKLY, server time zone
+    days: { friday: true, saturday: true }
+    format: SHORT           # LONG 2h 14m 5s, SHORT 2h 14m, CLOCK 2:14:05, OWN
+    end: "<green>Live now!"
+    end-seconds: 60         # repeating targets: show the end text this long, then the next date
+```
+
+| Key | Meaning |
+|---|---|
+| `target` | `DATE` one fixed date, `DAILY` every day at `time`, `WEEKLY` at `time` on the ticked `days`, `HOURLY` every full hour, `EVERY` every `every-minutes` minutes counted from midnight, `PLACEHOLDER` the time a placeholder gives |
+| `date` | `DATE` only, `yyyy-MM-dd HH:mm` in the server time zone |
+| `placeholder`, `unit` | `PLACEHOLDER` only. `unit` `AUTO` reads large numbers as Unix milliseconds or seconds and small ones as seconds left; `UNIX_SECONDS`, `UNIX_MILLIS`, `SECONDS_LEFT` force one |
+| `format`, `own-format`, `zeros` | `OWN` uses `own-format` with `{d}` `{h}` `{m}` `{s}`; a unit that is left out is added to the next smaller one (`{h}:{m}` shows 26:03). `zeros` writes 05 instead of 5 |
+| `end` | Text once the time is reached. A `DATE` keeps it, repeating targets show it for `end-seconds` |
+
+Countdowns are resolved per player like placeholders: only for players within `render.placeholder-distance`, once per
+`render.placeholder-refresh-millis` (one second by default), and a row is only sent again when its text changed. The
+unit letters and the marker for an incomplete countdown are in `messages.yml` under `countdown`.

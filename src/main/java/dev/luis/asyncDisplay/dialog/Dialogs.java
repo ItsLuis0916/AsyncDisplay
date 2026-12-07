@@ -34,6 +34,8 @@ import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
+import dev.luis.asyncDisplay.util.Countdown;
+import dev.luis.asyncDisplay.util.Countdowns;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
@@ -915,6 +917,7 @@ public final class Dialogs implements Listener {
         List<DialogInput> inputs = new ArrayList<>();
         String trigger = reaction(config, page, "trigger");
         String effect = reaction(config, page, "effect");
+        String target = reaction(config, page, "target");
         Map<String, Object> draft = drafts.remove(player.getUniqueId());
         List<Field> previews = new ArrayList<>();
         EmotePicker.Mode pickMode = EmotePicker.Mode.REACTION;
@@ -922,7 +925,7 @@ public final class Dialogs implements Listener {
         List<Field> skinFields = new ArrayList<>();
         List<LineSpec> sheets = new ArrayList<>();
         for (Map<?, ?> spec : form.getMapList("fields")) {
-            if (!FieldFilter.fits(spec, trigger, effect)) continue;
+            if (!FieldFilter.fits(spec, trigger, effect, target)) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
             int before = fields.size();
             input(object, config, page, spec, "f" + fields.size(), fields, inputs, draft);
@@ -970,6 +973,22 @@ public final class Dialogs implements Listener {
         if (head != null) body.add(0, DialogBody.item(head).showDecorations(false).build());
         send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
                 body, inputs, buttons);
+    }
+
+    private String countdownPreview(YamlConfiguration config, Page page) {
+        if (!(YamlPaths.get(config, page.path()) instanceof ConfigurationSection section)) return null;
+        Countdown countdown = Countdown.read(section.getValues(false));
+        if (!countdown.valid()) return messages.get().raw("countdown.preview-invalid");
+        return countdown.needsViewer() ? messages.get().raw("countdown.waiting")
+                : TextFormat.plain(Countdowns.preview(section.getValues(false)));
+    }
+
+    static void showCountdown(YamlConfiguration config, String token) {
+        List<String> lines = new ArrayList<>(config.isList("text") ? config.getStringList("text")
+                : config.getString("text", "").isEmpty() ? List.of() : List.of(config.getString("text")));
+        if (lines.stream().anyMatch(line -> line.contains(token))) return;
+        lines.add(token);
+        config.set("text", lines);
     }
 
     private static String reaction(YamlConfiguration config, Page page, String key) {
@@ -1031,6 +1050,8 @@ public final class Dialogs implements Listener {
                 case "x" -> at.x();
                 case "y" -> at.y();
                 case "z" -> at.z();
+                case "countdown-preview" -> countdownPreview(config, page);
+                case "countdown-token" -> Countdowns.token(object.name(), YamlPaths.last(page.path()));
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
         }
@@ -1336,6 +1357,7 @@ public final class Dialogs implements Listener {
         all.addAll(form.getMapList("life-links"));
         String trigger = reaction(config, page, "trigger");
         String effect = reaction(config, page, "effect");
+        String goal = reaction(config, page, "target");
         boolean following = AttachChoice.follows(object) != null;
         String leader = leader(object);
         for (Map<?, ?> link : all) {
@@ -1347,7 +1369,7 @@ public final class Dialogs implements Listener {
                 continue;
             }
             ConfigurationSection linked = forms.get().yaml().getConfigurationSection("screens." + link.get("form"));
-            if (linked != null && !FieldFilter.useful(linked, trigger, effect)) continue;
+            if (linked != null && !FieldFilter.useful(linked, trigger, effect, goal)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
             String target = String.valueOf(link.get("form"));
             Page next = Page.push(page, new Page(page.object(), target, path, false, 0, null));
@@ -1413,9 +1435,10 @@ public final class Dialogs implements Listener {
             Object fresh = list.get("new");
             Object template = fresh instanceof ConfigurationSection section ? section.getValues(true) : fresh;
             if (map) {
+                String prefix = "." + list.getString("prefix", "page");
                 int number = 1;
-                while (target.get(path + ".page" + number) != null) number++;
-                target.createSection(path + ".page" + number, template instanceof Map<?, ?> values ? values : Map.of());
+                while (target.get(path + prefix + number) != null) number++;
+                target.createSection(path + prefix + number, template instanceof Map<?, ?> values ? values : Map.of());
             } else {
                 int size = YamlPaths.get(target, path) instanceof List<?> elements ? elements.size() : 0;
                 if (size == 0) target.set(path, new ArrayList<>());
@@ -1517,6 +1540,9 @@ public final class Dialogs implements Listener {
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
             case "favorite" -> favoriteButton(player, page, name);
+            case "showcountdown" -> save(player, page, label, tooltip, fields, saved -> change(player, page,
+                    config -> showCountdown(config, Countdowns.token(name, YamlPaths.last(page.path()))),
+                    (result, status) -> show(player, page, status)));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
     }

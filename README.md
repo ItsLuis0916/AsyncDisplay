@@ -34,6 +34,7 @@ YAML file.
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands
 - A click hint in the action bar while a player looks at something clickable, own text per object
+- Countdowns in any text: to a date, daily, on weekdays, hourly, every few minutes or from a placeholder, with an end text
 - Reactions can be limited with `if:` conditions (permission or placeholder), and click actions can send players to another server, teleport them or give items
 - Display-entity models with clips, sounds, level of detail and optional collision
 - Seats on models, stairs and slabs
