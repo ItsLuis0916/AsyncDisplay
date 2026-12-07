@@ -106,7 +106,7 @@ public final class BoardRenderer {
 
         int barRow = barMode == BarMode.NONE ? -1 : resolveBarRow(settings, lines.size());
 
-        int textRows = block ? board.visualRows(lines.getFirst()) : lines.size();
+        int textRows = block ? board.visualRows(TextEffect.bodies(frame.lines())) : lines.size();
         boolean above = block && barRow == 0;
 
         for (int index = 0; index < lines.size(); index++) {
@@ -189,7 +189,7 @@ public final class BoardRenderer {
 
     private void pushText(PacketBoard board, AnimationSettings settings, int index, String line, Frame block,
                           long now, boolean refreshDue) {
-        if (block == null || !settings.merged() || !effects(settings, block)) {
+        if (block == null || !rowEffects(settings, block)) {
             pushLine(board, index, effect(board, settings, index, line, now), refreshDue, null);
             return;
         }
@@ -205,8 +205,11 @@ public final class BoardRenderer {
         pushLine(board, index, out.toString(), refreshDue, first);
     }
 
-    static boolean effects(AnimationSettings settings, Frame frame) {
-        if (settings.textEffect() != null) return true;
+    static boolean rowEffects(AnimationSettings settings, Frame frame) {
+        return settings.merged() && settings.textEffect() != null || inline(frame);
+    }
+
+    private static boolean inline(Frame frame) {
         for (String line : frame.lines()) {
             if (TextEffect.inline(line)) return true;
         }
@@ -311,7 +314,7 @@ public final class BoardRenderer {
         float scale = rowScale(board, settings);
         double lineHeight = board.lineHeight() > 0.0D ? board.lineHeight() : ROW_HEIGHT;
         int barRow = barMode == BarMode.NONE ? -1 : resolveBarRow(settings, lines.size());
-        int textRows = block ? board.visualRows(lines.getFirst()) : lines.size();
+        int textRows = block ? board.visualRows(TextEffect.bodies(frame.lines())) : lines.size();
         boolean above = block && barRow == 0;
 
         Vector3f[] rests = new Vector3f[total];

@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.animation;
 
+import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -165,6 +166,46 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
 
     public static boolean inline(String line) {
         return line != null && line.startsWith(PREFIX);
+    }
+
+    public static String bodies(String raw) {
+        return raw == null || !raw.contains(PREFIX) ? raw : bodies(List.of(raw.split("\n", -1)));
+    }
+
+    public static String bodies(List<String> lines) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) out.append('\n');
+            String body = split(lines.get(i), null).body();
+            if (body != null) out.append(body);
+        }
+        return out.toString();
+    }
+
+    public static boolean moves(String raw, TextEffect fallback) {
+        if (raw == null) return false;
+        for (String line : raw.split("\n", -1)) {
+            if (split(line, fallback).effect() != null) return true;
+        }
+        return false;
+    }
+
+    public static String animate(String raw, TextEffect fallback, long elapsed, boolean live) {
+        if (raw == null) return "";
+        String[] lines = raw.split("\n", -1);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) out.append('\n');
+            Line line = split(lines[i], fallback);
+            if (line.body() == null) continue;
+            if (line.effect() == null) {
+                out.append(line.body());
+                continue;
+            }
+            String body = TextFormat.mini(line.body());
+            out.append(!live || line.effect().settled(body, elapsed) ? body : line.effect().apply(body, elapsed));
+        }
+        return out.toString();
     }
 
     public static Line split(String line, TextEffect fallback) {

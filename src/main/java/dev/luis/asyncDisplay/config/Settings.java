@@ -428,6 +428,11 @@ public final class Settings {
         return Math.max(0.0D, real("life.click.client-reach", 6.0D));
     }
 
+    public double clientReachCone() {
+        double degrees = real("life.click.client-reach-cone", 30.0D);
+        return degrees <= 0.0D ? 2.0D : Math.cos(Math.toRadians(Math.min(180.0D, degrees)));
+    }
+
     public double entityGuardSlack() {
         return Math.max(0.0D, real("life.click.entity-guard-slack", 1.0D));
     }

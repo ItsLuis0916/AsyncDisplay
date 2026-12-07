@@ -18,6 +18,7 @@ public final class ViewerSession {
 
     private volatile int page;
     private volatile int renderedPage = -1;
+    private volatile long shownAt;
     private volatile int hoveredRow = -1;
     private volatile long lastRefresh;
     private volatile long lastClick;
@@ -95,6 +96,14 @@ public final class ViewerSession {
 
     public void renderedPage(int renderedPage) {
         this.renderedPage = renderedPage;
+    }
+
+    public long shownAt() {
+        return shownAt;
+    }
+
+    public void shownAt(long shownAt) {
+        this.shownAt = shownAt;
     }
 
     public int hoveredRow() {

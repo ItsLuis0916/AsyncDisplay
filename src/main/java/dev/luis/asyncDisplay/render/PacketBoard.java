@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.Fade;
 import dev.luis.asyncDisplay.animation.SoundSettings;
+import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Overlay;
@@ -152,7 +153,8 @@ public final class PacketBoard {
     }
 
     public int visualRows(String raw) {
-        return TextWidth.rows(TextFormat.parse(raw), glyphs, style.lineWidth());
+        return TextWidth.rows(TextFormat.parse(Placeholders.measured(TextEffect.bodies(raw))), glyphs,
+                style.lineWidth());
     }
 
     public void placeholderDistance(double distance) {
