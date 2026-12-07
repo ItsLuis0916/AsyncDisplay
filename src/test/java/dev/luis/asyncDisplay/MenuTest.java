@@ -265,9 +265,8 @@ class MenuTest {
             Emote.register(Map.of());
         }
         ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
-        assertFalse(screens.getBoolean("npcbehaviour.emote-buttons"));
-        assertTrue(screens.getBoolean("npcemotes.emote-buttons"));
-        assertTrue(screens.getMapList("npcemotes.fields").isEmpty());
+        assertFalse(screens.contains("npcemotes"));
+        assertTrue(screens.getMapList("npc.links").stream().noneMatch(link -> "npcemotes".equals(link.get("form"))));
     }
 
     @Test
