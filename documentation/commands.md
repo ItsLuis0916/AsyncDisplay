@@ -16,7 +16,8 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display create <name> [text\|item\|block]` | Create a hologram | no |
 | `/display create <name> npc [entity]` | Create an NPC | no |
 | `/display edit <name>` | Open the object's dialog | no |
-| `/display list` | List objects | yes |
+| `/display list [all\|holograms\|npcs\|models] [search] [page]` | List objects. The search works like in the dialog, `group:<name>` lists one group | yes |
+| `/display group <name> [group\|none]` | Put an object into a group, `none` takes it out, without a group it tells the current one. Attached objects follow | yes |
 | `/display delete <name>` | Move an object to the trash | yes |
 | `/display clone <name> [new name]` | Duplicate an object | yes |
 | `/display movehere <name>` | Move an object in front of you | no |
@@ -50,7 +51,7 @@ command output (at most `commands.console-wait-millis`, 1500).
 `/display copy` takes one source and any number of targets; the last word is the part when it is `reactions`, `style` or
 `all`. All targets change in one undo step, see [Copy to...](editor.md#copy-to). Names complete with Tab.
 
-Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters. `/display set` is described under
+Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters, group names the same up to 32. `/display set` is described under
 [Setting values by command](objects.md#setting-values-by-command).
 
 ## `/npc` and `/hologram`

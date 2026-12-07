@@ -40,6 +40,7 @@ YAML file.
 - Dialogs with a line-by-line text editor, colour swatches, an emote picker sorted by kind, sound and skin preview, version history, and `/npc` and `/hologram` shortcuts
 - Spawn NPC template: an NPC with a label, reactions and click action in one step (`/npc create`)
 - Copy the style or reactions of one object to others with `/display copy`
+- Groups and favourites in the object list; search by name, group, type or text
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders

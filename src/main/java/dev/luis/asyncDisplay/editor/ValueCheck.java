@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.life.GlowColors;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.npc.WalkPath;
+import dev.luis.asyncDisplay.object.Groups;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.math.BigDecimal;
@@ -100,6 +101,7 @@ public final class ValueCheck {
             case "waypoint" -> WalkPath.parse(text) != null ? null : new Problem("invalid.waypoint", path, text, "");
             case "skin" -> skin(path, text);
             case "glow" -> GlowColors.valid(text) ? null : new Problem("invalid.glow", path, text, "");
+            case "group" -> Groups.valid(text) ? null : new Problem("invalid.group", path, text, "");
             default -> null;
         };
     }
