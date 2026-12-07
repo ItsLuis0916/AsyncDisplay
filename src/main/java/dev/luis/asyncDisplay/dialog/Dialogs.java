@@ -793,17 +793,8 @@ public final class Dialogs implements Listener {
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet));
         links(player, object, page, form, config, fields, buttons);
         entries(player, page, form, config, fields, buttons);
-        boolean emoting = form.getBoolean("emote-buttons");
         for (String key : List.of("actions", "object-actions")) {
-            for (String action : form.getStringList(key)) {
-                if (emoting && Emote.parse(action) != null) continue;
-                buttons.add(action(player, page, action, fields));
-            }
-        }
-        if (emoting) {
-            for (Emote emote : EmoteSupport.playable(emotes(object), rigged(object))) {
-                if (!emote.loop()) buttons.add(emoteButton(player, page, emote, fields));
-            }
+            for (String action : form.getStringList(key)) buttons.add(action(player, page, action, fields));
         }
         if (page.item()) itemButtons(player, page, fields, buttons);
 
@@ -882,16 +873,6 @@ public final class Dialogs implements Listener {
                 case "z" -> at.z();
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
-        }
-        if (form.getBoolean("emote-buttons") && human(object) && !rigged(object)) {
-            String locked = String.join(", ", emotes(object).stream()
-                    .filter(emote -> emote.rigOnly() && !emote.loop())
-                    .map(labels()::emote)
-                    .toList());
-            if (!locked.isEmpty()) {
-                lines.add(TextFormat.parse(Messages.fill(messages.get().raw("dialog.rig-only"),
-                        "emotes", StateLine.escape(locked))));
-            }
         }
 
         ItemStack shown = preview(object);
@@ -1165,7 +1146,6 @@ public final class Dialogs implements Listener {
         String effect = reaction(config, page, "effect");
         for (Map<?, ?> link : all) {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
-            if (Boolean.TRUE.equals(link.get("unrigged")) && (!human(object) || rigged(object))) continue;
             ConfigurationSection linked = forms.get().yaml().getConfigurationSection("screens." + link.get("form"));
             if (linked != null && !FieldFilter.useful(linked, trigger, effect)) continue;
             String path = YamlPaths.join(page.path(), link.get("path") == null ? "" : String.valueOf(link.get("path")));
@@ -1720,21 +1700,6 @@ public final class Dialogs implements Listener {
             if (value != null) values.put(field.path(), value);
         }
         return values;
-    }
-
-    private ActionButton emoteButton(Player player, Page page, Emote emote, List<Field> fields) {
-        String key = emote.key();
-        String icon = forms.get().yaml().isString("symbols.emote." + key) ? "emote." + key : "emote.other";
-        Component label = Component.text(labels().emote(emote));
-        DisplayObject object = service.store().get(page.object());
-        String idle = object == null ? null : object.config().getString("emote.idle", "NONE");
-        Emote parsed = idle == null ? null : Emote.parse(idle);
-        Component tooltip = tip("emote", "emote", labels().emote(emote),
-                "idle", parsed == null ? messages.get().raw("dialog.option.common.none") : labels().emote(parsed));
-        return save(player, page, iconed(icon, label), tooltip, fields, saved -> {
-            engine.get().emote(page.object(), player.getUniqueId(), emote);
-            show(player, page, saved);
-        });
     }
 
     private void undo(Player player, Page page) {

@@ -299,7 +299,7 @@ class EditorModeTest {
         YamlConfiguration gui = load("gui/hologram.yml");
         Set<String> ids = new HashSet<>(List.of("button.filterholograms", "button.filternpcs",
                 "button.filtermodels", "button.previous", "button.next", "button.up", "button.down", "link",
-                "entry", "object", "template", "removetemplate", "emote"));
+                "entry", "object", "template", "removetemplate"));
         String source = Files.readString(Path.of("src/main/java/dev/luis/asyncDisplay/dialog/Dialogs.java"));
         Matcher literal = Pattern.compile("tip\\(\"([a-z.]*[a-z])\"").matcher(source);
         while (literal.find()) ids.add(literal.group(1));

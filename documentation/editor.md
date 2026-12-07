@@ -136,7 +136,7 @@ that the skin does not exist. Press it again if the lookup is still running.
 
 **Preview** appears on every page that picks an emote (idle emote, rig idle animation, an `EMOTE` reaction). It plays the
 emote you just picked on that NPC, only for you, and reopens the page with your unsaved choices. An NPC without a rig
-plays what it would really play (for example a swing) and the page says so. The Emotes page plays an emote right away.
+plays what it would really play (for example a swing) and the page says so. To just watch an emote once, use `/display emote <npc> <emote>`.
 
 The layout of the dialogs (labels, icons, tooltips, button lists) is in `gui/hologram.yml`; the list size and widths are
 under `dialog` in `config.yml`, see [Config reference](config.md#dialog).

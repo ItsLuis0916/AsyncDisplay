@@ -423,7 +423,6 @@ dialog:
     running-man: "Running man"
     griddy: "Griddy"
     shuffle: "Shuffle"
-  rig-only: "<gray>Only with Rig: {emotes}"
   rig-only-choice: "{emote} (only with Rig)"
   world:
     nether: "Nether"
