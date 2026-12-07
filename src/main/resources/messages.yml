@@ -22,6 +22,7 @@ help:
   - "<#00B0FF>/display capture [radius] [name]"
   - "<#00B0FF>/display list [all|holograms|npcs|models] [search|group:name] [page]"
   - "<#00B0FF>/display group <name> [group|none]"
+  - "<#00B0FF>/display select [name|group:name|clear] <white>- edit several objects together"
   - "<#00B0FF>/display editor|undo|reload|debug"
 
 help-template:
@@ -166,6 +167,14 @@ list:
   near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
   entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
 
+selection:
+  changed: "{prefix}<#00B0FF>{count} <white>objects changed. /display undo takes it back."
+  deleted: "{prefix}<#00B0FF>{count} <white>objects moved to the trash. /display undo brings them back."
+  nothing: "{prefix}<#FF0000>Nothing to change."
+  empty: "{prefix}<#FF0000>Nothing selected."
+  added: "{prefix}<#00B0FF>{count} <white>objects selected."
+  cleared: "{prefix}Selection cleared."
+
 group:
   set: "{prefix}<#00B0FF>{name} <white>is in group <#00B0FF>{group}<white>."
   cleared: "{prefix}<#00B0FF>{name} <white>is in no group now."
@@ -295,6 +304,18 @@ dialog:
     entry: "<white>{name} <gray>· {distance} m"
     entry-elsewhere: "<white>{name} <gray>· {world}"
     favorite: "★ {name}"
+  selection:
+    title: "<#00B0FF>Selection <gray>({count})"
+    edit-title: "<#00B0FF>{count} objects together"
+    delete-title: "<#FF0000>Delete {count} objects?"
+    added: "<white>{name} <gray>selected <white>({count})"
+    removed: "<white>{name} <gray>unselected <white>({count})"
+    cleared: "<white>Selection cleared."
+    checked: "<white>☑ "
+    unchecked: "<gray>☐ "
+    group-all: "<white>☑ All in {group} <gray>({count})"
+    group-some: "<gray>☐ All in {group} ({chosen}/{count})"
+    more: "{names} and {count} more"
   group:
     open: "<white>▼ {group} <gray>({count})"
     closed: "<white>▶ {group} <gray>({count})"
@@ -724,6 +745,12 @@ dialog:
     filtermodels: "Models"
     favorite: "Favourite"
     unfavorite: "Not favourite"
+    select: "Select several"
+    selection: "Selected: {count}"
+    together: "Edit together"
+    selectmore: "Select more"
+    deleteall: "Delete all"
+    clearselection: "Clear selection"
     search: "Search"
     sort: "Sort"
     nearby: "Nearby"

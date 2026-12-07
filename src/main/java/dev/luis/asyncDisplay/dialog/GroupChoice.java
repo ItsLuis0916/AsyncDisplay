@@ -5,6 +5,7 @@ import dev.luis.asyncDisplay.object.Groups;
 public record GroupChoice(String choice) {
 
     public static final String NONE = "*none";
+    public static final String MIXED = "*mixed";
 
     public static GroupChoice of(String current) {
         return new GroupChoice(current == null || current.isEmpty() ? NONE : current);

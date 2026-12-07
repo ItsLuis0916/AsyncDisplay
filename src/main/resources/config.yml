@@ -546,6 +546,8 @@ editor:
   actionbar-ticks: 10
 
 dialog:
+  selection:
+    names: 12
   versions:
     max: 10
     time-format: "dd.MM. HH:mm"
