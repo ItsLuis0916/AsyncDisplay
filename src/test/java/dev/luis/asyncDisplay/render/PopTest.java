@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PopTest {
@@ -95,6 +96,32 @@ class PopTest {
         board.show(player, pop(1.08F, 0), (viewer, packet) -> sent.add(packet));
         assertEquals(0, board.settlingTicks(uuid), "an instant change leaves nothing to resume");
         assertTrue(sent.isEmpty(), "no rows, no packets");
+    }
+
+    @Test
+    void aBedrockLabelTakesTheTintWhileTheNpcItFollowsPops() throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        try (java.io.Reader reader = new java.io.InputStreamReader(
+                PopTest.class.getResourceAsStream("/config.yml"), java.nio.charset.StandardCharsets.UTF_8)) {
+            config.load(reader);
+        }
+        PacketBoard label = board(true);
+        label.bedrockPop(BedrockPop.read(config));
+        UUID uuid = UUID.randomUUID();
+        Player player = player(uuid);
+        Set<UUID> viewers = field(label, "viewers");
+        viewers.add(uuid);
+        Set<UUID> carried = field(label, "carried");
+        List<Object> sent = new ArrayList<>();
+
+        label.follow(player, 0.2D, 1.1F, 4, (viewer, packet) -> sent.add(packet));
+        assertTrue(carried.contains(uuid), "the pop of the NPC tints its Bedrock label");
+        label.follow(player, 0.0D, 1.0F, 4, (viewer, packet) -> sent.add(packet));
+        assertFalse(carried.contains(uuid), "the tint ends with the pop");
+
+        PacketBoard java = board(false);
+        java.follow(player, 0.2D, 1.1F, 4, (viewer, packet) -> sent.add(packet));
+        assertTrue(((Set<UUID>) field(java, "carried")).isEmpty(), "Java labels grow instead");
     }
 
     @Test
