@@ -48,6 +48,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 
 final class ModelEngine {
 
@@ -458,6 +459,12 @@ final class ModelEngine {
     boolean clickable(String name) {
         Live entry = live.get(name);
         return entry != null && entry.hit != null;
+    }
+
+    void clickables(Consumer<String> sink) {
+        live.forEach((name, entry) -> {
+            if (entry.hit != null) sink.accept(name);
+        });
     }
 
 

@@ -88,6 +88,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 final class NpcEngine {
@@ -679,6 +680,12 @@ final class NpcEngine {
     boolean clickable(String name) {
         Live entry = live.get(name);
         return entry != null && entry.hit != null;
+    }
+
+    void clickables(Consumer<String> sink) {
+        live.forEach((name, entry) -> {
+            if (entry.hit != null) sink.accept(name);
+        });
     }
 
 

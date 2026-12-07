@@ -219,6 +219,14 @@ Reactions. See [Reactions](reactions.md).
 | `proxy-connect` | `Connect` | Sub-channel written before the server name |
 | `give-max-amount` | `2304` | Most items one `GIVE` hands out |
 
+## look-hint
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Show the click hint in the action bar, see [Click hint](objects.md#click-hint) |
+| `check-ticks` | `2` | How often a player's view is checked |
+| `refresh-millis` | `2000` | Send the same hint again after this time, so it stays while the player keeps looking |
+
 ## interact
 
 | Key | Default | Meaning |

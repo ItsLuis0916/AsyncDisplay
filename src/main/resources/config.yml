@@ -283,6 +283,11 @@ actions:
   proxy-connect: "Connect"
   give-max-amount: 2304
 
+look-hint:
+  enabled: true
+  check-ticks: 2
+  refresh-millis: 2000
+
 interact:
   dedupe-millis: 100
   max-hitbox-width: 6.0

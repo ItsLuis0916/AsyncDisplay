@@ -22,6 +22,8 @@ import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.dialog.Labels;
 import dev.luis.asyncDisplay.util.Similar;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import com.google.common.base.Suppliers;
 import java.util.Arrays;
 import java.util.function.Supplier;
@@ -36,6 +38,7 @@ import dev.luis.asyncDisplay.editor.ToolItems;
 import dev.luis.asyncDisplay.editor.Selection;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.model.BdeClient;
 import dev.luis.asyncDisplay.model.ModelLibrary;
@@ -118,6 +121,7 @@ public final class Main extends JavaPlugin implements Listener {
     private PacketListenerCommon perf;
     private PacketListenerCommon reachPackets;
     private ClientReach clientReach;
+    private final LookHint lookHint = new LookHint();
     private Messages spawnTemplate;
     private Messages symbolLibrary;
     private ApiBridge api;
@@ -382,7 +386,7 @@ public final class Main extends JavaPlugin implements Listener {
     private Viewer view(Player player) {
         Location eye = player.getEyeLocation();
         double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
-        double reach = engine == null ? 0.0D : Math.max(engine.lookReach(), click);
+        double reach = engine == null ? 0.0D : Math.max(Math.max(engine.lookReach(), engine.hintReach()), click);
         double sight = Double.MAX_VALUE;
         if (reach > 0.0D) {
             RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
@@ -397,7 +401,9 @@ public final class Main extends JavaPlugin implements Listener {
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
         Consumer<ScheduledTask> body = run -> {
-            engine.viewer(view(player));
+            Viewer seen = view(player);
+            engine.viewer(seen);
+            if (player.getTicksLived() % settings.lookHintTicks() == 0) hint(player, seen);
             if (player.getTicksLived() % Math.max(1, getConfig().getInt("conditions.refresh-ticks", 20)) == 0) {
                 Conditions.refresh(player);
             }
@@ -407,6 +413,17 @@ public final class Main extends JavaPlugin implements Listener {
         if (task == null) return;
         ScheduledTask previous = trackers.put(uuid, task);
         if (previous != null) previous.cancel();
+    }
+
+    private void hint(Player player, Viewer seen) {
+        LookHint.Spot spot = !settings.lookHint() || editor.active(player.getUniqueId()) ? null
+                : engine.hinted(seen.eye(), playerReach(player), seen.sight());
+        lookHint.show(player, spot, messages.raw("look-hint.standard"), settings.lookHintRefreshMillis());
+    }
+
+    private double playerReach(Player player) {
+        AttributeInstance own = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        return Math.max(own == null ? 0.0D : own.getValue(), clientReach == null ? 0.0D : clientReach.reach(player));
     }
 
     private void reset(Player player) {
@@ -437,6 +454,7 @@ public final class Main extends JavaPlugin implements Listener {
         UUID uuid = event.getPlayer().getUniqueId();
         if (uses != null) uses.forget(uuid);
         Conditions.forget(uuid);
+        lookHint.forget(uuid);
         ScheduledTask task = trackers.remove(uuid);
         if (task != null) task.cancel();
         engine.quit(uuid);

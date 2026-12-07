@@ -270,6 +270,16 @@ public final class LifeEngine {
         return roots.getOrDefault(name, name);
     }
 
+    public double swingReach(String name) {
+        Subject subject = subjects.get(roots.getOrDefault(name, name));
+        if (subject == null) return 0.0D;
+        double reach = subject.pages != null ? settings.clickRange() : 0.0D;
+        for (Reaction reaction : subject.reactions) {
+            if (reaction.trigger().clicks(true)) reach = Math.max(reach, reaction.range());
+        }
+        return reach;
+    }
+
     public Stats stats() {
         return stats;
     }

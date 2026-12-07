@@ -15,6 +15,7 @@ import dev.luis.asyncDisplay.interact.BlockLayout;
 import dev.luis.asyncDisplay.interact.HoloPage;
 import dev.luis.asyncDisplay.interact.InteractSettings;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.interact.PageLine;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.LifeSettings;
@@ -89,6 +90,9 @@ public final class HologramEngine implements Stage {
     private record ClickArea(double halfWidth, double bottom, double top) {
     }
 
+    private record HintSource(DisplayObject source, LookHint.Spec spec) {
+    }
+
     private static final String BEDROCK_SUFFIX = "~b";
     private static final String EDITOR_SUFFIX = "~e";
     private static final String NAMESPACE = "minecraft:";
@@ -142,6 +146,9 @@ public final class HologramEngine implements Stage {
     private final ConcurrentLinkedQueue<UUID> resets = new ConcurrentLinkedQueue<>();
     private final Map<String, World> worlds = new HashMap<>();
     private volatile Map<String, List<Live>> children = Map.of();
+    private final Map<String, HintSource> hintSpecs = new HashMap<>();
+    private volatile List<LookHint.Spot> hints = List.of();
+    private volatile double hintReach;
     private boolean attachments = true;
 
     private long ticks;
@@ -289,6 +296,55 @@ public final class HologramEngine implements Stage {
 
     public double lookReach() {
         return life.lookReach();
+    }
+
+    public double hintReach() {
+        return hintReach;
+    }
+
+    public LookHint.Spot hinted(Location eye, double playerReach, double sight) {
+        return LookHint.aimed(hints, this::target, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
+                eye.getPitch(), playerReach, sight);
+    }
+
+    private void hints() {
+        if (!settings.lookHint()) {
+            hints = List.of();
+            hintReach = 0.0D;
+            hintSpecs.clear();
+            return;
+        }
+        List<LookHint.Spot> next = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        live.forEach((name, entry) -> {
+            if (entry.hit != null) hint(name, next, seen);
+        });
+        npcs.clickables(name -> hint(name, next, seen));
+        models.clickables(name -> hint(name, next, seen));
+        hintSpecs.keySet().retainAll(seen);
+        double reach = 0.0D;
+        for (LookHint.Spot spot : next) reach = Math.max(reach, spot.reach());
+        hints = List.copyOf(next);
+        hintReach = reach;
+    }
+
+    private void hint(String name, List<LookHint.Spot> sink, Set<String> seen) {
+        String carrier = carrier(name);
+        LookHint.Spec spec = LookHint.Spec.pick(hintSpec(name, seen), carrier == null ? null : hintSpec(carrier, seen));
+        if (spec == null || !spec.enabled()) return;
+        double reach = Math.max(life.swingReach(name), carrier == null ? 0.0D : life.swingReach(carrier));
+        sink.add(new LookHint.Spot(name, spec.text(), reach));
+    }
+
+    private LookHint.Spec hintSpec(String name, Set<String> seen) {
+        DisplayObject object = store.get(name);
+        if (object == null) return null;
+        seen.add(name);
+        HintSource cached = hintSpecs.get(name);
+        if (cached != null && cached.source() == object) return cached.spec();
+        LookHint.Spec spec = LookHint.Spec.read(object);
+        hintSpecs.put(name, new HintSource(object, spec));
+        return spec;
     }
 
     public boolean aims(boolean leftClick) {
@@ -581,6 +637,7 @@ public final class HologramEngine implements Stage {
         Perf.stage(3, () -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
         Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
         ApiHooks.ticked(snapshot, this::target);
+        if (rangeTick) hints();
         Perf.stage(5, () -> marks(snapshot, reborn, rangeTick));
         Perf.stage(6, wire::flush);
         packets.roll();

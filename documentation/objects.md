@@ -14,6 +14,7 @@ Every object is one file in `objects/<name>.yml`. The file name is the object na
 | `collision.*` | See [Collision](collision.md) |
 | `seats`, `seat` | See [Seats](seats.md) |
 | `bedrock.*` | See [Bedrock](bedrock.md) |
+| `hint.enabled`, `hint.text` | Click hint above the hotbar, see [Click hint](#click-hint) |
 
 ## Hologram
 
@@ -124,6 +125,25 @@ actions:
 For anything more than a single click action, [reactions](reactions.md) are more flexible (range, cooldown, several
 effects at once). `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay
 invisible while the world is on Peaceful (`npc.hidden-in-peaceful`).
+
+### Click hint
+
+While a player looks at a clickable object and is close enough to click it, a short text shows above the hotbar
+(the action bar). It goes away as soon as they look somewhere else. The ray and the reach are the same as for the click
+itself: the player's own reach (widened by `life.click.client-reach`), or the range of a left click reaction if that
+is larger, and never through blocks. Clickable means click actions, click reactions or clickable pages.
+
+```yaml
+hint:
+  enabled: true
+  text: "<white>Right click: open the shop"
+```
+
+`text` takes MiniMessage and placeholders. Without a text the standard from `messages.yml` (`look-hint.standard`) is
+shown. `enabled: false` turns it off for this object, `look-hint.enabled` in `config.yml` for all objects. A hologram that
+follows a clickable NPC or model uses the hint of that NPC or model unless it has its own `hint`. In the editor: Click
+actions or Reactions, then Click hint. The text is only sent again when it changes or every `look-hint.refresh-millis`,
+so the action bar does not flicker.
 
 ## Model
 

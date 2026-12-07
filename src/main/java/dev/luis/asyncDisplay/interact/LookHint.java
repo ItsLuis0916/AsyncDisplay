@@ -1,0 +1,90 @@
+package dev.luis.asyncDisplay.interact;
+
+import dev.luis.asyncDisplay.life.Sight;
+import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.util.Placeholders;
+import dev.luis.asyncDisplay.util.TextFormat;
+import net.kyori.adventure.text.Component;
+import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+
+public final class LookHint {
+
+    public static final String KEY = "hint";
+
+    public record Spec(boolean custom, boolean enabled, String text) {
+
+        public static final Spec STANDARD = new Spec(false, true, "");
+
+        public static Spec read(DisplayObject object) {
+            if (!object.yaml().contains(KEY + ":")) return STANDARD;
+            ConfigurationSection section = object.config().getConfigurationSection(KEY);
+            if (section == null) return STANDARD;
+            return new Spec(true, section.getBoolean("enabled", true), section.getString("text", "").trim());
+        }
+
+        public static Spec pick(Spec own, Spec carrier) {
+            if (own == null) return carrier;
+            return own.custom() || carrier == null ? own : carrier;
+        }
+    }
+
+    public record Spot(String name, String text, double reach) {
+    }
+
+    record Shown(String key, long at) {
+    }
+
+    private final Map<UUID, Shown> shown = new ConcurrentHashMap<>();
+
+    public static Spot aimed(List<Spot> spots, Function<String, Target> targets, World world, double x, double y,
+                             double z, float yaw, float pitch, double playerReach, double sight) {
+        Spot best = null;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < spots.size(); i++) {
+            Spot spot = spots.get(i);
+            double reach = Math.min(sight, Math.max(playerReach, spot.reach()));
+            if (reach <= 0.0D) continue;
+            Target target = targets.apply(spot.name());
+            if (target == null || target.world() != world) continue;
+            if (target.panel() == null && Sight.distanceSquared(x, y, z, target.box()) > reach * reach) continue;
+            double distance = target.panel() == null
+                    ? Sight.hit(x, y, z, yaw, pitch, target.box(), 0.0D, reach)
+                    : Sight.hit(x, y, z, yaw, pitch, target.panel(), 0.0D, reach);
+            if (Double.isNaN(distance) || distance > reach || distance >= nearest) continue;
+            nearest = distance;
+            best = spot;
+        }
+        return best;
+    }
+
+    static boolean resend(Shown last, String key, long now, long refreshMillis) {
+        return last == null || !last.key().equals(key) || refreshMillis > 0L && now - last.at() >= refreshMillis;
+    }
+
+    public void show(Player player, Spot spot, String standard, long refreshMillis) {
+        UUID uuid = player.getUniqueId();
+        Shown last = shown.get(uuid);
+        if (spot == null) {
+            if (last != null && shown.remove(uuid) != null) player.sendActionBar(Component.empty());
+            return;
+        }
+        String raw = spot.text().isEmpty() ? standard : spot.text();
+        long now = System.currentTimeMillis();
+        if (!resend(last, raw, now, refreshMillis)) return;
+        shown.put(uuid, new Shown(raw, now));
+        player.sendActionBar(TextFormat.parse(Placeholders.apply(player, raw)));
+    }
+
+    public void forget(UUID uuid) {
+        shown.remove(uuid);
+    }
+}

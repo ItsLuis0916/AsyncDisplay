@@ -951,3 +951,6 @@ import:
     value: "invalid value left out: {value}"
     object: "skipped, invalid value: {value}"
     renamed: "saved as {value}"
+
+look-hint:
+  standard: "<white>Right click to open"

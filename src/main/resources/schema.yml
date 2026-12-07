@@ -86,6 +86,7 @@ types:
     - animation.text-effect.gap
   bool:
     - reactions.*.cancel-on-end
+    - hint.enabled
     - glow.enabled
     - look.enabled
     - rig.enabled
@@ -126,6 +127,7 @@ types:
     - path.points
     - path.points.*
   text:
+    - hint.text
     - reactions.*.value
     - reactions.*.value.*
     - pages.*

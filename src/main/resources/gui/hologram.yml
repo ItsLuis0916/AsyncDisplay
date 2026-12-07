@@ -11,6 +11,7 @@ symbols:
     npcbehaviour: "<sprite:blocks:block/redstone_torch>"
     npcrig: "<sprite:items:item/bone>"
     npcactions: "<sprite:items:item/fire_charge>"
+    clickhint: "<sprite:items:item/birch_sign>"
     npcpath: "<sprite:items:item/golden_boots>"
     model: "<sprite:items:item/armor_stand>"
     modelstyle: "<sprite:items:item/painting>"
@@ -562,6 +563,7 @@ tooltips:
     npcbehaviour: "Looking and idle emote"
     npcrig: "Smooth emotes with a rig"
     npcactions: "What a click runs"
+    clickhint: "Text above the hotbar while looked at"
     npcpath: "Waypoints and speed"
     modelstyle: "Model, size, view distance"
     modelanimation: "Trigger, clip and sound"
@@ -824,6 +826,7 @@ screens:
       - "<gray>A Clicked reaction does the same and can add sound and effects"
     links:
       - { label: "Click reactions", form: reactions }
+      - { label: "Click hint", form: clickhint }
     fields:
       - { key: actions.right, type: lines, label: "Right click, one per line. Examples: shop · console: give %player% diamond · message: Hello", height: 48 }
       - { key: actions.left, type: lines, label: "Left click", height: 48 }
@@ -1330,7 +1333,20 @@ screens:
       item: reaction
       label: reaction
       new: { trigger: LOOK, effect: POP }
+    links:
+      - { label: "Click hint", form: clickhint }
     actions: [ templates, savetemplate ]
+
+  clickhint:
+    title: "<#00B0FF>{name} <gray>▷ Click hint"
+    scope: shared
+    state:
+      - "<sprite:items:item/birch_sign> <white>Shown {hint.enabled|true}"
+      - "<gray>Shown above the hotbar while a player looks at this object and can click it"
+      - "<gray>Empty text uses the standard hint. MiniMessage and placeholders work"
+    fields:
+      - { key: hint.enabled, type: bool, label: "Show the hint", default: true }
+      - { key: hint.text, type: text, label: "Hint text, for example: Right click: open the shop" }
 
   reaction:
     title: "<#00B0FF>{name} <gray>▷ Reaction"

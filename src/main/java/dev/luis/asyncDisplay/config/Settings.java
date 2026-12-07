@@ -436,6 +436,18 @@ public final class Settings {
         return Math.max(0.0D, real("life.click.client-reach", 6.0D));
     }
 
+    public boolean lookHint() {
+        return flag("look-hint.enabled", true);
+    }
+
+    public int lookHintTicks() {
+        return Math.max(1, integer("look-hint.check-ticks", 2));
+    }
+
+    public long lookHintRefreshMillis() {
+        return Math.max(0L, whole("look-hint.refresh-millis", 2000L));
+    }
+
     public double clientReachCone() {
         double degrees = real("life.click.client-reach-cone", 30.0D);
         return degrees <= 0.0D ? 2.0D : Math.cos(Math.toRadians(Math.min(180.0D, degrees)));
