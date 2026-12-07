@@ -444,8 +444,8 @@ dialog:
     more: "{names} and {count} more"
   group:
     open: "<white>▼ {group} <gray>({count})"
-    open-part: "<white>▼ {group} <gray>({count} shown here, {total} in the group)"
-    closed-part: "<white>▶ {group} <gray>({count} shown here, {total} in the group)"
+    open-part: "<white>▼ {group} <gray>({count} here, {total} in total)"
+    closed-part: "<white>▶ {group} <gray>({count} here, {total} in total)"
     closed: "<white>▶ {group} <gray>({count})"
     favorites: "Favourites"
     none: "No group"
