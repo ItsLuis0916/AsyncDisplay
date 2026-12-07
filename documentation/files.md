@@ -30,9 +30,18 @@ the events are looked at. Saving a file in an editor is enough, you do not need 
 
 ## Updates
 
-When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml`, `gui/editor.yml` and
-`templates.yml` on load. **Lists are not merged**: dialog buttons live in lists in `gui/hologram.yml`, so a new button
-only shows after you delete that file once (it is written again with the new layout). Back up your edits first.
+`config.yml`, `messages.yml`, `gui/hologram.yml`, `gui/editor.yml` and `templates.yml` are updated on load. The plugin
+keeps a copy of the version it shipped last in `.shipped/` and compares three ways:
+
+- a key that is new is added,
+- a value you never changed takes the new shipped value (texts, labels, defaults, whole lists such as the dialog
+  buttons of a page),
+- a value you changed stays yours, even when the update changes it,
+- a key the update removed is removed if you never changed it.
+
+The console says how many keys were added or updated. `.shipped/` is written by the plugin, do not edit it. Before it
+exists (the first start with this version) only new keys are added, so a file from an older version keeps its old
+texts until you delete it once (it is written again). Back up your edits first.
 
 ## An object file
 

@@ -230,7 +230,7 @@ invalid:
   group: "{prefix}<#FF0000>{key}: {value} is not a group name. Use a-z, 0-9, _ and -, up to 32 characters. Nothing saved."
 
 log:
-  merged: "{count} missing keys added to {name}"
+  merged: "{count} keys added or updated in {name} (values you changed stay)"
   shipped-updated: "{name} was never changed, so the new version replaced it. The old one is in trash."
   shipped-failed: "{name} could not be checked for a new version."
   broken: "{name}.yml is not readable. The file stays untouched."
@@ -380,6 +380,7 @@ dialog:
     results: "Search results"
     search: "Search"
     menu: "Menu"
+    selection: "Selection"
   deletetemplate: "Delete a template"
   deletetemplate-title: "<#00B0FF>Delete templates"
   state-on: "on"
