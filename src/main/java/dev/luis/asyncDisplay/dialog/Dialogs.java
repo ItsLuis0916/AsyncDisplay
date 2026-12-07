@@ -122,6 +122,9 @@ public final class Dialogs implements Listener {
     private final Map<UUID, ObjectList.View> views = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Integer>> pages = new ConcurrentHashMap<>();
     private final Map<UUID, Set<String>> toggledGroups = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<Page, ObjectList.View>> listViews = new ConcurrentHashMap<>();
+    private static final String SEARCHED = "searched";
+    private static final int REMEMBERED_LISTS = 16;
     private final Set<UUID> selecting = ConcurrentHashMap.newKeySet();
     private final Selection selection;
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
@@ -452,9 +455,24 @@ public final class Dialogs implements Listener {
     }
 
     private void browse(Player player, Page page, ObjectType type, boolean nearby, String search) {
-        views.put(player.getUniqueId(), view(player).browse(type, nearby, search)
-                .resume(pages.getOrDefault(player.getUniqueId(), Map.of())));
-        render(player, Page.push(page, Page.list(0)));
+        ObjectList.View next = view(player).browse(type, nearby, search)
+                .resume(pages.getOrDefault(player.getUniqueId(), Map.of()));
+        boolean searched = page.form().equals(Page.SEARCH);
+        Page from = searched && page.parent() != null ? page.parent() : page;
+        Page target = Page.push(from, new Page(null, Page.LIST, searched ? SEARCHED : "", false, 0, null));
+        views.put(player.getUniqueId(), next);
+        remember(player, target, next);
+        render(player, target);
+    }
+
+    private void remember(Player player, Page page, ObjectList.View view) {
+        listViews.computeIfAbsent(player.getUniqueId(), id -> Collections.synchronizedMap(
+                new LinkedHashMap<>(16, 0.75F, true) {
+                    @Override
+                    protected boolean removeEldestEntry(Map.Entry<Page, ObjectList.View> eldest) {
+                        return size() > REMEMBERED_LISTS;
+                    }
+                })).put(page, view);
     }
 
     private void showSearch(Player player, Page page, Component status) {
@@ -467,6 +485,8 @@ public final class Dialogs implements Listener {
     }
 
     private void showList(Player player, Page page, Component status) {
+        ObjectList.View saved = listViews.getOrDefault(player.getUniqueId(), Map.of()).get(page);
+        if (saved != null && !saved.key().equals(view(player).key())) views.put(player.getUniqueId(), saved);
         ObjectList.View view = view(player);
         Position viewer = Position.of(player.getLocation());
         List<DisplayObject> all = List.copyOf(service.store().all());
@@ -496,6 +516,7 @@ public final class Dialogs implements Listener {
         List<ObjectList.Row> rows = ObjectList.rows(arranged, favorites, toggled, !view.search().isEmpty());
         ObjectList.Slice<ObjectList.Row> slice = ObjectList.slice(rows, view.page(),
                 config.getInt("dialog.browse.per-page", 12));
+        remember(player, page, view.page(slice.page()));
         views.put(player.getUniqueId(), view.page(slice.page()));
         pages.computeIfAbsent(player.getUniqueId(), id -> new ConcurrentHashMap<>()).put(view.key(), slice.page());
         int width = width("dialog.browse.button-width", 200);
@@ -622,6 +643,7 @@ public final class Dialogs implements Listener {
         views.remove(event.getPlayer().getUniqueId());
         pages.remove(event.getPlayer().getUniqueId());
         toggledGroups.remove(event.getPlayer().getUniqueId());
+        listViews.remove(event.getPlayer().getUniqueId());
         selecting.remove(event.getPlayer().getUniqueId());
         selection.clear(event.getPlayer().getUniqueId());
         anchors.remove(event.getPlayer().getUniqueId());
@@ -2270,8 +2292,10 @@ public final class Dialogs implements Listener {
                     : messages.get().raw("dialog.versions.unknown-time");
             String changed = version.changed().isEmpty() ? messages.get().raw("dialog.versions.nothing")
                     : String.join(", ", version.changed());
+            String parts = ObjectList.shorten(service.changes(Versions.parts(version.changed())),
+                    Math.max(8, plugin.getConfig().getInt("dialog.versions.changes-length", 34)));
             buttons.add(button(player, iconed("button.restore", messages.get().text("dialog.versions.entry",
-                            "time", time)), tip("button.restore", "time", time, "changed", StateLine.escape(changed)),
+                            "time", time, "changes", StateLine.escape(parts))), tip("button.restore", "time", time, "changed", StateLine.escape(changed)),
                     view -> run(player, (sender, then) -> service.restore(sender, page.object(), version.content(), then),
                             (result, done) -> render(player, page, done))));
         }
@@ -2665,6 +2689,28 @@ public final class Dialogs implements Listener {
                 .build();
     }
 
+    private ActionButton back(Player player, Page target) {
+        String where = ObjectList.shorten(destination(target),
+                Math.max(8, plugin.getConfig().getInt("dialog.back-length", 22)));
+        return button(player, iconed("button.back", messages.get().text("dialog.back.to",
+                "target", StateLine.escape(where))), tip("button.back", "target", where),
+                view -> render(player, target));
+    }
+
+    private String destination(Page target) {
+        return switch (target.form()) {
+            case Page.HOME -> messages.get().raw("dialog.back.home");
+            case Page.LIST -> messages.get().raw(SEARCHED.equals(target.path()) ? "dialog.back.results" : "dialog.back.list");
+            case Page.SEARCH -> messages.get().raw("dialog.back.search");
+            default -> {
+                if (target.object() == null) yield messages.get().raw("dialog.back.menu");
+                String title = forms.get().yaml().getString("screens." + target.form() + ".title");
+                yield title == null ? target.object()
+                        : TextFormat.plain(Messages.fill(title, "name", target.object()));
+            }
+        };
+    }
+
     private Component label(String key) {
         return iconed("button." + key, messages.get().text("dialog.button." + key));
     }
@@ -2689,7 +2735,7 @@ public final class Dialogs implements Listener {
                       List<ActionButton> buttons, int columns) {
         ActionButton exit = page.parent() == null
                 ? button(player, label("close"), tip("button.close"), view -> player.closeDialog())
-                : button(player, label("back"), tip("button.back"), view -> render(player, page.parent()));
+                : back(player, page.parent());
         DialogType type = Page.pinsSave(inputs.size(), buttons.size())
                 ? DialogType.confirmation(buttons.get(0), exit)
                 : DialogType.multiAction(buttons, exit, columns);

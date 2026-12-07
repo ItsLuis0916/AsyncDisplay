@@ -384,6 +384,12 @@ public final class ObjectService {
         }, contents.keySet().iterator().next(), then);
     }
 
+    public String changes(List<String> parts) {
+        if (parts.isEmpty()) return messages.get().raw("dialog.versions.nothing");
+        return String.join(", ", parts.stream()
+                .map(part -> messages.get().yaml().getString("dialog.changes." + part, part)).distinct().toList());
+    }
+
     public List<Versions.Version> versions(String name) {
         return Versions.of(store.history(), name, store.content(name),
                 Math.max(1, plugin.getConfig().getInt("dialog.versions.max", 10)));
@@ -582,7 +588,7 @@ public final class ObjectService {
                 reportImport(sender, undone);
             }
             else messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
-                        "name", undone.name());
+                        "name", undone.name(), "what", changes(undone.changed()));
             return ObjectStore.Result.OK;
         }, "", then);
     }
@@ -601,7 +607,7 @@ public final class ObjectService {
                         "count", String.valueOf(redone.removed().size()));
             } else {
                 messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
-                        "name", redone.name());
+                        "name", redone.name(), "what", changes(redone.changed()));
             }
             return ObjectStore.Result.OK;
         }, "", then);

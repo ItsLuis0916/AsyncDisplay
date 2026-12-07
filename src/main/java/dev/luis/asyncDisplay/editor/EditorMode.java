@@ -27,6 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -55,6 +56,7 @@ public final class EditorMode implements Listener {
     private final InventoryVault<ItemStack> vault;
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, Long> landing = new ConcurrentHashMap<>();
+    private final Set<UUID> borrowed = ConcurrentHashMap.newKeySet();
     private Dialogs dialogs;
 
     public EditorMode(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
@@ -131,6 +133,7 @@ public final class EditorMode implements Listener {
     }
 
     private boolean end(UUID uuid) {
+        borrowed.remove(uuid);
         grabber.forget(uuid);
         Session session = sessions.remove(uuid);
         if (session == null) return false;
@@ -190,9 +193,16 @@ public final class EditorMode implements Listener {
     }
 
     public void grab(Player player, String name) {
+        boolean was = active(player.getUniqueId());
         if (!enter(player)) return;
+        if (!was) borrowed.add(player.getUniqueId());
         player.getInventory().setHeldItemSlot(EditorTool.MOVE.slot());
         grabber.grab(player, name, Grabber.Mode.MOVE);
+        if (grabber.grabbed(player) == null) released(player);
+    }
+
+    public void released(Player player) {
+        if (borrowed.remove(player.getUniqueId())) player.getScheduler().run(plugin, task -> exit(player), null);
     }
 
     public void record(Player player, String name) {
@@ -232,9 +242,12 @@ public final class EditorMode implements Listener {
             case GRAB_MOVE -> aimed(player, name -> grabber.grab(player, name, Grabber.Mode.MOVE));
             case GRAB_ROTATE -> aimed(player, name -> grabber.grab(player, name, Grabber.Mode.ROTATE));
             case GRAB_SCALE -> aimed(player, name -> grabber.grab(player, name, Grabber.Mode.SCALE));
-            case PLACE -> grabber.release(player, true, null);
+            case PLACE -> grabber.release(player, true, () -> released(player));
             case CENTER -> {
-                if (held != null) grabber.release(player, true, () -> center(player, held));
+                if (held != null) grabber.release(player, true, () -> {
+                    center(player, held);
+                    released(player);
+                });
                 else aimed(player, name -> center(player, name));
             }
             case CREATE -> dialogs.create(player, dialogs.lookPoint(player));
