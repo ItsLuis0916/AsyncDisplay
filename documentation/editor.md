@@ -13,15 +13,19 @@ away and the hotbar holds nine tools:
 | 2 | Rotate | Right click grabs, scroll turns, left click places |
 | 3 | Size | Right click grabs, scroll scales, left click places |
 | 4 | Create | Right click opens the create dialog, the object appears where you look. Sneak + right click clones the aimed object. Sneak + swap hands captures display entities into a model |
-| 5 | Edit | Right click opens the aimed object |
+| 5 | Edit | Right click opens the aimed object. Sneak + right click selects or unselects it, sneak + left click opens the selection |
 | 6 | Delete | Right click asks, then moves the object to the trash |
 | 7 | Undo / Redo | Left click undoes, right click redoes |
 | 8 | Grid | Right click toggles the grid, sneak + right click opens the editor settings |
 | 9 | Exit editor | Click leaves the mode |
 
 While you hold an object the scroll wheel does not change the slot. Sneak + scroll switches between Move, Rotate and
-Size, swap hands toggles the grid, drop cancels the grab. While a path is being recorded, a left click with a tool adds
-a waypoint. Rotating a hologram sets its billboard to `FIXED`.
+Size, swap hands toggles the grid, drop cancels the grab; the action bar names these keys while you hold something.
+While a path is being recorded, a left click with a tool adds a waypoint. Rotating a hologram sets its billboard to
+`FIXED`.
+
+**Grab** on an object's page (or `/display grab <name>`) turns editor mode on for you if it was off. Once you place or
+cancel that grab, editor mode switches off again and your inventory comes back.
 
 Only in this mode you can fly, every object has a small name above it (also invisible ones) and the aimed or held
 object glows. Your game mode stays as it is.
@@ -52,7 +56,10 @@ reactions and so on) and offers actions such as grab, move here, teleport, dupli
 a hover tooltip with what it does and the current value.
 
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
-closes. Input that was not saved is discarded.
+closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
+opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
+not saved is discarded. Results of a search go back to the list the search started from, with its filter.
+**Previous page** and **Next page** only show where there is a page to go to.
 
 ### Object list, groups and favourites
 
@@ -73,6 +80,30 @@ your player, not in the object file, so starring something is not a change and n
 `block` for holograms) and the text. `group:shop` shows only that group, `group:none` the objects without a group,
 `type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat.
 
+### Edit several objects together
+
+The selection belongs to you and lasts until you log out. There are three ways to fill it:
+
+- **Select several** in the object list switches the list to ticking: a click on an object ticks or unticks it, and
+  every group row gets an **All in ...** row below it that selects or unselects the whole group, also while the group
+  is closed.
+- In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at.
+- `/display select <name>`, `/display select group:<name>`.
+
+Selected objects glow, only for you, also outside editor mode. **Selected: N** in the list, sneak + left click with the
+Edit tool or `/display select` opens the selection page:
+
+- **Edit together** shows one form with the settings all selected objects have: group, view distance, size, for NPCs
+  glow and glow colour, for holograms the background, and the range of their reactions when every one of them has
+  reactions. A field whose objects differ says *different* and keeps each value until you change it. Three sliders move
+  every object by the same number of blocks; walk paths move along. An attached hologram only moves with its NPC or
+  model, its height stays as set on its **Follows** page (side offsets under **Advanced: offset**).
+- **Delete all** asks once, then moves all files to the trash.
+- **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
+
+Every save and every delete of the selection is one step in the history: one `/display undo` takes back all objects of
+it. Changing the group of an NPC or model also moves its attached objects into that group in the same step.
+
 ### `/npc` and `/hologram`
 
 `/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and
@@ -84,7 +115,8 @@ AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay
 ### Spawn NPC
 
 **Spawn NPC** (in the create dialog, or `/npc create [name]`) builds a whole spawn NPC in one step: an NPC with a rig
-(idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it. It asks for name,
+(idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it (see
+[Attach in the editor](objects.md#in-the-editor)). It asks for name,
 title, colour (palette or own name / `#RRGGBB`), a symbol from the symbol list (`gui/symbols.yml`), two hologram lines,
 what a click does (a command or a chat message), skin (`viewer` = every player sees their own) and the emote when
 someone comes near. A name typed in the create dialog is carried over. Looking makes it glow in the
@@ -178,11 +210,12 @@ under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
 
 ## Undo and trash
 
-- **Versions** on an object's page lists its earlier states from `history.yml`, newest first, with the time and what
-  changed then (up to `dialog.versions.max`, time as `dialog.versions.time-format`). A click brings that state back; the
+- **Versions** on an object's page lists its earlier states from `history.yml`, newest first; every button shows the
+  time and the parts that changed then (Text, Pages, Style, ...), the tooltip the exact keys (up to `dialog.versions.max`, time as `dialog.versions.time-format`). A click brings that state back; the
   restore is a change of its own, so `/display undo` takes it back. Entries written before this version have no time and
   show as an older change.
-- `/display undo` reverts changes, creations, deletions and imports. The Undo tool can also redo. The history keeps
+- `/display undo` reverts changes, creations, deletions and imports. Its message names the parts it took back
+  (`Undone on npc_shop: Skin, Reactions.`). The Undo tool can also redo. The history keeps
   `store.undo-limit` steps (default 50) in `history.yml`.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
 

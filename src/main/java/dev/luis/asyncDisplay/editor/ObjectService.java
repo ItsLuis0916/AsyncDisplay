@@ -35,6 +35,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -133,16 +134,7 @@ public final class ObjectService {
             Map<String, String> contents = new LinkedHashMap<>();
             contents.put(object.name(), config.saveToString());
             String group = Groups.of(config);
-            if (!group.equals(Groups.of(before))) {
-                for (String follower : Groups.followers(store.all(), object.name())) {
-                    DisplayObject other = store.get(follower);
-                    if (other == null || store.broken(follower)) continue;
-                    YamlConfiguration moved = other.config();
-                    if (Groups.of(moved).equals(group)) continue;
-                    Groups.set(moved, group);
-                    contents.put(follower, moved.saveToString());
-                }
-            }
+            if (!group.equals(Groups.of(before))) follow(contents, object.name(), group);
             ObjectStore.Result result = contents.size() == 1
                     ? store.put(object.name(), contents.get(object.name())) : store.putAll(contents);
             if (result == ObjectStore.Result.OK && object.type() == ObjectType.NPC) {
@@ -151,6 +143,83 @@ public final class ObjectService {
             if (result == ObjectStore.Result.OK) animationHint(sender, object, config);
             return result;
         }, name, then);
+    }
+
+    private void follow(Map<String, String> contents, String name, String group) {
+        for (String follower : Groups.followers(store.all(), name)) {
+            DisplayObject other = store.get(follower);
+            if (contents.containsKey(follower) || other == null || store.broken(follower)) continue;
+            YamlConfiguration moved = other.config();
+            if (Groups.of(moved).equals(group)) continue;
+            Groups.set(moved, group);
+            contents.put(follower, moved.saveToString());
+        }
+    }
+
+    public void editAll(CommandSender sender, Collection<String> names,
+                        BiConsumer<DisplayObject, YamlConfiguration> change, Consumer<ObjectStore.Result> then) {
+        submit(sender, () -> {
+            scan();
+            Map<String, String> contents = new LinkedHashMap<>();
+            Map<String, String> regrouped = new LinkedHashMap<>();
+            for (String name : names) {
+                if (store.broken(name)) {
+                    messages.get().send(sender, conflictKey(true), "name", name);
+                    return ObjectStore.Result.REJECTED;
+                }
+                DisplayObject object = store.get(name);
+                if (object == null) continue;
+                YamlConfiguration before = object.config();
+                YamlConfiguration config = object.config();
+                try {
+                    change.accept(object, config);
+                } catch (YamlPaths.Rejected rejected) {
+                    messages.get().send(sender, "invalid.index", "key", rejected.getMessage());
+                    return ObjectStore.Result.REJECTED;
+                }
+                String adopted = Groups.adopted(before, config, store::get);
+                if (adopted != null) Groups.set(config, adopted);
+                ValueCheck.Problem problem = check.get().check(before, config);
+                if (problem != null) {
+                    messages.get().send(sender, problem.message(),
+                            "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
+                    return ObjectStore.Result.REJECTED;
+                }
+                String yaml = config.saveToString();
+                if (yaml.equals(before.saveToString())) continue;
+                contents.put(name, yaml);
+                if (!Groups.of(config).equals(Groups.of(before))) regrouped.put(name, Groups.of(config));
+            }
+            regrouped.forEach((name, group) -> follow(contents, name, group));
+            if (contents.isEmpty()) {
+                messages.get().send(sender, "selection.nothing");
+                return ObjectStore.Result.REJECTED;
+            }
+            ObjectStore.Result result = store.putAll(contents);
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(sender, "selection.changed", "count", String.valueOf(contents.size()));
+            }
+            return result;
+        }, "", then);
+    }
+
+    public void deleteAll(CommandSender sender, Collection<String> names, Consumer<ObjectStore.Result> then) {
+        submit(sender, () -> {
+            scan();
+            Map<String, String> contents = new LinkedHashMap<>();
+            for (String name : names) {
+                if (store.get(name) != null) contents.put(name, null);
+            }
+            if (contents.isEmpty()) {
+                messages.get().send(sender, "selection.nothing");
+                return ObjectStore.Result.REJECTED;
+            }
+            ObjectStore.Result result = store.putAll(contents);
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(sender, "selection.deleted", "count", String.valueOf(contents.size()));
+            }
+            return result;
+        }, "", then);
     }
 
     private void animationHint(CommandSender sender, DisplayObject object, YamlConfiguration after) {
@@ -184,6 +253,24 @@ public final class ObjectService {
         config.set("content", content);
         position.write(config);
         defaults(config, content.toLowerCase(java.util.Locale.ROOT));
+        insert(sender, name, config.saveToString(), then);
+    }
+
+    public void createAttached(CommandSender sender, String name, String target, double lift, Position position,
+                               Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.HOLOGRAM.name());
+        config.set("content", "TEXT");
+        new Position(position.world(), position.x(), position.y() + lift, position.z(), position.yaw(), 0.0F)
+                .write(config);
+        defaults(config, "text");
+        config.set("attach.to", target);
+        config.set("attach.offset.x", 0.0D);
+        config.set("attach.offset.y", lift);
+        config.set("attach.offset.z", 0.0D);
+        DisplayObject carrier = store.get(target);
+        if (carrier != null) Groups.set(config, Groups.of(carrier.config()));
         insert(sender, name, config.saveToString(), then);
     }
 
@@ -295,6 +382,12 @@ public final class ObjectService {
             }
             return result;
         }, contents.keySet().iterator().next(), then);
+    }
+
+    public String changes(List<String> parts) {
+        if (parts.isEmpty()) return messages.get().raw("dialog.versions.nothing");
+        return String.join(", ", parts.stream()
+                .map(part -> messages.get().yaml().getString("dialog.changes." + part, part)).distinct().toList());
     }
 
     public List<Versions.Version> versions(String name) {
@@ -495,7 +588,7 @@ public final class ObjectService {
                 reportImport(sender, undone);
             }
             else messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
-                        "name", undone.name());
+                        "name", undone.name(), "what", changes(undone.changed()));
             return ObjectStore.Result.OK;
         }, "", then);
     }
@@ -514,7 +607,7 @@ public final class ObjectService {
                         "count", String.valueOf(redone.removed().size()));
             } else {
                 messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
-                        "name", redone.name());
+                        "name", redone.name(), "what", changes(redone.changed()));
             }
             return ObjectStore.Result.OK;
         }, "", then);

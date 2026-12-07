@@ -81,7 +81,7 @@ public final class ObjectList {
     public record Slice<T>(List<T> entries, int page, int pages) {
     }
 
-    public record Row(String group, DisplayObject object, int count, boolean open) {
+    public record Row(String group, DisplayObject object, int count, boolean open, List<DisplayObject> members) {
 
         public boolean header() {
             return object == null;
@@ -161,9 +161,9 @@ public final class ObjectList {
         }
         List<Row> rows = new ArrayList<>();
         if (flat || groups.isEmpty()) {
-            starred.forEach(object -> rows.add(new Row("", object, 0, true)));
+            starred.forEach(object -> rows.add(new Row("", object, 0, true, List.of())));
             arranged.stream().filter(object -> !favorites.contains(object.name()))
-                    .forEach(object -> rows.add(new Row("", object, 0, true)));
+                    .forEach(object -> rows.add(new Row("", object, 0, true, List.of())));
             return rows;
         }
         section(rows, FAVORITES, starred, toggled);
@@ -175,8 +175,8 @@ public final class ObjectList {
     private static void section(List<Row> rows, String group, List<DisplayObject> members, Set<String> toggled) {
         if (members.isEmpty()) return;
         boolean open = open(group, toggled);
-        rows.add(new Row(group, null, members.size(), open));
-        if (open) members.forEach(object -> rows.add(new Row(group, object, 0, true)));
+        rows.add(new Row(group, null, members.size(), open, List.copyOf(members)));
+        if (open) members.forEach(object -> rows.add(new Row(group, object, 0, true, List.of())));
     }
 
     public static <T> Slice<T> slice(List<T> arranged, int page, int size) {
@@ -188,7 +188,12 @@ public final class ObjectList {
     }
 
     public static List<String> controls(int page, int pages) {
-        return pages > 1 ? List.of("previous", "next", "sort", "search") : List.of("sort", "search");
+        List<String> controls = new ArrayList<>();
+        if (page > 0) controls.add("previous");
+        if (page < pages - 1) controls.add("next");
+        controls.add("sort");
+        controls.add("search");
+        return controls;
     }
 
     public static List<String> controls(int page, int pages, boolean empty) {

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -16,7 +17,7 @@ final class EditorMarks {
     private final Map<UUID, String> editors = new ConcurrentHashMap<>();
     private final Queue<UUID> left = new ConcurrentLinkedQueue<>();
     final Map<String, PacketBoard> labels = new HashMap<>();
-    final Map<UUID, String> lit = new HashMap<>();
+    final Map<UUID, Set<String>> lit = new HashMap<>();
 
     static double stacked(double top, double child, double row) {
         return Math.max(top, child + row);

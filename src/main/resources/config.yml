@@ -546,8 +546,12 @@ editor:
   actionbar-ticks: 10
 
 dialog:
+  back-length: 22
+  selection:
+    names: 12
   versions:
     max: 10
+    changes-length: 34
     time-format: "dd.MM. HH:mm"
   symbols:
     columns: 8
@@ -555,6 +559,13 @@ dialog:
   emotes:
     columns: 3
     button-width: 100
+  attach:
+    targets: 12
+    gap: 0.25
+    head-fallback: 1.8
+    above-min: -100
+    above-max: 300
+    above-step: 5
   close-delay-ticks: 4
   input-width: 300
   button-width: 150

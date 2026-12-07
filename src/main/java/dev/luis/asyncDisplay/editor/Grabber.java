@@ -178,7 +178,8 @@ public final class Grabber {
                 "mode", messages.get().raw("editor.mode." + grab.mode.name().toLowerCase(Locale.ROOT)),
                 "value", value)
                 .append(messages.get().text(grab.snap.on() ? "editor.grid-on" : "editor.grid-off",
-                        "move", number(grab.snap.move()), "angle", number(grab.snap.angle()))));
+                        "move", number(grab.snap.move()), "angle", number(grab.snap.angle())))
+                .append(messages.get().text("editor.grab-keys")));
     }
 
     public void release(Player player, boolean save, Runnable then) {

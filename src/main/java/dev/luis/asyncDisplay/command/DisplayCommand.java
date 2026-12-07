@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
                     "group");
@@ -104,7 +104,8 @@ public final class DisplayCommand implements TabExecutor {
             }
         }
 
-        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture").contains(sub);
+        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture",
+                "select").contains(sub);
         if (sub.equals("import") && "fancy".equals(name)) {
             fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
             return;
@@ -134,6 +135,7 @@ public final class DisplayCommand implements TabExecutor {
             }
             case "copy" -> copy(sender, args);
             case "group" -> group(sender, name, args);
+            case "select" -> select(player, name);
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
             case "seat" -> seat(sender, player, args);
@@ -337,6 +339,27 @@ public final class DisplayCommand implements TabExecutor {
                     "x", String.valueOf(Math.round(at.x())),
                     "y", String.valueOf(Math.round(at.y())),
                     "z", String.valueOf(Math.round(at.z())));
+        }
+    }
+
+    private void select(Player player, String target) {
+        Dialogs dialogs = plugin.dialogs();
+        Messages messages = plugin.messages();
+        if (target == null) {
+            dialogs.selection(player);
+        } else if (target.equals("clear")) {
+            dialogs.selection().clear(player.getUniqueId());
+            messages.send(player, "selection.cleared");
+        } else if (target.startsWith(ObjectList.GROUP_TOKEN)) {
+            String wanted = Groups.clean(target.substring(ObjectList.GROUP_TOKEN.length()));
+            List<String> names = plugin.service().store().all().stream()
+                    .filter(object -> Groups.of(object.config()).equals(wanted)).map(DisplayObject::name).toList();
+            dialogs.selection().add(player.getUniqueId(), names);
+            messages.send(player, "selection.added", "count", String.valueOf(names.size()));
+        } else if (plugin.service().store().get(target) != null) {
+            dialogs.select(player, target);
+        } else {
+            messages.send(player, "object.unknown", "name", target);
         }
     }
 
@@ -615,6 +638,10 @@ public final class DisplayCommand implements TabExecutor {
             groupTokens(options);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("list")) {
             groupTokens(options);
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("select")) {
+            options.add("clear");
+            groupTokens(options);
+            plugin.service().store().all().forEach(object -> options.add(object.name()));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("group")) {
             options.addAll(Groups.all(plugin.service().store().all()));
             options.add(Groups.NONE);

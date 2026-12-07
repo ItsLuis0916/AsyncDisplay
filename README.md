@@ -30,7 +30,7 @@ YAML file.
 ## Features
 
 - Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, `[if:]` lines, per-viewer placeholders
-- NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions
+- NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions, plus a label above the head that follows them (picked in the dialog, height by slider)
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands
 - Reactions can be limited with `if:` conditions (permission or placeholder), and click actions can send players to another server, teleport them or give items
@@ -41,6 +41,7 @@ YAML file.
 - Spawn NPC template: an NPC with a label, reactions and click action in one step (`/npc create`)
 - Copy the style or reactions of one object to others with `/display copy`
 - Groups and favourites in the object list; search by name, group, type or text
+- Edit several objects together: select in the list, by group or with the Edit tool, then change, move or delete them in one undo step
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders

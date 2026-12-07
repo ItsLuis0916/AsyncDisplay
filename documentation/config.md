@@ -365,6 +365,11 @@ See [Editor](editor.md).
 | `versions.time-format` | `dd.MM. HH:mm` | Time format of the **Versions** list |
 | `symbols.columns` | `8` | Columns of the symbol picker of the spawn NPC dialog |
 | `symbols.button-width` | `40` | Width of a symbol button |
+| `emotes.columns`, `emotes.button-width` | `3`, `100` | Layout of the emote picker |
+| `attach.targets` | `12` | NPCs and models offered on **Follows**, and holograms on **Choose hologram**, nearest first |
+| `attach.gap` | `0.25` | Blocks between the head and a new or newly attached label |
+| `attach.head-fallback` | `1.8` | Head height (times the size) when the NPC is not loaded |
+| `attach.above-min`, `attach.above-max`, `attach.above-step` | `-100`, `300`, `5` | Range of the **Height above the head** slider, in cm |
 | `close-delay-ticks` | `4` | Delay before a dialog is reopened or closed |
 | `input-width`, `button-width` | `300`, `150` | Widths in the dialogs |
 | `columns` | `2` | Button columns |
