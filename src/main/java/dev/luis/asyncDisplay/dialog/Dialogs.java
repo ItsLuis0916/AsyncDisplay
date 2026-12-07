@@ -268,6 +268,7 @@ public final class Dialogs implements Listener {
     }
 
     private void render(Player player, Page page, Component status) {
+        if (!page.form().equals(Page.LIST) && !page.form().equals(Page.SEARCH)) selecting.remove(player.getUniqueId());
         switch (page.form()) {
             case Page.HOME -> showHome(player, page, status);
             case Page.SEARCH -> showSearch(player, page, status);
@@ -553,9 +554,17 @@ public final class Dialogs implements Listener {
         }
         if (!arranged.isEmpty()) buttons.add(selectControl(player, page, width));
         boolean choosing = selecting.contains(player.getUniqueId());
+        int columns = columns("dialog.browse.columns");
+        if (choosing && !arranged.isEmpty() && rows.stream().noneMatch(ObjectList.Row::header)) {
+            buttons.add(selectAll(player, page, arranged, width));
+        }
+        Map<String, Integer> totals = totals(player);
         for (ObjectList.Row row : slice.entries()) {
             if (row.header()) {
-                buttons.add(groupHeader(player, page, row, width));
+                if (choosing) {
+                    while (buttons.size() % columns != 0) buttons.add(spacer(player, page, width));
+                }
+                buttons.add(groupHeader(player, page, row, width, totals.getOrDefault(row.group(), row.count())));
                 if (choosing) buttons.add(selectGroup(player, page, row, width));
                 continue;
             }
@@ -605,12 +614,48 @@ public final class Dialogs implements Listener {
                 columns("dialog.browse.columns"));
     }
 
-    private ActionButton groupHeader(Player player, Page page, ObjectList.Row row, int width) {
+    private Component groupSaved(Page page, List<Field> fields, Component saved) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null || fields.stream().noneMatch(field -> field.initial() instanceof GroupChoice)) return saved;
+        String group = Groups.of(object.config());
+        return messages.get().text("dialog.status.saved-group", "group",
+                StateLine.escape(group.isEmpty() ? messages.get().raw("dialog.group.none") : group));
+    }
+
+    private Map<String, Integer> totals(Player player) {
+        Map<String, Integer> totals = new HashMap<>();
+        for (DisplayObject object : service.store().all()) totals.merge(Groups.of(object.config()), 1, Integer::sum);
+        Set<String> favorites = Favorites.of(player);
+        totals.put(ObjectList.FAVORITES, (int) favorites.stream().filter(name -> service.store().get(name) != null)
+                .count());
+        return totals;
+    }
+
+    private ActionButton spacer(Player player, Page page, int width) {
+        return button(player, Component.empty(), width, null, response -> render(player, page));
+    }
+
+    private ActionButton selectAll(Player player, Page page, List<DisplayObject> arranged, int width) {
+        List<String> names = arranged.stream().map(DisplayObject::name).toList();
+        boolean all = names.stream().allMatch(name -> selection.contains(player.getUniqueId(), name));
+        long chosen = names.stream().filter(name -> selection.contains(player.getUniqueId(), name)).count();
+        Component label = messages.get().text(all ? "dialog.selection.results-all" : "dialog.selection.results-some",
+                "count", String.valueOf(names.size()), "chosen", String.valueOf(chosen));
+        return button(player, label, width, tip(all ? "selection.unselectresults" : "selection.selectresults",
+                "count", String.valueOf(names.size())), response -> {
+            if (all) selection.remove(player.getUniqueId(), names);
+            else selection.add(player.getUniqueId(), names);
+            render(player, page);
+        });
+    }
+
+    private ActionButton groupHeader(Player player, Page page, ObjectList.Row row, int width, int total) {
         String group = row.group();
         String id = group.equals(ObjectList.FAVORITES) ? "favorites" : group.isEmpty() ? "none" : "named";
         String count = String.valueOf(row.count());
-        Component label = messages.get().text(row.open() ? "dialog.group.open" : "dialog.group.closed",
-                "group", StateLine.escape(groupLabel(group)), "count", count);
+        String text = (row.open() ? "dialog.group.open" : "dialog.group.closed") + (total > row.count() ? "-part" : "");
+        Component label = messages.get().text(text, "group", StateLine.escape(groupLabel(group)), "count", count,
+                "total", String.valueOf(total));
         Component tooltip = tip("group." + (row.open() ? "open" : "closed"), "group", groupLabel(group),
                 "count", count);
         return button(player, iconed("group." + id, label), width, tooltip, response -> {
@@ -896,7 +941,8 @@ public final class Dialogs implements Listener {
             buttons.add(button(player, label("save"), tip("button.save", "count", String.valueOf(fields.size())),
                     view -> edit(player, page, fields, view, null,
                     saved -> show(player, page,
-                            saved != null ? saved : messages.get().text("dialog.status.unchanged")))));
+                            saved != null ? groupSaved(page, fields, saved)
+                                    : messages.get().text("dialog.status.unchanged")))));
         }
         if (!previews.isEmpty()) buttons.add(emotesButton(player, page, fields, previews.get(0), pickMode));
         if (!sounds.isEmpty()) buttons.add(soundButton(player, page, fields, sounds.get(0)));
@@ -1496,7 +1542,7 @@ public final class Dialogs implements Listener {
 
     private ActionButton selectControl(Player player, Page page, int width) {
         int count = selected(player).size();
-        if (!selecting.contains(player.getUniqueId())) {
+        if (!selecting.contains(player.getUniqueId()) && count == 0) {
             return button(player, label("select"), width, tip("button.select", "count", String.valueOf(count)),
                     response -> {
                         selecting.add(player.getUniqueId());
@@ -1656,9 +1702,10 @@ public final class Dialogs implements Listener {
     private void choices(String id, Component label, Together.Common common, List<String> values,
                          UnaryOperator<String> namer, List<Field> fields, List<DialogInput> inputs) {
         if (values.isEmpty()) return;
-        String stored = option(common.value());
+        String stored = String.valueOf(common.value());
         String current = common.mixed() ? GroupChoice.MIXED : values.stream()
-                .filter(value -> value.equalsIgnoreCase(stored)).findFirst().orElse(values.get(0));
+                .filter(value -> value.equalsIgnoreCase(stored) || value.equalsIgnoreCase(option(common.value())))
+                .findFirst().orElse(values.get(0));
         List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
         if (common.mixed()) {
             entries.add(SingleOptionDialogInput.OptionEntry.create(GroupChoice.MIXED,

@@ -188,6 +188,10 @@ public final class Settings {
         return text("editor.highlight.color", "aqua").toLowerCase(Locale.ROOT);
     }
 
+    public String selectionColor() {
+        return text("editor.highlight.selection-color", "yellow").toLowerCase(Locale.ROOT);
+    }
+
     public boolean editorLabels() {
         return flag("editor.labels.enabled", true);
     }
