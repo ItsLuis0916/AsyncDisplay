@@ -74,7 +74,8 @@ public interface Display {
 
     /**
      * Gives a hologram without click reactions a hit box, so {@code ObjectClickEvent} fires for it.
-     * NPCs and models are clickable anyway. Runtime only, never saved.
+     * NPCs and models are clickable anyway; on them it makes attached labels count as a click on the carrier.
+     * Runtime only, never saved.
      */
     Display clickable(boolean clickable);
 

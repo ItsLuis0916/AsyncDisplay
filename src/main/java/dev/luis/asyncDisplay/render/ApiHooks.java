@@ -48,6 +48,10 @@ public final class ApiHooks {
         return CLICKABLE.contains(name);
     }
 
+    public static boolean carries(String carrier, boolean temporary) {
+        return temporary || clickable(carrier);
+    }
+
     public static void clickable(String name, boolean on) {
         if (on) CLICKABLE.add(name);
         else CLICKABLE.remove(name);

@@ -356,7 +356,8 @@ public final class HologramEngine implements Stage {
 
     private boolean carrierClicks(String name) {
         String carrier = carrier(name);
-        return carrier != null && (npcs.clickable(carrier) || models.clickable(carrier));
+        return carrier != null && (npcs.clickable(carrier) || models.clickable(carrier)
+                || ApiHooks.carries(carrier, store.temporary(carrier)));
     }
 
     @Override

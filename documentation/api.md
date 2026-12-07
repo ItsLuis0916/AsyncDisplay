@@ -104,10 +104,12 @@ when the object is deleted.
 | Method | Effect |
 |---|---|
 | `display.viewers(uuids)` | Only these players see the object; `null` shows it to everyone again |
-| `display.clickable(true)` | Gives a hologram a hit box so `ObjectClickEvent` fires for it; NPCs and models are clickable anyway |
+| `display.clickable(true)` | Gives a hologram a hit box so `ObjectClickEvent` fires for it; NPCs and models are clickable anyway, and on them it lets attached labels count as a click on the carrier |
 | `display.watch(near, look)` | Turns on `ObjectNearEvent` within `near` blocks and `ObjectLookEvent` within `look` blocks; `0` turns one off |
 
-A hologram attached to an NPC is hidden from everyone the NPC is hidden from.
+A hologram attached to an NPC is hidden from everyone the NPC is hidden from. A label on a temporary NPC or model
+always counts as a click on its carrier; on a saved one it does when the carrier has click reactions or after
+`clickable(true)` on the carrier.
 
 ### Errors
 
