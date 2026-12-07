@@ -32,6 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 
 public final class ImageMaps {
@@ -75,16 +76,37 @@ public final class ImageMaps {
         return thread;
     });
     private final BiConsumer<String, Failure> failed;
+    private final Map<String, Retry> failures = new ConcurrentHashMap<>();
+    private final long retryMillis;
+    private final LongSupplier clock;
+
+    private record Retry(int attempts, long at) {
+    }
 
     public ImageMaps(Path folder, ConfigurationSection config, BiConsumer<String, Failure> failed) {
+        this(folder, config, failed, System::currentTimeMillis);
+    }
+
+    ImageMaps(Path folder, ConfigurationSection config, BiConsumer<String, Failure> failed, LongSupplier clock) {
         this.folder = folder;
         this.failed = failed;
+        this.clock = clock;
+        this.retryMillis = Math.max(0L, config.getLong("images.retry-seconds", 60L)) * 1000L;
         this.maxBlocks = Math.max(1, config.getInt("images.max-blocks", 8));
         this.maxSide = Math.max(128, config.getInt("images.max-source-pixels", 4096));
         this.maxBytes = Math.max(1L, config.getLong("images.max-download-kb", 4096L)) * 1024L;
         this.urls = config.getBoolean("images.allow-urls", true);
         this.timeout = Duration.ofSeconds(Math.max(1L, config.getLong("images.download-timeout-seconds", 10L)));
         this.nextId = new AtomicInteger(config.getInt("images.map-id-start", 1_000_000_000));
+    }
+
+    public boolean due(ImageSpec wanted) {
+        Retry retry = failures.get(wanted.limit(maxBlocks).key());
+        return retry != null && retryMillis > 0L && clock.getAsLong() - retry.at() >= wait(retry.attempts(), retryMillis);
+    }
+
+    static long wait(int attempts, long base) {
+        return base << Math.min(Math.max(0, attempts - 1), 5);
     }
 
     public int maxBlocks() {
@@ -111,8 +133,15 @@ public final class ImageMaps {
         return cache.computeIfAbsent(spec.key(), key -> {
             CompletableFuture<Tiles> future = CompletableFuture.supplyAsync(() -> build(spec), worker);
             future.whenComplete((tiles, error) -> {
-                if (error == null) return;
+                if (error == null) {
+                    failures.remove(key);
+                    return;
+                }
                 cache.remove(key, future);
+                Retry before = failures.get(key);
+                int attempts = before == null ? 1 : before.attempts() + 1;
+                failures.put(key, new Retry(attempts, clock.getAsLong()));
+                if (attempts > 1) return;
                 Throwable cause = error.getCause() == null ? error : error.getCause();
                 failed.accept(object, cause instanceof Failure failure ? failure
                         : new Failure("image.unreadable", String.valueOf(cause.getMessage())));

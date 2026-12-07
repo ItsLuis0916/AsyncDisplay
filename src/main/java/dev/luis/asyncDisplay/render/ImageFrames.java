@@ -66,6 +66,10 @@ final class ImageFrames {
         this.counter = counter;
     }
 
+    boolean failed() {
+        return content.isCompletedExceptionally();
+    }
+
     int tileCount() {
         return ids.length;
     }

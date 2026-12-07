@@ -54,6 +54,7 @@ images:
   download-timeout-seconds: 10
   allow-urls: true
   map-id-start: 1000000000
+  retry-seconds: 60
 
 copy:
   parts:

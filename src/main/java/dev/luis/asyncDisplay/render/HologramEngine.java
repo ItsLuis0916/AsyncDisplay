@@ -888,6 +888,13 @@ public final class HologramEngine implements Stage {
             entry.target = target(entry, position, world, style);
         }
         if (spec.content() == HologramSpec.Content.IMAGE) {
+            if (rangeTick && entry.image != null && entry.image.failed() && images.due(spec.image())) {
+                Live admitted = entry;
+                entry.image.remove();
+                entry.image = new ImageFrames(name, images.load(name, spec.image()), images, targets,
+                        uuid -> budget.allows(uuid, admitted.key), spec.bedrockVisible());
+                entry.image.counter(packets);
+            }
             if (entry.image != null) entry.image.sync(snapshot, check, position, world, style);
             entry.dirty = false;
             return;

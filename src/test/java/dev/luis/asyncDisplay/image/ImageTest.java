@@ -13,6 +13,7 @@ import java.util.concurrent.CompletionException;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -158,6 +159,30 @@ class ImageTest {
                     () -> maps.load("c", spec("../red.png", 1, 1)).join());
             assertEquals("image.missing", ((ImageMaps.Failure) outside.getCause()).key());
             assertTrue(maps.mark(java.util.UUID.randomUUID(), 5));
+        } finally {
+            maps.shutdown();
+        }
+    }
+
+    @Test
+    void aFailedImageIsTriedAgainLaterAndWarnsOnce() {
+        long[] now = {1_000L};
+        List<String> warned = new java.util.ArrayList<>();
+        ImageMaps maps = new ImageMaps(folder, new YamlConfiguration(), (name, failure) -> warned.add(name),
+                () -> now[0]);
+        try {
+            ImageSpec missing = spec("later.png", 1, 1);
+            assertThrows(CompletionException.class, () -> maps.load("a", missing).join());
+            assertFalse(maps.due(missing));
+            now[0] += 60_000L;
+            assertTrue(maps.due(missing));
+            assertThrows(CompletionException.class, () -> maps.load("a", missing).join());
+            now[0] += 60_000L;
+            assertFalse(maps.due(missing));
+            now[0] += 60_000L;
+            assertTrue(maps.due(missing));
+            assertEquals(List.of("a"), warned);
+            assertEquals(60_000L << 5, ImageMaps.wait(40, 60_000L));
         } finally {
             maps.shutdown();
         }
