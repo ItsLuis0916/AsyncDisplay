@@ -9,6 +9,7 @@ import java.util.concurrent.TimeoutException;
 import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
@@ -120,13 +121,30 @@ public final class ObjectService {
                 messages.get().send(sender, "invalid.index", "key", rejected.getMessage());
                 return ObjectStore.Result.REJECTED;
             }
-            ValueCheck.Problem problem = check.get().check(object.config(), config);
+            YamlConfiguration before = object.config();
+            String adopted = Groups.adopted(before, config, store::get);
+            if (adopted != null) Groups.set(config, adopted);
+            ValueCheck.Problem problem = check.get().check(before, config);
             if (problem != null) {
                 messages.get().send(sender, problem.message(),
                         "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
                 return ObjectStore.Result.REJECTED;
             }
-            ObjectStore.Result result = store.put(object.name(), config.saveToString());
+            Map<String, String> contents = new LinkedHashMap<>();
+            contents.put(object.name(), config.saveToString());
+            String group = Groups.of(config);
+            if (!group.equals(Groups.of(before))) {
+                for (String follower : Groups.followers(store.all(), object.name())) {
+                    DisplayObject other = store.get(follower);
+                    if (other == null || store.broken(follower)) continue;
+                    YamlConfiguration moved = other.config();
+                    if (Groups.of(moved).equals(group)) continue;
+                    Groups.set(moved, group);
+                    contents.put(follower, moved.saveToString());
+                }
+            }
+            ObjectStore.Result result = contents.size() == 1
+                    ? store.put(object.name(), contents.get(object.name())) : store.putAll(contents);
             if (result == ObjectStore.Result.OK && object.type() == ObjectType.NPC) {
                 emoteHint(sender, object.name(), object.config(), config);
             }
@@ -473,7 +491,9 @@ public final class ObjectService {
                 return ObjectStore.Result.OK;
             }
             if (undone.result() != ObjectStore.Result.OK) report(sender, undone.result(), undone.name());
-            else if (undone.kind() == ObjectStore.Kind.IMPORT) reportImport(sender, undone);
+            else if (undone.kind() == ObjectStore.Kind.IMPORT || undone.kind() == ObjectStore.Kind.GROUP) {
+                reportImport(sender, undone);
+            }
             else messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
                         "name", undone.name());
             return ObjectStore.Result.OK;
@@ -488,9 +508,10 @@ public final class ObjectService {
                 messages.get().send(sender, "redo.empty");
             } else if (redone.result() != ObjectStore.Result.OK) {
                 report(sender, redone.result(), redone.name());
-            } else if (redone.kind() == ObjectStore.Kind.IMPORT) {
+            } else if (redone.kind() == ObjectStore.Kind.IMPORT || redone.kind() == ObjectStore.Kind.GROUP) {
                 redone.kept().forEach(name -> messages.get().send(sender, "redo.kept", "name", name));
-                messages.get().send(sender, "redo.import", "count", String.valueOf(redone.removed().size()));
+                messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
+                        "count", String.valueOf(redone.removed().size()));
             } else {
                 messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
                         "name", redone.name());
@@ -503,7 +524,8 @@ public final class ObjectService {
         undone.kept().forEach(name -> messages.get().send(sender, "undo.kept", "name", name));
         int shown = Math.min(undone.removed().size(), plugin.getConfig().getInt("import.chat-lines", 15));
         String names = String.join(", ", undone.removed().subList(0, shown));
-        messages.get().send(sender, "undo.import", "count", String.valueOf(undone.removed().size()),
+        messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
+                "count", String.valueOf(undone.removed().size()),
                 "names", shown < undone.removed().size() ? names + ", …" : names);
     }
 
