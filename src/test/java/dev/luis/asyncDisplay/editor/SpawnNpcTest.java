@@ -63,8 +63,8 @@ class SpawnNpcTest {
         assertEquals(-59.0D + 2.05D, hologram.getDouble("position.y"), 1.0E-9D);
         List<String> text = hologram.getStringList("text");
         assertEquals("<#FCD80E>⚐ <b>SHOP</b> ⚐", text.get(0));
-        assertEquals("<gray><i>{{Server NPC}}</i>", text.get(1));
-        assertTrue(text.get(6).contains("/shop"));
+        assertTrue(text.stream().noneMatch(line -> line.contains("Server NPC")));
+        assertTrue(text.get(5).contains("/shop"));
     }
 
     @Test

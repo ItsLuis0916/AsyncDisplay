@@ -96,7 +96,7 @@ public final class HologramEngine implements Stage {
     private record ClickArea(double halfWidth, double bottom, double top) {
     }
 
-    private record HintSource(DisplayObject source, LookHint.Spec spec) {
+    private record HintSource(DisplayObject source, LookHint.Spec spec, String kind) {
     }
 
     private static final String BEDROCK_SUFFIX = "~b";
@@ -360,7 +360,9 @@ public final class HologramEngine implements Stage {
         LookHint.Spec spec = LookHint.Spec.pick(hintSpec(name, seen), carrier == null ? null : hintSpec(carrier, seen));
         if (spec == null || !spec.enabled()) return;
         double reach = Math.max(life.swingReach(name), carrier == null ? 0.0D : life.swingReach(carrier));
-        sink.add(new LookHint.Spot(name, spec.text(), reach));
+        String kind = hintKind(name);
+        if (kind.equals(LookHint.STANDARD_KIND) && carrier != null) kind = hintKind(carrier);
+        sink.add(new LookHint.Spot(name, spec.text(), reach, kind));
     }
 
     private LookHint.Spec hintSpec(String name, Set<String> seen) {
@@ -370,8 +372,13 @@ public final class HologramEngine implements Stage {
         HintSource cached = hintSpecs.get(name);
         if (cached != null && cached.source() == object) return cached.spec();
         LookHint.Spec spec = LookHint.Spec.read(object);
-        hintSpecs.put(name, new HintSource(object, spec));
+        hintSpecs.put(name, new HintSource(object, spec, LookHint.kind(List.of(object))));
         return spec;
+    }
+
+    private String hintKind(String name) {
+        HintSource cached = hintSpecs.get(name);
+        return cached == null ? LookHint.STANDARD_KIND : cached.kind();
     }
 
     public boolean aims(boolean leftClick) {

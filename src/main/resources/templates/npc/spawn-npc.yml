@@ -43,13 +43,12 @@ symbols: [ "⚑", "★", "◆", "✉", "⌂", "🗡", "🛡", "⚡", "🔥", "�
 hint: "<#fff874>▼ <b><u>CLICK</b> below ▼"
 action:
   command: "<{color}>⏵ <white>Command: <{color}><u>/{command}</u>"
-  message: "<{color}>⏵ <white>Click for more"
+  message: "<{color}>⏵ <white>Click: a message in your chat"
 hologram:
   type: HOLOGRAM
   content: TEXT
   text:
     - "<{color}>{symbol} <b>{title}</b> {symbol}"
-    - "<gray><i>{{Server NPC}}</i>"
     - "<white>"
     - "<white>{line1}"
     - "<white>{line2}"

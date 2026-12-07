@@ -284,7 +284,8 @@ public final class Packs {
             if (then != null) then.accept(ObjectStore.Result.REJECTED);
             return;
         }
-        Position target = Position.of(player.getLocation());
+        Position target = PackFile.ahead(Position.of(player.getLocation()),
+                plugin.getConfig().getDouble("packs.place-distance", 3.0D));
         float facing = player.getLocation().getYaw();
         service.apply(player, () -> place(player, file, target, original ? null : facing), then);
     }

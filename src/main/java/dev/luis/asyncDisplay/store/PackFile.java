@@ -371,4 +371,10 @@ public final class PackFile {
         if (before == null) Files.deleteIfExists(file);
         else Files.writeString(file, before, StandardCharsets.UTF_8);
     }
+
+    public static Position ahead(Position at, double distance) {
+        double yaw = Math.toRadians(at.yaw());
+        return new Position(at.world(), at.x() - Math.sin(yaw) * distance, at.y(), at.z() + Math.cos(yaw) * distance,
+                at.yaw(), at.pitch());
+    }
 }

@@ -475,7 +475,7 @@ defaults:
 
 ## packs
 
-See [Packs](packs.md#settings): `folder`, `max-bytes`, `max-file-bytes`, `max-files`, `turn-step`.
+See [Packs](packs.md#settings): `folder`, `max-bytes`, `max-file-bytes`, `max-files`, `turn-step`, `place-distance`.
 
 ## import
 

@@ -259,7 +259,7 @@ intros:
   spawn:
     - "<gray>A spawn NPC with a hologram above it, in one step."
     - "<gray>Looking makes it glow, pop and ring, coming near plays the emote, a click runs the command or sends the message."
-    - "<gray>The hologram shows: the title, a Server NPC line, your two lines, the command and a click hint. The two switches drop the last two."
+    - "<gray>The hologram shows: the title, your two lines, the command and a click hint. The two switches drop the last two."
   deletetemplate:
     - "<gray>Your own templates. Deleted ones go to the trash folder."
   create:

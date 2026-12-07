@@ -37,7 +37,32 @@ public final class LookHint {
         }
     }
 
-    public record Spot(String name, String text, double reach) {
+    public record Spot(String name, String text, double reach, String kind) {
+
+        public Spot(String name, String text, double reach) {
+            this(name, text, reach, STANDARD_KIND);
+        }
+    }
+
+    public static final String STANDARD_KIND = "standard";
+
+    public static String kind(List<DisplayObject> clicked) {
+        boolean pages = false;
+        boolean talks = false;
+        for (DisplayObject object : clicked) {
+            if (object == null) continue;
+            if (object.yaml().contains("pages:") || object.yaml().contains("interactive:")) pages = true;
+            for (Map<?, ?> reaction : object.config().getMapList("reactions")) {
+                String trigger = String.valueOf(reaction.get("trigger")).toUpperCase(java.util.Locale.ROOT);
+                if (!trigger.contains("CLICK")) continue;
+                String effect = String.valueOf(reaction.get("effect")).toUpperCase(java.util.Locale.ROOT);
+                if (effect.equals("COMMAND") || effect.equals("CONSOLE") || effect.equals("SERVER")) {
+                    return STANDARD_KIND;
+                }
+                if (effect.equals("MESSAGE")) talks = true;
+            }
+        }
+        return talks ? "talk" : pages ? "page" : STANDARD_KIND;
     }
 
     record Shown(String key, long at) {

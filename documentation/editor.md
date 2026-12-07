@@ -196,8 +196,8 @@ names from `gui/symbols.yml`, or none), two hologram lines, what a click does (a
 (`viewer` = every player sees their own) and the emote when someone comes near. A name typed in the create dialog is
 carried over. **Create** sits in the footer next to **Back**, so it is reached without scrolling.
 
-The dialog says what the hologram shows: the title, a *Server NPC* line, your two lines, the command (or *Click for
-more*) and a click hint. **Hologram: show the command** and **Hologram: show the click hint** drop those rows; the
+The dialog says what the hologram shows: the title, your two lines, the command (or *Click: a message in your
+chat* when a click sends a message) and a click hint. **Hologram: show the command** and **Hologram: show the click hint** drop those rows; the
 empty row in front of a dropped row goes with it. Looking makes it glow in the
 colour, pop and ring, a click runs the command or sends the message with a sound. The objects are called `npc_<name>` and
 `hologram_<name>` and are created as one undo step.

@@ -423,8 +423,8 @@ dialog:
     more: "{names} and {count} more"
   group:
     open: "<white>▼ {group} <gray>({count})"
-    open-part: "<white>▼ {group} <gray>({count} of {total})"
-    closed-part: "<white>▶ {group} <gray>({count} of {total})"
+    open-part: "<white>▼ {group} <gray>({count} shown here, {total} in the group)"
+    closed-part: "<white>▶ {group} <gray>({count} shown here, {total} in the group)"
     closed: "<white>▶ {group} <gray>({count})"
     favorites: "Favourites"
     none: "No group"
@@ -531,7 +531,7 @@ dialog:
     own: "Own colour: a name or a hex code like #00BFFC"
     symbol: "Symbol next to the title"
     symbol-none: "No symbol"
-    showcommand: "Hologram: show the command (or Click for more)"
+    showcommand: "Hologram: show the command (or the message hint)"
     showhint: "Hologram: show the click hint at the bottom"
     line1: "Hologram line 1"
     line2: "Hologram line 2"
@@ -578,6 +578,7 @@ dialog:
     none: "<white>This NPC is not shown near you, so the preview cannot play. Use still works."
     used: "<white>Emote set to {emote}. Not saved yet."
     kept: "<white>{emote} is already saved here."
+    saved: "<white>{emote} is saved."
     nothing: "nothing"
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
@@ -1132,6 +1133,8 @@ import:
 
 look-hint:
   standard: "<white>Right click to open"
+  page: "<white>Right click: next page"
+  talk: "<white>Right click to talk"
 
 countdown:
   days: "d"

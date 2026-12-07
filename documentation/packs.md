@@ -29,7 +29,8 @@ link. All objects of a pack have to be in the same world.
 
 ## Placing a pack
 
-`/display pack import <file> [here|original]` places the pack with its centre where you stand.
+`/display pack import <file> [here|original]` places the pack with its centre `packs.place-distance` (3) blocks in front
+of you, so nothing lands inside you.
 
 - `here` (the default) turns the whole pack with your view, in steps of `packs.turn-step` (90°): what faced the person
   who saved it now faces the way you look.
@@ -78,3 +79,4 @@ with its own MineSkin key.
 | `packs.max-file-bytes` | `8388608` | Largest single file inside a pack |
 | `packs.max-files` | `2000` | Most entries in a pack |
 | `packs.turn-step` | `90` | `here` turns in these steps; `0` turns by your exact view |
+| `packs.place-distance` | `3.0` | How far in front of you the centre of the pack lands |

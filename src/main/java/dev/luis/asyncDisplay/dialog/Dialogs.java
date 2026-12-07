@@ -18,6 +18,7 @@ import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.sound.SoundCue;
+import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.life.GlowColors;
 import dev.luis.asyncDisplay.editor.SpawnNpc;
 import dev.luis.asyncDisplay.animation.SlidePreset;
@@ -704,7 +705,7 @@ public final class Dialogs implements Listener {
         String id = group.equals(ObjectList.FAVORITES) ? "favorites" : group.isEmpty() ? "none" : "named";
         String count = String.valueOf(row.count());
         String text = (row.open() ? "dialog.group.open" : "dialog.group.closed") + (total > row.count() ? "-part" : "");
-        Component label = messages.get().text(text, "group", StateLine.escape(groupLabel(group)), "count", count,
+        Component label = messages.get().text(text, "group", groupLabel(group), "count", count,
                 "total", String.valueOf(total));
         Component tooltip = tip("group." + (row.open() ? "open" : "closed"), "group", groupLabel(group),
                 "count", count);
@@ -719,9 +720,10 @@ public final class Dialogs implements Listener {
     private String groupLabel(String group) {
         if (group.equals(ObjectList.FAVORITES)) return messages.get().raw("dialog.group.favorites");
         if (group.isEmpty()) return messages.get().raw("dialog.group.none");
-        if (groups == null || groups.rule(group).plain()) return group;
+        String name = StateLine.escape(group);
+        if (groups == null || groups.rule(group).plain()) return name;
         return Messages.fill(messages.get().raw(groups.hidden(group) ? "dialog.group.hidden" : "dialog.group.timed"),
-                "group", group);
+                "group", name);
     }
 
     private void showGroupVisible(Player player, Page page, Component status) {
@@ -1127,11 +1129,31 @@ public final class Dialogs implements Listener {
     }
 
     static void showCountdown(YamlConfiguration config, String token) {
-        List<String> lines = new ArrayList<>(config.isList("text") ? config.getStringList("text")
-                : config.getString("text", "").isEmpty() ? List.of() : List.of(config.getString("text")));
-        if (lines.stream().anyMatch(line -> line.contains(token))) return;
-        lines.add(token);
-        config.set("text", lines);
+        List<?> pages = config.getList(Pages.KEY);
+        if (pages != null && !pages.isEmpty()) {
+            if (String.valueOf(pages).contains(token)) return;
+            List<Object> changed = new ArrayList<>(pages);
+            Object first = changed.get(0);
+            if (first instanceof Map<?, ?> map) {
+                Map<Object, Object> page = new LinkedHashMap<>(map);
+                page.put("text", withToken(page.get("text"), token));
+                changed.set(0, page);
+            } else {
+                changed.set(0, withToken(first, token));
+            }
+            config.set(Pages.KEY, changed);
+            return;
+        }
+        List<String> lines = withToken(config.isList("text") ? config.getList("text") : config.getString("text"), token);
+        if (!lines.equals(config.getStringList("text"))) config.set("text", lines);
+    }
+
+    private static List<String> withToken(Object raw, String token) {
+        List<String> lines = new ArrayList<>();
+        if (raw instanceof List<?> list) list.forEach(line -> lines.add(String.valueOf(line)));
+        else if (raw != null && !String.valueOf(raw).isEmpty()) lines.add(String.valueOf(raw));
+        if (lines.stream().noneMatch(line -> line.contains(token))) lines.add(token);
+        return lines;
     }
 
     private Map<?, ?> standard(Map<?, ?> spec, String trigger) {
@@ -1807,7 +1829,7 @@ public final class Dialogs implements Listener {
         boolean all = names.stream().allMatch(name -> selection.contains(player.getUniqueId(), name));
         long chosen = names.stream().filter(name -> selection.contains(player.getUniqueId(), name)).count();
         Component label = messages.get().text(all ? "dialog.selection.group-all" : "dialog.selection.group-some",
-                "group", StateLine.escape(groupLabel(row.group())), "count", String.valueOf(names.size()),
+                "group", groupLabel(row.group()), "count", String.valueOf(names.size()),
                 "chosen", String.valueOf(chosen));
         return button(player, label, width, tip(all ? "selection.unselectgroup" : "selection.selectgroup",
                 "group", groupLabel(row.group()), "count", String.valueOf(names.size())), response -> {
@@ -2530,12 +2552,24 @@ public final class Dialogs implements Listener {
             render(player, back);
             return;
         }
-        drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), emote.key());
+        String shown = StateLine.escape(labels().emote(emote));
         DisplayObject object = service.store().get(page.object());
         Object stored = object == null ? null : YamlPaths.get(object.config(), pick.path());
-        boolean saved = stored != null && emote.equals(Emote.parse(String.valueOf(stored)));
-        render(player, back, messages.get().text(saved ? "dialog.preview.kept" : "dialog.preview.used", "emote",
-                StateLine.escape(labels().emote(emote))));
+        if (stored != null && emote.equals(Emote.parse(String.valueOf(stored)))) {
+            render(player, back, messages.get().text("dialog.preview.kept", "emote", shown));
+            return;
+        }
+        if (stored != null) {
+            change(player, back, config -> YamlPaths.set(config, pick.path(), emote.key()), (result, status) -> {
+                Map<String, Object> draft = drafts.get(player.getUniqueId());
+                if (draft != null) draft.remove(pick.path());
+                render(player, back, result == ObjectStore.Result.OK
+                        ? messages.get().text("dialog.preview.saved", "emote", shown) : status);
+            });
+            return;
+        }
+        drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), emote.key());
+        render(player, back, messages.get().text("dialog.preview.used", "emote", shown));
     }
 
     private ActionButton linesButton(Player player, Page page, List<Field> fields, LineSpec sheet, boolean single) {

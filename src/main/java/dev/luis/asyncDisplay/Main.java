@@ -462,7 +462,9 @@ public final class Main extends JavaPlugin implements Listener {
     private void hint(Player player, Viewer seen) {
         LookHint.Spot spot = !settings.lookHint() || editor.active(player.getUniqueId()) ? null
                 : engine.hinted(seen.eye(), playerReach(player), seen.sight());
-        lookHint.show(player, spot, messages.raw("look-hint.standard"), settings.lookHintRefreshMillis());
+        String kind = spot == null ? LookHint.STANDARD_KIND : spot.kind();
+        String standard = messages.yaml().getString("look-hint." + kind, messages.raw("look-hint.standard"));
+        lookHint.show(player, spot, standard, settings.lookHintRefreshMillis());
     }
 
     private double playerReach(Player player) {

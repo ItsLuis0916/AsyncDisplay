@@ -362,7 +362,7 @@ public final class DisplayCommand implements TabExecutor {
             double distance = ObjectList.distance(object, viewer);
             plugin.messages().send(sender, Double.isFinite(distance) ? "list.near" : "list.entry",
                     "name", object.name(),
-                    "type", object.type().name().toLowerCase(Locale.ROOT),
+                    "type", typeLabel(object),
                     "distance", String.valueOf(Math.round(distance)),
                     "world", at.world(),
                     "x", String.valueOf(Math.round(at.x())),
@@ -594,6 +594,13 @@ public final class DisplayCommand implements TabExecutor {
             }
             default -> messages.send(sender, "help-pack");
         }
+    }
+
+    private String typeLabel(DisplayObject object) {
+        String kind = (object.type() == ObjectType.HOLOGRAM ? object.config().getString("content", "TEXT")
+                : object.type().name()).toLowerCase(Locale.ROOT);
+        return plugin.messages().yaml().getString("dialog.content." + kind,
+                plugin.messages().yaml().getString("type." + kind, kind));
     }
 
     private void group(CommandSender sender, String name, String[] args) {

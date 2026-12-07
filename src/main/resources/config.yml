@@ -747,6 +747,7 @@ packs:
   max-file-bytes: 8388608
   max-files: 2000
   turn-step: 90
+  place-distance: 3.0
 
 import:
   folders:
