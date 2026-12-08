@@ -677,7 +677,8 @@ emote-page:
   empty: "<gray>no emote"
   hint: "<gray>» <white>{emote} <gray>(Emotes)"
   slots:
-    standing: { label: "Standing" }
+    standing: { label: "Standing", path: rig.idle, rig: true, mode: CLIP, clear: none }
+    every: { label: "Every few seconds", path: emote.idle, mode: IDLE }
     near: { label: "When someone comes near", triggers: [ NEAR ], add: NEAR }
     look: { label: "When looked at", triggers: [ LOOK ], add: LOOK }
     click: { label: "On click", triggers: [ CLICK, RIGHT_CLICK, LEFT_CLICK ], add: CLICK }
@@ -913,7 +914,7 @@ screens:
     state:
       - "<gray>Click a moment to pick its emote. Click an emote there to see it, only you see it"
     fields:
-      - { key: emote.idle-seconds, type: int, label: "Standing emote every (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds, unrigged: true }
+      - { key: emote.idle-seconds, type: int, label: "Every few seconds: how often (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"

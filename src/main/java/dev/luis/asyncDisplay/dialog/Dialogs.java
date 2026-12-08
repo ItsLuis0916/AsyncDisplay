@@ -851,7 +851,6 @@ public final class Dialogs implements Listener {
             if (!FieldFilter.fits(spec, trigger, effect, target, kind, clickAction)) continue;
             if (!FieldFilter.shows(spec, kind(object).toUpperCase(Locale.ROOT))) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
-            if (Boolean.TRUE.equals(spec.get("unrigged")) && rigged(object)) continue;
             int before = fields.size();
             input(object, config, page, standard(spec, trigger), "f" + fields.size(), fields, inputs, draft);
             if (EMOTE_PREVIEW.equals(spec.get("preview")) && fields.size() > before) {
@@ -979,9 +978,10 @@ public final class Dialogs implements Listener {
         boolean rig = rigged(object);
         Page emotes = Page.push(page, new Page(page.object(), EMOTES_FORM, "", false, 0, null));
         for (EmotesPage.Slot slot : EmotesPage.slots(layout)) {
-            String at = slot.standing() ? Trigger.IDLE.name() : slot.add();
+            if (!slot.shows(rig)) continue;
+            String at = slot.keyed() ? Trigger.IDLE.name() : slot.add();
             if (ReactionsPage.of(sections, at) != section) continue;
-            String current = EmotesPage.current(object.config(), slot, rig, rigIdle(), layout.getString("none", "none"));
+            String current = EmotesPage.current(object.config(), slot, rigIdle(), layout.getString("none", "none"));
             if (current.isEmpty()) continue;
             Emote emote = Emote.parse(current);
             String shown = emote == null ? current : labels().emote(emote);
@@ -998,19 +998,23 @@ public final class Dialogs implements Listener {
         String none = layout.getString("none", "none");
         int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
         for (EmotesPage.Slot slot : EmotesPage.slots(layout)) {
-            String current = EmotesPage.current(config, slot, rig, rigIdle(), none);
+            if (!slot.shows(rig)) continue;
+            String current = EmotesPage.current(config, slot, rigIdle(), none);
             Emote emote = Emote.parse(current);
             String shown = current.isEmpty() ? TextFormat.plain(layout.getString("empty", ""))
                     : emote == null ? current : labels().emote(emote);
             Component label = TextFormat.parse(Messages.fill(layout.getString("slot", "{slot}: {emote}"),
                     "slot", StateLine.escape(slot.label()), "emote", current.isEmpty()
                             ? layout.getString("empty", "") : StateLine.escape(shown)));
-            EmotePicker.Mode mode = !slot.standing() ? EmotePicker.Mode.REACTION
-                    : rig ? EmotePicker.Mode.CLIP : EmotePicker.Mode.IDLE;
-            buttons.add(button(player, iconed("trigger." + (slot.standing() ? Trigger.IDLE.name() : slot.add()), label),
+            EmotePicker.Mode mode = EmotePicker.Mode.REACTION;
+            for (EmotePicker.Mode each : EmotePicker.Mode.values()) {
+                if (each.name().equalsIgnoreCase(slot.mode())) mode = each;
+            }
+            EmotePicker.Mode picked = mode;
+            buttons.add(button(player, iconed("trigger." + (slot.keyed() ? Trigger.IDLE.name() : slot.add()), label),
                     width, tip("emoteslot", "slot", slot.label(), "emote", shown),
                     view -> edit(player, page, fields, view, null,
-                            saved -> openEmotes(player, page, EmotesPage.path(slot), mode, current))));
+                            saved -> openEmotes(player, page, EmotesPage.path(slot), picked, current))));
         }
     }
 
@@ -2209,9 +2213,7 @@ public final class Dialogs implements Listener {
 
     private void setSlot(Player player, Page back, DisplayObject object, EmotesPage.Slot slot, String emote,
                          Component done) {
-        boolean rig = rigged(object);
-        String none = emoteLayout().getString("none", "none");
-        change(player, back, config -> EmotesPage.apply(config, slot, rig, emote, none),
+        change(player, back, config -> EmotesPage.apply(config, slot, emote),
                 (result, status) -> render(player, back, result == ObjectStore.Result.OK ? done : status));
     }
 
