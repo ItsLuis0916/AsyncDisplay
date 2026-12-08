@@ -583,6 +583,8 @@ dialog:
   emotes:
     columns: 3
     button-width: 100
+    group-columns: 2
+    group-width: 200
   attach:
     targets: 12
     gap: 0.25

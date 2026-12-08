@@ -93,20 +93,15 @@ Lines with a condition are resolved per player like placeholders, so they refres
 
 ## Countdowns
 
-A text hologram can carry countdowns. In the editor: **Text** (or a page of **Pages**), **Insert countdown**. Fill in
-only **Until when** and the text after it, and pick the line:
-
-- `2026-12-24 18:00` counts down to that date,
-- `18:00` to the next 18:00 every day,
-- `friday 18:00` (or `fri`, `sa`, several days like `fri, sat 20:00`) to that time every week.
-
-The countdown lands right in that line (or a new line at the end) as a token like `%countdown_spawn_timer1%` (object
-name, then the countdown's key); the same token works in any other text. **Show the text after it for** (minutes, 1 by default) is how long a repeating countdown shows the end text
-before it counts to the next time; after a fixed date the end text stays. A countdown token whose countdown no longer
-exists shows nothing. To change or remove a countdown, open **Insert countdown** on the same text again: the countdowns
-already in it are listed on top (*Change: friday 20:00*). There you change **Until when** and the text after it, or
-**Remove countdown** takes it out of the text and deletes its settings. Hourly, every few minutes, placeholder targets and other looks are set in the
-file (keys below); existing countdowns keep working as they are.
+A text hologram can carry countdowns. In the editor: **Text** (or a page of **Pages**), **Countdowns**. The page lists
+the countdowns already in that text (*20:04 every day*, *Friday 20:00 every week*) and **New countdown**. In the form,
+**How often** switches between **Once** (date like `2026-12-24` and time), **Every day** (time) and **Every week**
+(day and time); then **Text when it ends** and, for repeating ones, **Show it for** (minutes, 1 by default). **Save**
+adds the countdown as a new line at the end of the text (as a token like `%countdown_spawn_timer1%`, which also works
+in any other text); on an existing one **Save** changes it and **Remove countdown** takes it out of the text. After a
+fixed date the end text stays. A token whose countdown no longer exists shows nothing. Hourly, every few minutes,
+placeholder targets and other looks are set in the file (keys below) and keep working; their form only changes the end
+text.
 
 ```yaml
 countdowns:
