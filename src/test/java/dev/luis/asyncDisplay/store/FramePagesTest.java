@@ -42,6 +42,22 @@ class FramePagesTest {
         return config;
     }
 
+    private static List<Frame> oldFrames(YamlConfiguration config) {
+        long fallback = config.getLong("animation.frame-duration-millis", 4000L);
+        List<Frame> frames = new java.util.ArrayList<>();
+        for (Object raw : config.getList("animation.frames")) {
+            Object text = raw instanceof java.util.Map<?, ?> map ? map.get("text") : raw;
+            List<String> lines = text instanceof List<?> list ? list.stream().map(String::valueOf).toList()
+                    : List.of(String.valueOf(text));
+            long millis = raw instanceof java.util.Map<?, ?> map && map.get("duration-millis") instanceof Number n
+                    ? n.longValue() : fallback;
+            String click = raw instanceof java.util.Map<?, ?> map && map.get("click-command") != null
+                    ? String.valueOf(map.get("click-command")) : null;
+            frames.add(new Frame(lines, millis, click));
+        }
+        return frames;
+    }
+
     private static AnimationSettings played(String name, String yaml) throws Exception {
         return HologramSpec.read(name, load(yaml), 48.0F).animation();
     }
@@ -57,18 +73,18 @@ class FramePagesTest {
             assertFalse(migrated.getBoolean(Pages.CLICK, true), name);
             assertFalse(Pages.read(migrated).click(), name);
 
-            AnimationSettings was = played(name, before);
+            List<Frame> was = oldFrames(load(before));
             AnimationSettings now = played(name, after);
-            assertEquals(was.frames().size(), now.frames().size(), name);
-            for (int i = 0; i < was.frames().size(); i++) {
-                Frame a = was.frames().get(i);
+            assertEquals(was.size(), now.frames().size(), name);
+            for (int i = 0; i < was.size(); i++) {
+                Frame a = was.get(i);
                 Frame b = now.frames().get(i);
                 assertEquals(a.lines(), b.lines(), name + " " + i);
                 assertEquals(a.durationMillis(), b.durationMillis(), name + " " + i);
                 assertEquals(a.clickCommand(), b.clickCommand(), name + " " + i);
             }
-            assertEquals(was.transition(), now.transition(), name);
-            assertEquals(was.isLoop(), now.isLoop(), name);
+            assertEquals(load(before).getString("animation.transition.type", "NONE"), now.transition().name(), name);
+            assertEquals(load(before).getBoolean("animation.loop", true), now.isLoop(), name);
             assertSame(after, OldKeys.migrate(after), name);
         }
     }

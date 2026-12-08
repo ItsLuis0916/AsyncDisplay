@@ -68,7 +68,7 @@ public record HologramSpec(Content content,
     }
 
     static AnimationSettings effectFrame(String name, AnimationSettings animation, List<String> text) {
-        if (text.isEmpty() || animation != null && (animation.hasFrames() || animation.interactive().hasPages())) {
+        if (text.isEmpty() || animation != null && animation.hasFrames()) {
             return animation;
         }
         boolean inline = text.stream().anyMatch(TextEffect::inline);
@@ -78,17 +78,12 @@ public record HologramSpec(Content content,
         return framed;
     }
 
-    public boolean paged() {
-        return content == Content.TEXT && animation != null && animation.isEnabled()
-                && animation.interactive().isEnabled() && animation.interactive().hasPages();
-    }
-
     public boolean framed() {
         return content == Content.TEXT && animation != null && animation.isEnabled() && animation.hasFrames();
     }
 
     public boolean animated() {
-        return framed() || paged();
+        return framed();
     }
 
     public boolean singleDisplay() {

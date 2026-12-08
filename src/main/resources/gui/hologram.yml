@@ -135,6 +135,7 @@ symbols:
     insertcountdown: "<sprite:items:item/clock_16>"
     removecountdown: "<sprite:items:item/clock_08>"
     newcountdown: "<sprite:items:item/clock_24>"
+    copyplaceholder: "<sprite:items:item/quartz>"
     hinttext: "<sprite:items:item/birch_sign>"
     hintoff: "<sprite:items:item/gray_dye>"
     recordpoints: "<sprite:items:item/blaze_rod>"
@@ -517,14 +518,17 @@ tooltips:
     hintoff:
       - "<gray>No text above the hotbar for this object"
       - "<gray>Remove it again on the Reactions page"
+    copyplaceholder:
+      - "<gray>Copies the placeholder, paste it into any text"
+      - "<white>{token}"
     newcountdown:
-      - "<gray>Adds a countdown to this text"
+      - "<gray>Adds a countdown, then copy its placeholder"
       - "<gray>Pick how often, then the time"
     howoften:
       - "<gray>Switches between once, every day and every week"
       - "<white>Now: <#00B0FF>{kind}"
     insertcountdown:
-      - "<gray>The countdowns in this text"
+      - "<gray>The countdowns of this object"
       - "<gray>Add a new one or change one"
     clearpoints:
       - "<gray>Removes the whole walk path"
@@ -703,7 +707,8 @@ emote-page:
 
 countdown-insert:
   prefix: timer
-  columns: 1
+  columns: 2
+  copy-width: 150
   form-columns: 3
   button-width: 200
   kind-default: 1
@@ -730,7 +735,7 @@ countdown-insert:
   stay-max: 60
   other: "<gray>When it counts to is set in the file"
   bad: "<#FF0000>Date or time is not clear: date like 2026-12-24, time like 18:00"
-  done: "<#55FF55>Countdown added and saved."
+  done: "<#55FF55>Countdown saved. Copy its placeholder from the chat or with Copy placeholder."
   changed: "<#55FF55>Countdown saved."
   removed: "<#55FF55>Countdown removed from the text."
   new: { format: SHORT }

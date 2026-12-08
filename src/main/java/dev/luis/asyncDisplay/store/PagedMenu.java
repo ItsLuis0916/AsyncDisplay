@@ -25,11 +25,16 @@ final class PagedMenu {
     }
 
     static boolean convert(YamlConfiguration config) {
+        if (!config.contains(INTERACTIVE)) return false;
+        ConfigurationSection pages = config.getConfigurationSection(PAGES);
         if (!"HOLOGRAM".equalsIgnoreCase(config.getString("type", "HOLOGRAM"))
                 || !"TEXT".equalsIgnoreCase(config.getString("content", "TEXT"))
-                || !config.getBoolean(INTERACTIVE + ".enabled", false)) return false;
-        ConfigurationSection pages = config.getConfigurationSection(PAGES);
-        if (pages == null || pages.getKeys(false).isEmpty()) return false;
+                || !config.getBoolean(INTERACTIVE + ".enabled", false)
+                || pages == null || pages.getKeys(false).isEmpty()) {
+            config.set(INTERACTIVE, null);
+            emptyAnimation(config);
+            return true;
+        }
 
         List<String> order = new ArrayList<>(pages.getKeys(false));
         Map<String, String> names = new LinkedHashMap<>();
@@ -62,11 +67,15 @@ final class PagedMenu {
         sound(config, INTERACTIVE + ".click.sound", MenuSpec.KEY + ".sounds.click", true);
         config.set(MenuSpec.KEY + ".pages", menuPages);
         config.set(INTERACTIVE, null);
+        emptyAnimation(config);
+        return true;
+    }
+
+    private static void emptyAnimation(YamlConfiguration config) {
         ConfigurationSection animation = config.getConfigurationSection("animation");
         if (animation != null && animation.getKeys(false).stream().allMatch(key -> key.equals("enabled"))) {
             config.set("animation", null);
         }
-        return true;
     }
 
     private static Map<String, Object> button(Object line, Map<String, String> names, String next, String previous) {

@@ -11,7 +11,7 @@ import java.util.Map;
 public final class YamlPaths {
 
     private static final String TEXT = "text";
-    private static final String KEYED = "animation.interactive.pages";
+    private static final java.util.Set<String> KEYED = java.util.Set.of("menu.pages", "animation.interactive.pages");
 
     public static final class Rejected extends IllegalArgumentException {
         public Rejected(String path) {
@@ -57,7 +57,7 @@ public final class YamlPaths {
             if (i > 0) prefix.append('.');
             prefix.append(parts[i]);
             Object current = root.get(prefix.toString());
-            boolean indexed = numbered(parts[i + 1]) && !prefix.toString().equals(KEYED);
+            boolean indexed = numbered(parts[i + 1]) && !KEYED.contains(prefix.toString());
             if (!(current instanceof List<?>) && !indexed) continue;
             if (current == null && value == null) return true;
             List<Object> list = asList(current);

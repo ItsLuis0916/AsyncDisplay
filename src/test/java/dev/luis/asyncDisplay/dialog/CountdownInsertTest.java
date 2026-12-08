@@ -12,6 +12,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CountdownInsertTest {
 
@@ -73,17 +74,17 @@ class CountdownInsertTest {
     }
 
     @Test
-    void tokensAreFoundInsertedAndRemoved() {
-        List<String> lines = List.of("Event %countdown_hall_timer1%", "%countdown_other_timer9% and %countdown_hall_x-2%",
-                "%countdown_hall_timer1%");
-        assertEquals(List.of("timer1", "x-2"), CountdownInsert.keys(lines, "%countdown_hall_" + CountdownInsert.KEY_MARK + "%"));
-        assertEquals(List.of("Event", "%countdown_other_timer9% and %countdown_hall_x-2%"),
-                CountdownInsert.strip(lines, "%countdown_hall_timer1%"));
-        assertEquals(List.of("Event", "", "%t%"), CountdownInsert.insert(List.of("Event", ""), -1, "%t%"));
-        assertEquals(List.of("Event %t%"), CountdownInsert.insert(List.of("Event"), 0, "%t%"));
+    void tokensAreRemovedAndOfferedForCopying() {
+        List<String> lines = List.of("Event %countdown_hall_timer1%", "%countdown_hall_timer1%", "Other");
+        assertEquals(List.of("Event", "Other"), CountdownInsert.strip(lines, "%countdown_hall_timer1%"));
         YamlConfiguration config = new YamlConfiguration();
         config.set("countdowns.timer1.target", "DAILY");
         assertEquals("timer2", CountdownInsert.key(config.getConfigurationSection("countdowns"), "timer"));
+        YamlConfiguration messages = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                CountdownInsertTest.class.getClassLoader().getResourceAsStream("messages.yml"), StandardCharsets.UTF_8));
+        String copy = messages.getString("countdown.copy");
+        assertTrue(copy.contains("<click:copy_to_clipboard:'{token}'>"), copy);
+        assertTrue(GUI.isString("symbols.button.copyplaceholder"));
     }
 
     @Test

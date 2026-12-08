@@ -53,7 +53,7 @@ public final class LookHint {
         boolean talks = false;
         for (DisplayObject object : clicked) {
             if (object == null) continue;
-            if (object.yaml().contains("pages:") || object.yaml().contains("interactive:")) pages = true;
+            if (object.yaml().contains("pages:")) pages = true;
             for (Map<?, ?> reaction : object.config().getMapList("reactions")) {
                 String trigger = String.valueOf(reaction.get("trigger")).toUpperCase(java.util.Locale.ROOT);
                 if (!trigger.contains("CLICK")) continue;
