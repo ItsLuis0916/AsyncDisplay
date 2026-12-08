@@ -820,7 +820,7 @@ dialog:
     addpoint: "Add waypoint here"
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
-    showcountdown: "Show in the text"
+    insertcountdown: "Insert countdown"
     recordpoints: "Record waypoints"
     center: "Center on block"
     editor: "Editor settings"

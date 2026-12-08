@@ -54,10 +54,6 @@ symbols:
     linetext: "<sprite:items:item/writable_book>"
     lineplace: "<sprite:items:item/compass_00>"
     linebox: "<sprite:items:item/shulker_shell>"
-    countdowns: "<sprite:items:item/clock_16>"
-    countdown: "<sprite:items:item/clock_48>"
-    countdowndays: "<sprite:items:item/clock_08>"
-    countdownlook: "<sprite:blocks:block/amethyst_cluster>"
     linehover: "<sprite:items:item/spectral_arrow>"
     reactions: "<sprite:items:item/heart_of_the_sea>"
     reaction: "<sprite:items:item/glow_berries>"
@@ -116,7 +112,7 @@ symbols:
     addpoint: "<sprite:items:item/nether_star>"
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
-    showcountdown: "<sprite:blocks:block/daylight_detector_top>"
+    insertcountdown: "<sprite:items:item/clock_16>"
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
@@ -462,9 +458,9 @@ tooltips:
     removepoint:
       - "<gray>Removes the newest waypoint"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
-    showcountdown:
-      - "<gray>Adds the countdown as a new line at the end of the text"
-      - "<gray>Nothing happens if the text shows it already"
+    insertcountdown:
+      - "<gray>Puts a countdown into this text"
+      - "<gray>You pick until when and the line next"
     clearpoints:
       - "<gray>Removes the whole walk path"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
@@ -539,10 +535,6 @@ tooltips:
     linetext: "Text and click action"
     lineplace: "Where the line sits"
     linebox: "Clickable area"
-    countdowns: "Timers to show in a text"
-    countdown: "Target, look and end text"
-    countdowndays: "Days the countdown repeats on"
-    countdownlook: "How the time is written"
     linehover: "Hover behaviour"
     reactionwhen: "Range and idle rhythm"
     reactionmotion: "Size, height, speed"
@@ -646,6 +638,28 @@ emote-page:
     look: { label: "When looked at", triggers: [ LOOK ], add: LOOK }
     click: { label: "On click", triggers: [ CLICK, RIGHT_CLICK, LEFT_CLICK ], add: CLICK }
 
+countdown-insert:
+  prefix: timer
+  title: "<#00B0FF>{name} <gray>▷ Text ▷ Insert countdown"
+  intro: "<gray>Counts down in the text and shows the text after it when the time is reached"
+  when: "Until when: 2026-12-24 18:00, or 18:00 for every day, or friday 18:00 for every week"
+  end: "Text after it, like Live now!"
+  line: "Where"
+  line-end: "New line at the end"
+  line-at: "In line {number}: {text}"
+  line-length: 22
+  bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
+  done: "<#55FF55>Countdown is in the text."
+  new: { format: SHORT, end-seconds: 60 }
+  days:
+    monday: [ mon, montag, mo ]
+    tuesday: [ tue, dienstag, di ]
+    wednesday: [ wed, mittwoch, mi ]
+    thursday: [ thu, donnerstag, do ]
+    friday: [ fri, freitag, fr ]
+    saturday: [ sat, samstag, sa ]
+    sunday: [ sun, sonntag, so ]
+
 reaction-page:
   columns: 1
   button-width: 260
@@ -714,7 +728,6 @@ screens:
       - { label: "Style", form: style, when: [ TEXT, ITEM, BLOCK ] }
       - { label: "Position", form: position, free: true }
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
-      - { label: "Countdowns", form: countdowns, when: [ TEXT ] }
       - { label: "Bedrock players", form: bedrockview, when: [ TEXT, ITEM, BLOCK ] }
       - { label: "Collision", form: collision }
     extra-links:
@@ -919,6 +932,7 @@ screens:
     fields:
       - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
       - { key: style.double-sided, type: bool, label: "Readable from behind", default: false }
+    actions: [ insertcountdown ]
     links:
       - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
 
@@ -1070,6 +1084,7 @@ screens:
       - "<sprite:items:item/flow_banner_pattern> <white>Rows <#00B0FF>{text#}"
     fields:
       - { key: text, type: lines, mini: true, label: "One line per row, {page} and {pages} show the numbers" }
+    actions: [ insertcountdown ]
 
   frame:
     title: "<#00B0FF>{name} <gray>▷ Frame"
@@ -1330,62 +1345,6 @@ screens:
       - { key: half-width, type: number, label: "Click area: width from the middle, 0 = auto", default: 0, range: [ 0, 500, 5 ], unit: cm }
       - { key: hit-half-height, type: number, label: "Click area: height from the middle, 0 = auto", default: 0, range: [ 0, 300, 5 ], unit: cm }
       - { key: hit-offset-y, type: number, label: "Click area: move up or down", default: 0, range: [ -300, 300, 5 ], unit: cm }
-
-  countdowns:
-    title: "<#00B0FF>{name} <gray>▷ Countdowns"
-    scope: own
-    state:
-      - "<sprite:items:item/clock_16> <white>Countdowns <#00B0FF>{countdowns#}"
-      - "<gray>A countdown counts down to a date or a time that repeats. Add one, then Show in the text"
-    list:
-      path: countdowns
-      item: countdown
-      map: true
-      prefix: timer
-      new: { target: DAILY, time: "18:00", format: SHORT, end: "<white>Live now!", end-seconds: 60 }
-
-  countdown:
-    title: "<#00B0FF>{name} <gray>▷ Countdown"
-    state:
-      - "<sprite:items:item/clock_48> <white>Now: <#00B0FF>{countdown-preview}"
-      - "<gray>Pick what it counts down to and save, then the rest appears"
-      - "<gray>To show it in another text, copy: <white>{countdown-token*}"
-    fields:
-      - { key: target, type: option, label: "Counts down to", default: DAILY, options: [ DATE, DAILY, WEEKLY, HOURLY, EVERY, PLACEHOLDER ] }
-      - { key: date, type: text, label: "Date and time in server time, like 2026-12-24 18:00", targets: [ DATE ] }
-      - { key: time, type: text, label: "Time in server time, like 18:00", targets: [ DAILY, WEEKLY ] }
-      - { key: every-minutes, type: int, label: "Every", default: 15, range: [ 1, 720, 1 ], unit: minutes, targets: [ EVERY ] }
-      - { key: placeholder, type: text, label: "Placeholder that gives the time, like %event_start%", targets: [ PLACEHOLDER ] }
-      - { key: unit, type: option, label: "The placeholder gives", default: AUTO, options: [ AUTO, UNIX_SECONDS, UNIX_MILLIS, SECONDS_LEFT ], targets: [ PLACEHOLDER ] }
-      - { key: end, type: text, label: "Text when it is over, like Live now!" }
-      - { key: end-seconds, type: int, label: "Then show that text for", default: 60, range: [ 0, 3600, 10 ], unit: seconds, targets: [ DAILY, WEEKLY, HOURLY, EVERY ] }
-    links:
-      - { label: "Weekdays", form: countdowndays }
-      - { label: "Look", form: countdownlook }
-    actions: [ showcountdown ]
-
-  countdowndays:
-    title: "<#00B0FF>{name} <gray>▷ Countdown ▷ Weekdays"
-    state:
-      - "<sprite:items:item/clock_48> <white>Now: <#00B0FF>{countdown-preview}"
-      - "<gray>The countdown runs to the time on each ticked day"
-    fields:
-      - { key: days.monday, type: bool, label: "Monday", default: false, targets: [ WEEKLY ] }
-      - { key: days.tuesday, type: bool, label: "Tuesday", default: false, targets: [ WEEKLY ] }
-      - { key: days.wednesday, type: bool, label: "Wednesday", default: false, targets: [ WEEKLY ] }
-      - { key: days.thursday, type: bool, label: "Thursday", default: false, targets: [ WEEKLY ] }
-      - { key: days.friday, type: bool, label: "Friday", default: false, targets: [ WEEKLY ] }
-      - { key: days.saturday, type: bool, label: "Saturday", default: false, targets: [ WEEKLY ] }
-      - { key: days.sunday, type: bool, label: "Sunday", default: false, targets: [ WEEKLY ] }
-
-  countdownlook:
-    title: "<#00B0FF>{name} <gray>▷ Countdown ▷ Look"
-    state:
-      - "<sprite:items:item/clock_48> <white>Now: <#00B0FF>{countdown-preview}"
-    fields:
-      - { key: format, type: option, label: "Looks like", default: LONG, options: [ LONG, SHORT, CLOCK, OWN ] }
-      - { key: own-format, type: text, label: "Own look with {d} {h} {m} {s}, like {h}h {m}m (only for Own look)" }
-      - { key: zeros, type: bool, label: "Leading zeros, 05 instead of 5", default: false }
 
   linehover:
     title: "<#00B0FF>{name} <gray>▷ Line hover"

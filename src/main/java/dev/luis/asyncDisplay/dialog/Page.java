@@ -19,6 +19,7 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String EMOTES = "@emotes";
     public static final String ATTACH_PICK = "@attachpick";
     public static final String REACTION_ADD = "@reactionadd";
+    public static final String COUNTDOWN = "@countdown";
 
     public static boolean pinsSave(int inputs, int buttons) {
         return inputs > 0 && buttons == 1;

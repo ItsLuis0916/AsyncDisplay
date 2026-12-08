@@ -36,7 +36,6 @@ import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
-import dev.luis.asyncDisplay.util.Countdown;
 import dev.luis.asyncDisplay.util.Countdowns;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.dialog.Dialog;
@@ -273,6 +272,7 @@ public final class Dialogs implements Listener {
             case Page.EMOTES -> showEmotes(player, page, status);
             case Page.ATTACH_PICK -> showAttachPick(player, page, status);
             case Page.REACTION_ADD -> showReactionAdd(player, page, status);
+            case Page.COUNTDOWN -> showCountdownInsert(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -992,39 +992,54 @@ public final class Dialogs implements Listener {
                 Math.max(1, layout.getInt("add-columns", 3)));
     }
 
-    private String countdownPreview(YamlConfiguration config, Page page) {
-        if (!(YamlPaths.get(config, page.path()) instanceof ConfigurationSection section)) return null;
-        Countdown countdown = Countdown.read(section.getValues(false));
-        if (!countdown.valid()) return messages.get().raw("countdown.preview-invalid");
-        return countdown.needsViewer() ? messages.get().raw("countdown.waiting")
-                : TextFormat.plain(Countdowns.preview(section.getValues(false)));
-    }
-
-    static void showCountdown(YamlConfiguration config, String token) {
-        List<?> pages = config.getList(Pages.KEY);
-        if (pages != null && !pages.isEmpty()) {
-            if (String.valueOf(pages).contains(token)) return;
-            List<Object> changed = new ArrayList<>(pages);
-            Object first = changed.get(0);
-            if (first instanceof Map<?, ?> map) {
-                Map<Object, Object> page = new LinkedHashMap<>(map);
-                page.put("text", withToken(page.get("text"), token));
-                changed.set(0, page);
-            } else {
-                changed.set(0, withToken(first, token));
-            }
-            config.set(Pages.KEY, changed);
+    private void showCountdownInsert(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null) {
+            render(player, page.parent() == null ? Page.home() : page.parent());
             return;
         }
-        List<String> lines = withToken(config.isList("text") ? config.getList("text") : config.getString("text"), token);
-        if (!lines.equals(config.getStringList("text"))) config.set("text", lines);
+        ConfigurationSection layout = forms.get().yaml().getConfigurationSection("countdown-insert");
+        if (layout == null) layout = new YamlConfiguration();
+        ConfigurationSection shape = layout;
+        List<String> lines = textLines(YamlPaths.get(object.config(), page.path()));
+        List<SingleOptionDialogInput.OptionEntry> places = new ArrayList<>();
+        places.add(SingleOptionDialogInput.OptionEntry.create("-1", TextFormat.parse(layout.getString("line-end", "")), true));
+        for (int i = 0; i < lines.size(); i++) {
+            places.add(SingleOptionDialogInput.OptionEntry.create(String.valueOf(i), Component.text(Messages.fill(
+                    layout.getString("line-at", "{number}"), "number", String.valueOf(i + 1), "text",
+                    ObjectList.shorten(TextFormat.plain(lines.get(i)), layout.getInt("line-length", 22)))), false));
+        }
+        int width = settings.get().dialogWidth();
+        List<DialogInput> inputs = List.of(
+                DialogInput.text("when", TextFormat.parse(layout.getString("when", ""))).width(width).build(),
+                DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width).build(),
+                DialogInput.singleOption("line", TextFormat.parse(layout.getString("line", "")), places).width(width).build());
+        List<ActionButton> buttons = List.of(button(player, label("insertcountdown"), tip("button.insertcountdown"), view -> {
+            Map<String, Object> countdown = CountdownInsert.parse(text(view, "when"), text(view, "end"), shape);
+            if (countdown == null) {
+                render(player, page, TextFormat.parse(shape.getString("bad", "")));
+                return;
+            }
+            Double line = number(text(view, "line"));
+            change(player, page, config -> {
+                String key = CountdownInsert.key(config.getConfigurationSection(Countdowns.KEY), shape.getString("prefix", "timer"));
+                config.set(Countdowns.KEY + "." + key, countdown);
+                YamlPaths.set(config, page.path(), CountdownInsert.insert(textLines(YamlPaths.get(config, page.path())),
+                        line == null ? -1 : line.intValue(), Countdowns.token(page.object(), key)));
+            }, (result, outcome) -> render(player, page.parent() == null ? page : page.parent(),
+                    result == ObjectStore.Result.OK ? TextFormat.parse(shape.getString("done", "")) : outcome));
+        }));
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, width));
+        body.add(DialogBody.plainMessage(TextFormat.parse(layout.getString("intro", "")), width));
+        send(player, page, iconed("button.insertcountdown", TextFormat.parse(Messages.fill(layout.getString("title", ""),
+                "name", object.name()))), body, inputs, buttons);
     }
 
-    private static List<String> withToken(Object raw, String token) {
+    private static List<String> textLines(Object raw) {
         List<String> lines = new ArrayList<>();
         if (raw instanceof List<?> list) list.forEach(line -> lines.add(String.valueOf(line)));
         else if (raw != null && !String.valueOf(raw).isEmpty()) lines.add(String.valueOf(raw));
-        if (lines.stream().noneMatch(line -> line.contains(token))) lines.add(token);
         return lines;
     }
 
@@ -1110,8 +1125,6 @@ public final class Dialogs implements Listener {
                 case "x" -> at.x();
                 case "y" -> at.y();
                 case "z" -> at.z();
-                case "countdown-preview" -> countdownPreview(config, page);
-                case "countdown-token" -> Countdowns.token(object.name(), YamlPaths.last(page.path()));
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
         }
@@ -1601,9 +1614,8 @@ public final class Dialogs implements Listener {
                     Page.push(page, Page.of(name, Page.VERSIONS))));
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
-            case "showcountdown" -> save(player, page, label, tooltip, fields, saved -> change(player, page,
-                    config -> showCountdown(config, Countdowns.token(name, YamlPaths.last(page.path()))),
-                    (result, status) -> show(player, page, status)));
+            case "insertcountdown" -> save(player, page, label, tooltip, fields, saved -> render(player,
+                    Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), "text"), false, 0, null))));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
     }
