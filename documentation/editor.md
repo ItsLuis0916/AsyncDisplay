@@ -162,7 +162,7 @@ what it does and how it plays without a rig.
 
 - A click plays the emote on that NPC, only for you. Nothing is saved yet.
 - **Use** keeps the emote and goes back.
-- Only emotes the NPC can play are listed. Without a rig the ones that need it are left out; **Rig: turn on** right
+- Only emotes the NPC can play are listed. Without smooth moves (the rig) the ones that need it are left out; **Smooth moves: turn on** right
   there switches the rig on (needs the MineSkin key) and shows them.
 
 To just watch an emote once, use `/display emote <npc> <emote>`.

@@ -16,7 +16,10 @@ reactions:
 The **Reactions** page is sorted by when something happens: **When looked at**, **When someone comes near**, **When they
 walk away**, **On click** and **Always** (`IDLE`). Each part lists its reactions by name (*Glow blue*, *Sound: bell*,
 *Command: /shop*); a click opens exactly that reaction with its main setting on the same page. **+** next to a part adds
-one: pick what happens (Glow, Sound, Title ...), the new reaction opens right away. **Range and condition**, **Size and
+one: pick what happens (Glow, Sound, Title ...), the new reaction opens right away and is kept when you press **Save**
+(Back without Save adds nothing). Its page has **When** (to move it to another part) and the fields of its kind; the
+picker only offers kinds that fit the object. On an NPC, emotes set on the Emotes page show up in their part as
+*Wave (Emotes)* and open that page. **Range and condition**, **Size and
 motion** and **Timing** hold the rest. The tables below give the names used in the dialog next to the names in the file.
 
 ## Triggers
@@ -30,7 +33,7 @@ motion** and **Timing** hold the rest. The tables below give the names used in t
 | `LEFT_CLICK` | Left click | A player left clicks it |
 | `RIGHT_CLICK` | Right click | A player right clicks it |
 | `CLICK` | Left or right click | A player left or right clicks it (one reaction, one cooldown for both; `ANY_CLICK` is read as `CLICK`) |
-| `IDLE` | Idle | Continuously, or every `every-millis` |
+| `IDLE` | Always | Continuously, or every `every-millis` |
 
 Looking and walking up are measured on the object's hitbox: `LOOK` fires within `life.look.range` (4.5) blocks of the
 box, `NEAR` within `life.near.radius` (3.5, with `life.near.hysteresis` 1.0). `LOOK` uses the same hitbox as clicks and

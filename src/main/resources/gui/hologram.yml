@@ -258,6 +258,9 @@ intros:
 
 tooltips:
   summary-values: 2
+  emotehint:
+    - "<gray>Set on the Emotes page"
+    - "<white>{slot}: {emote}"
   emoteslot:
     - "<gray>Pick the emote for this moment"
     - "<white>{slot}: {emote}"
@@ -414,8 +417,8 @@ tooltips:
       - "<gray>No emote here any more"
       - "<white>{slot}"
     rigon:
-      - "<gray>Turns on the rig for {name}"
-      - "<gray>All emotes then play fully"
+      - "<gray>Gives {name} smooth arms and legs"
+      - "<gray>Then every emote plays fully"
     attachsave:
       - "<gray>Saves who it follows and the height"
       - "<white>Follows now: <#00B0FF>{target}"
@@ -580,7 +583,6 @@ tooltips:
     hover-group: "rows react together"
     static: "does not move"
     when: "who is around"
-    cancel-on-end: "stops the wait"
 
 emote-groups:
   - { key: gestures, label: "Gestures", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
@@ -626,18 +628,22 @@ colors:
   own-glow: "<white>Own colour: a name or a hex code like #00BFFC"
   swatch: "<color:{color}>█</color> "
   presets-glow:
-    - { value: "aqua", label: "Aqua" }
-    - { value: "#00BFFC", label: "Discord blue" }
-    - { value: "#99FC00", label: "Store green" }
-    - { value: "white", label: "White" }
-    - { value: "yellow", label: "Yellow" }
+    - { value: "black", label: "Black" }
+    - { value: "dark_blue", label: "Dark blue" }
+    - { value: "dark_green", label: "Dark green" }
+    - { value: "dark_aqua", label: "Dark aqua" }
+    - { value: "dark_red", label: "Dark red" }
+    - { value: "dark_purple", label: "Dark purple" }
     - { value: "gold", label: "Gold" }
-    - { value: "green", label: "Green" }
-    - { value: "red", label: "Red" }
-    - { value: "light_purple", label: "Pink" }
-    - { value: "dark_purple", label: "Purple" }
-    - { value: "blue", label: "Blue" }
     - { value: "gray", label: "Gray" }
+    - { value: "dark_gray", label: "Dark gray" }
+    - { value: "blue", label: "Blue" }
+    - { value: "green", label: "Green" }
+    - { value: "aqua", label: "Aqua" }
+    - { value: "red", label: "Red" }
+    - { value: "light_purple", label: "Light purple" }
+    - { value: "yellow", label: "Yellow" }
+    - { value: "white", label: "White" }
     - { value: "custom", label: "Own value" }
   presets:
     - { value: "transparent", label: "Transparent" }
@@ -652,6 +658,7 @@ emote-page:
   button-width: 260
   slot: "<white>{slot}: <#00B0FF>{emote}"
   empty: "<gray>no emote"
+  hint: "<gray>» <white>{emote} <gray>(Emotes)"
   slots:
     standing: { label: "Standing" }
     near: { label: "When someone comes near", triggers: [ NEAR ], add: NEAR }
@@ -668,7 +675,7 @@ countdown-insert:
   line-at: "In line {number}: {text}"
   line-length: 22
   bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
-  done: "<#55FF55>Countdown is in the text."
+  done: "<#55FF55>Countdown inserted and saved."
   new: { format: SHORT, end-seconds: 60 }
   days:
     monday: [ mon, montag, mo ]
@@ -721,7 +728,6 @@ reaction-page:
     TELEPORT: "Teleport: {value}"
     GIVE: "Give: {value}"
     ACTIONBAR: "Actionbar: {value}"
-    ACTIONBAR-EMPTY: "No click hint"
     TITLE: "Title: {value}"
     BOSSBAR: "Bossbar: {value}"
     POPUP: "Popup: {value}"
@@ -884,7 +890,7 @@ screens:
     state:
       - "<gray>Click a moment to pick its emote. Click an emote there to see it, only you see it"
     fields:
-      - { key: emote.idle-seconds, type: int, label: "Standing emote every", default: 10, range: [ 1, 120, 1 ], unit: seconds, unrigged: true }
+      - { key: emote.idle-seconds, type: int, label: "Standing emote every (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds, unrigged: true }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"
@@ -1430,11 +1436,8 @@ screens:
 
   reaction:
     title: "<#00B0FF>{name} <gray>▷ Reactions ▷ {reaction-name}"
-    state:
-      - "<sprite:items:item/glow_berries> <white>{trigger^|LOOK} <gray>▷ <#00B0FF>{effect^|POP}"
     fields:
       - { key: trigger, type: option, label: "When", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, IDLE ] }
-      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, ACTIONBAR, TITLE, BOSSBAR, POPUP ] }
       - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
       - { key: value, type: text, label: "Name of the model clip or of the dialog", effects: [ ANIMATION, DIALOG ] }
       - { key: value, type: text, label: "Particle, like heart or flame", effects: [ PARTICLE ] }
@@ -1444,14 +1447,14 @@ screens:
       - { key: value, type: text, label: "Teleport: world x y z, optional yaw pitch", effects: [ TELEPORT ] }
       - { key: value, type: text, label: "Give: item amount name | lore | lore", effects: [ GIVE ] }
       - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row", height: 120, effects: [ MESSAGE ] }
-      - { key: value, type: text, label: "Text above the hotbar, empty = no click hint", effects: [ ACTIONBAR ] }
+      - { key: value, type: text, label: "Text above the hotbar", effects: [ ACTIONBAR ] }
       - { key: value, type: text, label: "Big title", effects: [ TITLE ] }
       - { key: subtitle, type: text, label: "Small line below", effects: [ TITLE ] }
       - { key: value, type: text, label: "Bar text at the top", effects: [ BOSSBAR ] }
       - { key: color, type: option, label: "Bar colour", default: white, options: [ white, pink, blue, red, green, yellow, purple ], effects: [ BOSSBAR ] }
       - { key: value, type: text, label: "Popup text, top right", effects: [ POPUP ] }
       - { key: text, type: lines, mini: true, label: "New text while it plays, one line per row", height: 80, effects: [ TEXT ] }
-      - { key: color, type: color, presets: glow, label: "Glow colour", effects: [ GLOW ] }
+      - { key: color, type: color, presets: glow, label: "Glow colour", default: aqua, effects: [ GLOW ] }
     links:
       - { label: "Range and condition", form: reactionwhen }
       - { label: "Size and motion", form: reactionmotion }
@@ -1464,8 +1467,8 @@ screens:
       - "<gray>Only if: a permission like perm:name or !perm:name, or a placeholder like %vault_eco_balance% >= 1000"
     fields:
       - { key: range, type: number, label: "Range, 0 = standard ({standard} blocks)", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
-      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
-      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
+      - { key: every-millis, type: int, label: "Repeats every (seconds), 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
+      - { key: when, type: option, label: "Plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
       - { key: if, type: text, label: "Only if, empty = always" }
 
   reactionmotion:
@@ -1482,12 +1485,12 @@ screens:
   reactiontiming:
     title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Timing"
     state:
-      - "<sprite:items:item/sugar> <white>Delay <#00B0FF>{delay-millis|0} <white>ms"
+      - "<gray>All times in seconds"
     fields:
-      - { key: delay-millis, type: int, label: "Delay", default: 0, empty: 0, range: [ 0, 10, 0.1 ], unit: secs }
-      - { key: duration-millis, type: int, label: "Duration, 0 = automatic", default: 0, empty: 0, range: [ 0, 60, 0.5 ], unit: secs }
-      - { key: cooldown-millis, type: int, label: "Cooldown", default: 0, empty: 0, range: [ 0, 600, 0.5 ], unit: secs }
-      - { key: cancel-on-end, type: bool, label: "Cancel delay when it ends early", default: true, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE ] }
+      - { key: delay-millis, type: int, label: "Waits before it starts (seconds)", default: 0, empty: 0, range: [ 0, 10, 0.1 ], unit: secs }
+      - { key: duration-millis, type: int, label: "Lasts (seconds), 0 = automatic", default: 0, empty: 0, range: [ 0, 60, 0.5 ], unit: secs }
+      - { key: cooldown-millis, type: int, label: "Pause before it can happen again (seconds)", default: 0, empty: 0, range: [ 0, 600, 0.5 ], unit: secs }
+      - { key: cancel-on-end, type: bool, label: "Skip it if the player looks away or walks off while it waits", default: true, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE ] }
 
   menu:
     title: "<#00B0FF>{name}"
