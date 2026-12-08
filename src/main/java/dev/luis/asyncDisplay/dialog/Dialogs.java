@@ -51,6 +51,7 @@ import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
 import dev.luis.asyncDisplay.npc.EmoteSupport;
@@ -1116,11 +1117,10 @@ public final class Dialogs implements Listener {
         countdownDrafts.remove(player.getUniqueId());
         ConfigurationSection layout = countdownLayout();
         int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
-        List<String> lines = textLines(YamlPaths.get(object.config(), page.path()));
         List<ActionButton> buttons = new ArrayList<>();
         ConfigurationSection known = object.config().getConfigurationSection(Countdowns.KEY);
-        for (String key : CountdownInsert.keys(lines, Countdowns.token(object.name(), CountdownInsert.KEY_MARK))) {
-            ConfigurationSection one = known == null ? null : known.getConfigurationSection(key);
+        for (String key : known == null ? List.<String>of() : known.getKeys(false)) {
+            ConfigurationSection one = known.getConfigurationSection(key);
             if (one == null) continue;
             String shown = CountdownInsert.describe(one.getValues(false), key, layout);
             Page next = Page.push(page, new Page(object.name(), Page.COUNTDOWN_EDIT,
@@ -1128,13 +1128,17 @@ public final class Dialogs implements Listener {
             buttons.add(button(player, iconed("button.insertcountdown", Component.text(shown)), width,
                     tip("countdownedit", "when", shown, "end", TextFormat.plain(one.getString("end", ""))),
                     view -> render(player, next)));
+            String token = Countdowns.token(object.name(), key);
+            buttons.add(ActionButton.builder(label("copyplaceholder")).tooltip(tip("button.copyplaceholder", "token", token))
+                    .width(layout.getInt("copy-width", settings.get().dialogButtonWidth()))
+                    .action(DialogAction.staticAction(ClickEvent.copyToClipboard(token))).build());
         }
         Page fresh = Page.push(page, new Page(object.name(), Page.COUNTDOWN_EDIT, Countdowns.KEY, false,
                 Math.max(0, Math.min(CountdownInsert.KINDS.size() - 1, layout.getInt("kind-default", 1))), null));
         buttons.add(button(player, label("newcountdown"), width, tip("button.newcountdown"), view -> render(player, fresh)));
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
-        send(player, page, pathTitle(page), body, List.of(), buttons, Math.max(1, layout.getInt("columns", 1)));
+        send(player, page, pathTitle(page), body, List.of(), buttons, Math.max(1, layout.getInt("columns", 2)));
     }
 
     private void showCountdownEdit(Player player, Page page, Component status) {
@@ -1200,19 +1204,13 @@ public final class Dialogs implements Listener {
                 render(player, page, TextFormat.parse(layout.getString("bad", "")));
                 return;
             }
-            boolean single = list.parent() != null && REACTION_FORM.equals(list.parent().form());
-            change(player, page, config -> {
-                String key = fresh ? CountdownInsert.key(config.getConfigurationSection(Countdowns.KEY),
-                        layout.getString("prefix", "timer")) : YamlPaths.last(page.path());
-                config.set(Countdowns.KEY + "." + key, countdown);
-                if (!fresh) return;
-                String token = Countdowns.token(page.object(), key);
-                List<String> now = textLines(YamlPaths.get(config, list.path()));
-                YamlPaths.set(config, list.path(), single
-                        ? (now.isEmpty() ? token : CountdownInsert.insert(now, 0, token).getFirst())
-                        : CountdownInsert.insert(now, -1, token));
-            }, (result, outcome) -> {
-                if (result == ObjectStore.Result.OK) countdownDrafts.remove(player.getUniqueId());
+            String key = fresh ? CountdownInsert.key(object.config().getConfigurationSection(Countdowns.KEY),
+                    layout.getString("prefix", "timer")) : YamlPaths.last(page.path());
+            change(player, page, config -> config.set(Countdowns.KEY + "." + key, countdown), (result, outcome) -> {
+                if (result == ObjectStore.Result.OK) {
+                    countdownDrafts.remove(player.getUniqueId());
+                    messages.get().send(player, "countdown.copy", "token", Countdowns.token(page.object(), key));
+                }
                 render(player, list, result == ObjectStore.Result.OK
                         ? TextFormat.parse(layout.getString(fresh ? "done" : "changed", "")) : outcome);
             });
