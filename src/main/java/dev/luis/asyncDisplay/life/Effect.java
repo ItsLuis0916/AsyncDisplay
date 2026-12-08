@@ -21,7 +21,11 @@ public enum Effect {
     DIALOG(Channel.ONCE),
     SERVER(Channel.ONCE),
     TELEPORT(Channel.ONCE),
-    GIVE(Channel.ONCE);
+    GIVE(Channel.ONCE),
+    ACTIONBAR(Channel.ACTIONBAR),
+    BOSSBAR(Channel.BOSSBAR),
+    TITLE(Channel.ONCE),
+    POPUP(Channel.ONCE);
 
     public enum Channel {
         SCALE,
@@ -34,6 +38,8 @@ public enum Effect {
         FLOAT,
         SHAKE,
         BOUNCE,
+        ACTIONBAR,
+        BOSSBAR,
         ONCE
     }
 
@@ -46,6 +52,10 @@ public enum Effect {
     public boolean motion() {
         return channel == Channel.PULSE || channel == Channel.SWAY || channel == Channel.FLOAT
                 || channel == Channel.SHAKE || channel == Channel.BOUNCE;
+    }
+
+    public boolean hud() {
+        return channel == Channel.ACTIONBAR || channel == Channel.BOSSBAR;
     }
 
     public Channel channel() {

@@ -182,12 +182,12 @@ class BoardLayoutTest {
         YamlConfiguration config = new YamlConfiguration();
         assertTrue(HologramSpec.read("x", config, 48.0F).bedrockVisible());
         assertTrue(ModelSpec.read(config, 48.0F).bedrockVisible());
-        assertTrue(NpcSpec.read(config, 48.0F, 2.0D, 500L).bedrockVisible());
+        assertTrue(NpcSpec.read(config, 48.0F, 2.0D).bedrockVisible());
 
         config.loadFromString("bedrock: {visible: false, text: [Bedrock]}");
         assertFalse(HologramSpec.read("x", config, 48.0F).bedrockVisible());
         assertTrue(ModelSpec.read(config, 48.0F).hiddenOnBedrock());
-        assertFalse(NpcSpec.read(config, 48.0F, 2.0D, 500L).bedrockVisible());
-        assertEquals(List.of("Bedrock"), NpcSpec.read(config, 48.0F, 2.0D, 500L).bedrockText());
+        assertFalse(NpcSpec.read(config, 48.0F, 2.0D).bedrockVisible());
+        assertEquals(List.of("Bedrock"), NpcSpec.read(config, 48.0F, 2.0D).bedrockText());
     }
 }

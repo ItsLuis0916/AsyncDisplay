@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.interact;
 
+import dev.luis.asyncDisplay.life.Effect;
+import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Sight;
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.object.DisplayObject;
@@ -7,10 +9,10 @@ import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
 import org.bukkit.World;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,17 +20,17 @@ import java.util.function.Function;
 
 public final class LookHint {
 
-    public static final String KEY = "hint";
-
     public record Spec(boolean custom, boolean enabled, String text) {
 
         public static final Spec STANDARD = new Spec(false, true, "");
+        public static final Spec OWN = new Spec(true, false, "");
 
         public static Spec read(DisplayObject object) {
-            if (!object.yaml().contains(KEY + ":")) return STANDARD;
-            ConfigurationSection section = object.config().getConfigurationSection(KEY);
-            if (section == null) return STANDARD;
-            return new Spec(true, section.getBoolean("enabled", true), section.getString("text", "").trim());
+            if (!object.yaml().toUpperCase(Locale.ROOT).contains(Effect.ACTIONBAR.name())) return STANDARD;
+            for (Map<?, ?> reaction : object.config().getMapList(Reaction.KEY)) {
+                if (Effect.ACTIONBAR.name().equalsIgnoreCase(String.valueOf(reaction.get("effect")).trim())) return OWN;
+            }
+            return STANDARD;
         }
 
         public static Spec pick(Spec own, Spec carrier) {

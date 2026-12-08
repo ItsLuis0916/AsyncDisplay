@@ -59,6 +59,7 @@ public final class ObjectStore {
 
     private final Path objectsDir;
     private final Path trashDir;
+    private final Path backupDir;
     private final Path historyFile;
     private final UndoStack undo;
     private final Map<String, DisplayObject> objects = new ConcurrentHashMap<>();
@@ -73,6 +74,7 @@ public final class ObjectStore {
     public ObjectStore(Path root, int undoLimit) throws IOException {
         this.objectsDir = root.resolve("objects");
         this.trashDir = root.resolve("trash");
+        this.backupDir = root.resolve("backups");
         this.historyFile = root.resolve("history.yml");
         this.undo = new UndoStack(undoLimit);
         Files.createDirectories(objectsDir);
@@ -106,7 +108,7 @@ public final class ObjectStore {
                 || broken.contains(name) || Files.exists(objectsDir.resolve(name + SUFFIX)))) return Result.CONFLICT;
         DisplayObject parsed;
         try {
-            parsed = DisplayObject.parse(name, content);
+            parsed = DisplayObject.parse(name, OldKeys.migrate(content));
         } catch (InvalidConfigurationException exception) {
             return Result.INVALID;
         }
@@ -145,6 +147,7 @@ public final class ObjectStore {
     public synchronized List<Change> scan() throws IOException {
         List<Change> changes = new ArrayList<>();
         Set<String> present = new HashSet<>();
+        Path backup = null;
 
         try (DirectoryStream<Path> files = Files.newDirectoryStream(objectsDir, "*" + SUFFIX)) {
             for (Path file : files) {
@@ -160,11 +163,24 @@ public final class ObjectStore {
                     if (known != null && known.modified() == modified && known.size() == size) continue;
 
                     String content = Files.readString(file, StandardCharsets.UTF_8);
+                    String migrated = OldKeys.migrate(content);
+                    if (!migrated.equals(content)) {
+                        try {
+                            if (backup == null) backup = backupDir.resolve("migrate-" + LocalDateTime.now().format(STAMP));
+                            Files.createDirectories(backup);
+                            Files.writeString(backup.resolve(name + SUFFIX), content, StandardCharsets.UTF_8);
+                            write(file, migrated);
+                            content = migrated;
+                            modified = Files.getLastModifiedTime(file).toMillis();
+                            size = Files.size(file);
+                        } catch (IOException ignored) {
+                        }
+                    }
                     seen.put(name, new Seen(content, modified, size));
                     if (known != null && known.content().equals(content)) continue;
 
                     try {
-                        DisplayObject parsed = DisplayObject.parse(name, content);
+                        DisplayObject parsed = DisplayObject.parse(name, OldKeys.migrate(content));
                         changed(objects.put(name, parsed), parsed);
                         broken.remove(name);
                         changes.add(new Change(name, false));
@@ -351,7 +367,8 @@ public final class ObjectStore {
         return known == null ? null : known.content();
     }
 
-    private Result apply(String name, String content) {
+    private Result apply(String name, String raw) {
+        String content = OldKeys.migrate(raw);
         Path file = objectsDir.resolve(name + SUFFIX);
         DisplayObject parsed = null;
         if (content != null) {

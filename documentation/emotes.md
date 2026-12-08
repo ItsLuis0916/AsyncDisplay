@@ -41,7 +41,7 @@ are cached in `skins/rig/`. See [FAQ](faq.md#my-npc-does-not-move-its-arms).
 - By reaction: `{ trigger: NEAR, effect: EMOTE, value: wave }`, or a chain `value: "wave>bow-deep"`.
 - By command: `/display emote <npc> <emote> [player]`, also a chain `/display emote guide wave>bow-deep`.
 - By idle: `emote.idle: wave` with `emote.idle-seconds: 30`, or the idle pool.
-- By click action or template: the built-in templates `wave-near`, `glance-near`, `nod-click` and `greet-chain`.
+- By reaction or template: the built-in templates `wave-near`, `glance-near`, `nod-click` and `greet-chain`.
 
 Rig NPCs play the clips in `rig/emotes.yml`.
 

@@ -31,12 +31,12 @@ YAML file.
 
 - Image holograms from files, links or QR codes, painted sharp onto maps (packets only)
 - Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, `[if:]` lines, per-viewer placeholders
-- NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions, plus a label above the head that follows them (picked in the dialog, height by slider)
+- NPCs with any skin, entity type, glow, pose, equipment and walk paths, plus a label above the head that follows them (picked in the dialog, height by slider)
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands
-- A click hint in the action bar while a player looks at something clickable, own text per object
+- Reactions sorted by when they happen (look, near, walk away, click, always), including action bar text, title, bossbar and a popup
 - Countdowns in any text: to a date, daily, on weekdays, hourly, every few minutes or from a placeholder, with an end text
-- Reactions can be limited with `if:` conditions (permission or placeholder), and click actions can send players to another server, teleport them or give items
+- Reactions can be limited with `if:` conditions (permission or placeholder), and click reactions can send players to another server, teleport them or give items
 - Display-entity models with clips, sounds, level of detail and optional collision
 - Menus in the world: text, item and block buttons in a grid or list, hover glow, click actions, pages per player with a fold between them, a Back button, `if:` per button, in front of an NPC
 - Seats on models, stairs and slabs

@@ -557,9 +557,6 @@ public final class Settings {
         return real("npc.path-speed", 2.0D);
     }
 
-    public long npcCooldownMillis() {
-        return Math.max(0L, whole("npc.click-cooldown-millis", 500L));
-    }
 
     public double[] npcSize(String type) {
         List<Double> size = file.getDoubleList("npc.sizes." + type.toLowerCase(Locale.ROOT));

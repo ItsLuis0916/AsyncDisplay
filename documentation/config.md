@@ -191,6 +191,11 @@ Reactions. See [Reactions](reactions.md).
 | `motion.shake.angle`, `.period-millis`, `.duration-millis` | `9`, `300`, `600` | `SHAKE` defaults |
 | `motion.bounce.height`, `.period-millis`, `.duration-millis` | `0.25`, `450`, `1350` | `BOUNCE` defaults |
 | `command-cooldown-millis` | `1000` | Least cooldown of `COMMAND` and `CONSOLE` |
+| `hud.show-millis` | `3000` | How long `ACTIONBAR` and `BOSSBAR` stay after a click or walking away |
+| `hud.refresh-millis` | `2000` | Send the action bar text again after this time while it holds |
+| `hud.bossbar-color` | `white` | Bossbar colour when the reaction has none |
+| `hud.title.fade-in-millis`, `stay-millis`, `fade-out-millis` | `250`, `2500`, `500` | Times of `TITLE` |
+| `hud.popup.icon`, `frame`, `background`, `remove-ticks` | `bell`, `TASK`, stone, `40` | Look of `POPUP` and when the toast entry is removed again |
 | `click.range` | `12.0` | Default click range of reactions |
 | `click.client-reach` | `6.0` | Client interaction range while looking at a clickable object (0 = off) |
 | `click.client-reach-cone` | `30` | Degrees around the look within which a clickable object in click reach already lifts the range, so a click right after turning to it counts (0 = only the exact look) |
@@ -269,7 +274,6 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `look.max-head-yaw` | `60` | Most the head turns away from the body (degrees) |
 | `look.body-turn-per-tick` | `10` | Degrees per tick in `BODY` look mode |
 | `path-speed` | `2.0` | Default walk speed |
-| `click-cooldown-millis` | `500` | Cooldown of click actions |
 | `skin.cache-hours` | `24` | How long a skin lookup is kept |
 | `skin.retry-minutes` | `10` | Wait before a failed lookup is tried again |
 | `skin.timeout-seconds` | `30` | Lookup timeout |
@@ -305,7 +309,7 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `sizes.*` | default 0.8 x 1.8, player 0.6 x 1.8, and more | Hitbox sizes per entity type |
 | `emotes.arm-entities` | player, zombie, skeleton, ... | Entities that can `wave` and `swing` |
 | `emotes.<name>.*` | see below | Timing of the fallback motions |
-| `dialogs.<id>` | `welcome` | Dialogs for the `dialog:` click action and `DIALOG` effect |
+| `dialogs.<id>` | `welcome` | Dialogs for the `DIALOG` effect and menu buttons |
 
 Fallback timing (`duration-ticks`, `interval-ticks`, `angle`): `wave` 40/7, `swing` 8/8, `sit` 100, `look-around`
 60 with angle 60, `nod` 24/8 with angle 22, `sneak` 32/8, `shake` 27/9 with angle 30, `none` 40.

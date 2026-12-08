@@ -6,7 +6,7 @@
 
 `/npc` and `/hologram` use the same permission.
 
-Viewing objects and using their click actions needs no permission. `/display` (alias `/ad`) is registered with
+Viewing objects and clicking them needs no permission. `/display` (alias `/ad`) is registered with
 `asyncdisplay.admin`, so players without it cannot see or run any subcommand.
 
 Give it to a group with your permission plugin, for example with LuckPerms:

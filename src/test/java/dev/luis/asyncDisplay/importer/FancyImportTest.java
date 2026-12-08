@@ -63,7 +63,11 @@ class FancyImportTest {
     }
 
     private static NpcSpec npc(FancyReader.Plan plan, String name) {
-        return NpcSpec.read(config(plan, name), 48.0F, 2.0D, 500L);
+        return NpcSpec.read(config(plan, name), 48.0F, 2.0D);
+    }
+
+    private static List<Map<?, ?>> clicks(YamlConfiguration config, String trigger) {
+        return config.getMapList("reactions").stream().filter(reaction -> trigger.equals(reaction.get("trigger"))).toList();
     }
 
     private static HologramSpec hologram(FancyReader.Plan plan, String name) {
@@ -87,8 +91,7 @@ class FancyImportTest {
         assertTrue(store.name().isEmpty());
         assertTrue(store.look());
         assertEquals(12.0D, store.lookRadius());
-        assertEquals(500L, store.cooldownMillis());
-        assertTrue(store.left().isEmpty());
+        assertTrue(clicks(config(plan, "store"), "LEFT_CLICK").isEmpty());
         assertEquals("store", config(plan, "store").getMapList("reactions").getFirst().get("value"));
         assertEquals(96.0F, store.style().viewDistance());
         Position position = Position.read(config(plan, "store"));
@@ -167,7 +170,7 @@ class FancyImportTest {
         assertEquals("COMMAND", reactions.get(0).get("effect"));
         assertEquals("store", reactions.get(0).get("value"));
         assertFalse(store.contains("actions.left"));
-        assertTrue(npc(plan, "store").right().stream().noneMatch(command -> command.value().equals("store")));
+        assertTrue(clicks(store, "RIGHT_CLICK").isEmpty());
     }
 
     @Test
@@ -232,9 +235,11 @@ class FancyImportTest {
         assertEquals("minecraft:diamond_sword", guard.equipment().get("main-hand"));
         assertEquals("minecraft:golden_helmet", guard.equipment().get("helmet"));
         assertTrue(guard.glowing());
-        assertTrue(guard.left().isEmpty());
-        assertEquals("Hello", TextFormat.plain(guard.right().getFirst().value()));
-        assertEquals("give %player% stone", guard.right().get(1).value());
+        assertTrue(clicks(config(plan, "guard"), "LEFT_CLICK").isEmpty());
+        List<Map<?, ?>> right = clicks(config(plan, "guard"), "RIGHT_CLICK");
+        assertEquals("Hello", TextFormat.plain(String.valueOf(right.getFirst().get("value"))));
+        assertEquals("give %player% stone", right.get(1).get("value"));
+        assertFalse(config(plan, "guard").contains("actions"));
         assertEquals("Hi there friend", TextFormat.plain(guard.name().getFirst()));
         assertTrue(noted(plan, "npc Guard", "guard"));
 

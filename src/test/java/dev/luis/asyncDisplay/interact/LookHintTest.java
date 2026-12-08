@@ -63,12 +63,12 @@ class LookHintTest {
     void readsPerObjectSettings() throws Exception {
         DisplayObject plain = DisplayObject.parse("a", "type: NPC\n");
         assertSame(LookHint.Spec.STANDARD, LookHint.Spec.read(plain));
-        DisplayObject custom = DisplayObject.parse("b", "type: NPC\nhint:\n  text: ' <white>Right click: shop '\n");
-        LookHint.Spec spec = LookHint.Spec.read(custom);
-        assertTrue(spec.custom() && spec.enabled());
-        assertEquals("<white>Right click: shop", spec.text());
-        DisplayObject off = DisplayObject.parse("c", "type: NPC\nhint:\n  enabled: false\n");
-        assertFalse(LookHint.Spec.read(off).enabled());
+        DisplayObject own = DisplayObject.parse("b",
+                "type: NPC\nreactions:\n- trigger: LOOK\n  effect: actionbar\n  value: shop\n");
+        assertSame(LookHint.Spec.OWN, LookHint.Spec.read(own));
+        assertFalse(LookHint.Spec.read(own).enabled());
+        DisplayObject other = DisplayObject.parse("c", "type: NPC\nreactions:\n- trigger: LOOK\n  effect: GLOW\n");
+        assertSame(LookHint.Spec.STANDARD, LookHint.Spec.read(other));
     }
 
     @Test

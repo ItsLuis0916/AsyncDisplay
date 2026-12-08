@@ -147,7 +147,7 @@ public final class Dialogs implements Listener {
     private static final String MENU_ATTACH_FORM = "menuattach";
     private static final String REACTIONS_FORM = "reactions";
     private static final String REACTION_FORM = "reaction";
-    private static final String REACTION_CONTENT_FORM = "reactioneffect";
+    private static final String REACTION_PAGE = "reaction-page";
     private static final String NO_TARGET = "-";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
@@ -269,6 +269,7 @@ public final class Dialogs implements Listener {
             case Page.COPY -> showCopy(player, page, status);
             case Page.EMOTES -> showEmotes(player, page, status);
             case Page.ATTACH_PICK -> showAttachPick(player, page, status);
+            case Page.REACTION_ADD -> showReactionAdd(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -792,6 +793,10 @@ public final class Dialogs implements Listener {
             showMenuAttach(player, page, object, form, status);
             return;
         }
+        if (REACTIONS_FORM.equals(form.getString("custom"))) {
+            showReactions(player, page, object, form, status);
+            return;
+        }
         YamlConfiguration config = object.config();
         if (!page.path().isEmpty() && page.item() && YamlPaths.get(config, page.path()) == null) {
             render(player, page.parent());
@@ -858,12 +863,93 @@ public final class Dialogs implements Listener {
         }
         if (root && page.parent() == null) buttons.add(objectsButton(player, page));
 
-        Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
+        Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name(),
+                "reaction-name", StateLine.escape(reactionName(config, page))));
         List<DialogBody> body = body(object, page, form, status);
         ItemStack head = skinHeads.remove(player.getUniqueId());
         if (head != null) body.add(0, DialogBody.item(head).showDecorations(false).build());
         send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
                 body, inputs, buttons);
+    }
+
+    private String reactionName(YamlConfiguration config, Page page) {
+        if (!REACTION_FORM.equals(page.form())) return "";
+        Object entry = YamlPaths.get(config, page.path());
+        Map<?, ?> values = entry instanceof ConfigurationSection section ? section.getValues(false)
+                : entry instanceof Map<?, ?> map ? map : null;
+        return values == null ? "" : ReactionsPage.name(values, reactionLayout(), labels());
+    }
+
+    private ConfigurationSection reactionLayout() {
+        ConfigurationSection layout = forms.get().yaml().getConfigurationSection(REACTION_PAGE);
+        return layout == null ? new YamlConfiguration() : layout;
+    }
+
+    private void showReactions(Player player, Page page, DisplayObject object, ConfigurationSection form,
+                               Component status) {
+        ConfigurationSection layout = reactionLayout();
+        int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
+        List<ReactionsPage.Section> sections = ReactionsPage.sections(layout);
+        List<ActionButton> buttons = new ArrayList<>();
+        ReactionsPage.group(sections, object.config().getMapList(Reaction.KEY), layout, labels()).forEach((section, items) -> {
+            Page add = Page.push(page, new Page(page.object(), Page.REACTION_ADD, section.add(), false, 0, null));
+            buttons.add(button(player, iconed("trigger." + section.add(), TextFormat.parse(Messages.fill(
+                            layout.getString("header", "{section}"), "section", StateLine.escape(section.label())))),
+                    width, tip("reactionsection", "section", section.label()), view -> render(player, add)));
+            for (ReactionsPage.Item item : items) {
+                Page next = Page.push(page, new Page(page.object(), REACTION_FORM,
+                        YamlPaths.join(Reaction.KEY, String.valueOf(item.index())), true, 0, null));
+                buttons.add(button(player, TextFormat.parse(Messages.fill(layout.getString("item", "{name}"),
+                                "name", StateLine.escape(item.name()))), width,
+                        tip("reactionitem", "name", item.name()), view -> show(player, next, null)));
+            }
+        });
+        for (String action : form.getStringList("actions")) buttons.add(action(player, page, action, List.of()));
+        Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
+        send(player, page, iconed("form." + REACTIONS_FORM, title), body(object, page, form, status), List.of(), buttons,
+                Math.max(1, layout.getInt("columns", 1)));
+    }
+
+    private void showReactionAdd(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null) {
+            render(player, page.parent() == null ? Page.home() : page.parent());
+            return;
+        }
+        ConfigurationSection layout = reactionLayout();
+        ReactionsPage.Section section = ReactionsPage.of(ReactionsPage.sections(layout), page.path());
+        String label = section == null ? page.path() : section.label();
+        int width = layout.getInt("add-width", settings.get().dialogButtonWidth());
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String effect : layout.getStringList("effects")) {
+            List<String> only = layout.getStringList("only." + effect);
+            if (!only.isEmpty() && !only.contains(object.type().name())) continue;
+            String shown = labels().option("effect", effect);
+            buttons.add(button(player, Component.text(shown), width, tip("reactionadd", "effect", shown), view -> {
+                int index = object.config().getMapList(Reaction.KEY).size();
+                change(player, page, config -> {
+                    List<Map<?, ?>> reactions = new ArrayList<>(config.getMapList(Reaction.KEY));
+                    Map<String, Object> fresh = new LinkedHashMap<>();
+                    fresh.put("trigger", page.path());
+                    fresh.put("effect", effect);
+                    reactions.add(fresh);
+                    config.set(Reaction.KEY, reactions);
+                }, (result, outcome) -> {
+                    if (result != ObjectStore.Result.OK || page.parent() == null) {
+                        render(player, page, outcome);
+                        return;
+                    }
+                    show(player, Page.push(page.parent(), new Page(page.object(), REACTION_FORM,
+                            YamlPaths.join(Reaction.KEY, String.valueOf(index)), true, 0, null)), outcome);
+                });
+            }));
+        }
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        body.add(DialogBody.plainMessage(TextFormat.parse(layout.getString("add-intro", "")), settings.get().dialogWidth()));
+        send(player, page, iconed("trigger." + page.path(), TextFormat.parse(Messages.fill(layout.getString("add-title", ""),
+                        "name", object.name(), "section", StateLine.escape(label)))), body, List.of(), buttons,
+                Math.max(1, layout.getInt("add-columns", 3)));
     }
 
     private String countdownPreview(YamlConfiguration config, Page page) {
@@ -1981,8 +2067,7 @@ public final class Dialogs implements Listener {
             String path = YamlPaths.join(Reaction.KEY, String.valueOf(index));
             Page list = Page.push(page, new Page(name, REACTIONS_FORM, "", false, 0, null));
             Page item = Page.push(list, new Page(name, REACTION_FORM, path, true, 0, null));
-            Page content = Page.push(item, new Page(name, REACTION_CONTENT_FORM, path, false, 0, null));
-            openEmotes(player, content, YamlPaths.join(path, "value"), EmotePicker.Mode.REACTION, first);
+            openEmotes(player, item, YamlPaths.join(path, "value"), EmotePicker.Mode.REACTION, first);
         });
     }
 
@@ -2490,8 +2575,10 @@ public final class Dialogs implements Listener {
             default -> {
                 if (target.object() == null) yield messages.get().raw("dialog.back.menu");
                 String title = forms.get().yaml().getString("screens." + target.form() + ".title");
+                DisplayObject shown = service.store().get(target.object());
                 yield title == null ? target.object()
-                        : TextFormat.plain(Messages.fill(title, "name", target.object()));
+                        : TextFormat.plain(Messages.fill(title, "name", target.object(), "reaction-name",
+                        shown == null ? "" : StateLine.escape(reactionName(shown.config(), target))));
             }
         };
     }

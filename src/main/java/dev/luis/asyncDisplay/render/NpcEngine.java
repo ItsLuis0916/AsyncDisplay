@@ -29,12 +29,10 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import dev.luis.asyncDisplay.config.Settings;
-import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Overlay;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Target;
-import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.IdlePool;
 import dev.luis.asyncDisplay.npc.LegacySkin;
@@ -222,11 +220,9 @@ final class NpcEngine {
     private final Settings settings;
     private final ObjectStore store;
     private final SkinService skins;
-    private final Actions actions;
     private final Map<Integer, String> targets;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
     private final Outbox outbox;
     private final PacketCounter packets = new PacketCounter();
@@ -247,14 +243,13 @@ final class NpcEngine {
     };
     private EntityBudget budget = new EntityBudget(EntityBudget.Rules.OFF);
 
-    NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Actions actions,
-              Map<Integer, String> targets, Outbox wire) {
+    NpcEngine(Plugin plugin, Settings settings, ObjectStore store, SkinService skins, Map<Integer, String> targets,
+              Outbox wire) {
         this.outbox = new Outbox(wire::addAll);
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
         this.skins = skins;
-        this.actions = actions;
         this.targets = targets;
         this.lookTicks = settings.lookTicks();
         this.eyeHeight = settings.eyeHeight();
@@ -362,7 +357,6 @@ final class NpcEngine {
             }
             entry.viewers.keySet().removeIf(uuid -> !online.containsKey(uuid));
         }
-        clicked.keySet().removeIf(uuid -> !online.containsKey(uuid));
     }
 
     private void update(DisplayObject object, HologramEngine.Preview preview, Map<UUID, Viewer> online,
@@ -472,8 +466,7 @@ final class NpcEngine {
     }
 
     private Live create(DisplayObject object, World world, long now) {
-        NpcSpec spec = NpcSpec.read(object.config(), settings.defaultViewDistance(), settings.pathSpeed(),
-                settings.npcCooldownMillis());
+        NpcSpec spec = NpcSpec.read(object.config(), settings.defaultViewDistance(), settings.pathSpeed());
         org.bukkit.entity.EntityType type = HologramEngine.entity(spec.entity());
         if (type == null) return null;
         Live entry = new Live();
@@ -527,7 +520,7 @@ final class NpcEngine {
             entry.flat.bedrockPop(BedrockPop.read(settings.file()));
         }
         boolean touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
-        entry.hit = spec.clickable() || touch ? new HitBox(targets, object.name()) : null;
+        entry.hit = touch ? new HitBox(targets, object.name()) : null;
         targets.put(entry.id, object.name());
         live.put(object.name(), entry);
         return entry;
@@ -1244,19 +1237,6 @@ final class NpcEngine {
         if (entry.flat != null) entry.flat.remove();
         if (entry.hit != null) entry.hit.remove(outbox);
         targets.remove(entry.id);
-    }
-
-    boolean click(String name, Player player, boolean leftClick) {
-        Live entry = live.get(name);
-        if (entry == null) return false;
-        List<ClickCommand> commands = leftClick ? entry.spec.left() : entry.spec.right();
-        if (commands.isEmpty()) return false;
-        long now = System.currentTimeMillis();
-        Long last = clicked.get(player.getUniqueId());
-        if (last != null && now - last < entry.spec.cooldownMillis()) return true;
-        clicked.put(player.getUniqueId(), now);
-        commands.forEach(command -> actions.run(player, command));
-        return true;
     }
 
     boolean emote(String name, UUID viewer, List<Emote> chain) {
