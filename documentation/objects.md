@@ -33,8 +33,8 @@ have their own page: [Images and QR codes](images.md).
 | `style.alignment`, `style.line-width`, `style.opacity`, `style.shadow`, `style.see-through` | Text appearance. `alignment` is `CENTER`, `LEFT` or `RIGHT` |
 | `style.shadow-radius`, `style.shadow-strength` | Shadow of item and block displays |
 | `style.double-sided` | `true`: a text hologram with `billboard` `FIXED` or `HORIZONTAL` is also readable from behind. A second display turned by 180 degrees shares every packet (text, placeholders, frames, pages, reactions, moves), clicks from behind hit the same page lines. Text displays are one-sided, so nothing shows through from the front. Bedrock players see one display that turns to them |
-| `pages`, `page-every-seconds` | Pages that a click turns for one player, see [Pages](text.md#pages) |
-| `animation.*` | Frames, transitions, progress bar, sound, hover and clickable pages, see [Animations](animations.md) |
+| `pages`, `page-every-seconds`, `page-click` | Pages that turn on click, by themselves or both, see [Pages](text.md#pages) |
+| `animation.*` | Transitions, progress bar, sound and text effects, see [Animations](animations.md) |
 | `animation.lines.per-line` | `true` (default): one display per row. `false`: one display per frame or page, see below |
 | `bedrock.visible`, `bedrock.text` | Hide from Bedrock players, or replacement rows for them, see [Bedrock](bedrock.md) |
 
@@ -116,7 +116,7 @@ the cooldown goes to each reaction. The old file is kept in `backups/migrate-<ti
 
 While a player looks at a clickable object and is close enough to click it, a short standard text shows above the
 hotbar (the action bar, `look-hint.standard` in `messages.yml`). The ray and the reach are the same as for the click
-itself, never through blocks. Clickable means click reactions or clickable pages. `look-hint.enabled` in `config.yml`
+itself, never through blocks. Clickable means click reactions or pages that turn on click. `look-hint.enabled` in `config.yml`
 turns it off for all objects. An object with an `ACTIONBAR` reaction shows that text instead (empty text = no hint), see
 [Effects](reactions.md#effects). An old `hint:` block is turned into such a reaction when the file is loaded.
 

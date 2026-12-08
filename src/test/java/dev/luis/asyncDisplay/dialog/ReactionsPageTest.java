@@ -49,6 +49,12 @@ class ReactionsPageTest {
     }
 
     @Test
+    void countdownTokensReadAsAWord() {
+        assertEquals("Bossbar: Sale ends in (countdown)", ReactionsPage.name(Map.of("trigger", "NEAR", "effect", "BOSSBAR",
+                "value", "<red>Sale ends in %countdown_shop_timer1%"), LAYOUT, LABELS));
+    }
+
+    @Test
     void emptyValuesDoNotLeaveDanglingMarks() {
         assertEquals("Command", ReactionsPage.name(Map.of("trigger", "CLICK", "effect", "COMMAND"), LAYOUT, LABELS));
         assertEquals("Pop", ReactionsPage.name(Map.of("trigger", "LOOK", "effect", "POP"), LAYOUT, LABELS));

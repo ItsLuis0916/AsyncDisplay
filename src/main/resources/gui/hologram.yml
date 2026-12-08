@@ -1,4 +1,30 @@
 symbols:
+  effect:
+    GLOW: "<sprite:items:item/glowstone_dust>"
+    POP: "<sprite:items:item/slime_ball>"
+    PULSE: "<sprite:items:item/redstone>"
+    TEXT: "<sprite:items:item/writable_book>"
+    BOB: "<sprite:items:item/feather>"
+    SPIN: "<sprite:items:item/compass_00>"
+    SWAY: "<sprite:items:item/bamboo>"
+    FLOAT: "<sprite:items:item/phantom_membrane>"
+    SHAKE: "<sprite:items:item/rabbit_foot>"
+    BOUNCE: "<sprite:items:item/magma_cream>"
+    SOUND: "<sprite:items:item/goat_horn>"
+    PARTICLE: "<sprite:items:item/blaze_powder>"
+    MESSAGE: "<sprite:items:item/paper>"
+    ACTIONBAR: "<sprite:items:item/name_tag>"
+    TITLE: "<sprite:items:item/book>"
+    BOSSBAR: "<sprite:items:item/dragon_breath>"
+    POPUP: "<sprite:items:item/firework_rocket>"
+    COMMAND: "<sprite:items:item/command_block_minecart>"
+    CONSOLE: "<sprite:items:item/comparator>"
+    SERVER: "<sprite:items:item/ender_pearl>"
+    TELEPORT: "<sprite:items:item/chorus_fruit>"
+    GIVE: "<sprite:items:item/gold_ingot>"
+    DIALOG: "<sprite:items:item/oak_sign>"
+    ANIMATION: "<sprite:items:item/armor_stand>"
+    EMOTE: "<sprite:items:item/pink_dye>"
   form:
     main: "<sprite:items:item/name_tag>"
     textpages: "<sprite:items:item/globe_banner_pattern>"
@@ -29,8 +55,6 @@ symbols:
     animation: "<sprite:items:item/clock_00>"
     playback: "<sprite:items:item/music_disc_cat>"
     rows: "<sprite:blocks:block/ladder>"
-    frames: "<sprite:items:item/item_frame>"
-    frame: "<sprite:items:item/glow_item_frame>"
     transition: "<sprite:items:item/feather>"
     slide: "<sprite:items:item/phantom_membrane>"
     timing: "<sprite:items:item/sugar>"
@@ -43,18 +67,6 @@ symbols:
     barcolors: "<sprite:items:item/magenta_dye>"
     bardots: "<sprite:items:item/gold_nugget>"
     sound: "<sprite:items:item/bell>"
-    interactive: "<sprite:items:item/fire_charge>"
-    hover: "<sprite:items:item/spectral_arrow>"
-    switch: "<sprite:items:item/repeater>"
-    hoversound: "<sprite:items:item/goat_horn>"
-    clicksound: "<sprite:blocks:block/note_block>"
-    pages: "<sprite:items:item/book>"
-    page: "<sprite:items:item/paper>"
-    line: "<sprite:items:item/light_blue_dye>"
-    linetext: "<sprite:items:item/writable_book>"
-    lineplace: "<sprite:items:item/compass_00>"
-    linebox: "<sprite:items:item/shulker_shell>"
-    linehover: "<sprite:items:item/spectral_arrow>"
     reactions: "<sprite:items:item/heart_of_the_sea>"
     reaction: "<sprite:items:item/glow_berries>"
     reactionwhen: "<sprite:items:item/redstone>"
@@ -121,6 +133,7 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
+    removecountdown: "<sprite:items:item/clock_08>"
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
@@ -219,6 +232,7 @@ paths:
   pages:
     emotes: { label: "Choose emote", icon: emotes }
     countdown: { label: "Insert countdown", icon: insertcountdown }
+    countdownedit: { label: "Change countdown", icon: insertcountdown }
     lines: { label: "Line by line", icon: lines }
     versions: { label: "Versions", icon: versions }
     copy: { label: "Copy to", icon: copystyle }
@@ -264,6 +278,9 @@ tooltips:
     - "<gray>Lists every {kind}"
     - "<white>Count: <#00B0FF>{count}"
   summary-values: 2
+  countdownedit:
+    - "<gray>Change or remove this countdown"
+    - "<white>{when} <gray>▷ <white>{end}"
   emotehint:
     - "<gray>Set on the Emotes page"
     - "<white>{slot}: {emote}"
@@ -308,7 +325,7 @@ tooltips:
     - "<gray>{click}"
   emotegroup:
     - "<gray>{about}"
-    - "<white>Emotes: <#00B0FF>{count}"
+    - "<white>Click: next category, <#00B0FF>{next}"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -483,6 +500,9 @@ tooltips:
     removepoint:
       - "<gray>Removes the newest waypoint"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
+    removecountdown:
+      - "<gray>Takes the countdown out of the text"
+      - "<gray>Its settings are deleted too"
     insertcountdown:
       - "<gray>Puts a countdown into this text"
       - "<gray>You pick until when and the line next"
@@ -539,7 +559,6 @@ tooltips:
     modelbedrock: "What Bedrock players see"
     playback: "On, loop, order, size"
     rows: "Rows and their spacing"
-    frames: "Pictures of the animation"
     transition: "How frames change"
     slide: "Direction of the slide"
     timing: "Duration, distance, speed curve"
@@ -551,16 +570,6 @@ tooltips:
     barcolors: "Fill, track and box"
     bardots: "Count and look of dots"
     sound: "Sound per row"
-    interactive: "Clickable pages"
-    pages: "All pages"
-    hover: "Effect while looked at"
-    switch: "Motion between pages"
-    hoversound: "Sound while looked at"
-    clicksound: "Sound on click"
-    linetext: "Text and click action"
-    lineplace: "Where the line sits"
-    linebox: "Clickable area"
-    linehover: "Hover behaviour"
     reactionwhen: "Range and idle rhythm"
     reactionmotion: "Size, height, speed"
     reactiontiming: "Delay, duration, cooldown"
@@ -588,9 +597,6 @@ tooltips:
     animation-clip: "from the model"
     random-order: "shuffle frames"
     transition-fade-portion: "of the slide"
-    only-clickable: "skip plain rows"
-    hover-group: "rows react together"
-    static: "does not move"
     when: "who is around"
 
 emote-groups:
@@ -669,7 +675,8 @@ emote-page:
   empty: "<gray>no emote"
   hint: "<gray>» <white>{emote} <gray>(Emotes)"
   slots:
-    standing: { label: "Standing" }
+    standing: { label: "Standing", path: rig.idle, rig: true, mode: CLIP, clear: none }
+    every: { label: "Every few seconds", path: emote.idle, mode: IDLE }
     near: { label: "When someone comes near", triggers: [ NEAR ], add: NEAR }
     look: { label: "When looked at", triggers: [ LOOK ], add: LOOK }
     click: { label: "On click", triggers: [ CLICK, RIGHT_CLICK, LEFT_CLICK ], add: CLICK }
@@ -679,12 +686,22 @@ countdown-insert:
   intro: "<gray>Counts down in the text and shows the text after it when the time is reached"
   when: "Until when: 2026-12-24 18:00, or 18:00 for every day, or friday 18:00 for every week"
   end: "Text after it, like Live now!"
+  stay: "Show the text after it for (minutes). After a fixed date it stays"
+  stay-format: "%s: %s min"
+  stay-default: 1
+  stay-max: 60
   line: "Where"
   line-end: "New line at the end"
+  line-single: "At the end of the text"
   line-at: "In line {number}: {text}"
   line-length: 22
   bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
   done: "<#55FF55>Countdown inserted and saved."
+  changed: "<#55FF55>Countdown changed and saved."
+  removed: "<#55FF55>Countdown removed from the text."
+  existing: "<white>Change: <#00B0FF>{when}"
+  edit-intro: "<gray>Change until when or the text after it, or remove the countdown"
+  edit-file: "<gray>This one counts every hour, every few minutes or to a placeholder; that is set in the file. Here you change the text after it or remove it"
   new: { format: SHORT, end-seconds: 60 }
   days:
     monday: [ mon, montag, mo ]
@@ -702,6 +719,7 @@ reaction-page:
   add-width: 100
   value-length: 24
   percent: "{n}%"
+  countdown: "(countdown)"
   header: "<#00B0FF>{section} <gray>+"
   item: "<gray>» <white>{name}"
   sections:
@@ -899,7 +917,7 @@ screens:
     state:
       - "<gray>Click a moment to pick its emote. Click an emote there to see it, only you see it"
     fields:
-      - { key: emote.idle-seconds, type: int, label: "Standing emote every (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds, unrigged: true }
+      - { key: emote.idle-seconds, type: int, label: "Every few seconds: how often (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"
@@ -1095,15 +1113,13 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Animation"
     scope: own
     state:
-      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}  <sprite:items:item/item_frame> <white>Frames {frames#}"
+      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}"
+      - "<gray>Pages, how they turn and the transition: Look ▷ Pages"
     links:
       - { label: "Playback", form: playback }
       - { label: "Rows", form: rows }
-      - { label: "Frames", form: frames }
-      - { label: "Transition", form: transition }
       - { label: "Progress bar", form: bar, path: bar }
       - { label: "Sound", form: sound, path: sound }
-      - { label: "Interaction", form: interactive, path: interactive }
     actions: [ play ]
 
   playback:
@@ -1128,25 +1144,19 @@ screens:
       - { key: lines.row-delay-millis, type: int, label: "Rows appear one by one, delay", default: 60, range: [ 0, 2000, 10 ], unit: ms }
     actions: [ play ]
 
-  frames:
-    title: "<#00B0FF>{name} <gray>▷ Frames"
-    state:
-      - "<sprite:items:item/item_frame> <white>Frames <#00B0FF>{frames#}"
-    list:
-      path: frames
-      item: frame
-      new:
-        text: [ "<white>New frame" ]
-        duration-millis: 4000
 
   textpages:
     title: "<#00B0FF>{name} <gray>▷ Pages"
     scope: own
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
-      - "<gray>Page 1 is what everyone sees, a click turns the page for that player. The first Add keeps your text as page 1."
+      - "<gray>Page 1 is what everyone sees first. The first Add keeps your text as page 1."
+      - "<gray>On click: each player turns their own page, without transition. Only by itself: all see the same page, with the transition."
     fields:
-      - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
+      - { key: page-click, type: bool, label: "A click turns the page", default: true }
+      - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = never", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
+    links:
+      - { label: "Transition", form: transition, path: animation }
     list:
       path: pages
       seed: text
@@ -1161,13 +1171,6 @@ screens:
       - { key: text, type: lines, mini: true, label: "One line per row, {page} and {pages} show the numbers" }
     actions: [ insertcountdown ]
 
-  frame:
-    title: "<#00B0FF>{name} <gray>▷ Frame"
-    state:
-      - "<sprite:items:item/glow_item_frame> <white>Rows <#00B0FF>{text#}"
-    fields:
-      - { key: text, type: lines, mini: true, label: "One line per row" }
-      - { key: duration-millis, type: int, label: "Shown for", default: 4000, range: [ 100, 30000, 100 ], unit: ms }
 
   transition:
     title: "<#00B0FF>{name} <gray>▷ Transition"
@@ -1299,137 +1302,17 @@ screens:
       - { key: pitch-max, type: number, label: "Pitch of last row (100% = normal)", default: 2.0, range: [ 0, 200, 5 ], unit: percent }
       - { key: radius, type: number, label: "Hearing range", default: 16, range: [ 0, 64, 1 ], unit: blocks }
 
-  interactive:
-    title: "<#00B0FF>{name} <gray>▷ Interaction"
-    state:
-      - "<sprite:items:item/book> <white>Pages <#00B0FF>{pages#}"
-    fields:
-      - { key: enabled, type: bool, label: "Enabled", default: false }
-      - { key: click.button, type: option, label: "Mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
-      - { key: click.cooldown-millis, type: int, label: "Click cooldown", default: 300, range: [ 0, 5000, 50 ], unit: ms }
-      - { key: click.cancel-event, type: bool, label: "Click does not reach blocks behind it", default: true }
-    links:
-      - { label: "Pages", form: pages }
-      - { label: "Hover", form: hover, path: hover }
-      - { label: "Page switch", form: switch, path: switch }
-      - { label: "Hover sound", form: hoversound, path: hover.sound }
-      - { label: "Click sound", form: clicksound, path: click.sound }
 
-  hover:
-    title: "<#00B0FF>{name} <gray>▷ Hover"
-    state:
-      - "<gray>Effect first, then the click area"
-    fields:
-      - { key: scale, type: number, label: "Effect: size", default: 1.3, range: [ 50, 300, 5 ], unit: percent }
-      - { key: duration-millis, type: int, label: "Effect: duration", default: 120, range: [ 0, 1000, 10 ], unit: ms }
-      - { key: only-clickable, type: bool, label: "Effect: only clickable rows", default: true }
-      - { key: half-width, type: number, label: "Click area: width from the middle", default: 0.9, range: [ 0, 500, 5 ], unit: cm }
-      - { key: half-height, type: number, label: "Click area: height from the middle", default: 0.5, range: [ 0, 300, 5 ], unit: cm }
-      - { key: max-distance, type: number, label: "Click area: reach", default: 8, range: [ 1, 32, 1 ], unit: blocks }
 
-  switch:
-    title: "<#00B0FF>{name} <gray>▷ Page switch"
-    state:
-      - "<gray>Motion first, then direction and speed curve"
-    fields:
-      - { key: millis, type: int, label: "Motion: duration", default: 150, range: [ 0, 2000, 10 ], unit: ms }
-      - { key: distance, type: number, label: "Motion: distance", default: 0.8, range: [ 0, 500, 5 ], unit: cm }
-      - { key: row-delay-millis, type: int, label: "Motion: row delay", default: 0, range: [ 0, 1000, 10 ], unit: ms }
-      - { key: out-direction, type: option, label: "Direction: out", default: RIGHT, options: [ RIGHT, LEFT ] }
-      - { key: in-direction, type: option, label: "Direction: in", default: LEFT, options: [ LEFT, RIGHT ] }
-      - { key: out-easing, type: option, label: "Speed curve: out", default: EASE_IN_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
-      - { key: in-easing, type: option, label: "Speed curve: in", default: EASE_OUT_CUBIC, options: [ LINEAR, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK ] }
 
-  hoversound:
-    title: "<#00B0FF>{name} <gray>▷ Hover sound"
-    state:
-      - "<sprite:items:item/goat_horn> <white>{enabled|false}"
-      - "<white>{key^|entity.chicken.egg}"
-    fields:
-      - { key: enabled, type: bool, label: "Enabled", default: false }
-      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg", format: id }
-      - { key: volume, type: number, label: "Volume", default: 0.3, range: [ 0, 200, 5 ], unit: percent }
-      - { key: pitch, type: number, label: "Pitch (100% = normal)", default: 1.5, range: [ 0, 200, 5 ], unit: percent }
 
-  clicksound:
-    title: "<#00B0FF>{name} <gray>▷ Click sound"
-    state:
-      - "<sprite:blocks:block/note_block> <white>{enabled|true}"
-      - "<white>{key^|entity.chicken.egg}"
-    fields:
-      - { key: enabled, type: bool, label: "Enabled", default: true }
-      - { key: key, type: text, label: "Sound", default: "minecraft:entity.chicken.egg", format: id }
-      - { key: volume, type: number, label: "Volume", default: 0.5, range: [ 0, 200, 5 ], unit: percent }
-      - { key: pitch, type: number, label: "Pitch (100% = normal)", default: 1.2, range: [ 0, 200, 5 ], unit: percent }
 
-  pages:
-    title: "<#00B0FF>{name} <gray>▷ Pages"
-    list:
-      path: pages
-      item: page
-      map: true
-      new:
-        lines:
-          - { text: "<white>Next page", click: "page-next" }
 
-  page:
-    title: "<#00B0FF>{name} <gray>▷ Page"
-    state:
-      - "<sprite:items:item/paper> <white>Lines <#00B0FF>{lines#}"
-    list:
-      path: lines
-      item: line
-      new:
-        text: "<white>New line"
 
-  line:
-    title: "<#00B0FF>{name} <gray>▷ Line"
-    state:
-      - "<sprite:items:item/light_blue_dye> <white>{text}  <sprite:items:item/fire_charge> <white>{click}"
-    links:
-      - { label: "Text and click", form: linetext }
-      - { label: "Placement", form: lineplace }
-      - { label: "Click area", form: linebox }
-      - { label: "Hover", form: linehover }
 
-  linetext:
-    title: "<#00B0FF>{name} <gray>▷ Line text"
-    state:
-      - "<sprite:items:item/light_blue_dye> <white>{text}"
-    fields:
-      - { key: text, type: text, label: "Text" }
-      - { key: hover-text, type: text, label: "Text while hovered" }
-      - { key: click, type: text, label: "Click: page-next, page:2, command:spawn or message:Hi (empty = nothing)" }
 
-  lineplace:
-    title: "<#00B0FF>{name} <gray>▷ Line placement"
-    state:
-      - "<sprite:items:item/compass_00> <white>X {offset-x|0}  Y {offset-y|0}  Z {offset-z|0}"
-    fields:
-      - { key: line, type: int, label: "Row (-1 = next free)", empty: -1, range: [ -1, 30, 1 ], unit: plain }
-      - { key: offset-x, type: number, label: "Move sideways", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: offset-y, type: number, label: "Move up or down", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: offset-z, type: number, label: "Move forward or back", default: 0, range: [ -500, 500, 5 ], unit: cm }
-      - { key: scale, type: number, label: "Size, 0 = auto", default: 0, range: [ 0, 500, 5 ], unit: percent }
 
-  linebox:
-    title: "<#00B0FF>{name} <gray>▷ Line click area"
-    state:
-      - "<sprite:items:item/shulker_shell> <white>{half-width|0} x {hit-half-height|0}"
-    fields:
-      - { key: half-width, type: number, label: "Click area: width from the middle, 0 = auto", default: 0, range: [ 0, 500, 5 ], unit: cm }
-      - { key: hit-half-height, type: number, label: "Click area: height from the middle, 0 = auto", default: 0, range: [ 0, 300, 5 ], unit: cm }
-      - { key: hit-offset-y, type: number, label: "Click area: move up or down", default: 0, range: [ -300, 300, 5 ], unit: cm }
 
-  linehover:
-    title: "<#00B0FF>{name} <gray>▷ Line hover"
-    state:
-      - "<sprite:items:item/spectral_arrow> <white>Hoverable {hoverable|true}"
-    fields:
-      - { key: hover-scale, type: number, label: "Hover size, 0 = auto", default: 0, range: [ 0, 300, 5 ], unit: percent }
-      - { key: hover-group, type: text, label: "Hover group" }
-      - { key: static, type: bool, label: "Stays during page switch", default: false }
-      - { key: hoverable, type: bool, label: "Hoverable", default: true }
 
   reactions:
     title: "<#00B0FF>{name} <gray>▷ Reactions"
@@ -1468,6 +1351,10 @@ screens:
       - { label: "Range and condition", form: reactionwhen }
       - { label: "Size and motion", form: reactionmotion }
       - { label: "Timing", form: reactiontiming }
+    actions: [ insertcountdown ]
+    action-effects:
+      insertcountdown: [ ACTIONBAR, TITLE, BOSSBAR ]
+    countdown-key: value
 
   reactionwhen:
     title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Range and condition"

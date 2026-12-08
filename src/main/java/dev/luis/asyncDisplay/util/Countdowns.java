@@ -80,7 +80,7 @@ public final class Countdowns {
         StringBuilder out = new StringBuilder(raw.length());
         while (token.find()) {
             Countdown countdown = known.get(token.group(1));
-            String value = countdown == null ? token.group()
+            String value = countdown == null ? ""
                     : countdown.render(now, zone, countdown.needsViewer() && placeholders != null
                     ? placeholders.apply(countdown.placeholder()) : null, units);
             token.appendReplacement(out, Matcher.quoteReplacement(value));

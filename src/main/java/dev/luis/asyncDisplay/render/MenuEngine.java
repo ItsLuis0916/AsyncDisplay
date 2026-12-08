@@ -453,7 +453,11 @@ final class MenuEngine {
         if (plane == null || plane.distance() <= 0.0D || plane.distance() > menu.spec.reach()
                 || plane.distance() > viewer.sight()) return -1;
         double scale = menu.style.scale();
-        return MenuLayout.hit(screen.layout.cells(), plane.x() / scale, plane.y() / scale);
+        return clickable(screen.buttons, MenuLayout.hit(screen.layout.cells(), plane.x() / scale, plane.y() / scale));
+    }
+
+    static int clickable(List<MenuSpec.MenuButton> buttons, int slot) {
+        return slot >= 0 && slot < buttons.size() && buttons.get(slot).clickable() ? slot : -1;
     }
 
     private void teleport(Menu menu, Screen screen) {

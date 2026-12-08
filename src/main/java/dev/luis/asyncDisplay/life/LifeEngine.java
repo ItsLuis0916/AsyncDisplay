@@ -59,6 +59,7 @@ public final class LifeEngine {
         private int bar = -1;
         private int boss = -1;
         private long barAt;
+        private long bossAt;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -96,6 +97,7 @@ public final class LifeEngine {
             for (DisplayObject source : sources) {
                 if (pages != null || !source.yaml().contains(Pages.KEY)) continue;
                 pages = Pages.read(source.config());
+                if (pages != null && !pages.click()) pages = null;
                 if (pages == null) continue;
                 pagesOwner = source.name();
                 pageEffect = TextEffect.read(source.config().getConfigurationSection(TEXT_EFFECT));
@@ -471,9 +473,10 @@ public final class LifeEngine {
             presence.bar = bar;
             presence.barAt = now;
         }
-        if (boss != presence.boss) {
+        if (boss != presence.boss || boss >= 0 && now - presence.bossAt >= settings.hudRefreshMillis()) {
             effects.bossbar(presence.player, subject.names[0], boss < 0 ? null : subject.reactions.get(boss));
             presence.boss = boss;
+            presence.bossAt = now;
         }
     }
 

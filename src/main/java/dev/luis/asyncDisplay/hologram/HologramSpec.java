@@ -45,6 +45,9 @@ public record HologramSpec(Content content,
 
         Pages pages = Pages.read(root);
         if (content == Content.TEXT && pages == null) animation = effectFrame(name, animation, root.getStringList("text"));
+        if (content == Content.TEXT && pages != null && !pages.click() && pages.turnsByItself()) {
+            animation = timed(name, animation, pages);
+        }
         return new HologramSpec(content,
                 pages == null ? root.getStringList("text") : pages.page(0),
                 root.getString("item", ""),
@@ -55,6 +58,13 @@ public record HologramSpec(Content content,
                 root.getBoolean("bedrock.visible", true),
                 animation,
                 content == Content.IMAGE ? ImageSpec.read(root) : null);
+    }
+
+    static AnimationSettings timed(String name, AnimationSettings animation, Pages pages) {
+        AnimationSettings timed = animation != null ? animation : AnimationReader.read(name, new MemoryConfiguration());
+        timed.frames().clear();
+        timed.frames().addAll(pages.frames());
+        return timed;
     }
 
     static AnimationSettings effectFrame(String name, AnimationSettings animation, List<String> text) {

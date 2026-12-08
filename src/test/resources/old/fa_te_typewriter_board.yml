@@ -1,0 +1,80 @@
+{
+ "type": "HOLOGRAM",
+ "content": "TEXT",
+ "position": {
+  "world": "world",
+  "x": 306.8,
+  "y": -58.264,
+  "z": -51.9,
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ "text": [
+  "<#FFDF25><b>TOP KILLS</b>",
+  "<dark_gray>[Server Hologram]",
+  "<#FFE23B>① <white>Steve <gray>▶ <#fc0000>12,500 <gray>kills",
+  "<#FFE23B>② <white>Alex <gray>▶ <#fc0000>9,870 <gray>kills",
+  "<#FFE23B>③ <white>Grian <gray>▶ <#fc0000>7,425 <gray>kills",
+  "<#FFE23B>④ <white>Notch <gray>▶ <#fc0000>6,100 <gray>kills",
+  "<#FFE23B>⑤ <white>Dinnerbone <gray>▶ <#fc0000>4,960 <gray>kills",
+  "<#FFE23B>⑥ <white>Jeb <gray>▶ <#fc0000>3,215 <gray>kills",
+  "<#FFE23B>⑦ <white>Mumbo <gray>▶ <#fc0000>1,880 <gray>kills",
+  "<#FFE23B>⑧ <white>Iskall <gray>▶ <#fc0000>940 <gray>kills"
+ ],
+ "style": {
+  "billboard": "FIXED",
+  "scale": 0.55,
+  "view-distance": 128,
+  "background": "transparent",
+  "shadow": true,
+  "see-through": false,
+  "alignment": "CENTER",
+  "line-width": 600
+ },
+ "animation": {
+  "enabled": true,
+  "loop": true,
+  "frames": [
+   {
+    "text": [
+     "<#FFDF25><b>TOP KILLS</b>",
+     "<dark_gray>[Server Hologram]",
+     "<#FFE23B>① <white>Steve <gray>▶ <#fc0000>12,500 <gray>kills",
+     "<#FFE23B>② <white>Alex <gray>▶ <#fc0000>9,870 <gray>kills",
+     "<#FFE23B>③ <white>Grian <gray>▶ <#fc0000>7,425 <gray>kills",
+     "<#FFE23B>④ <white>Notch <gray>▶ <#fc0000>6,100 <gray>kills",
+     "<#FFE23B>⑤ <white>Dinnerbone <gray>▶ <#fc0000>4,960 <gray>kills",
+     "<#FFE23B>⑥ <white>Jeb <gray>▶ <#fc0000>3,215 <gray>kills",
+     "<#FFE23B>⑦ <white>Mumbo <gray>▶ <#fc0000>1,880 <gray>kills",
+     "<#FFE23B>⑧ <white>Iskall <gray>▶ <#fc0000>940 <gray>kills"
+    ],
+    "duration-millis": 6000
+   },
+   {
+    "text": [
+     "<#FFDF25><b>TOP KILLS</b>",
+     "<dark_gray>[Server Hologram]",
+     "<#FFE23B>① <white>Steve <gray>▶ <#fc0000>12,500 <gray>kills",
+     "<#FFE23B>② <white>Alex <gray>▶ <#fc0000>9,870 <gray>kills",
+     "<#FFE23B>③ <white>Grian <gray>▶ <#fc0000>7,425 <gray>kills",
+     "<#FFE23B>④ <white>Notch <gray>▶ <#fc0000>6,100 <gray>kills",
+     "<#FFE23B>⑤ <white>Dinnerbone <gray>▶ <#fc0000>4,960 <gray>kills",
+     "<#FFE23B>⑥ <white>Jeb <gray>▶ <#fc0000>3,215 <gray>kills",
+     "<#FFE23B>⑦ <white>Mumbo <gray>▶ <#fc0000>1,880 <gray>kills",
+     "<#FFE23B>⑧ <white>Iskall <gray>▶ <#fc0000>940 <gray>kills"
+    ],
+    "duration-millis": 6000
+   }
+  ],
+  "transition": {
+   "type": "NONE"
+  },
+  "lines": {
+   "per-line": true
+  },
+  "text-effect": {
+   "type": "TYPEWRITER",
+   "width": 18
+  }
+ }
+}

@@ -1,0 +1,93 @@
+{
+ "type": "HOLOGRAM",
+ "content": "TEXT",
+ "position": {
+  "world": "world",
+  "x": 201.0,
+  "y": -58.274,
+  "z": -82.3,
+  "yaw": 180.0,
+  "pitch": 0.0
+ },
+ "text": [
+  "<#FFE23B><b>SERVER MENU</b>",
+  "<dark_gray>[Server Hologram]",
+  " ",
+  "<white>▶ Rules",
+  "<white>▶ Rewards",
+  "<white>▶ Say hello",
+  "<white>▶ Free cookie"
+ ],
+ "style": {
+  "billboard": "FIXED",
+  "scale": 0.7,
+  "view-distance": 128,
+  "background": "transparent",
+  "shadow": true,
+  "see-through": false,
+  "alignment": "CENTER",
+  "line-width": 600
+ },
+ "animation": {
+  "enabled": true,
+  "interactive": {
+   "enabled": true,
+   "pages": {
+    "home": {
+     "lines": [
+      "<#FFE23B><b>SERVER MENU</b>",
+      "<dark_gray>[Server Hologram]",
+      " ",
+      {
+       "text": "<white>▶ Rules",
+       "click": "page:rules"
+      },
+      {
+       "text": "<white>▶ Rewards",
+       "click": "page:rewards"
+      },
+      {
+       "text": "<white>▶ Say hello",
+       "click": "message:<#00B0FF><b>GALLERY</b> <gray>▷ <white>Hello <#FCD600>%player%<white>!"
+      },
+      {
+       "text": "<white>▶ Free cookie",
+       "click": "console:minecraft:give %player% minecraft:cookie 1"
+      }
+     ]
+    },
+    "rules": {
+     "lines": [
+      "<#FFE23B><b>RULES</b>",
+      "<dark_gray>[Server Hologram]",
+      " ",
+      "<white>① Be kind",
+      "<white>② Play fair",
+      "<white>③ No griefing",
+      {
+       "text": "<yellow>◀ <u>Back</u>",
+       "click": "page:home"
+      }
+     ]
+    },
+    "rewards": {
+     "lines": [
+      "<#FFE23B><b>REWARDS</b>",
+      "<dark_gray>[Server Hologram]",
+      " ",
+      "<white>Daily: <#8BF808>$500",
+      "<white>Vote: <#AE4FFC>1 crate key",
+      {
+       "text": "<yellow>◀ <u>Back</u>",
+       "click": "page-prev"
+      },
+      {
+       "text": "<yellow><u>Home</u> ▶",
+       "click": "page-next"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
