@@ -234,6 +234,7 @@ paths:
   step: " <gray>▷ {step}"
   pages:
     emotes: { label: "Choose emote", icon: emotes }
+    emotegroup: { label: "Emotes", icon: emotes }
     countdown: { label: "Countdowns", icon: insertcountdown }
     countdownedit: { label: "Countdown", icon: insertcountdown }
     lines: { label: "Line by line", icon: lines }

@@ -413,7 +413,7 @@ dialog:
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
     group: "<white>{group}<gray>: {about}"
-    help: "<gray>Click an emote to see it on the NPC, only you see it. Use at the bottom keeps it."
+    help: "<gray>Click an emote to use it"
     rig-hint: "<gray>Smooth moves: turn on shows more emotes"
     mark: "◇"
     marked: "<#00B0FF>▶ {emote}"
@@ -423,7 +423,7 @@ dialog:
     plays-same: "Plays the same on every NPC"
     plays-rig: "Plays fully with smooth moves"
     loops: "Loops until another emote plays"
-    click-preview: "Click: preview on the NPC"
+    click-preview: "Click: use this emote"
     rig-on: "<#55FF55>Smooth moves are on. The NPC changes in a few seconds, then the preview plays the full emote."
   lines-one: "Edit line by line"
   attach:

@@ -164,9 +164,8 @@ Own emotes for clips a server added to `rig/emotes.yml`. Each emote has an icon,
 what it does and how it plays without a rig.
 
 - The first page shows the kinds as big buttons (Greet, Dance, Sit, Tools, Pose, Own), only kinds this NPC can play.
-- A kind opens its emotes (path like *npc ▷ Emotes ▷ Standing ▷ Dance*). A click plays the emote on that NPC, only for
-  you, and marks it (▶). Nothing is saved yet.
-- **Use: <emote>** at the bottom keeps the marked emote and goes back; **No emote** clears the moment.
+- A kind opens its emotes (path like *npc ▷ Emotes ▷ Standing ▷ Dance*), the current one marked (▶). A click sets that
+  emote right away and goes back to the Emotes page; **No emote** clears the moment.
 - Only emotes the NPC can play are listed. Without smooth moves (the rig) the ones that need it are left out; **Smooth moves: turn on** right
   there switches the rig on (needs the MineSkin key) and shows them.
 
