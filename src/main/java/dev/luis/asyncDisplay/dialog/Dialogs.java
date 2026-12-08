@@ -130,7 +130,8 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Map<Page, ObjectList.View>> listViews = new ConcurrentHashMap<>();
     private static final String SEARCHED = "searched";
     private static final int REMEMBERED_LISTS = 16;
-    private final Set<UUID> finished = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> undoable = ConcurrentHashMap.newKeySet();
+    private static final String KINDS = "kinds";
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
     private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Object>> drafts = new ConcurrentHashMap<>();
@@ -281,20 +282,20 @@ public final class Dialogs implements Listener {
         ObjectList.View view = view(player).browse(null, false, "");
         List<DisplayObject> scoped = ObjectList.scoped(service.store().all(), view,
                 Position.of(player.getLocation()), 0.0D);
-        Map<ObjectType, Integer> counts = ObjectList.counts(scoped);
+        Map<String, Integer> counts = ObjectList.kinds(scoped);
         int width = width("dialog.browse.home-width", 200);
         int tool = width("dialog.browse.tool-width", 150);
 
         List<ActionButton> buttons = new ArrayList<>();
+        if (undoable.remove(player.getUniqueId())) buttons.add(undoDelete(player, page, width));
         for (String id : ObjectList.HOME) {
+            if (id.equals(KINDS)) {
+                counts.forEach((kind, count) -> {
+                    if (count > 0) buttons.add(kindButton(player, page, width, kind, count));
+                });
+                continue;
+            }
             buttons.add(switch (id) {
-                case "holograms" -> typed(player, page, width, ObjectType.HOLOGRAM, counts);
-                case "npcs" -> typed(player, page, width, ObjectType.NPC, counts);
-                case "models" -> typed(player, page, width, ObjectType.MODEL, counts);
-                case "nearby" -> button(player, label("nearby"), width,
-                        tip("button.nearby", "radius", String.valueOf(Math.round(
-                                plugin.getConfig().getDouble("dialog.list.nearby-radius", 48.0D)))),
-                        response -> browse(player, page, null, true, ""));
                 case "search" -> open(player, page, width, label("search"), searchTip(player), Page.SEARCH);
                 case "create" -> open(player, page, width,
                         iconed("button.create", messages.get().text("dialog.home.create")), tip("button.new"),
@@ -316,14 +317,25 @@ public final class Dialogs implements Listener {
                 columns("dialog.browse.columns"));
     }
 
-    private ActionButton typed(Player player, Page page, int width, ObjectType type, Map<ObjectType, Integer> counts) {
-        String id = "filter" + type.name().toLowerCase(Locale.ROOT) + "s";
-        Component label = messages.get().text("dialog.list.option",
-                "label", messages.get().raw("dialog.button." + id),
-                "count", String.valueOf(counts.getOrDefault(type, 0)));
-        return button(player, iconed("button." + id, label), width,
-                tip("button." + id, "count", String.valueOf(counts.getOrDefault(type, 0))),
-                response -> browse(player, page, type, false, ""));
+    private ActionButton kindButton(Player player, Page page, int width, String kind, int count) {
+        String shown = messages.get().raw("dialog.content." + kind);
+        Component label = messages.get().text("dialog.list.option", "label", shown, "count", String.valueOf(count));
+        return button(player, iconed("type." + kind, label), width,
+                tip("kind", "kind", shown, "count", String.valueOf(count)), response -> {
+                    ObjectList.View next = view(player).kind(kind).resume(pages.getOrDefault(player.getUniqueId(), Map.of()));
+                    Page target = Page.push(page, new Page(null, Page.LIST, "", false, 0, null));
+                    views.put(player.getUniqueId(), next);
+                    remember(player, target, next);
+                    render(player, target);
+                });
+    }
+
+    private ActionButton undoDelete(Player player, Page page, int width) {
+        return button(player, label("undodelete"), width, tip("button.undodelete"), view -> {
+            Replies replies = new Replies(player);
+            service.undo(replies.sender(), result -> player.getScheduler().run(plugin,
+                    task -> render(player, page, good(heard(replies))), null));
+        });
     }
 
     private ActionButton open(Player player, Page page, int width, Component label, Component tooltip, String form) {
@@ -507,6 +519,7 @@ public final class Dialogs implements Listener {
         int nameLength = config.getInt("dialog.browse.name-length", 22);
 
         List<ActionButton> buttons = new ArrayList<>();
+        if (undoable.remove(player.getUniqueId())) buttons.add(undoDelete(player, page, width));
         for (String id : ObjectList.controls(slice.page(), slice.pages(), arranged.isEmpty())) {
             if (id.equals("search")) {
                 Component search = view.search().isEmpty() ? label(id)
@@ -559,8 +572,8 @@ public final class Dialogs implements Listener {
         body.add(DialogBody.plainMessage(TextFormat.parse(empty != null ? empty
                         : ObjectList.header(view, slice, messages.get()::raw)),
                 settings.get().dialogWidth()));
-        send(player, page, messages.get().text("dialog.home.title"), body, List.of(), buttons,
-                columns("dialog.browse.columns"));
+        send(player, page, messages.get().text("dialog.list.title", "filter", ObjectList.filter(view, messages.get()::raw)),
+                body, List.of(), buttons, columns("dialog.browse.columns"));
     }
 
     private ObjectList.View view(Player player) {
@@ -582,7 +595,7 @@ public final class Dialogs implements Listener {
         views.remove(event.getPlayer().getUniqueId());
         pages.remove(event.getPlayer().getUniqueId());
         listViews.remove(event.getPlayer().getUniqueId());
-        finished.remove(event.getPlayer().getUniqueId());
+        undoable.remove(event.getPlayer().getUniqueId());
         anchors.remove(event.getPlayer().getUniqueId());
         opened.remove(event.getPlayer().getUniqueId());
         drafts.remove(event.getPlayer().getUniqueId());
@@ -842,7 +855,6 @@ public final class Dialogs implements Listener {
         if (!fields.isEmpty()) {
             buttons.add(button(player, label("save"), tip("button.save", "count", String.valueOf(fields.size())),
                     view -> edit(player, page, fields, view, null, saved -> {
-                        if (saved != null) finished.add(player.getUniqueId());
                         show(player, page, saved != null ? saved
                                 : messages.get().text("dialog.status.unchanged"));
                     })));
@@ -2395,7 +2407,10 @@ public final class Dialogs implements Listener {
                 .filter(other -> Attach.read(other.config()) instanceof Attach attach
                         && attach.to().equals(object.name()))
                 .map(DisplayObject::name).sorted().toList();
-        if (!riders.isEmpty()) body.addAll(intro(null, "delete-followers", "names", String.join(", ", riders)));
+        if (!riders.isEmpty()) {
+            body.addAll(intro(null, riders.size() == 1 ? "delete-follower" : "delete-followers",
+                    "names", String.join(", ", riders)));
+        }
         send(player, page, iconed("type." + kind(object), messages.get().text("dialog.delete-title", "name", page.object())),
                 body, List.of(), List.of(button(player, label("delete"),
                         tip("button.confirmdelete", facts(player, page.object())), view -> run(player,
@@ -2410,6 +2425,7 @@ public final class Dialogs implements Listener {
                                 return;
                             }
                             Page rest = page.without(page.object());
+                            undoable.add(player.getUniqueId());
                             render(player, rest != null && rest.form().equals(Page.LIST)
                                     ? rest : Page.push(rest, Page.home()), outcome);
                         }))));
@@ -2569,7 +2585,8 @@ public final class Dialogs implements Listener {
         }
         ConfigurationSection paths = forms.get().yaml().getConfigurationSection("paths");
         StringBuilder text = new StringBuilder(Messages.fill(paths == null ? "{name}" : paths.getString("root", "{name}"),
-                "name", StateLine.escape(page.object())));
+                "name", StateLine.escape(page.object()),
+                "kind", object == null ? "" : messages.get().raw("dialog.content." + ObjectList.kind(object))));
         for (String step : steps) {
             text.append(Messages.fill(paths == null ? " {step}" : paths.getString("step", " {step}"),
                     "step", StateLine.escape(step)));
@@ -2634,14 +2651,8 @@ public final class Dialogs implements Listener {
     private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
                       List<ActionButton> buttons, int columns) {
         if (page.object() != null) title = pathTitle(page);
-        boolean done = finished.remove(player.getUniqueId()) && page.parent() != null;
-        if (done) {
-            buttons = new ArrayList<>(buttons);
-            buttons.add(back(player, page.parent()));
-        }
-        ActionButton back = page.parent() == null || done
-                ? button(player, label(done ? "done" : "close"), tip(done ? "button.done" : "button.close"),
-                view -> player.closeDialog())
+        ActionButton back = page.parent() == null || page.form().equals(Page.HOME)
+                ? button(player, label("close"), tip("button.close"), view -> player.closeDialog())
                 : back(player, page.parent());
         boolean bedrock = Bedrock.detect(settings.get().bedrockEnabled()).is(player.getUniqueId());
         ActionButton exit = bedrock ? BedrockDialog.button(back) : back;

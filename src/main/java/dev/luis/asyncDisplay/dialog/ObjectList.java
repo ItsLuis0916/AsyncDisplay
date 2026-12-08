@@ -36,38 +36,43 @@ public final class ObjectList {
         }
     }
 
-    public record View(ObjectType type, boolean world, boolean nearby, String search, Sort sort, int page) {
+    public record View(ObjectType type, String kind, boolean world, boolean nearby, String search, Sort sort,
+                       int page) {
 
         public static View start(Sort sort) {
-            return new View(null, false, false, "", sort, 0);
+            return new View(null, null, false, false, "", sort, 0);
         }
 
         public View type(ObjectType next) {
-            return new View(next, world, nearby, search, sort, 0);
+            return new View(next, null, world, nearby, search, sort, 0);
         }
 
         public View world(boolean next) {
-            return next == world ? this : new View(type, next, nearby, search, sort, 0);
+            return next == world ? this : new View(type, kind, next, nearby, search, sort, 0);
         }
 
         public View browse(ObjectType nextType, boolean nextNearby, String nextSearch) {
-            return new View(nextType, world, nextNearby, nextSearch, sort, 0);
+            return new View(nextType, null, world, nextNearby, nextSearch, sort, 0);
+        }
+
+        public View kind(String next) {
+            return new View(null, next, world, false, "", sort, 0);
         }
 
         public View search(String next) {
-            return next.equals(search) ? this : new View(type, world, nearby, next, sort, 0);
+            return next.equals(search) ? this : new View(type, kind, world, nearby, next, sort, 0);
         }
 
         public View nextSort() {
-            return new View(type, world, nearby, search, sort.next(), 0);
+            return new View(type, kind, world, nearby, search, sort.next(), 0);
         }
 
         public View page(int next) {
-            return new View(type, world, nearby, search, sort, next);
+            return new View(type, kind, world, nearby, search, sort, next);
         }
 
         public String key() {
-            return type + "|" + world + "|" + nearby + "|" + search;
+            return type + "|" + kind + "|" + world + "|" + nearby + "|" + search;
         }
 
         public View resume(Map<String, Integer> pages) {
@@ -82,7 +87,9 @@ public final class ObjectList {
     }
 
     public static final List<String> HOME =
-            List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor");
+            List.of("kinds", "search", "create", "mode", "editor");
+
+    public static final List<String> KINDS = List.of("text", "item", "block", "image", "npc", "menu", "model");
 
     public static final String TYPE_TOKEN = "type:";
 
@@ -110,6 +117,19 @@ public final class ObjectList {
                 .toList();
     }
 
+    public static String kind(DisplayObject object) {
+        String kind = object.type() == ObjectType.HOLOGRAM
+                ? object.config().getString("content", "TEXT") : object.type().name();
+        return kind.toLowerCase(Locale.ROOT);
+    }
+
+    public static Map<String, Integer> kinds(List<DisplayObject> scoped) {
+        Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        for (String kind : KINDS) counts.put(kind, 0);
+        for (DisplayObject object : scoped) counts.merge(kind(object), 1, Integer::sum);
+        return counts;
+    }
+
     public static Map<ObjectType, Integer> counts(List<DisplayObject> scoped) {
         Map<ObjectType, Integer> counts = new EnumMap<>(ObjectType.class);
         for (DisplayObject object : scoped) counts.merge(object.type(), 1, Integer::sum);
@@ -128,6 +148,7 @@ public final class ObjectList {
         };
         return scoped.stream()
                 .filter(object -> view.type() == null || object.type() == view.type())
+                .filter(object -> view.kind() == null || kind(object).equals(view.kind()))
                 .sorted(order)
                 .toList();
     }
@@ -170,6 +191,7 @@ public final class ObjectList {
         if (view.type() != null) {
             parts.add(raw.apply("dialog.button.filter" + view.type().name().toLowerCase(Locale.ROOT) + "s"));
         }
+        if (view.kind() != null) parts.add(raw.apply("dialog.content." + view.kind()));
         if (view.nearby()) parts.add(raw.apply("dialog.button.nearby"));
         if (!view.search().isEmpty()) {
             parts.add(Messages.fill(raw.apply("dialog.browse.search"), "search", StateLine.escape(view.search())));

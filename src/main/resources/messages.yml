@@ -244,7 +244,7 @@ store:
   scan-failed: "{prefix}<#FF0000>Could not read the objects folder: {name}"
 
 undo:
-  change: "{prefix}Undone on <#00B0FF>{name}<white>: {what}. {by}"
+  change: "{prefix}<#00B0FF>{name}<white>: {what} is back to how it was. {by}"
   create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder. {by}"
   delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back. {by}"
   import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}<white>. {by}"
@@ -252,7 +252,7 @@ undo:
   group-one: "{prefix}Last step undone on <#00B0FF>{names}<white>. {by}"
   kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
   empty: "{prefix}<#FF0000>Nothing of yours to undo. Steps of other players and the console stay as they are."
-  by-own: "It was your own step."
+  by-own: ""
   conflict: "{prefix}<#FF0000>{name} was changed again since your step, in the same places. Nothing undone, the step is dropped."
 
 editor:
@@ -269,7 +269,7 @@ editor:
   actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
   grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <gray>(<key:key.swapOffhand>)"
   grid-off: " <dark_gray>| <white>Grid off <gray>(<key:key.swapOffhand>)"
-  grab-keys: " <dark_gray>| <white><key:key.attack> <gray>place <white><key:key.drop> <gray>cancel"
+  grab-keys: " <dark_gray>| <white>Left click: <gray>place <dark_gray>· <white><key:key.drop>: <gray>cancel"
   snap-on: "<white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}°"
   snap-off: "<white>Grid <#00B0FF>off"
   mode:
@@ -278,7 +278,7 @@ editor:
     scale: "Size"
 
 redo:
-  change: "{prefix}Redone on <#00B0FF>{name}<white>: {what}. {by}"
+  change: "{prefix}<#00B0FF>{name}<white>: {what} is changed again. {by}"
   create: "{prefix}Creating <#00B0FF>{name} <white>redone. {by}"
   delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again. {by}"
   import: "{prefix}Import redone, <#00B0FF>{count} <white>objects. {by}"
@@ -311,6 +311,7 @@ dialog:
     entry: "<white>{name} <gray>· {distance} m"
     entry-elsewhere: "<white>{name} <gray>· {world}"
   list:
+    title: "<#00B0FF>AsyncDisplay <gray>▷ {filter}"
     option: "<white>{label} <gray>({count})"
     sort: "<white>Sort: <gray>{sort}"
     new-search: "New search"
@@ -524,6 +525,7 @@ dialog:
     image: "Image or QR code"
     npc: "NPC"
     menu: "Menu"
+    model: "Model"
   emote:
     wave: "Wave"
     swing: "Swing arm"
@@ -662,8 +664,8 @@ dialog:
     style-billboard:
       center: "To the player"
       fixed: "Stays fixed"
-      vertical: "Turns sideways"
-      horizontal: "Tilts up and down"
+      vertical: "Turns left and right to the player"
+      horizontal: "Tilts up and down to the player"
     style-alignment:
       center: "Centered"
     path-mode:
@@ -801,6 +803,7 @@ dialog:
     teleport: "Teleport"
     duplicate: "Duplicate"
     undo: "Undo"
+    undodelete: "Undo delete"
     play: "Play transition"
     playeffect: "Play effect"
     fromhand: "From hand"

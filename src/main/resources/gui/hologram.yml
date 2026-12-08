@@ -111,6 +111,7 @@ symbols:
     teleport: "<sprite:items:item/ender_eye>"
     duplicate: "<sprite:items:item/honeycomb>"
     undo: "<sprite:items:item/totem_of_undying>"
+    undodelete: "<sprite:items:item/totem_of_undying>"
     play: "<sprite:items:item/firework_rocket>"
     playeffect: "<sprite:items:item/ominous_bottle>"
     fromhand: "<sprite:items:item/bundle>"
@@ -213,7 +214,7 @@ symbols:
     menu: "<sprite:blocks:block/chiseled_bookshelf_occupied>"
 
 paths:
-  root: "<#00B0FF>{name}"
+  root: "<gray>{kind} ▷ <#00B0FF>{name}"
   step: " <gray>▷ {step}"
   pages:
     emotes: { label: "Choose emote", icon: emotes }
@@ -250,6 +251,8 @@ intros:
   delete:
     - "<gray>The file goes to the trash folder."
     - "<gray>Undo brings it back."
+  delete-follower:
+    - "<white>{names} <gray>hangs on it. It stays where it is now and no longer follows it."
   delete-followers:
     - "<white>{names} <gray>hang on it. They stay where they are now and no longer follow it."
   editor:
@@ -257,6 +260,9 @@ intros:
     - "<gray><key:key.swapOffhand> toggles it while holding."
 
 tooltips:
+  kind:
+    - "<gray>Lists every {kind}"
+    - "<white>Count: <#00B0FF>{count}"
   summary-values: 2
   emoteslot:
     - "<gray>Pick the emote for this moment"
@@ -450,6 +456,9 @@ tooltips:
     duplicate:
       - "<gray>Copy in front of you"
       - "<white>Name: <#00B0FF>{copy}"
+    undodelete:
+      - "<gray>Brings back what you just deleted"
+      - "<gray>Same as /display undo"
     undo:
       - "<gray>Takes back the last change"
       - "<white>Steps stored: <#00B0FF>{steps}"
@@ -570,7 +579,7 @@ tooltips:
     modellook: "Which model it shows"
   fields:
     style-billboard: "turns to player"
-    style-double-sided: "fixed facing only"
+    style-double-sided: "only when Facing is Stays fixed"
     collision-mode: "blocks walking"
     collision-padding: "grows the box"
     animation-clip: "from the model"
@@ -842,7 +851,7 @@ screens:
     fields:
       - { key: glow.enabled, type: bool, label: "Glow", default: false }
       - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
-      - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
+      - { key: style.scale, type: number, label: "Size (%)", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
       - { key: hitbox.width, type: number, label: "Click box: width (0 = fits the NPC)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
       - { key: hitbox.height, type: number, label: "Click box: height (0 = fits the NPC)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
@@ -922,7 +931,7 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Style"
     scope: own
     fields:
-      - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
+      - { key: style.scale, type: number, label: "Size (%)", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
 
   modelanimation:
@@ -1038,7 +1047,7 @@ screens:
     state:
       - "<gray>Size, facing, view, ground shadow, and for text also alignment and background"
     fields:
-      - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
+      - { key: style.scale, type: number, label: "Size (%)", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.billboard, type: option, label: "Facing", default: CENTER, options: [ CENTER, FIXED, VERTICAL, HORIZONTAL ] }
       - { key: style.alignment, type: option, label: "Text: alignment", default: CENTER, options: [ CENTER, LEFT, RIGHT ], content: [ TEXT ] }
       - { key: style.line-width, type: int, label: "Text: wraps after", default: 1000, range: [ 10, 1000, 10 ], unit: pixels, content: [ TEXT ] }
@@ -1131,7 +1140,7 @@ screens:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
       - "<gray>Page 1 is what everyone sees, a click turns the page for that player. The first Add keeps your text as page 1."
     fields:
-      - { key: page-every-seconds, type: int, label: "Turn by itself every, 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
+      - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
     list:
       path: pages
       seed: text
@@ -1203,9 +1212,9 @@ screens:
       - "<gray>Plays on every row of the text, on each page and each frame."
     fields:
       - { key: text-effect.type, type: option, label: "Effect", default: NONE, options: [ NONE, TYPEWRITER, SCRAMBLE, MARQUEE, WAVE, RAINBOW, GRADIENT, COUNTER, BLINK ] }
-      - { key: text-effect.step-millis, type: int, label: "One step every", default: 50, range: [ 20, 2000, 10 ], unit: ms }
+      - { key: text-effect.step-millis, type: int, label: "One step every (ms)", default: 50, range: [ 20, 2000, 10 ], unit: ms }
       - { key: text-effect.width, type: int, label: "Marquee or wave width", default: 24, range: [ 4, 80, 1 ], unit: chars }
-      - { key: text-effect.duration-millis, type: int, label: "Counter or gradient time", default: 1600, range: [ 100, 20000, 100 ], unit: ms }
+      - { key: text-effect.duration-millis, type: int, label: "Counter or gradient time (ms)", default: 1600, range: [ 100, 20000, 100 ], unit: ms }
       - { key: text-effect.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     actions: [ playeffect ]
 
@@ -1505,7 +1514,7 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Pages"
     state:
       - "<sprite:items:item/book> <white>Pages <#00B0FF>{menu.pages#}  <white>First <#00B0FF>{menu.start^}"
-      - "<gray>A button opens another page with the click Open a page. Back goes one page back."
+      - "<gray>To go to another page, give a button the click Open a page. Back goes one page back."
     fields:
       - { key: menu.start, type: option, menupages: true, label: "Players see this page first" }
     list:
@@ -1533,7 +1542,7 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Button"
     state:
       - "<sprite:blocks:block/target_top> <white>{kind^|TEXT} <gray>▷ <#00B0FF>{action^|NONE}"
-      - "<gray>Pick what it shows and what a click does, save, then fill in the rest."
+      - "<gray>Pick what it shows and what a click does. The fields for it appear after Save."
     fields:
       - { key: kind, type: option, label: "Shows", default: TEXT, options: [ TEXT, ITEM, BLOCK ] }
       - { key: action, type: option, label: "A click", default: NONE, options: [ NONE, PAGE, BACK, COMMAND, CONSOLE, MESSAGE, SOUND, SERVER, TELEPORT, GIVE, DIALOG ] }
@@ -1595,9 +1604,9 @@ screens:
   menustyle:
     title: "<#00B0FF>{name} <gray>▷ Style"
     state:
-      - "<gray>Fixed faces one way and turns with Rotate. Turns sideways faces every player."
+      - "<gray>Stays fixed faces one way and turns with Rotate. The other choices turn toward every player."
     fields:
-      - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
+      - { key: style.scale, type: number, label: "Size (%)", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.billboard, type: option, label: "Facing", default: FIXED, options: [ FIXED, VERTICAL, CENTER ] }
       - { key: style.view-distance, type: number, label: "Seen from up to", default: 48, range: [ 1, 512, 1 ], unit: blocks }
       - { key: menu.show-within, type: number, label: "Opens when a player is within, 0 = always", default: 0, empty: 0, range: [ 0, 32, 1 ], unit: blocks }

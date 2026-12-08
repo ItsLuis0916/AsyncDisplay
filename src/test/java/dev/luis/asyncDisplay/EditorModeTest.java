@@ -319,7 +319,7 @@ class EditorModeTest {
             assertTrue(lines >= 2 && lines <= 3, id + " has " + lines);
         }
         for (String home : ObjectList.HOME) {
-            assertTrue(source.contains("case \"" + home + "\"") || home.equals("editor"), home);
+            assertTrue(source.contains("case \"" + home + "\"") || home.equals("editor") || home.equals("kinds"), home);
         }
     }
 

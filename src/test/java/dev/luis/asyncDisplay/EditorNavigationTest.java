@@ -55,7 +55,7 @@ class EditorNavigationTest {
         assertTrue(messages.getString("undo.change").contains("{what}"));
         assertTrue(messages.getString("redo.change").contains("{what}"));
         assertTrue(messages.getString("dialog.versions.entry").contains("{changes}"));
-        assertTrue(messages.getString("editor.grab-keys").contains("<key:key.attack>"));
+        assertTrue(messages.getString("editor.grab-keys").contains("Left click"));
         assertTrue(messages.getString("editor.grab-keys").contains("<key:key.drop>"));
         for (String key : List.of("dialog.group.open-part", "dialog.selection.results-all", "dialog.status.saved-group",
                 "dialog.button.favorite", "dialog.button.packs", "dialog.button.stats", "dialog.spawn")) {

@@ -50,8 +50,10 @@ editor:
 
 ## Dialogs
 
-`/display` without arguments opens the main menu: buttons for holograms, NPCs and models with their counts,
-**Nearby**, **Search** and **New object**. From there you can create objects, switch the editor mode, change editor
+`/display` without arguments opens the main menu: one button per kind with its count, in the words of **New object**
+(Text, Item, Block, Image or QR code, NPC, Menu, and Model when there is one; a kind with nothing in it is left out),
+then **Search** and **New object**. Lists are sorted nearest first. After a delete the list or main menu shows
+**Undo delete**. From there you can create objects, switch the editor mode, change editor
 settings and open any object. `/display edit` without a name opens the object you look at, or else the nearest one
 within `dialog.edit-radius` (8) blocks.
 
@@ -89,8 +91,8 @@ to* the view distance (an object without its own value uses `render.default-view
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
 opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
-not saved is discarded. After **Save** on a sub page the exit button turns into **Done**: it and Esc close the menu
-and take you back to the game, **Back: ...** stays as a button next to Save. Results of a search go back to the list the search started from, with its filter.
+not saved is discarded. The main menu always has **Close**. Titles show the path: lists *AsyncDisplay ▷ NPC*,
+objects *NPC ▷ npc_shop ▷ Style*. Results of a search go back to the list the search started from, with its filter.
 **Previous page** and **Next page** only show where there is a page to go to.
 
 ### Object list

@@ -55,7 +55,7 @@ class DialogLayoutTest {
             Set.of("trigger.LOOK", "emote.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
             Set.of("button.remove", "button.removepoint"), Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
-            Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"),
+            Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"), Set.of("button.undo", "button.undodelete"),
             Set.of("form.attach", "button.partner", "form.menuattach"), Set.of("form.reactions", "button.reactionsat"),
             Set.of("form.npcrig", "button.rigon"), Set.of("form.npcemotes", "button.emotes"),
             Set.of("form.more", "form.npcmore", "form.modelmore", "form.menumore"));

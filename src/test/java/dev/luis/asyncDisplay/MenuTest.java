@@ -64,7 +64,7 @@ class MenuTest {
 
     @Test
     void startPageHoldsFewButtonsInAFixedOrder() throws Exception {
-        assertEquals(List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor"),
+        assertEquals(List.of("kinds", "search", "create", "mode", "editor"),
                 ObjectList.HOME);
         YamlConfiguration messages = load("messages.yml");
         assertEquals("36 objects on this server",
@@ -89,6 +89,8 @@ class MenuTest {
                 view.world(true).browse(null, false, "xyz"), slice(0, 0), messages::getString)));
         assertEquals("Nearby", plain(ObjectList.filter(view.browse(null, true, ""), messages::getString)));
         assertEquals("All objects", plain(ObjectList.filter(view, messages::getString)));
+        assertEquals("Image or QR code", plain(ObjectList.filter(view.kind("image"), messages::getString)));
+        for (String kind : ObjectList.KINDS) assertTrue(messages.isString("dialog.content." + kind), kind);
         assertTrue(ObjectList.filter(view.search("<red>"), messages::getString).contains("\\<red>"));
     }
 
@@ -96,7 +98,7 @@ class MenuTest {
     void browsingKeepsWorldAndSortAndStartsAtPageOne() {
         ObjectList.View view = ObjectList.View.start(ObjectList.Sort.NAME).world(true).page(2);
         ObjectList.View next = view.browse(ObjectType.NPC, false, "");
-        assertEquals(new ObjectList.View(ObjectType.NPC, true, false, "", ObjectList.Sort.NAME, 0), next);
+        assertEquals(new ObjectList.View(ObjectType.NPC, null, true, false, "", ObjectList.Sort.NAME, 0), next);
         assertEquals(view, view.world(true));
     }
 
