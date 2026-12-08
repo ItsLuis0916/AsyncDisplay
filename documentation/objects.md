@@ -117,7 +117,9 @@ the cooldown goes to each reaction. The old file is kept in `backups/migrate-<ti
 While a player looks at a clickable object and is close enough to click it, a short standard text shows above the
 hotbar (the action bar, `look-hint.standard` in `messages.yml`). The ray and the reach are the same as for the click
 itself, never through blocks. Clickable means click reactions or pages that turn on click. `look-hint.enabled` in `config.yml`
-turns it off for all objects. An object with an `ACTIONBAR` reaction shows that text instead (empty text = no hint), see
+turns it off for all objects. The Reactions page shows it under **When looked at** as *Actionbar: Right click to talk
+(automatic)*; a click offers **Change the text** (it becomes a normal `ACTIONBAR` reaction) or **Turn off**. An object
+with an `ACTIONBAR` reaction shows that text instead (empty text = no hint), see
 [Effects](reactions.md#effects). An old `hint:` block is turned into such a reaction when the file is loaded.
 
 ## Model

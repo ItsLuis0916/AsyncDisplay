@@ -1,7 +1,9 @@
 package dev.luis.asyncDisplay.dialog;
 
 import dev.luis.asyncDisplay.config.Messages;
+import dev.luis.asyncDisplay.life.Effect;
 import dev.luis.asyncDisplay.life.Reaction;
+import dev.luis.asyncDisplay.life.Trigger;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.configuration.ConfigurationSection;
@@ -62,6 +64,24 @@ public final class ReactionsPage {
             grouped.get(home).add(new Item(index, name(reaction, layout, labels)));
         }
         return grouped;
+    }
+
+    public static boolean automatic(List<Map<?, ?>> reactions, boolean pages) {
+        boolean clicks = pages;
+        for (Map<?, ?> reaction : reactions) {
+            Trigger trigger = Trigger.parse(reaction.get("trigger"));
+            if (Effect.ACTIONBAR.name().equals(upper(reaction.get("effect")))) return false;
+            if (trigger != null && trigger.click()) clicks = true;
+        }
+        return clicks;
+    }
+
+    public static Map<String, Object> actionbar(String text) {
+        Map<String, Object> reaction = new LinkedHashMap<>();
+        reaction.put("trigger", Trigger.LOOK.name());
+        reaction.put("effect", Effect.ACTIONBAR.name());
+        reaction.put("value", text);
+        return reaction;
     }
 
     public static Section of(List<Section> sections, String trigger) {

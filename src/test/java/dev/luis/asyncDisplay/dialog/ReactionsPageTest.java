@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReactionsPageTest {
@@ -40,12 +41,27 @@ class ReactionsPageTest {
         assertEquals(List.of(0, 2, 5), look.stream().map(ReactionsPage.Item::index).toList());
         assertEquals("Glow blue", look.get(0).name());
         assertEquals("Sound: bell", look.get(1).name());
-        assertEquals("Looks away: Actionbar", look.get(2).name());
+        assertEquals("Looks away: Actionbar: off", look.get(2).name());
         assertTrue(grouped.get(sections.get(1)).isEmpty());
         List<ReactionsPage.Item> click = grouped.get(sections.get(3));
         assertEquals("Command: /shop", click.get(0).name());
         assertEquals("Right click: Message: Hi there", click.get(1).name());
         assertEquals("Pop 110%", grouped.get(sections.get(4)).getFirst().name());
+    }
+
+    @Test
+    void automaticHintShowsForClickableObjectsUntilAnActionbarExists() {
+        List<Map<?, ?>> clicks = List.of(Map.of("trigger", "RIGHT_CLICK", "effect", "MESSAGE", "value", "Hi"));
+        assertTrue(ReactionsPage.automatic(clicks, false));
+        assertTrue(ReactionsPage.automatic(List.of(), true));
+        assertFalse(ReactionsPage.automatic(List.of(Map.of("trigger", "LOOK", "effect", "GLOW")), false));
+        Map<String, Object> off = ReactionsPage.actionbar("");
+        assertEquals(Map.of("trigger", "LOOK", "effect", "ACTIONBAR", "value", ""), off);
+        List<Map<?, ?>> silenced = List.of(clicks.getFirst(), off);
+        assertFalse(ReactionsPage.automatic(silenced, false));
+        assertEquals("Actionbar: off", ReactionsPage.name(off, LAYOUT, LABELS));
+        assertEquals("Actionbar: Right click to talk",
+                ReactionsPage.name(ReactionsPage.actionbar("<white>Right click to talk"), LAYOUT, LABELS));
     }
 
     @Test

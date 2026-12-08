@@ -134,6 +134,9 @@ symbols:
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
     removecountdown: "<sprite:items:item/clock_08>"
+    newcountdown: "<sprite:items:item/clock_24>"
+    hinttext: "<sprite:items:item/birch_sign>"
+    hintoff: "<sprite:items:item/gray_dye>"
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
@@ -231,8 +234,8 @@ paths:
   step: " <gray>▷ {step}"
   pages:
     emotes: { label: "Choose emote", icon: emotes }
-    countdown: { label: "Insert countdown", icon: insertcountdown }
-    countdownedit: { label: "Change countdown", icon: insertcountdown }
+    countdown: { label: "Countdowns", icon: insertcountdown }
+    countdownedit: { label: "Countdown", icon: insertcountdown }
     lines: { label: "Line by line", icon: lines }
     versions: { label: "Versions", icon: versions }
     copy: { label: "Copy to", icon: copystyle }
@@ -240,6 +243,7 @@ paths:
     savetemplate: { label: "Save as template", icon: savetemplate }
     delete: { label: "Delete", icon: delete }
     reactionadd: { label: "Add: {section}", icon: add }
+    autohint: { label: "Actionbar (automatic)", icon: hinttext }
 
 intros:
   search:
@@ -280,7 +284,10 @@ tooltips:
   summary-values: 2
   countdownedit:
     - "<gray>Change or remove this countdown"
-    - "<white>{when} <gray>▷ <white>{end}"
+    - "<white>{when}: {end}"
+  autohint:
+    - "<gray>Shown above the hotbar while a player looks at it"
+    - "<white>{text}"
   emotehint:
     - "<gray>Set on the Emotes page"
     - "<white>{slot}: {emote}"
@@ -325,7 +332,7 @@ tooltips:
     - "<gray>{click}"
   emotegroup:
     - "<gray>{about}"
-    - "<white>Click: next category, <#00B0FF>{next}"
+    - "<white>Emotes: <#00B0FF>{count}"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -503,9 +510,21 @@ tooltips:
     removecountdown:
       - "<gray>Takes the countdown out of the text"
       - "<gray>Its settings are deleted too"
+    hinttext:
+      - "<gray>Makes it a normal Actionbar reaction"
+      - "<white>{text}"
+    hintoff:
+      - "<gray>No text above the hotbar for this object"
+      - "<gray>Remove it again on the Reactions page"
+    newcountdown:
+      - "<gray>Adds a countdown to this text"
+      - "<gray>Pick how often, then the time"
+    howoften:
+      - "<gray>Switches between once, every day and every week"
+      - "<white>Now: <#00B0FF>{kind}"
     insertcountdown:
-      - "<gray>Puts a countdown into this text"
-      - "<gray>You pick until when and the line next"
+      - "<gray>The countdowns in this text"
+      - "<gray>Add a new one or change one"
     clearpoints:
       - "<gray>Removes the whole walk path"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
@@ -600,12 +619,12 @@ tooltips:
     when: "who is around"
 
 emote-groups:
-  - { key: gestures, label: "Gestures", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
-  - { key: dances, label: "Dances", about: "Dances, most of them loop", emotes: [ dance, floss, dab, running-man, griddy, shuffle ] }
-  - { key: sitting, label: "Sitting", about: "Sit, kneel and get up again", emotes: [ sit, sitting, sit-down, seated, stand-up, kneel ] }
-  - { key: tools, label: "With tools", about: "Work with a tool in the hand", emotes: [ swing, hammer, gavel, weigh, sweep ] }
-  - { key: posture, label: "Posture", about: "Standing, looking and moving", emotes: [ breathe, look-around, scout, sneak, jump, stretch, arms-crossed, lean ] }
-  - { key: other, label: "Own emotes", about: "Emotes this server added itself" }
+  - { key: gestures, label: "Greet", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
+  - { key: dances, label: "Dance", about: "Dances, most of them loop", emotes: [ dance, floss, dab, running-man, griddy, shuffle ] }
+  - { key: sitting, label: "Sit", about: "Sit, kneel and get up again", emotes: [ sit, sitting, sit-down, seated, stand-up, kneel ] }
+  - { key: tools, label: "Tools", about: "Work with a tool in the hand", emotes: [ swing, hammer, gavel, weigh, sweep ] }
+  - { key: posture, label: "Pose", about: "Standing, looking and moving", emotes: [ breathe, look-around, scout, sneak, jump, stretch, arms-crossed, lean ] }
+  - { key: other, label: "Own", about: "Emotes this server added itself" }
 
 preview:
   menu: "minecraft:item_frame"
@@ -683,34 +702,45 @@ emote-page:
 
 countdown-insert:
   prefix: timer
-  intro: "<gray>Counts down in the text and shows the text after it when the time is reached"
-  when: "Until when: 2026-12-24 18:00, or 18:00 for every day, or friday 18:00 for every week"
-  end: "Text after it, like Live now!"
-  stay: "Show the text after it for (minutes). After a fixed date it stays"
+  columns: 1
+  form-columns: 3
+  button-width: 200
+  kind-default: 1
+  new-label: "New countdown"
+  how-often: "<white>How often: <#00B0FF>{kind}"
+  kinds:
+    DATE: "Once"
+    DAILY: "Every day"
+    WEEKLY: "Every week"
+    OTHER: "Set in the file"
+  list:
+    DATE: "{date} {time} once"
+    DAILY: "{time} every day"
+    WEEKLY: "{day} {time} every week"
+    OTHER: "{key}"
+  date: "Date (yyyy-mm-dd)"
+  time: "Time (hh:mm)"
+  time-default: "18:00"
+  day: "Day"
+  end: "Text when it ends"
+  stay: "Show it for"
   stay-format: "%s: %s min"
   stay-default: 1
   stay-max: 60
-  line: "Where"
-  line-end: "New line at the end"
-  line-single: "At the end of the text"
-  line-at: "In line {number}: {text}"
-  line-length: 22
-  bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
-  done: "<#55FF55>Countdown inserted and saved."
-  changed: "<#55FF55>Countdown changed and saved."
+  other: "<gray>When it counts to is set in the file"
+  bad: "<#FF0000>Date or time is not clear: date like 2026-12-24, time like 18:00"
+  done: "<#55FF55>Countdown added and saved."
+  changed: "<#55FF55>Countdown saved."
   removed: "<#55FF55>Countdown removed from the text."
-  existing: "<white>Change: <#00B0FF>{when}"
-  edit-intro: "<gray>Change until when or the text after it, or remove the countdown"
-  edit-file: "<gray>This one counts every hour, every few minutes or to a placeholder; that is set in the file. Here you change the text after it or remove it"
-  new: { format: SHORT, end-seconds: 60 }
-  days:
-    monday: [ mon, montag, mo ]
-    tuesday: [ tue, dienstag, di ]
-    wednesday: [ wed, mittwoch, mi ]
-    thursday: [ thu, donnerstag, do ]
-    friday: [ fri, freitag, fr ]
-    saturday: [ sat, samstag, sa ]
-    sunday: [ sun, sonntag, so ]
+  new: { format: SHORT }
+  day-labels:
+    monday: "Monday"
+    tuesday: "Tuesday"
+    wednesday: "Wednesday"
+    thursday: "Thursday"
+    friday: "Friday"
+    saturday: "Saturday"
+    sunday: "Sunday"
 
 reaction-page:
   columns: 1
@@ -721,6 +751,7 @@ reaction-page:
   percent: "{n}%"
   countdown: "(countdown)"
   header: "<#00B0FF>{section} <gray>+"
+  automatic: "<gray>» <white>Actionbar: {text} <gray>(automatic)"
   item: "<gray>» <white>{name}"
   sections:
     look: { label: "When looked at", triggers: [ LOOK, LOOK_AWAY ], add: LOOK }
@@ -755,6 +786,7 @@ reaction-page:
     TELEPORT: "Teleport: {value}"
     GIVE: "Give: {value}"
     ACTIONBAR: "Actionbar: {value}"
+    ACTIONBAR-EMPTY: "Actionbar: off"
     TITLE: "Title: {value}"
     BOSSBAR: "Bossbar: {value}"
     POPUP: "Popup: {value}"
