@@ -121,10 +121,15 @@ public final class OldKeys {
     }
 
     private static boolean frames(YamlConfiguration config) {
+        if (!config.contains(FRAME_LIST) && !config.contains(FRAME_MILLIS)) return false;
         if (!"HOLOGRAM".equalsIgnoreCase(config.getString("type", "HOLOGRAM"))
                 || !"TEXT".equalsIgnoreCase(config.getString("content", "TEXT"))
                 || !(config.getList(FRAME_LIST) instanceof List<?> raw) || raw.isEmpty()
-                || config.contains(Pages.KEY)) return false;
+                || config.contains(Pages.KEY)) {
+            config.set(FRAME_LIST, null);
+            config.set(FRAME_MILLIS, null);
+            return true;
+        }
         long fallback = config.getLong(FRAME_MILLIS, FRAME_DEFAULT);
         List<Object> pages = new ArrayList<>();
         for (Object frame : raw) {

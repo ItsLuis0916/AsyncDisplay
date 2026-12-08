@@ -4,7 +4,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Vector3f;
-import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.AnimationState;
 import dev.luis.asyncDisplay.animation.BoardRenderer;
 import dev.luis.asyncDisplay.config.Settings;
@@ -13,12 +12,7 @@ import dev.luis.asyncDisplay.image.ImageLayout;
 import dev.luis.asyncDisplay.image.ImageMaps;
 import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.interact.Actions;
-import dev.luis.asyncDisplay.interact.BlockLayout;
-import dev.luis.asyncDisplay.interact.HoloPage;
-import dev.luis.asyncDisplay.interact.InteractSettings;
-import dev.luis.asyncDisplay.interact.InteractionManager;
 import dev.luis.asyncDisplay.interact.LookHint;
-import dev.luis.asyncDisplay.interact.PageLine;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Overlay;
@@ -90,9 +84,6 @@ public final class HologramEngine implements Stage {
     public record PacketStats(int holograms, int npcs, int reactions) {
     }
 
-    private record ClickArea(double halfWidth, double bottom, double top) {
-    }
-
     private record HintSource(DisplayObject source, LookHint.Spec spec, String kind) {
     }
 
@@ -113,7 +104,6 @@ public final class HologramEngine implements Stage {
         private PacketBoard flat;
         private ImageFrames image;
         private AnimationState state;
-        private ClickArea area;
         private HitBox hit;
         private boolean dirty;
         private long refreshed;
@@ -128,7 +118,6 @@ public final class HologramEngine implements Stage {
     private final Plugin plugin;
     private final Settings settings;
     private final ObjectStore store;
-    private final InteractionManager interactions;
     private final BoardRenderer renderer;
     private final ModelEngine models;
     private final NpcEngine npcs;
@@ -162,13 +151,12 @@ public final class HologramEngine implements Stage {
     private boolean cleaned;
     private boolean rejoined;
 
-    public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
+    public HologramEngine(Plugin plugin, Settings settings, ObjectStore store,
                           ModelLibrary library, SkinService skins, Actions actions,
                           BiConsumer<String, String> warn) {
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
-        this.interactions = interactions;
         this.renderer = new BoardRenderer(settings::placeholderRefreshMillis);
         this.models = new ModelEngine(plugin, settings, store, library, targets, wire);
         this.npcs = new NpcEngine(plugin, settings, store, skins, targets, wire);
@@ -227,7 +215,6 @@ public final class HologramEngine implements Stage {
         online.remove(uuid);
         images.forget(uuid);
         Sounds.get().forget(uuid);
-        interactions.forget(uuid);
         menus.quit(uuid);
     }
 
@@ -404,8 +391,7 @@ public final class HologramEngine implements Stage {
         SeatManager seats = SeatManager.get();
         if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
         boolean handled = switch (object.type()) {
-            case HOLOGRAM -> interactions.click(player, leftClick);
-            case MODEL, NPC -> false;
+            case HOLOGRAM, MODEL, NPC -> false;
             case MENU -> menus.click(name, player, leftClick);
         };
         Location eye = player.getEyeLocation();
@@ -586,8 +572,7 @@ public final class HologramEngine implements Stage {
         }
         if (spec.animated()) {
             scale *= spec.animation().scale();
-            int rows = spec.paged() ? spec.animation().interactive().rowCount()
-                    : spec.animation().frames().stream().mapToInt(frame -> frame.lines().size()).max().orElse(1);
+            int rows = spec.animation().frames().stream().mapToInt(frame -> frame.lines().size()).max().orElse(1);
             double spacing = spec.animation().rowSpacing();
             return new Bounds(-Math.max(0, rows - 1) * spacing * scale, row * scale);
         }
@@ -609,11 +594,6 @@ public final class HologramEngine implements Stage {
     }
 
     private int blockRows(HologramSpec spec) {
-        if (spec.paged()) {
-            return spec.animation().interactive().pages().stream()
-                    .mapToInt(page -> BlockLayout.of(page, -1, raw -> visualRows(raw, spec.style())).rows())
-                    .max().orElse(1);
-        }
         return spec.animation().frames().stream()
                 .mapToInt(frame -> visualRows(TextEffect.bodies(frame.lines()), spec.style()))
                 .max().orElse(1);
@@ -645,7 +625,6 @@ public final class HologramEngine implements Stage {
                     if (entry.image != null) entry.image.forget(reset);
                 });
             }
-            interactions.forget(reset);
             images.forget(reset);
             menus.reset(reset);
         }
@@ -867,8 +846,7 @@ public final class HologramEngine implements Stage {
         if (restyle) {
             renderer.forget(name);
             renderer.forget(name + BEDROCK_SUFFIX);
-            interactions.forgetBoard(name);
-            entry.dirty = true;
+                entry.dirty = true;
         }
 
         boolean check = rangeTick || entry.dirty;
@@ -899,10 +877,7 @@ public final class HologramEngine implements Stage {
         }
         boolean replaced = spec.animated() && !spec.bedrockText().isEmpty();
         PacketBoard moving = replaced ? null : entry.flat;
-        if (spec.paged()) {
-            renderPaged(entry.java, spec, snapshot, check, now);
-            if (moving != null) renderPaged(moving, spec, snapshot, check, now);
-        } else if (spec.framed()) {
+        if (spec.framed()) {
             boolean hold = !entry.dirty && frozen(entry.java, settings.boardAnimateDistance())
                     && (moving == null || !moving.within(settings.boardAnimateDistance()))
                     && renderer.resting(entry.java, entry.state);
@@ -966,16 +941,6 @@ public final class HologramEngine implements Stage {
         if (restyle) board.refreshRows();
     }
 
-    private void renderPaged(PacketBoard board, HologramSpec spec, Map<UUID, Viewer> snapshot, boolean check, long now) {
-        int rows = spec.animation().block(board.flat()) ? 1 : spec.animation().interactive().rowCount();
-        board.flatTop(0.0D);
-        board.ensureRows(rows);
-        board.trimTo(rows);
-        board.sync(snapshot, check);
-        interactions.render(board, spec.animation(), now);
-        board.flushStale(TextEffect.viewCos(), TextEffect.viewNear());
-    }
-
     private void renderFramed(PacketBoard board, HologramSpec spec, AnimationState state,
                               Map<UUID, Viewer> snapshot, boolean check, long now, boolean hold) {
         board.flatTop(0.0D);
@@ -1012,19 +977,11 @@ public final class HologramEngine implements Stage {
         if (entry.flat != null) {
             entry.flat.viewers().forEach(viewer -> players.put(viewer.player().getUniqueId(), viewer.player()));
         }
-        if (entry.area == null) {
-            BoundingBox box = entry.target.box();
-            double bottom = joined(box.getMinY(), entry);
-            entry.hit.sync(players, position.x(), bottom, position.z(),
-                    (float) Math.min(settings.maxHitboxWidth(), box.getWidthX()), (float) (box.getMaxY() - bottom),
-                    outbox);
-            return;
-        }
-        double scale = style.scale() * entry.spec.animation().scale();
-        float width = (float) Math.min(settings.maxHitboxWidth(), entry.area.halfWidth() * 2.0D * scale);
-        float height = (float) ((entry.area.top() - entry.area.bottom()) * scale);
-        entry.hit.sync(players, position.x(), position.y() + entry.lift + entry.area.bottom() * scale, position.z(),
-                width, height, outbox);
+        BoundingBox box = entry.target.box();
+        double bottom = joined(box.getMinY(), entry);
+        entry.hit.sync(players, position.x(), bottom, position.z(),
+                (float) Math.min(settings.maxHitboxWidth(), box.getWidthX()), (float) (box.getMaxY() - bottom),
+                outbox);
     }
 
     private double joined(double bottom, Live entry) {
@@ -1049,13 +1006,7 @@ public final class HologramEngine implements Stage {
         double bottom = bounds.bottom();
         double top = bounds.top();
         boolean flat = false;
-        if (entry.area != null) {
-            double paged = scale * spec.animation().scale();
-            width = entry.area.halfWidth() * 2.0D * paged;
-            bottom = entry.lift + entry.area.bottom() * paged;
-            top = entry.lift + entry.area.top() * paged;
-            flat = true;
-        } else if (spec.content() == HologramSpec.Content.IMAGE) {
+        if (spec.content() == HologramSpec.Content.IMAGE) {
             ImageLayout layout = ImageLayout.of(position.x(), position.y(), position.z(),
                     ImageLayout.facing(position.yaw()), Math.min(spec.image().width(), images.maxBlocks()),
                     Math.min(spec.image().height(), images.maxBlocks()));
@@ -1089,35 +1040,10 @@ public final class HologramEngine implements Stage {
                 style.viewDistance(), panel);
     }
 
-    private ClickArea area(HologramSpec spec) {
-        if (!spec.paged()) return null;
-        AnimationSettings animation = spec.animation();
-        InteractSettings interact = animation.interactive();
-        double half = 0.0D;
-        double bottom = Double.MAX_VALUE;
-        double top = -Double.MAX_VALUE;
-        boolean block = spec.singleDisplay();
-        for (HoloPage page : interact.pages()) {
-            BlockLayout layout = block ? BlockLayout.of(page, -1, raw -> visualRows(raw, spec.style())) : null;
-            for (PageLine line : page.lines()) {
-                if (!line.hasClick()) continue;
-                half = Math.max(half, Math.abs(line.offsetX())
-                        + interact.halfWidthOf(line) * (block ? 1.0D : line.ownScale()));
-                InteractSettings.Zone zone = block
-                        ? interact.blockZone(line, layout, animation.rowStartOffset(), lineHeight())
-                        : interact.zone(line, animation.rowStartOffset(), animation.rowSpacing(),
-                        settings.textCenter());
-                bottom = Math.min(bottom, zone.center() - zone.halfHeight());
-                top = Math.max(top, zone.center() + zone.halfHeight());
-            }
-        }
-        return top < bottom ? null : new ClickArea(half, bottom, top);
-    }
-
     private Live apply(DisplayObject object, Live entry, Attach attach, org.bukkit.Location origin, long now) {
         String name = object.name();
         HologramSpec spec = HologramSpec.read(name, object.config(), settings.defaultViewDistance());
-        if (settings.mergeLines() && spec.framed() && !spec.paged() && LineMerge.mergeable(spec.animation(),
+        if (settings.mergeLines() && spec.framed() && LineMerge.mergeable(spec.animation(),
                 spec.style(), lineHeight(), settings.mergeTolerance(), raw -> visualRows(raw, spec.style()))) {
             spec.animation().setPerLine(false);
             spec.animation().setMerged(true);
@@ -1160,14 +1086,12 @@ public final class HologramEngine implements Stage {
         entry.java.base(entry.lift);
         entry.java.pivot((float) ((drawn.bottom() + drawn.top()) / 2.0D));
         if (entry.flat != null) entry.flat.base(spec.bedrockText().isEmpty() ? entry.lift : 0.0D);
-        entry.area = area(spec);
         entry.touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config()) || Seats.present(object);
         touch(entry, name);
         entry.state =spec.animation() == null ? null : new AnimationState(spec.animation(), now);
         entry.dirty = true;
         renderer.forget(name);
         renderer.forget(name + BEDROCK_SUFFIX);
-        interactions.forgetBoard(name);
         content(entry.java, spec);
         if (entry.image != null) entry.image.remove();
         entry.image = null;
@@ -1189,7 +1113,7 @@ public final class HologramEngine implements Stage {
     }
 
     private void touch(Live entry, String name) {
-        boolean clickable = entry.area != null || entry.touch || entry.linked;
+        boolean clickable = entry.touch || entry.linked;
         if (!clickable && entry.hit != null) {
             entry.hit.remove(outbox);
             entry.hit = null;
@@ -1271,7 +1195,6 @@ public final class HologramEngine implements Stage {
         entry.image = null;
         renderer.forget(name);
         renderer.forget(name + BEDROCK_SUFFIX);
-        interactions.forgetBoard(name);
     }
 
     public synchronized Stats stats() {
@@ -1334,7 +1257,6 @@ public final class HologramEngine implements Stage {
         live.forEach(this::drop);
         live.clear();
         outbox.flush();
-        interactions.clear();
         npcs.shutdown();
         models.shutdown();
         images.shutdown();

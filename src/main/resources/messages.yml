@@ -105,12 +105,6 @@ perf-effects:
 debug-packets:
   - "{prefix}Packets: holograms <#00B0FF>{holograms} <white>NPCs <#00B0FF>{npcs} <white>reactions <#00B0FF>{reactions}"
 
-hint:
-  frames-not-list: "{prefix}<#FF0000>{name}: animation.frames is not a list, nothing animates. Add frames as animation.frames.0.text, .1.text and so on."
-  frames-disabled: "{prefix}<#00B0FF>{name}<white>: frames saved, but animation.enabled is false. They play after /display set {name} animation.enabled true"
-  frames-unused: "{prefix}<#00B0FF>{name}<white>: only text holograms play animation.frames."
-  frames-paged: "{prefix}<#00B0FF>{name}<white>: clickable pages are on, so the frames are not shown."
-
 debug-models:
   - "{prefix}Models <#00B0FF>{models} <white>viewers <#00B0FF>{viewers} <white>parts <#00B0FF>{parts}"
   - "{prefix}Model packets <#00B0FF>{packets} <white>tick <#00B0FF>{micros} µs"
@@ -897,11 +891,9 @@ set-keys:
   - bedrock.visible
   - animation.enabled
   - animation.lines.per-line
-  - animation.frames
   - animation.transition.type
   - animation.bar.mode
   - animation.bar.backdrop
-  - animation.interactive.enabled
   - model
   - animation.clip
   - animation.sound

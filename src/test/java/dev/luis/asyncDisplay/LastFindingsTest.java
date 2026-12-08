@@ -1,8 +1,6 @@
 package dev.luis.asyncDisplay;
 
 import dev.luis.asyncDisplay.editor.ObjectService;
-import dev.luis.asyncDisplay.hologram.AnimationReader;
-import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.render.BedrockPop;
 import dev.luis.asyncDisplay.render.PacketCounter;
 import dev.luis.asyncDisplay.store.YamlPaths;
@@ -43,7 +41,6 @@ class LastFindingsTest {
         assertTrue(YamlPaths.set(config, "animation.frames.1.text", "two"));
         YamlConfiguration saved = reload(config);
         assertInstanceOf(List.class, saved.get("animation.frames"));
-        assertEquals(2, AnimationReader.read("a", saved.getConfigurationSection("animation")).frames().size());
 
         assertTrue(YamlPaths.set(saved, "animation.frames.1.text.1", "three"));
         assertEquals(List.of("two", "three"), YamlPaths.get(saved, "animation.frames.1.text"));
@@ -56,9 +53,9 @@ class LastFindingsTest {
         assertFalse(YamlPaths.set(config, "animation.frames.-1.text", "early"));
         assertTrue(YamlPaths.set(config, "animation.frames.0.text", null));
         assertTrue(config.getKeys(false).isEmpty());
-        assertTrue(YamlPaths.set(config, "animation.interactive.pages.1.lines.0.text", "page"));
-        assertTrue(config.isConfigurationSection("animation.interactive.pages.1"));
-        assertInstanceOf(List.class, config.get("animation.interactive.pages.1.lines"));
+        assertTrue(YamlPaths.set(config, "menu.pages.1.buttons.0.label", "page"));
+        assertTrue(config.isConfigurationSection("menu.pages.1"));
+        assertInstanceOf(List.class, config.get("menu.pages.1.buttons"));
     }
 
     @Test
@@ -66,26 +63,8 @@ class LastFindingsTest {
         YamlConfiguration config = new YamlConfiguration();
         config.set("animation.frames.0.text", "one");
         config.set("animation.frames.1.text", "two");
-        assertEquals("hint.frames-not-list", AnimationReader.hint(ObjectType.HOLOGRAM, config));
         assertTrue(YamlPaths.set(config, "animation.frames.2.text", "three"));
         assertEquals(3, config.getList("animation.frames").size());
-        assertNull(AnimationReader.hint(ObjectType.HOLOGRAM, config));
-    }
-
-    @Test
-    void framesThatCannotPlayGetAHint() {
-        YamlConfiguration config = new YamlConfiguration();
-        assertNull(AnimationReader.hint(ObjectType.HOLOGRAM, config));
-        config.set("animation.frames", List.of("a", "b"));
-        assertNull(AnimationReader.hint(ObjectType.HOLOGRAM, config));
-        assertEquals("hint.frames-unused", AnimationReader.hint(ObjectType.NPC, config));
-        config.set("animation.enabled", false);
-        assertEquals("hint.frames-disabled", AnimationReader.hint(ObjectType.HOLOGRAM, config));
-        YamlConfiguration messages = resource("/messages.yml");
-        for (String key : List.of("hint.frames-not-list", "hint.frames-disabled", "hint.frames-unused",
-                "hint.frames-paged", "invalid.index")) {
-            assertTrue(messages.isString(key), key);
-        }
     }
 
     @Test

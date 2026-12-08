@@ -276,7 +276,7 @@ public final class ObjectList {
     }
 
     private static boolean visible(String key) {
-        return key.equals("text") || key.equals("name") || key.equals("frames");
+        return key.equals("text") || key.equals("name") || key.equals("pages");
     }
 
     private static String plain(String raw) {

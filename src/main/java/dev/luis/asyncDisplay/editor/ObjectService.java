@@ -2,7 +2,6 @@ package dev.luis.asyncDisplay.editor;
 
 import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.config.Messages;
-import dev.luis.asyncDisplay.hologram.AnimationReader;
 import dev.luis.asyncDisplay.store.UndoStack;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import java.util.concurrent.ExecutionException;
@@ -133,7 +132,6 @@ public final class ObjectService {
             if (result == ObjectStore.Result.OK && object.type() == ObjectType.NPC) {
                 emoteHint(sender, object.name(), object.config(), config);
             }
-            if (result == ObjectStore.Result.OK) animationHint(sender, object, config);
             return result;
         }, name, then);
     }
@@ -153,17 +151,6 @@ public final class ObjectService {
 
     private void detached(CommandSender sender, Set<String> names) {
         if (!names.isEmpty()) messages.get().send(sender, "object.detached", "names", String.join(", ", names));
-    }
-
-    private void animationHint(CommandSender sender, DisplayObject object, YamlConfiguration after) {
-        String hint = AnimationReader.hint(object.type(), after);
-        if (hint == null || animation(object.config()).equals(animation(after))) return;
-        messages.get().send(sender, hint, "name", object.name());
-    }
-
-    private static String animation(ConfigurationSection config) {
-        ConfigurationSection section = config.getConfigurationSection("animation");
-        return section == null ? "" : section.getValues(true).toString();
     }
 
     private void emoteHint(CommandSender sender, String name, YamlConfiguration before, YamlConfiguration after) {

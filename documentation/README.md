@@ -50,6 +50,6 @@ This documentation describes the current release. The short overview with pictur
 
 - Paths are relative to `plugins/AsyncDisplay/` unless they start with `src/`.
 - `style.scale` means the key `scale` inside the `style` section of an object file.
-- A number inside a key (`animation.frames.0.text`) is a list position counted from 0.
+- A number inside a key (`pages.0.0`) is a list position counted from 0.
 - Durations ending in `-millis` are milliseconds, `-ticks` are server ticks (20 per second).
 - `<#RRGGBB>` in examples is a MiniMessage hex colour, see [Text and MiniMessage](text.md).

@@ -71,7 +71,13 @@ class FancyImportTest {
     }
 
     private static HologramSpec hologram(FancyReader.Plan plan, String name) {
-        return HologramSpec.read(name, config(plan, name), 48.0F);
+        YamlConfiguration migrated = new YamlConfiguration();
+        try {
+            migrated.loadFromString(dev.luis.asyncDisplay.store.OldKeys.migrate(config(plan, name).saveToString()));
+        } catch (org.bukkit.configuration.InvalidConfigurationException exception) {
+            throw new IllegalStateException(exception);
+        }
+        return HologramSpec.read(name, migrated, 48.0F);
     }
 
     private static boolean noted(FancyReader.Plan plan, String source, String reason) {
@@ -82,7 +88,8 @@ class FancyImportTest {
     void sampleAFiles() throws Exception {
         FancyReader.Plan plan = read(fixture("sample-a"), name -> false);
         assertEquals(12, plan.count(ObjectType.NPC), plan.notes().toString());
-        assertEquals(19, plan.count(ObjectType.HOLOGRAM), plan.notes().toString());
+        assertEquals(18, plan.count(ObjectType.HOLOGRAM), plan.notes().toString());
+        assertEquals(1, plan.count(ObjectType.MENU), plan.notes().toString());
         assertEquals(1, plan.animations(), plan.notes().toString());
 
         NpcSpec store = npc(plan, "store");
@@ -99,11 +106,10 @@ class FancyImportTest {
         assertEquals(96.5D, position.x());
         assertEquals(-135.0F, position.yaw());
 
-        HologramSpec board = hologram(plan, "leaderboard_top");
-        assertTrue(board.animated());
-        assertTrue(board.paged());
-        assertTrue(board.animation().interactive().isEnabled());
-        assertFalse(board.animation().interactive().pages().isEmpty());
+        YamlConfiguration board = new YamlConfiguration();
+        board.loadFromString(dev.luis.asyncDisplay.store.OldKeys.migrate(config(plan, "leaderboard_top").saveToString()));
+        assertEquals("MENU", board.getString("type"));
+        assertFalse(board.getConfigurationSection("menu.pages").getKeys(false).isEmpty());
         assertFalse(plan.notes().stream().anyMatch(note -> note.reason().equals("value")), plan.notes().toString());
         assertFalse(plan.notes().stream().anyMatch(note -> note.reason().equals("object")), plan.notes().toString());
     }

@@ -33,7 +33,7 @@ class ObjectListTest {
             object("a_other", ObjectType.NPC, "nether", 1, "name: '&aBanker'"),
             object("b_near", ObjectType.MODEL, "world", 5, "model: chair"),
             object("d_frames", ObjectType.HOLOGRAM, "world", 20,
-                    "animation: {frames: [{text: [Welcome]}, Goodbye]}"));
+                    "pages: [{text: [Welcome]}, [Goodbye]]"));
 
     private static List<String> names(ObjectList.View view, long... unused) {
         List<DisplayObject> scoped = ObjectList.scoped(OBJECTS, view, VIEWER, 48);

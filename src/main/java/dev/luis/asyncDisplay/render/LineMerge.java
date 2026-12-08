@@ -19,7 +19,7 @@ public final class LineMerge {
 
     public static boolean mergeable(AnimationSettings settings, DisplayStyle style, double lineHeight,
                                     double tolerance, ToIntFunction<String> rows) {
-        if (!settings.isPerLine() || settings.interactive().isEnabled() || settings.frames().isEmpty()) return false;
+        if (!settings.isPerLine() || settings.frames().isEmpty()) return false;
         if (settings.keepUnchanged()) return false;
         TransitionType type = settings.transition();
         if (type == TransitionType.BLINDS) return false;

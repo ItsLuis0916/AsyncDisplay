@@ -36,7 +36,6 @@ import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ToolItems;
 import dev.luis.asyncDisplay.interact.InteractListener;
-import dev.luis.asyncDisplay.interact.InteractionManager;
 import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.model.BdeClient;
@@ -96,7 +95,6 @@ public final class Main extends JavaPlugin implements Listener {
     private volatile Messages forms;
     private volatile ValueCheck check;
     private volatile HologramEngine engine;
-    private InteractionManager interactions;
     private ClickGate uses;
     private ObjectService service;
     private Grabber grabber;
@@ -154,8 +152,6 @@ public final class Main extends JavaPlugin implements Listener {
         actions = new Actions(this, () -> settings);
         getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
         skins = new SkinService(getDataFolder().toPath().resolve("skins"), () -> settings, service::warn);
-        interactions = new InteractionManager(actions, () -> settings.placeholderRefreshMillis(),
-                () -> settings.textCenter());
         ClickGate gate = new ClickGate(() -> settings.clickDedupeMillis());
         uses = new ClickGate(() -> settings.clickDedupeMillis());
         grabber = new Grabber(this, () -> settings, () -> messages, () -> engine, service);
@@ -175,7 +171,7 @@ public final class Main extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(editor, this);
         getServer().getPluginManager().registerEvents(new EditorGuard(editor, gate, capture), this);
         getServer().getPluginManager().registerEvents(
-                new InteractListener(interactions, editor, () -> engine, gate), this);
+                new InteractListener(editor, () -> engine, gate), this);
         packets = PacketEvents.getAPI().getEventManager()
                 .registerListener(new ClickPackets(this, () -> engine, editor, gate, uses));
         perf = PacketEvents.getAPI().getEventManager().registerListener(new Perf());
@@ -319,7 +315,7 @@ public final class Main extends JavaPlugin implements Listener {
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions,
+        engine = new HologramEngine(this, settings, service.store(), library, skins, actions,
                 service::warn);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {

@@ -1,16 +1,19 @@
 # Animations and text effects
 
-Text holograms animate under the `animation` key: a transition between pages, an optional progress bar, a sound and
-text effects. The pages themselves are `pages:` with `page-click: false`, see [Pages](text.md#pages). `animation.frames`
-below still plays, but is turned into `pages` when an object loads; the editor only shows **Pages**.
+Text holograms animate their [pages](text.md#pages): with `page-click: false` and a timer every player sees the same page,
+and the settings under the `animation` key decide how a page changes: a transition, an optional progress bar, a sound
+and text effects.
 
 ![FLIP transition](../assets/transitions-flip.gif)
 
 ```yaml
+pages:
+  - ["<#FF6B6B><b>PAGE 1</b>", "<white>FLIP turns the board", "<gray>like a card"]
+  - ["<#7AA7FF><b>PAGE 2</b>", "<white>ZOOM, ROLL, CUBE,", "<gray>SWING, PUSH and more"]
+  - ["<#99FC00><b>PAGE 3</b>", "<white>transition.type", "<gray>transition.duration-millis"]
+page-every-seconds: 1.3
+page-click: false
 animation:
-  enabled: true
-  loop: true
-  frame-duration-millis: 1300
   transition:
     type: FLIP
     duration-millis: 600
@@ -19,43 +22,24 @@ animation:
     per-line: false
   bar:
     mode: BAR
-  frames:
-    - ["<#FF6B6B><b>PAGE 1</b>", "<white>FLIP turns the board", "<gray>like a card"]
-    - ["<#7AA7FF><b>PAGE 2</b>", "<white>ZOOM, ROLL, CUBE,", "<gray>SWING, PUSH and more"]
-    - ["<#99FC00><b>PAGE 3</b>", "<white>transition.type", "<gray>transition.duration-millis"]
 ```
 
-The `text` of the hologram is what shows without frames. Hologram frames play without a trigger
-(`animation.trigger` only applies to models). `animation.enabled` counts as `true` when it is missing.
-
-You get a hint when saved frames cannot play: `animation.enabled: false`, an object that is
-not a text hologram, or `animation.frames` not being a list.
-
-Looping hologram frames run on the shared server clock: objects with the same frame durations and transition length
-switch together, also after a reload. `/display play <name>` runs one transition early and then locks back on, while
-`random-order: true` and `loop: false` keep their own timing.
-
-## Frames (old format)
-
-A frame is a list of rows, a single string, or a map:
-
-```yaml
-frames:
-  - ["row one", "row two"]
-  - "a single row"
-  - text: ["row one", "row two"]
-    duration-millis: 8000
-    click-command: "warp spawn"
-```
+The `text` of the hologram is what shows without pages. `animation.enabled` counts as `true` when it is missing.
 
 | Key (under `animation`) | Default | Meaning |
 |---|---|---|
-| `enabled` | `true` | Play the frames |
-| `loop` | `true` | Start again after the last frame |
-| `random-order` | `false` | Pick the next frame at random |
-| `frame-duration-millis` | `4000` | How long a frame stays (50 to 3 600 000), overridable per frame with `duration-millis` |
+| `enabled` | `true` | Turn the pages by themselves |
+| `loop` | `true` | Start again after the last page |
+| `random-order` | `false` | Pick the next page at random |
 | `scale` | `1.0` | Scale of the animation display |
-| `frames` | none | The frames |
+
+Pages that turn by themselves run on the shared server clock: objects with the same durations and transition length
+switch together, also after a reload. `/display play <name>` runs one transition early and then locks back on, while
+`random-order: true` and `loop: false` keep their own timing.
+
+Older objects with `animation.frames` (and `frame-duration-millis`) become `pages` once when they load, see
+[Pages](text.md#pages); frames that could not play (on NPCs, models, or next to existing pages) are dropped. The old file
+is kept in `backups/migrate-<time>/`.
 
 ## Transitions
 
@@ -157,14 +141,15 @@ override the sound of the transition and of the text effect, see [Sounds](sounds
 loads: the hologram becomes a menu in `LIST` layout at the same place with the same style, every row a button with its text,
 hover text and click (`page:`, `page-next` and `page-prev` open the matching menu page, `message:`, `console:`, `command:`
 and the others keep their action). Hover size, cooldown and sounds move to the menu settings. The old file is kept in
-`backups/migrate-<time>/`. New clickable boards are built as menus, see [Menus](menus.md).
+`backups/migrate-<time>/`. Switched off clickable pages (`enabled: false`) are dropped. New clickable boards are built as
+menus, see [Menus](menus.md).
 
 ## Text effects
 
 `animation.text-effect` animates the letters of every row; a row that starts with `<fx:type[:number][:#colour:#colour]>`
 gets its own effect (the number is the step in ms, the marquee width or the counter time). Row effects also work on
 boards that show all rows in one display (`per-line: false`, fold transitions such as `FLIP`, merged rows) and on
-hologram pages (`pages` and `animation.interactive` pages, from the moment a player turns to the page): only the
+hologram pages (from the moment a page shows): only the
 marked row animates, the other rows stay as they are.
 
 ![Text effects](../assets/text-effects.gif)
@@ -181,10 +166,11 @@ marked row animates, the other rows stay as they are.
 | `BLINK` | The row switches between its colours and `second-color` |
 
 ```yaml
+text:
+  - "<b>TOP MONEY"
+  - "<fx:counter:1800><white>Steve <gray>▶ <green>12,500"
 animation:
   text-effect: { type: TYPEWRITER, step-millis: 45 }
-  frames:
-    - ["<b>TOP MONEY", "<fx:counter:1800><white>Steve <gray>▶ <green>12,500"]
 ```
 
 Per-row effects:
@@ -199,7 +185,7 @@ text:
   - "<fx:counter:1800><#99FC00>Counter 12,500 coins"
 ```
 
-Plain `text:` without frames and pages shows `animation.text-effect` and row effects as well: the text then counts as one
+Plain `text:` without pages shows `animation.text-effect` and row effects as well: the text then counts as one
 frame that never changes. Effects start again with every frame, only change text when a step changes, and play only while a player is within
 `text-effects.animate-distance` (32); farther away the row stands still. Effects work on rows without placeholders; a placeholder in another row of the
 same board is fine.

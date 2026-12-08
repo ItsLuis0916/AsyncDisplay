@@ -242,9 +242,6 @@ class ClientOptTest {
         AnimationSettings kept = tips(TransitionType.FLIP, LINE, lines);
         kept.setKeepUnchanged(true);
         assertFalse(LineMerge.mergeable(kept, clear, LINE, 0.0D, raw -> 1));
-        AnimationSettings paged = tips(TransitionType.FLIP, LINE, lines);
-        paged.interactive().setEnabled(true);
-        assertFalse(LineMerge.mergeable(paged, clear, LINE, 0.0D, raw -> 1), "click zones per line stay split");
     }
 
     @Test

@@ -350,7 +350,6 @@ Ranges `/display set` accepts. Edit them to tighten or widen what can be set.
 | `style.opacity` | `[0, 255]` |
 | `style.shadow-radius`, `style.shadow-strength` | `[0, 64]`, `[0, 16]` |
 | `animation.scale` | `[0.01, 64]` |
-| `animation.frame-duration-millis` | `[50, 3600000]` |
 | `animation.transition.duration-millis`, `.fade-millis` | `[0, 600000]` |
 | `animation.transition.fade-portion` | `[0, 1]` |
 | `animation.lines.row-delay-millis` | `[0, 600000]` |

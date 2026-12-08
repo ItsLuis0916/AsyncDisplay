@@ -187,8 +187,8 @@ ranges can be tightened under `limits` in `config.yml`.
 ```
 /display set welcome style.scale 1.5
 /display set welcome style.billboard FIXED
-/display set welcome animation.frames.0.text <white>First
-/display set welcome animation.frames.1.text <white>Second
+/display set welcome pages.0.0 <white>First
+/display set welcome pages.1.0 <white>Second
 ```
 
 A number in a key is a list position, counted from 0. The next free position adds an entry, a gap is rejected. A whole

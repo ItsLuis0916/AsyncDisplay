@@ -145,14 +145,14 @@ class PopTest {
     @Test
     void animatedTextIsLiftedByItsDepthAndStaticContentKeepsItsAnchor() throws Exception {
         YamlConfiguration animated = new YamlConfiguration();
-        animated.loadFromString("""
+        animated.loadFromString(dev.luis.asyncDisplay.store.OldKeys.migrate("""
                 content: TEXT
                 text: [a, b]
                 animation:
                   enabled: true
                   frames:
                   - [a, b, c]
-                """);
+                """));
         HologramSpec framed = HologramSpec.read("a", animated, 48.0F);
         assertTrue(framed.animated());
         assertEquals(0.75D, HologramEngine.anchor(framed, new HologramEngine.Bounds(-0.75D, 0.375D)), EPS);

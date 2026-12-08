@@ -30,9 +30,9 @@ class EffectFrameTest {
 
     @Test
     void existingFramesAreKept() {
-        MemoryConfiguration section = new MemoryConfiguration();
-        section.set("frames", List.of(List.of("<fx:rainbow>One"), List.of("Two")));
-        AnimationSettings animation = AnimationReader.read("a", section);
+        AnimationSettings animation = AnimationReader.read("a", new MemoryConfiguration());
+        animation.frames().add(new dev.luis.asyncDisplay.animation.Frame(List.of("<fx:rainbow>One"), 1000L));
+        animation.frames().add(new dev.luis.asyncDisplay.animation.Frame(List.of("Two"), 1000L));
         assertSame(animation, HologramSpec.effectFrame("a", animation, List.of("<fx:rainbow>Text")));
         assertEquals(2, animation.frames().size());
     }

@@ -72,9 +72,15 @@ class PagedMenuTest {
     }
 
     @Test
-    void switchedOffPagesStayAsTheyAre() throws Exception {
-        String off = "type: HOLOGRAM\ncontent: TEXT\nanimation:\n  interactive:\n    enabled: false\n    pages:\n"
-                + "      a:\n        lines: [x]\n";
-        assertSame(off, OldKeys.migrate(off));
+    void switchedOffPagesAndFramesThatCannotPlayAreDropped() throws Exception {
+        String off = "type: HOLOGRAM\ncontent: TEXT\ntext: [x]\nanimation:\n  interactive:\n    enabled: false\n"
+                + "    pages:\n      a:\n        lines: [x]\n";
+        YamlConfiguration hologram = load(OldKeys.migrate(off));
+        assertEquals("HOLOGRAM", hologram.getString("type"));
+        assertFalse(hologram.contains("animation"));
+        assertEquals(List.of("x"), hologram.getStringList("text"));
+        YamlConfiguration npc = load(OldKeys.migrate("type: NPC\nanimation:\n  frames:\n  - [a]\n"));
+        assertFalse(npc.contains("animation.frames"));
+        assertFalse(npc.contains("pages"));
     }
 }
