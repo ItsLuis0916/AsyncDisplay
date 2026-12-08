@@ -89,7 +89,7 @@ public final class Placeholders {
 
     public static boolean has(String raw) {
         if (raw == null) return false;
-        if (raw.contains(PLAYER) || Conditions.marked(raw)) return true;
+        if (raw.contains(PLAYER) || Conditions.marked(raw) || Countdowns.marked(raw)) return true;
         if (!available) return false;
         int first = raw.indexOf('%');
         return first >= 0 && raw.indexOf('%', first + 1) > first;
@@ -98,7 +98,8 @@ public final class Placeholders {
     public static String apply(Player viewer, String raw) {
         if (raw == null || raw.isEmpty()) return "";
         Perf.placeholder();
-        String value = Conditions.filter(viewer, raw).replace(PLAYER, viewer.getName());
+        String value = Countdowns.fill(Conditions.filter(viewer, raw).replace(PLAYER, viewer.getName()),
+                token -> available ? PlaceholderAPI.setPlaceholders(viewer, token) : null);
         return available ? PlaceholderAPI.setPlaceholders(viewer, value) : value;
     }
 }

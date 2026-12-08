@@ -41,7 +41,7 @@ are cached in `skins/rig/`. See [FAQ](faq.md#my-npc-does-not-move-its-arms).
 - By reaction: `{ trigger: NEAR, effect: EMOTE, value: wave }`, or a chain `value: "wave>bow-deep"`.
 - By command: `/display emote <npc> <emote> [player]`, also a chain `/display emote guide wave>bow-deep`.
 - By idle: `emote.idle: wave` with `emote.idle-seconds: 30`, or the idle pool.
-- By click action or template: the built-in templates `wave-near`, `glance-near`, `nod-click` and `greet-chain`.
+- By reaction or template: the built-in templates `wave-near`, `glance-near`, `nod-click` and `greet-chain`.
 
 Rig NPCs play the clips in `rig/emotes.yml`.
 
@@ -100,8 +100,8 @@ with arms (`npc.emotes.arm-entities`); `none` plays nothing.
 Forearms and shins are own bones (`right-forearm`, `left-forearm`, `right-shin`, `left-shin`), so arms bend at the
 elbow and legs at the knee.
 
-In the editor every page that picks an emote has a **Choose emote** button with all emotes by kind and a preview, see
-[Emote picker](editor.md#emote-picker).
+In the editor all emotes of an NPC are on its **Emotes** page (standing, comes near, looked at, on click), see
+[Emotes page](editor.md#emotes-page).
 
 ## Chains, blending, facing
 

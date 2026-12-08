@@ -9,27 +9,26 @@ type-command:
   type:
     npc: "NPC"
     hologram: "hologram"
+    menu: "menu"
 reloaded: "{prefix}Configuration reloaded."
 
 help:
   - "{prefix}<#00B0FF>/display <white>- menu"
-  - "<#00B0FF>/display create [name] [text|item|block]"
+  - "<#00B0FF>/display create [name] [text|item|block|image|menu]"
   - "<#00B0FF>/display edit|delete|movehere|tp|grab|play <name>"
   - "<#00B0FF>/display clone <name> [new name]"
   - "<#00B0FF>/display copy <from> <to...> [reactions|style|all]"
   - "<#00B0FF>/display set <name> <key> [value]"
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
-  - "<#00B0FF>/display list [all|holograms|npcs|models] [search|group:name] [page]"
-  - "<#00B0FF>/display group <name> [group|none]"
-  - "<#00B0FF>/display select [name|group:name|clear] <white>- edit several objects together"
+  - "<#00B0FF>/display list [all|holograms|npcs|models] [search] [page]"
+  - "<#00B0FF>/display search <text> <white>- finds objects by name, type or text"
   - "<#00B0FF>/display editor|undo|reload|debug"
 
 help-template:
   - "<#00B0FF>/display template list <white>- reaction templates"
   - "<#00B0FF>/display template save|apply <template> <object>"
   - "<#00B0FF>/display template delete <template>"
-
 
 help-seat:
   - "<#00B0FF>/display seat add [x y z] [yaw] <white>- make stairs or a slab sittable"
@@ -70,6 +69,7 @@ help-center:
 
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
+  - "<#00B0FF>/npc create <name> <white>- new NPC in front of you"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
   - "<#00B0FF>/display emote <name> <emote> [player] <white>- wave, nod, point, clap, cheer, bow, and your own ones"
 
@@ -157,6 +157,14 @@ model:
   bad-source: "{prefix}<#FF0000>Use a 6 digit export id or a file name from models/ (a-z, 0-9, _ and -)."
   save-failed: "{prefix}<#FF0000>Could not write the model file."
 
+image:
+  missing: "{prefix}<#FF0000>Image {name}: the file is not in the images folder."
+  unreadable: "{prefix}<#FF0000>Image {name}: not a PNG, JPG, GIF or BMP picture."
+  too-large: "{prefix}<#FF0000>Image {name}: too large. The limits are images.max-download-kb and images.max-source-pixels in the config."
+  bad-url: "{prefix}<#FF0000>Image {name}: only http and https links work, and only with images.allow-urls on."
+  download-failed: "{prefix}<#FF0000>Image {name}: the download failed."
+  qr-too-long: "{prefix}<#FF0000>QR code {name}: the text is too long. At most 213 letters, umlauts count twice."
+
 capture:
   done: "{prefix}Captured <#00B0FF>{count} <white>displays into <#00B0FF>{name}<white>."
   nothing: "{prefix}<#FF0000>No display entities found."
@@ -166,23 +174,6 @@ list:
   header: "{prefix}{filter} <gray>· {count} results · page {page}/{pages}"
   near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
   entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
-
-selection:
-  changed: "{prefix}<#00B0FF>{count} <white>objects changed. /display undo takes it back."
-  deleted: "{prefix}<#00B0FF>{count} <white>objects moved to the trash. /display undo brings them back."
-  nothing: "{prefix}<#FF0000>Nothing to change."
-  empty: "{prefix}<#FF0000>Nothing selected."
-  added: "{prefix}<#00B0FF>{count} <white>objects selected."
-  cleared: "{prefix}Selection cleared."
-  attached-stay: "{prefix}<white>{names} <gray>moves only with its NPC or model. Its height is on its Follows page."
-
-group:
-  set: "{prefix}<#00B0FF>{name} <white>is in group <#00B0FF>{group}<white>."
-  cleared: "{prefix}<#00B0FF>{name} <white>is in no group now."
-  current: "{prefix}<#00B0FF>{name} <white>is in group <#00B0FF>{group}<white>. Change it with /display group {name} <group|none>"
-  current-none: "{prefix}<#00B0FF>{name} <white>is in no group. Set one with /display group {name} <group>"
-  followed: "{prefix}Attached objects follow: <#00B0FF>{names}"
-  bad-name: "{prefix}<#FF0000>Group names use a-z, 0-9, _ and -, up to 32 characters."
 
 versions:
   restored: "{prefix}<#00B0FF>{name} <white>is back at the chosen state. /display undo takes it back."
@@ -197,6 +188,7 @@ copy:
 object:
   created: "{prefix}<#00B0FF>{name} <white>created."
   deleted: "{prefix}<#00B0FF>{name} <white>moved to the trash folder."
+  detached: "{prefix}<white>{names} stayed where they were and no longer follow anything."
   saved: "{prefix}<#00B0FF>{name} <white>saved."
   unknown: "{prefix}<#FF0000>There is no object called {name}."
   edit-none: '{prefix}<#FF0000>Look at an object or stand next to it, or type /display edit \<name>.'
@@ -210,6 +202,7 @@ object:
   centered: "{prefix}<#00B0FF>{name} <white>centred on its block."
 
 invalid:
+  attach-loop: "{prefix}<#FF0000>{name} cannot hang on {target}: that chain leads back to {name}. Nothing saved."
   index: "{prefix}<#FF0000>{key}: list entries are numbered 0, 1, 2 without gaps. Add them one by one or write the whole list as [first, second]. Nothing saved."
   key: "{prefix}<#FF0000>{key} is not a setting. Nothing saved."
   number: "{prefix}<#FF0000>{key}: {value} is not a number. Nothing saved."
@@ -227,16 +220,19 @@ invalid:
   target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
   waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
   glow: "{prefix}<#FF0000>{key}: {value} is not a glow colour. Use a colour name like aqua or #RRGGBB. Nothing saved."
-  group: "{prefix}<#FF0000>{key}: {value} is not a group name. Use a-z, 0-9, _ and -, up to 32 characters. Nothing saved."
 
 log:
   merged: "{count} keys added or updated in {name} (values you changed stay)"
-  shipped-updated: "{name} was never changed, so the new version replaced it. The old one is in trash."
-  shipped-failed: "{name} could not be checked for a new version."
   broken: "{name}.yml is not readable. The file stays untouched."
+  yml-broken: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
+  yml-unreadable: "{name} could not be read (save it as UTF-8). The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   scan-failed: "Could not read the objects folder: {name}"
   editor-save-failed: "Could not save the editor inventory backup of {name}"
   editor-restore-failed: "Could not restore the editor inventory of {name}. The file in the editor folder stays."
+
+yml:
+  broken: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Nothing was changed, the built-in values are used until you fix it and reload."
+  unreadable: "{prefix}<#FF0000>{name} could not be read, save it as UTF-8. Nothing was changed, the built-in values are used until you fix it and reload."
 
 store:
   damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."
@@ -248,13 +244,16 @@ store:
   scan-failed: "{prefix}<#FF0000>Could not read the objects folder: {name}"
 
 undo:
-  change: "{prefix}Undone on <#00B0FF>{name}<white>: {what}."
-  create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder."
-  delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back."
-  import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}"
-  group: "{prefix}Last step undone on <#00B0FF>{count} <white>objects: <#00B0FF>{names}"
+  change: "{prefix}<#00B0FF>{name}<white>: {what} is back to how it was. {by}"
+  create: "{prefix}Creating <#00B0FF>{name} <white>undone, it is in the trash folder. {by}"
+  delete: "{prefix}Deleting <#00B0FF>{name} <white>undone, it is back. {by}"
+  import: "{prefix}Import undone, <#00B0FF>{count} <white>objects removed: <#00B0FF>{names}<white>. {by}"
+  group: "{prefix}Last step undone on <#00B0FF>{count} <white>objects: <#00B0FF>{names}<white>. {by}"
+  group-one: "{prefix}Last step undone on <#00B0FF>{names}<white>. {by}"
   kept: "{prefix}<#FF0000>{name} was changed since the import and stays."
-  empty: "{prefix}<#FF0000>Nothing to undo."
+  empty: "{prefix}<#FF0000>Nothing of yours to undo. Steps of other players and the console stay as they are."
+  by-own: ""
+  conflict: "{prefix}<#FF0000>{name} was changed again since your step, in the same places. Nothing undone, the step is dropped."
 
 editor:
   entered: "{prefix}Editor mode on. Your inventory is saved."
@@ -270,7 +269,7 @@ editor:
   actionbar: "<#00B0FF>{name} <gray>▷ <white>{mode} <#00B0FF>{value}"
   grid-on: " <dark_gray>| <white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}° <gray>(<key:key.swapOffhand>)"
   grid-off: " <dark_gray>| <white>Grid off <gray>(<key:key.swapOffhand>)"
-  grab-keys: " <dark_gray>| <white><key:key.attack> <gray>place <white><key:key.drop> <gray>cancel"
+  grab-keys: " <dark_gray>| <white>Left click: <gray>place <dark_gray>· <white><key:key.drop>: <gray>cancel"
   snap-on: "<white>Grid <#00B0FF>{move} <white>/ <#00B0FF>{angle}°"
   snap-off: "<white>Grid <#00B0FF>off"
   mode:
@@ -279,13 +278,15 @@ editor:
     scale: "Size"
 
 redo:
-  change: "{prefix}Redone on <#00B0FF>{name}<white>: {what}."
-  create: "{prefix}Creating <#00B0FF>{name} <white>redone."
-  delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again."
-  import: "{prefix}Import redone, <#00B0FF>{count} <white>objects."
-  group: "{prefix}Last step redone on <#00B0FF>{count} <white>objects."
+  change: "{prefix}<#00B0FF>{name}<white>: {what} is changed again. {by}"
+  create: "{prefix}Creating <#00B0FF>{name} <white>redone. {by}"
+  delete: "{prefix}<#00B0FF>{name} <white>moved to the trash folder again. {by}"
+  import: "{prefix}Import redone, <#00B0FF>{count} <white>objects. {by}"
+  group: "{prefix}Last step redone on <#00B0FF>{count} <white>objects. {by}"
+  group-one: "{prefix}Last step redone on <#00B0FF>1 <white>object. {by}"
   kept: "{prefix}<#FF0000>{name} was changed in the meantime and stays."
-  empty: "{prefix}<#FF0000>Nothing to redo."
+  empty: "{prefix}<#FF0000>Nothing of yours to redo."
+  conflict: "{prefix}<#FF0000>{name} was changed again in the same places. Nothing redone, the step is dropped."
 
 dialog:
   home:
@@ -294,7 +295,7 @@ dialog:
     count-world: "<gray>{count} objects in this world"
     create: "New object"
   browse:
-    input: "<white>Name, group, type or text"
+    input: "<white>Name, type or text"
     all: "<white>All objects"
     search: "<white>Search: <#00B0FF>{search}"
     world: "<gray>this world"
@@ -309,29 +310,8 @@ dialog:
       changed: "<gray>last changed first"
     entry: "<white>{name} <gray>· {distance} m"
     entry-elsewhere: "<white>{name} <gray>· {world}"
-    favorite: "★ {name}"
-  selection:
-    title: "<#00B0FF>Selection <gray>({count})"
-    edit-title: "<#00B0FF>{count} objects together"
-    delete-title: "<#FF0000>Delete {count} objects?"
-    added: "<white>{name} <gray>selected <white>({count})"
-    removed: "<white>{name} <gray>unselected <white>({count})"
-    cleared: "<white>Selection cleared."
-    checked: "<white>☑ "
-    unchecked: "<gray>☐ "
-    group-all: "<white>☑ All in {group} <gray>({count})"
-    group-some: "<gray>☐ All in {group} ({chosen}/{count})"
-    results-all: "<white>☑ All results <gray>({count})"
-    results-some: "<gray>☐ All results ({chosen}/{count})"
-    more: "{names} and {count} more"
-  group:
-    open: "<white>▼ {group} <gray>({count})"
-    open-part: "<white>▼ {group} <gray>({count} of {total})"
-    closed-part: "<white>▶ {group} <gray>({count} of {total})"
-    closed: "<white>▶ {group} <gray>({count})"
-    favorites: "Favourites"
-    none: "No group"
   list:
+    title: "<#00B0FF>AsyncDisplay <gray>▷ {filter}"
     option: "<white>{label} <gray>({count})"
     sort: "<white>Sort: <gray>{sort}"
     new-search: "New search"
@@ -355,7 +335,7 @@ dialog:
     position: "Position"
     reactions: "Reactions"
     attach: "Follows"
-    group: "Group"
+    menu: "Menu"
     glow: "Glow"
     skin: "Skin"
     entity: "Entity"
@@ -375,6 +355,7 @@ dialog:
     item: "Item"
     item-transform: "Item"
     block: "Block"
+    image: "Image"
     content: "Content"
     model: "Model"
   back:
@@ -384,7 +365,6 @@ dialog:
     results: "Search results"
     search: "Search"
     menu: "Menu"
-    selection: "Selection"
   deletetemplate: "Delete a template"
   deletetemplate-title: "<#00B0FF>Delete templates"
   state-on: "on"
@@ -395,26 +375,6 @@ dialog:
     targets: "Target names, separated by spaces"
     part: "What"
     none: "Type at least one target name."
-  spawn:
-    heading: "<#00B0FF>Spawn NPC"
-    symbols-title: "<#00B0FF>Spawn NPC <gray>▷ Symbol"
-    name: "Name (npc_ and hologram_ are added)"
-    title: "Title (empty = the name in capitals)"
-    color: "Colour"
-    own: "Own colour: a name or a hex code like #00BFFC"
-    symbol: "Symbol next to the title"
-    line1: "Hologram line 1"
-    line2: "Hologram line 2"
-    mode: "A click"
-    mode-command: "runs a command"
-    mode-message: "sends a message"
-    command: "Command, without the slash"
-    message: "Message, one line per row"
-    skin: "Skin: a player name, or viewer = every player sees their own"
-    emote: "Emote when someone comes near"
-    bad-color: "Pick a colour or type a name or a hex code like #00BFFC."
-    bad-name: "Names use a-z, 0-9, _ and -."
-    bad-command: "Type the command the click should run."
   skin:
     found: "<white>Skin of {skin} found, its head is shown above. Not saved yet."
     missing: "<white>There is no skin for {skin}. Check the name."
@@ -427,7 +387,7 @@ dialog:
     none: "<white>Type a sound with volume and pitch first, then press Play."
   versions:
     title: "<#00B0FF>{name} <gray>▷ Versions"
-    entry: "Before {time} <gray>· {changes}"
+    entry: "Before {time} <gray>· undoes {changes}"
     unknown-time: "an older change"
     nothing: "nothing visible"
   lines:
@@ -442,29 +402,27 @@ dialog:
     select: "Line for the buttons"
     select-format: "%s: %s"
   preview:
-    playing: "<white>Preview: {emote}, only you see it. Use puts it into the form."
-    fallback: "<white>Preview: this NPC has no rig, so {emote} plays as {fallback}. Use puts it into the form."
-    picked: "<white>Picked {emote}. Use puts it into the form."
+    playing: "<white>Preview: {emote}, only you see it. Use keeps it."
+    fallback: "<white>Preview: this NPC has no rig, so {emote} plays as {fallback}. Use keeps it."
     none: "<white>This NPC is not shown near you, so the preview cannot play. Use still works."
     used: "<white>Emote set to {emote}. Not saved yet."
+    kept: "<white>{emote} is already saved here."
+    saved: "<white>{emote} is saved."
     nothing: "nothing"
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
-    title-spawn: "<#00B0FF>Spawn NPC <gray>▷ Emotes"
     group: "<white>{group}<gray>: {about}"
-    help: "<gray>Click an emote to see it on the NPC, only you see it. Use puts it into the form."
-    help-spawn: "<gray>Click an emote to pick it. Use puts it into the form."
-    rig-hint: "<gray>This NPC has no rig. Emotes marked {mark} play as a simpler move."
+    help: "<gray>Click an emote to see it on the NPC, only you see it. Use keeps it."
+    rig-hint: "<gray>Some emotes need smooth arms and legs and are left out. Smooth moves: turn on shows them."
     mark: "◇"
     marked: "{emote} ◇"
     open-tab: "▶ {group}"
-    plays-as: "Without a rig: plays as {fallback}"
-    plays-same: "Plays the same with or without a rig"
-    plays-rig: "Plays fully with the rig"
+    plays-as: "Without smooth moves: plays as {fallback}"
+    plays-same: "Plays the same on every NPC"
+    plays-rig: "Plays fully with smooth moves"
     loops: "Loops until another emote plays"
     click-preview: "Click: preview on the NPC"
-    click-pick: "Click: pick it"
-    rig-on: "<#55FF55>Rig is on. The NPC changes in a few seconds, then the preview plays the full emote."
+    rig-on: "<#55FF55>Smooth moves are on. The NPC changes in a few seconds, then the preview plays the full emote."
   lines-one: "Edit line by line"
   attach:
     target: "Follows"
@@ -479,10 +437,6 @@ dialog:
     freed: "<#55FF55>{name} is free again and stays where it was."
     unchanged: "<gray>Nothing changed."
     created: "<#55FF55>{hologram} sits above {name}. Edit its text here."
-    pick-title: "<#00B0FF>{name} <gray>▷ Choose hologram"
-    pick-help: "<gray>Free holograms in this world, nearest first. The one you click moves above {name}."
-    pick-none: "<gray>No free hologram in this world. Use New hologram above instead."
-    pick-entry: "{name}"
     with: "<white>With {partner}: <#00B0FF>{list}"
     only: "<gray>Only this {kind}: {list}"
     shared: "<sprite:items:item/lead> <white>Counts for <#00B0FF>{partner} <white>too"
@@ -491,6 +445,18 @@ dialog:
     kind-hologram: "hologram"
     kind-npc: "NPC"
     kind-model: "model"
+    kind-menu: "menu"
+  menu-attach:
+    target: "Stands in front of"
+    none: "Nothing, stays where it is"
+    ahead: "Distance in front"
+    ahead-format: "%s: %s cm"
+    height: "Height above the feet"
+    height-format: "%s: %s cm"
+    free: "<gray>Free. Pick an NPC or model, then the menu stands in front of it."
+    following: "<sprite:items:item/lead> <white>Stands in front of <#00B0FF>{target}<white> and walks with it."
+    hint: "<gray>Stand on the side where players come from, then save: the menu goes to that side and faces you."
+    saved: "<#55FF55>{name} stands in front of {target} now."
   emote-about:
     wave: "Raises a hand and waves hello"
     swing: "Swings the main arm once"
@@ -542,9 +508,6 @@ dialog:
     saved: "<#55FF55>Saved."
     done: "<#55FF55>{reason}"
     unchanged: "<gray>Nothing changed."
-    favorite: "<#55FF55>{name} is at the top of your list now."
-    unfavorite: "<white>{name} is no longer at the top of your list."
-    saved-group: "<#55FF55>Saved as group {group}."
     failed: "<#FF0000>{reason}"
     failed-unknown: "<#FF0000>Nothing saved."
   editor:
@@ -559,7 +522,10 @@ dialog:
     text: "Text"
     item: "Item"
     block: "Block"
+    image: "Image or QR code"
     npc: "NPC"
+    menu: "Menu"
+    model: "Model"
   emote:
     wave: "Wave"
     swing: "Swing arm"
@@ -607,6 +573,7 @@ dialog:
     griddy: "Griddy"
     shuffle: "Shuffle"
   rig-only-choice: "{emote} (only with Rig)"
+  image-none: "No file"
   world:
     nether: "Nether"
     the_end: "The End"
@@ -644,6 +611,8 @@ dialog:
       aqua: "Aqua"
       red: "Red"
       light-purple: "Light purple"
+      pink: "Pink"
+      purple: "Purple"
       yellow: "Yellow"
       white: "White"
     pose:
@@ -660,6 +629,7 @@ dialog:
       wide: "Wide"
       slim: "Slim"
     item-transform:
+      none: "Normal"
       ground: "On the ground"
       fixed: "Item frame"
       gui: "Inventory icon"
@@ -668,11 +638,34 @@ dialog:
       thirdperson-lefthand: "Left hand, from outside"
       firstperson-righthand: "Right hand, own view"
       firstperson-lefthand: "Left hand, own view"
+    image-source:
+      file: "File from the images folder"
+      url: "Link (https)"
+      qr: "QR code from text"
+    kind:
+      text: "Text"
+      item: "Item"
+      block: "Block"
+    action:
+      none: "Nothing"
+      page: "Open a page"
+      back: "Go back a page"
+      command: "Player command"
+      console: "Console command"
+      message: "Chat message"
+      sound: "Sound"
+      server: "Send to server"
+      teleport: "Teleport"
+      give: "Give item"
+      dialog: "Dialog window"
+    menu-layout:
+      grid: "Grid"
+      list: "List"
     style-billboard:
       center: "To the player"
       fixed: "Stays fixed"
-      vertical: "Turns sideways"
-      horizontal: "Tilts up and down"
+      vertical: "Turns left and right to the player"
+      horizontal: "Tilts up and down to the player"
     style-alignment:
       center: "Centered"
     path-mode:
@@ -681,10 +674,6 @@ dialog:
     animation-trigger:
       none: "Off"
       loop: "Loop"
-      click: "On click"
-      near: "Player nearby"
-    animation-click-button:
-      any: "Both"
     click-button:
       any: "Both"
     bedrock-mode:
@@ -736,6 +725,23 @@ dialog:
       right: "To the right"
       left: "To the left"
       both: "Both sides"
+    target:
+      date: "A date"
+      daily: "Every day"
+      weekly: "Some weekdays"
+      hourly: "Every full hour"
+      every: "Every few minutes"
+      placeholder: "A placeholder"
+    unit:
+      auto: "Find out by itself"
+      unix-seconds: "Unix seconds"
+      unix-millis: "Unix milliseconds"
+      seconds-left: "Seconds left"
+    format:
+      long: "2h 14m 5s"
+      short: "2h 14m"
+      clock: "2:14:05"
+      own: "Own look"
     trigger:
       look: "Looked at"
       look-away: "Looked away"
@@ -744,12 +750,12 @@ dialog:
       left-click: "Left click"
       right-click: "Right click"
       click: "Left or right click"
-      idle: "Idle"
+      idle: "Always"
     effect:
       pop: "Pop"
       glow: "Glow"
       text: "New text"
-      bob: "Float"
+      bob: "Bob up and down"
       spin: "Spin"
       pulse: "Pulse"
       sway: "Sway"
@@ -767,6 +773,10 @@ dialog:
       teleport: "Teleport"
       give: "Give item"
       dialog: "Dialog window"
+      actionbar: "Actionbar text"
+      title: "Title + subtitle"
+      bossbar: "Bossbar"
+      popup: "Popup top right"
     when:
       always: "Always"
       alone: "When alone"
@@ -779,6 +789,7 @@ dialog:
     type: "Type"
     back: "Back"
     close: "Close"
+    done: "Done"
     save: "Save"
     objects: "Main menu"
     refresh: "Refresh"
@@ -792,50 +803,41 @@ dialog:
     teleport: "Teleport"
     duplicate: "Duplicate"
     undo: "Undo"
+    undodelete: "Undo delete"
     play: "Play transition"
+    playeffect: "Play effect"
     fromhand: "From hand"
     trigger: "Play animation"
     copyequipment: "Copy my equipment"
     addpoint: "Add waypoint here"
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
+    insertcountdown: "Insert countdown"
     recordpoints: "Record waypoints"
     center: "Center on block"
     editor: "Editor settings"
     emotes: "Choose emote"
     useemote: "Use: {emote}"
     attachnew: "New hologram above"
-    attachpick: "Choose hologram"
-    attachdrop: "Detach {hologram}"
     partner: "Edit {partner}"
     reactionsat: "Reactions at {partner}"
-    emotenear: "Emote when near"
-    rigon: "Rig: turn on"
+    noemote: "No emote"
+    rigon: "Smooth moves: turn on"
     attachsave: "Save"
     lines: "Line by line: {label}"
     versions: "Versions"
     restore: "Restore"
     copystyle: "Copy to..."
     copyrun: "Copy"
-    playsound: "Play"
+    playsound: "Play sound"
     skinpreview: "Preview skin"
-    spawn: "Spawn NPC"
-    spawncreate: "Create"
-    symbol: "Pick symbol"
     selectline: "Go to line"
     templates: "Add from template"
     savetemplate: "Save as template"
     filterholograms: "Holograms"
     filternpcs: "NPCs"
     filtermodels: "Models"
-    favorite: "Favourite"
-    unfavorite: "Not favourite"
-    select: "Select several"
-    selection: "Selected: {count}"
-    together: "Edit together"
-    selectmore: "Select more"
-    deleteall: "Delete all"
-    clearselection: "Clear selection"
+    filtermenus: "Menus"
     search: "Search"
     sort: "Sort"
     nearby: "Nearby"
@@ -857,9 +859,6 @@ npc-set-keys:
   - equipment.chestplate
   - equipment.leggings
   - equipment.boots
-  - actions.left
-  - actions.right
-  - actions.cooldown-millis
   - path.points
   - path.speed
   - path.mode
@@ -901,9 +900,6 @@ set-keys:
   - animation.clip
   - animation.sound
   - animation.trigger
-  - animation.repeat
-  - animation.near-radius
-  - animation.click-button
   - bedrock.mode
   - collision.mode
   - collision.padding
@@ -939,3 +935,17 @@ import:
     value: "invalid value left out: {value}"
     object: "skipped, invalid value: {value}"
     renamed: "saved as {value}"
+
+look-hint:
+  standard: "<white>Right click to open"
+  page: "<white>Right click: next page"
+  talk: "<white>Right click to talk"
+
+countdown:
+  days: "d"
+  hours: "h"
+  minutes: "m"
+  seconds: "s"
+  invalid: "?"
+  waiting: "..."
+  preview-invalid: "not complete yet"

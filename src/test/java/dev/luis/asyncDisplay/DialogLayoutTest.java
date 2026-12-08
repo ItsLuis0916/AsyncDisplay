@@ -38,8 +38,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class DialogLayoutTest {
 
-    private static final List<String> ROOTS = List.of("main", "npc", "model");
-    private static final List<String> SCROLLING = List.of("style", "npclook", "npcequipment");
+    private static final List<String> ROOTS = List.of("main", "npc", "model", "menu");
+    private static final List<String> SCROLLING = List.of("style", "npcequipment");
     private static final int VISIBLE = 720 / 2 - 33 - 33;
     private static final int GAP = 10;
     private static final int WIDGET = 20;
@@ -47,17 +47,18 @@ class DialogLayoutTest {
     private static final int LABEL = 9 + 4;
     private static final List<Set<String>> SAME_MEANING = List.of(
             Set.of("type.text", "form.main"), Set.of("form.text", "form.linetext"),
-            Set.of("type.npc", "form.npc"), Set.of("type.model", "form.model"),
-            Set.of("form.style", "form.modelstyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
+            Set.of("type.npc", "form.npc"), Set.of("type.image", "form.image"), Set.of("type.model", "form.model"),
+            Set.of("type.menu", "form.menu"), Set.of("form.pages", "form.menupages"), Set.of("form.page", "form.menupage"),
+            Set.of("form.style", "form.modelstyle", "form.menustyle", "form.npcstyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
             Set.of("form.animation", "form.modelanimation"), Set.of("form.npcactions", "form.interactive"),
-            Set.of("form.hover", "form.linehover"), Set.of("form.timing", "form.reactiontiming"),
+            Set.of("form.hover", "form.linehover", "form.menuhover"), Set.of("form.timing", "form.reactiontiming"),
             Set.of("trigger.LOOK", "emote.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
-            Set.of("button.remove", "button.removepoint"),
-            Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
+            Set.of("button.remove", "button.removepoint"), Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
-            Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"),
-            Set.of("form.attach", "button.partner"), Set.of("form.reactions", "button.reactionsat", "button.emotenear"),
-            Set.of("form.npcrig", "button.rigon"));
+            Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"), Set.of("button.undo", "button.undodelete"),
+            Set.of("form.attach", "button.partner", "form.menuattach"), Set.of("form.reactions", "button.reactionsat"),
+            Set.of("form.npcrig", "button.rigon"), Set.of("form.npcemotes", "button.emotes"),
+            Set.of("form.more", "form.npcmore", "form.modelmore", "form.menumore"));
     private static final List<String> UNBOUNDED = List.of("position.x", "position.y", "position.z");
     private static final Pattern SPRITE = Pattern.compile("<sprite:(items|blocks):((?:item|block)/[a-z0-9_]+)>");
     private static final Pattern HEAD = Pattern.compile("<head:([a-z0-9_/]+)>");
@@ -112,11 +113,20 @@ class DialogLayoutTest {
         assertTrue(max > 0);
         ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
         for (String name : screens.getKeys(false)) {
-            int inputs = 0;
-            for (Map<?, ?> field : screens.getConfigurationSection(name).getMapList("fields")) {
-                inputs += "color".equals(field.get("type")) ? 2 : 1;
+            List<Map<?, ?>> fields = screens.getConfigurationSection(name).getMapList("fields");
+            Set<Object> effects = new HashSet<>();
+            fields.forEach(field -> {
+                if (field.get("effects") instanceof List<?> list) effects.addAll(list);
+            });
+            if (effects.isEmpty()) effects.add("");
+            for (Object effect : effects) {
+                int inputs = 0;
+                for (Map<?, ?> field : fields) {
+                    if (field.get("effects") instanceof List<?> list && !list.contains(effect)) continue;
+                    inputs += "color".equals(field.get("type")) ? 2 : 1;
+                }
+                assertTrue(inputs <= max, name + " " + effect + " has " + inputs);
             }
-            assertTrue(inputs <= max, name + " has " + inputs);
         }
     }
 
@@ -139,31 +149,49 @@ class DialogLayoutTest {
                     + (screen.isConfigurationSection("list") ? 1 : 0) + (items.contains(name) ? 1 : 0);
             Set<String> triggers = new HashSet<>(Set.of(""));
             Set<String> effects = new HashSet<>(Set.of(""));
+            Set<String> kinds = new HashSet<>();
+            Set<String> actions = new HashSet<>();
             for (Map<?, ?> field : fields) {
                 if (field.get("triggers") instanceof List<?> list) list.forEach(entry -> triggers.add(String.valueOf(entry)));
                 if (field.get("effects") instanceof List<?> list) list.forEach(entry -> effects.add(String.valueOf(entry)));
+                if (field.get("kinds") instanceof List<?> list) list.forEach(entry -> kinds.add(String.valueOf(entry)));
+                if (field.get("actions") instanceof List<?> list) list.forEach(entry -> actions.add(String.valueOf(entry)));
             }
-            for (String trigger : triggers) {
-                for (String effect : effects) {
-                    String shown = name + (trigger.isEmpty() && effect.isEmpty() ? "" : " " + trigger + "/" + effect);
-                    int height = message(1) + GAP + Math.max(16, message(screen.getStringList("state").size()));
-                    int inputs = 0;
-                    for (Map<?, ?> field : fields) {
-                        if (!FieldFilter.fits(field, trigger, effect)) continue;
-                        for (int input : heights(field, multiline)) {
-                            height += GAP + input;
-                            inputs++;
-                        }
+            if (kinds.isEmpty()) kinds.add("");
+            if (actions.isEmpty()) actions.add("");
+            for (String combo : combos(triggers, effects, kinds, actions)) {
+                String[] parts = combo.split("/", -1);
+                String shown = name + (combo.equals("///") ? "" : " " + combo);
+                int height = message(1) + GAP + Math.max(16, message(screen.getStringList("state").size()));
+                int inputs = 0;
+                for (Map<?, ?> field : fields) {
+                    if (!FieldFilter.fits(field, parts[0], parts[1], parts[2], parts[3])) continue;
+                    for (int input : heights(field, multiline)) {
+                        height += GAP + input;
+                        inputs++;
                     }
-                    if (!Page.pinsSave(inputs, buttons)) {
-                        assertTrue(height + GAP + WIDGET <= VISIBLE, shown + " hides Save at " + (height + GAP + WIDGET));
-                    } else if (!SCROLLING.contains(name)) {
-                        assertTrue(height <= VISIBLE, shown + " needs scrolling at " + height);
-                    }
-                    if (SCROLLING.contains(name)) assertTrue(Page.pinsSave(inputs, buttons), shown + " must pin Save");
+                }
+                if (!Page.pinsSave(inputs, buttons)) {
+                    assertTrue(height + GAP + WIDGET <= VISIBLE, shown + " hides Save at " + (height + GAP + WIDGET));
+                } else if (!SCROLLING.contains(name)) {
+                    assertTrue(height <= VISIBLE, shown + " needs scrolling at " + height);
+                }
+                if (SCROLLING.contains(name)) assertTrue(Page.pinsSave(inputs, buttons), shown + " must pin Save");
+            }
+        }
+    }
+
+    private static List<String> combos(Set<String> triggers, Set<String> effects, Set<String> kinds,
+                                       Set<String> actions) {
+        List<String> all = new ArrayList<>();
+        for (String trigger : triggers) {
+            for (String effect : effects) {
+                for (String kind : kinds) {
+                    for (String action : actions) all.add(trigger + "/" + effect + "/" + kind + "/" + action);
                 }
             }
         }
+        return all;
     }
 
     private static int message(int lines) {

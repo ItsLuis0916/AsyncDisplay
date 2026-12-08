@@ -232,6 +232,10 @@ public final class SkinService implements AutoCloseable {
         }
     }
 
+    public static String cacheName(SkinSource source) {
+        return hash(source.key());
+    }
+
     private static String hash(String key) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

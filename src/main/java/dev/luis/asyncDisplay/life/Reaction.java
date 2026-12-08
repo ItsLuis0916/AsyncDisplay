@@ -25,12 +25,14 @@ public record Reaction(Trigger trigger,
                        long periodMillis,
                        boolean cancelOnEnd,
                        double angle,
-                       String condition) {
+                       String condition,
+                       String subtitle) {
 
     public static final String KEY = "reactions";
     public static final String CONDITION = "if";
     public static final String NEWLINE = "<newline>";
     public static final String BLANK = " ";
+    public static final String SUBTITLE = "subtitle";
 
     public static List<Reaction> readAll(ConfigurationSection root, LifeSettings settings) {
         List<Reaction> result = new ArrayList<>();
@@ -114,7 +116,8 @@ public record Reaction(Trigger trigger,
                         number(raw, "period-millis", period)),
                 !String.valueOf(raw.get("cancel-on-end")).equalsIgnoreCase("false"),
                 number(raw, "angle", turn),
-                condition(raw.get(CONDITION)));
+                condition(raw.get(CONDITION)),
+                value(raw.get(SUBTITLE)));
     }
 
     private static double number(Map<?, ?> raw, String key, double fallback) {

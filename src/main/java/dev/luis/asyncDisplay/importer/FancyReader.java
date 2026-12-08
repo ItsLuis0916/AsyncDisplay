@@ -198,8 +198,7 @@ public final class FancyReader {
         attributes(source, config, map(data.get("attributes")));
 
         double cooldown = number(data.get("interactionCooldown"), 0.0D);
-        config.set("actions.cooldown-millis", Math.round(Math.max(0.0D, cooldown) * 1000.0D));
-        actions(source, original, config, map(data.get("actions")));
+        actions(source, original, config, map(data.get("actions")), Math.round(Math.max(0.0D, cooldown) * 1000.0D));
         visibility(source, data.get("visibility"));
 
         if (accept(source, name, ObjectType.NPC, config)) {
@@ -246,7 +245,8 @@ public final class FancyReader {
         });
     }
 
-    private void actions(String source, String original, YamlConfiguration config, Map<?, ?> triggers) {
+    private void actions(String source, String original, YamlConfiguration config, Map<?, ?> triggers,
+                         long cooldown) {
         List<String> left = new ArrayList<>();
         List<String> right = new ArrayList<>();
         List<String> any = new ArrayList<>();
@@ -261,22 +261,24 @@ public final class FancyReader {
             }
         });
         link(source, original, right, any);
-        if (!left.isEmpty()) config.set("actions.left", left);
-        if (!right.isEmpty()) config.set("actions.right", right);
-        if (!any.isEmpty()) config.set(Reaction.KEY, clickReactions(any));
+        List<Map<String, Object>> reactions = new ArrayList<>();
+        clickReactions(reactions, Trigger.CLICK, any, cooldown);
+        clickReactions(reactions, Trigger.RIGHT_CLICK, right, cooldown);
+        clickReactions(reactions, Trigger.LEFT_CLICK, left, cooldown);
+        if (!reactions.isEmpty()) config.set(Reaction.KEY, reactions);
     }
 
-    private static List<Map<String, Object>> clickReactions(List<String> commands) {
-        List<Map<String, Object>> reactions = new ArrayList<>();
+    private static void clickReactions(List<Map<String, Object>> reactions, Trigger trigger, List<String> commands,
+                                       long cooldown) {
         for (String command : commands) {
             int split = command.indexOf(':');
             Map<String, Object> reaction = new LinkedHashMap<>();
-            reaction.put("trigger", Trigger.CLICK.name());
+            reaction.put("trigger", trigger.name());
             reaction.put("effect", command.substring(0, split).trim().toUpperCase(Locale.ROOT));
             reaction.put("value", command.substring(split + 1).trim());
+            if (cooldown > 0L) reaction.put("cooldown-millis", cooldown);
             reactions.add(reaction);
         }
-        return reactions;
     }
 
     private List<String> commands(String source, Map<?, ?> entries) {

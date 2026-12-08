@@ -180,12 +180,9 @@ class RespawnTest {
     }
 
     @Test
-    void clickLabelsRead() throws Exception {
+    void clickActionsPageIsGone() throws Exception {
         ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
-        for (Map<?, ?> field : screens.getMapList("npcactions.fields")) {
-            String label = String.valueOf(field.get("label"));
-            assertFalse(label.contains("command:"), label);
-            if ("actions.right".equals(field.get("key"))) assertTrue(label.startsWith("Right click"), label);
-        }
+        assertFalse(screens.contains("npcactions"));
+        assertFalse(screens.contains("clickhint"));
     }
 }

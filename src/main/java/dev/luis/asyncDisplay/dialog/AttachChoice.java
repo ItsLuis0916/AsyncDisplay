@@ -37,7 +37,8 @@ public final class AttachChoice {
     }
 
     public static String follows(DisplayObject object) {
-        if (object.type() != ObjectType.HOLOGRAM || !object.yaml().contains(Attach.KEY)) return null;
+        if (object.type() != ObjectType.HOLOGRAM && object.type() != ObjectType.MENU
+                || !object.yaml().contains(Attach.KEY)) return null;
         Attach attach = Attach.read(object.config());
         return attach == null ? null : attach.to();
     }

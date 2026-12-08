@@ -11,6 +11,8 @@ same output as Java players.
 - Text size (`style.scale`) is ignored, Bedrock draws every row at its own name tag size.
 - Transitions (FLIP, ROLL, SLIDE, ...) are a plain swap on Bedrock: the next frame appears at once.
 - `skin: viewer` shows Bedrock players a default skin instead of their own.
+- Image holograms are sent as item frames, Geyser may draw a frame border around each map, see
+  [Images](images.md#bedrock).
 - Item and block holograms show `bedrock.text` instead. Text holograms and NPC names with `bedrock.text` show those rows
   instead of their own text, frames or pages.
 - `bedrock.visible: false` hides a hologram, model or NPC from Bedrock players completely.
@@ -20,6 +22,9 @@ same output as Java players.
 - Bedrock players always get one display per row, also for `animation.lines.per-line: false`, and one display that
   turns to them for `style.double-sided`.
 - Collision is block sized, see [Collision](collision.md). Seats work through Geyser, `seats.bedrock: false` refuses them.
+- The editor (`/display`, `/npc`, `/hologram`) reaches Bedrock players as Geyser forms. Icons are left out there
+  (Geyser would print them as `[item/...]`), and light text colours on buttons are dropped, because Bedrock buttons
+  are light grey.
 
 ## Per object
 

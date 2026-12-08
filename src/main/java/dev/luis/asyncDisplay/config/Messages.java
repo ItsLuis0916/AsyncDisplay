@@ -22,6 +22,10 @@ public final class Messages {
         this.yaml = yaml;
     }
 
+    static Messages of(YamlConfiguration yaml) {
+        return new Messages(yaml);
+    }
+
     public static Messages load(JavaPlugin plugin, String resource) {
         File file = new File(plugin.getDataFolder(), resource);
         if (!file.exists()) plugin.saveResource(resource, false);
@@ -48,15 +52,25 @@ public final class Messages {
     }
 
     public Component text(String key, String... replacements) {
-        return TextFormat.parse(fill(raw(key), replacements));
+        return TextFormat.parse(fill(raw(single(key, replacements)), replacements));
     }
 
-    public void send(CommandSender target, String key, String... replacements) {
+    public void send(CommandSender target, String wanted, String... replacements) {
+        String key = single(wanted, replacements);
         List<String> lines = yaml.isList(key) ? yaml.getStringList(key) : List.of(raw(key));
         String prefix = yaml.getString("prefix", "");
         for (String line : lines) {
             if (!line.isEmpty()) target.sendMessage(TextFormat.parse(fill(line.replace("{prefix}", prefix), replacements)));
         }
+    }
+
+    String single(String key, String... replacements) {
+        for (int i = 0; i + 1 < replacements.length; i += 2) {
+            if (replacements[i].equals("count") && replacements[i + 1].equals("1") && yaml.contains(key + "-one")) {
+                return key + "-one";
+            }
+        }
+        return key;
     }
 
     public static String fill(String raw, String... replacements) {

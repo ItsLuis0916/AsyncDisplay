@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EditorNavigationTest {
@@ -47,21 +48,20 @@ class EditorNavigationTest {
     @Test
     void everyChangedPartAndMessageHasAText() throws Exception {
         YamlConfiguration messages = load("messages.yml");
-        for (String part : List.of("text", "pages", "animation", "style", "position", "reactions", "attach", "group",
+        for (String part : List.of("text", "pages", "animation", "style", "position", "reactions", "attach",
                 "glow", "skin", "name", "equipment", "path", "actions", "emote", "bedrock", "collision")) {
             assertTrue(messages.isString("dialog.changes." + part), part);
         }
         assertTrue(messages.getString("undo.change").contains("{what}"));
         assertTrue(messages.getString("redo.change").contains("{what}"));
         assertTrue(messages.getString("dialog.versions.entry").contains("{changes}"));
-        assertTrue(messages.getString("editor.grab-keys").contains("<key:key.attack>"));
+        assertTrue(messages.getString("editor.grab-keys").contains("Left click"));
         assertTrue(messages.getString("editor.grab-keys").contains("<key:key.drop>"));
-        for (String key : List.of("dialog.group.open-part", "dialog.group.closed-part",
-                "dialog.selection.results-all", "dialog.selection.results-some", "dialog.status.saved-group")) {
-            assertTrue(messages.isString(key), key);
+        for (String key : List.of("dialog.group.open-part", "dialog.selection.results-all", "dialog.status.saved-group",
+                "dialog.button.favorite", "dialog.button.packs", "dialog.button.stats", "dialog.spawn")) {
+            assertFalse(messages.contains(key), key);
         }
-        assertTrue(messages.getString("dialog.group.open-part").contains("{total}"));
-        assertEquals("yellow", load("config.yml").getString("editor.highlight.selection-color"));
+        assertFalse(load("config.yml").contains("editor.highlight.selection-color"));
         for (String target : List.of("to", "home", "list", "results", "search", "menu")) {
             assertTrue(messages.isString("dialog.back." + target), target);
         }

@@ -11,6 +11,11 @@ public final class Placement {
     private Placement() {
     }
 
+    public static double clear(double wanted, Double wall, double gap) {
+        if (wall == null || wall >= wanted) return wanted;
+        return Math.max(0.0D, wall - gap);
+    }
+
     public static void move(ConfigurationSection config, Position target) {
         List<String> points = config.getStringList("path.points");
         WalkPath.Point first = points.isEmpty() ? null : WalkPath.parse(points.get(0));
@@ -22,7 +27,7 @@ public final class Placement {
     }
 
     public static Position settled(ObjectType type, Position at, int range, IntToDoubleFunction surface) {
-        if (type == ObjectType.HOLOGRAM) return at;
+        if (type == ObjectType.HOLOGRAM || type == ObjectType.MENU) return at;
         return new Position(at.world(), at.x(), ground(at.y(), range, surface), at.z(), at.yaw(), at.pitch());
     }
 

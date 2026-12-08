@@ -12,6 +12,7 @@ This documentation describes the current release. The short overview with pictur
 | [Getting started](getting-started.md) | Requirements, install, your first hologram and NPC |
 | [Editor](editor.md) | Editor mode, the nine tools, dialogs, grid, undo and trash |
 | [Objects](objects.md) | Hologram, NPC and model keys, frames as one block, attach and link, `/display set` |
+| [Images and QR codes](images.md) | Pictures from files or links and QR codes on maps |
 | [Text and MiniMessage](text.md) | Colours, gradients, heads, legacy codes, placeholders, per-player text |
 
 ## Making things move
@@ -27,6 +28,7 @@ This documentation describes the current release. The short overview with pictur
 
 | Page | What you find there |
 |---|---|
+| [Menus in the world](menus.md) | Panels of buttons with pages per player, hover, click, in front of NPCs |
 | [Seats](seats.md) | Sit on models, stairs and slabs, NPCs that sit |
 | [Collision](collision.md) | Solid objects without placing blocks |
 | [View distance and performance](performance.md) | Render ranges, level of detail, entity budget, measuring |
@@ -39,6 +41,7 @@ This documentation describes the current release. The short overview with pictur
 | [Bedrock](bedrock.md) | What Bedrock players see and how to tune it |
 | [Commands](commands.md) | Every `/display` subcommand |
 | [Permissions](permissions.md) | The one permission |
+| [Developer API](api.md) | Objects, temporary per-player objects and events from your own plugin |
 | [Config reference](config.md) | Every `config.yml` option with its default |
 | [Files](files.md) | The plugin folder, what is reloaded live, what is merged on update |
 | [FAQ and troubleshooting](faq.md) | MineSkin key, rig after upload, click range, missing buttons and more |

@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.importer;
 
+import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.Main;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.editor.ValueCheck;
@@ -70,7 +71,7 @@ public final class FancyImport {
             seed(data.resolve("skins"), plan.skins());
             Map<String, String> contents = new LinkedHashMap<>();
             plan.objects().forEach(object -> contents.put(object.name(), object.config().saveToString()));
-            ObjectStore.Result result = store.putAll(contents);
+            ObjectStore.Result result = store.putAll(ObjectService.source(sender), contents);
             if (result != ObjectStore.Result.OK) throw new IOException(result.name());
         }
         report(sender, plan, dry);
