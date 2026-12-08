@@ -93,15 +93,16 @@ Lines with a condition are resolved per player like placeholders, so they refres
 
 ## Countdowns
 
-A text hologram can carry countdowns. In the editor: **Text** (or a page of **Pages**), **Countdowns**. The page lists
-the countdowns already in that text (*20:04 every day*, *Friday 20:00 every week*) and **New countdown**. In the form,
-**How often** switches between **Once** (date like `2026-12-24` and time), **Every day** (time) and **Every week**
-(day and time); then **Text when it ends** and, for repeating ones, **Show it for** (minutes, 1 by default). **Save**
-adds the countdown as a new line at the end of the text (as a token like `%countdown_spawn_timer1%`, which also works
-in any other text); on an existing one **Save** changes it and **Remove countdown** takes it out of the text. After a
-fixed date the end text stays. A token whose countdown no longer exists shows nothing. Hourly, every few minutes,
-placeholder targets and other looks are set in the file (keys below) and keep working; their form only changes the end
-text.
+An object can carry countdowns. In the editor: **Text** (or a page of **Pages**, or an Actionbar, Title or Bossbar
+reaction), **Countdowns**. The page lists the countdowns of the object (*20:04 every day*, *Friday 20:00 every week*),
+each with **Copy placeholder**, and **New countdown**. In the form, **How often** switches between **Once** (date like
+`2026-12-24` and time), **Every day** (time) and **Every week** (day and time); then **Text when it ends** and, for
+repeating ones, **Show it for** (minutes, 1 by default). **Save** does not change the text: the chat shows the
+placeholder (like `%countdown_spawn_timer1%`), a click on it copies it, and you paste it into any text, in the text
+editor, a name or a reaction. **Remove countdown** deletes it and takes its placeholder out of the text it was opened
+from. After a fixed date the end text stays. A placeholder whose countdown no longer exists shows nothing. Hourly,
+every few minutes, placeholder targets and other looks are set in the file (keys below) and keep working; their form
+only changes the end text.
 
 ```yaml
 countdowns:

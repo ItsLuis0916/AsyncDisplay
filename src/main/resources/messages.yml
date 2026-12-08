@@ -810,6 +810,7 @@ dialog:
     clearpoints: "Remove all waypoints"
     insertcountdown: "Countdowns"
     newcountdown: "New countdown"
+    copyplaceholder: "Copy placeholder"
     hinttext: "Change the text"
     hintoff: "Turn off"
     removecountdown: "Remove countdown"
@@ -940,6 +941,7 @@ look-hint:
   talk: "<white>Right click to talk"
 
 countdown:
+  copy: "{prefix}<white>Placeholder: <#00B0FF><click:copy_to_clipboard:'{token}'><hover:show_text:'<gray>Click to copy'><u>{token}</u></hover></click> <gray>Paste it into any text"
   days: "d"
   hours: "h"
   minutes: "m"

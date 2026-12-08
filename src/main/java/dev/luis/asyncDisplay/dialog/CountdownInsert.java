@@ -18,7 +18,6 @@ import java.util.Map;
 
 public final class CountdownInsert {
 
-    public static final String KEY_MARK = "{key}";
     public static final List<Countdown.Target> KINDS =
             List.of(Countdown.Target.DATE, Countdown.Target.DAILY, Countdown.Target.WEEKLY);
     public static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT);
@@ -118,33 +117,6 @@ public final class CountdownInsert {
         int number = 1;
         while (countdowns != null && countdowns.contains(prefix + number)) number++;
         return prefix + number;
-    }
-
-    public static List<String> insert(List<String> lines, int line, String token) {
-        List<String> out = new ArrayList<>(lines);
-        if (line < 0 || line >= out.size()) {
-            out.add(token);
-        } else {
-            String current = out.get(line);
-            out.set(line, current.isBlank() ? token : current + " " + token);
-        }
-        return out;
-    }
-
-    public static List<String> keys(List<String> lines, String token) {
-        List<String> keys = new ArrayList<>();
-        int cut = token.indexOf(KEY_MARK);
-        String head = token.substring(0, cut);
-        String tail = token.substring(cut + KEY_MARK.length());
-        for (String line : lines) {
-            for (int at = line.indexOf(head); at >= 0; at = line.indexOf(head, at + 1)) {
-                int end = line.indexOf(tail, at + head.length());
-                if (end < 0) break;
-                String key = line.substring(at + head.length(), end);
-                if (!key.isEmpty() && key.matches("[a-z0-9_-]+") && !keys.contains(key)) keys.add(key);
-            }
-        }
-        return keys;
     }
 
     public static List<String> strip(List<String> lines, String token) {
