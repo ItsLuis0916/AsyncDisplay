@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class ReactionsPage {
 
@@ -22,6 +24,7 @@ public final class ReactionsPage {
     }
 
     private static final String NAMESPACE = "minecraft:";
+    private static final Pattern COUNTDOWN = Pattern.compile("%countdown_[a-z0-9_-]+%");
 
     private ReactionsPage() {
     }
@@ -70,7 +73,8 @@ public final class ReactionsPage {
 
     public static String name(Map<?, ?> reaction, ConfigurationSection layout, Labels labels) {
         String effect = upper(reaction.get("effect"));
-        String value = Reaction.value(reaction.get("value"));
+        String word = Matcher.quoteReplacement(layout.getString("countdown", "countdown"));
+        String value = COUNTDOWN.matcher(Reaction.value(reaction.get("value"))).replaceAll(word);
         int length = layout.getInt("value-length", 24);
         String pattern = layout.getString("names." + effect, effect);
         if (value.isBlank() && layout.contains("names." + effect + "-EMPTY")) {
@@ -78,7 +82,8 @@ public final class ReactionsPage {
         }
         String text = Messages.fill(pattern,
                 "value", ObjectList.shorten(firstLine(value), length),
-                "text", ObjectList.shorten(firstLine(Reaction.value(reaction.get("text"))), length),
+                "text", ObjectList.shorten(firstLine(COUNTDOWN.matcher(Reaction.value(reaction.get("text")))
+                        .replaceAll(word)), length),
                 "color", color(reaction.get("color")),
                 "scale", percent(reaction.get("scale"), layout.getString("percent", "{n}%")),
                 "sound", sound(value),
