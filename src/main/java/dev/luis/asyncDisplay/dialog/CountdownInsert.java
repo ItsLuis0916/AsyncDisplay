@@ -132,6 +132,19 @@ public final class CountdownInsert {
         return next;
     }
 
+    public static Map<String, Object> stay(Map<String, Object> countdown, Float minutes) {
+        if (Countdown.Target.DATE.name().equals(String.valueOf(countdown.get("target")))) {
+            countdown.remove("end-seconds");
+        } else if (minutes != null) {
+            countdown.put("end-seconds", Math.max(0L, Math.round(minutes * 60.0D)));
+        }
+        return countdown;
+    }
+
+    public static float minutes(Map<?, ?> countdown, float fallback) {
+        return countdown.get("end-seconds") instanceof Number seconds ? seconds.floatValue() / 60.0F : fallback;
+    }
+
     public static List<String> strip(List<String> lines, String token) {
         List<String> out = new ArrayList<>();
         for (String line : lines) {

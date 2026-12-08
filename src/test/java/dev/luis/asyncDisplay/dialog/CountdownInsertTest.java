@@ -88,4 +88,15 @@ class CountdownInsertTest {
         assertEquals(List.of("ACTIONBAR", "TITLE", "BOSSBAR"), reaction.getStringList("action-effects.insertcountdown"));
         assertEquals("value", reaction.getString("countdown-key"));
     }
+
+    @Test
+    void textAfterItStaysForTheChosenMinutes() {
+        Map<String, Object> daily = CountdownInsert.stay(CountdownInsert.parse("18:00", "Live", LAYOUT), 5.0F);
+        assertEquals(300L, daily.get("end-seconds"));
+        assertEquals(5.0F, CountdownInsert.minutes(daily, 1.0F));
+        Map<String, Object> date = CountdownInsert.stay(CountdownInsert.parse("2026-12-31 23:59", "Happy new year", LAYOUT), 5.0F);
+        assertFalse(date.containsKey("end-seconds"));
+        assertEquals(1.0F, CountdownInsert.minutes(date, 1.0F));
+        assertEquals(60, CountdownInsert.stay(CountdownInsert.parse("18:00", "", LAYOUT), null).get("end-seconds"));
+    }
 }

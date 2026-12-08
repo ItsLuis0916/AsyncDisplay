@@ -1,4 +1,30 @@
 symbols:
+  effect:
+    GLOW: "<sprite:items:item/glowstone_dust>"
+    POP: "<sprite:items:item/slime_ball>"
+    PULSE: "<sprite:items:item/redstone>"
+    TEXT: "<sprite:items:item/writable_book>"
+    BOB: "<sprite:items:item/feather>"
+    SPIN: "<sprite:items:item/compass_00>"
+    SWAY: "<sprite:items:item/bamboo>"
+    FLOAT: "<sprite:items:item/phantom_membrane>"
+    SHAKE: "<sprite:items:item/rabbit_foot>"
+    BOUNCE: "<sprite:items:item/magma_cream>"
+    SOUND: "<sprite:items:item/goat_horn>"
+    PARTICLE: "<sprite:items:item/blaze_powder>"
+    MESSAGE: "<sprite:items:item/paper>"
+    ACTIONBAR: "<sprite:items:item/name_tag>"
+    TITLE: "<sprite:items:item/book>"
+    BOSSBAR: "<sprite:items:item/dragon_breath>"
+    POPUP: "<sprite:items:item/firework_rocket>"
+    COMMAND: "<sprite:items:item/command_block_minecart>"
+    CONSOLE: "<sprite:items:item/comparator>"
+    SERVER: "<sprite:items:item/ender_pearl>"
+    TELEPORT: "<sprite:items:item/chorus_fruit>"
+    GIVE: "<sprite:items:item/gold_ingot>"
+    DIALOG: "<sprite:items:item/oak_sign>"
+    ANIMATION: "<sprite:items:item/armor_stand>"
+    EMOTE: "<sprite:items:item/pink_dye>"
   form:
     main: "<sprite:items:item/name_tag>"
     textpages: "<sprite:items:item/globe_banner_pattern>"
@@ -299,7 +325,7 @@ tooltips:
     - "<gray>{click}"
   emotegroup:
     - "<gray>{about}"
-    - "<white>Emotes: <#00B0FF>{count}"
+    - "<white>Click: next category, <#00B0FF>{next}"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -660,6 +686,10 @@ countdown-insert:
   intro: "<gray>Counts down in the text and shows the text after it when the time is reached"
   when: "Until when: 2026-12-24 18:00, or 18:00 for every day, or friday 18:00 for every week"
   end: "Text after it, like Live now!"
+  stay: "Show the text after it for (minutes). After a fixed date it stays"
+  stay-format: "%s: %s min"
+  stay-default: 1
+  stay-max: 60
   line: "Where"
   line-end: "New line at the end"
   line-single: "At the end of the text"

@@ -412,10 +412,11 @@ dialog:
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
     group: "<white>{group}<gray>: {about}"
-    help: "<gray>Click an emote to see it on the NPC, only you see it. Use keeps it."
+    help: "<gray>Click an emote to see it on the NPC, only you see it. Use at the bottom keeps it."
     rig-hint: "<gray>Some emotes need smooth arms and legs and are left out. Smooth moves: turn on shows them."
     mark: "◇"
-    marked: "{emote} ◇"
+    marked: "<#00B0FF>▶ {emote}"
+    category: "<white>Category: <#00B0FF>{group}"
     open-tab: "▶ {group}"
     plays-as: "Without smooth moves: plays as {fallback}"
     plays-same: "Plays the same on every NPC"
