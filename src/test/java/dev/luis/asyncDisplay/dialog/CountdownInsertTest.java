@@ -56,4 +56,25 @@ class CountdownInsertTest {
         assertEquals("timer2", CountdownInsert.key(config.getConfigurationSection("countdowns"), "timer"));
         assertEquals("timer1", CountdownInsert.key(null, "timer"));
     }
+
+    @Test
+    void existingCountdownsCanBeChangedAndRemoved() {
+        List<String> lines = List.of("Event %countdown_hall_timer1%", "%countdown_other_timer9% and %countdown_hall_x-2%",
+                "%countdown_hall_timer1%");
+        assertEquals(List.of("timer1", "x-2"), CountdownInsert.keys(lines, "%countdown_hall_" + CountdownInsert.KEY_MARK + "%"));
+        Map<String, Object> weekly = Map.of("target", "WEEKLY", "time", "20:00", "days", Map.of("friday", true, "monday", true),
+                "format", "LONG", "end", "Live");
+        assertEquals("monday, friday 20:00", CountdownInsert.when(weekly));
+        assertEquals("", CountdownInsert.when(Map.of("target", "HOURLY")));
+        Map<String, Object> changed = CountdownInsert.update(weekly, CountdownInsert.parse("18:00", "", LAYOUT), "Now!");
+        assertEquals("DAILY", changed.get("target"));
+        assertEquals("18:00", changed.get("time"));
+        assertFalse(changed.containsKey("days"));
+        assertEquals("LONG", changed.get("format"));
+        assertEquals("Now!", changed.get("end"));
+        Map<String, Object> textOnly = CountdownInsert.update(Map.of("target", "HOURLY", "end", "x"), null, "");
+        assertEquals(Map.of("target", "HOURLY"), textOnly);
+        assertEquals(List.of("Event", "%countdown_other_timer9% and %countdown_hall_x-2%"),
+                CountdownInsert.strip(lines, "%countdown_hall_timer1%"));
+    }
 }

@@ -82,7 +82,9 @@ only **Until when** and the text after it, and pick the line:
 
 The countdown lands right in that line (or a new line at the end) as a token like `%countdown_spawn_timer1%` (object
 name, then the countdown's key); the same token works in any other text. Repeating countdowns show the end text for
-60 seconds, then count to the next time. Hourly, every few minutes, placeholder targets and other looks are set in the
+60 seconds, then count to the next time. To change or remove a countdown, open **Insert countdown** on the same text again: the countdowns
+already in it are listed on top (*Change: friday 20:00*). There you change **Until when** and the text after it, or
+**Remove countdown** takes it out of the text and deletes its settings. Hourly, every few minutes, placeholder targets and other looks are set in the
 file (keys below); existing countdowns keep working as they are.
 
 ```yaml

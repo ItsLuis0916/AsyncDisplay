@@ -813,6 +813,7 @@ dialog:
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
     insertcountdown: "Insert countdown"
+    removecountdown: "Remove countdown"
     recordpoints: "Record waypoints"
     center: "Center on block"
     editor: "Editor settings"

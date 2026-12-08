@@ -282,6 +282,7 @@ public final class Dialogs implements Listener {
             case Page.EMOTES -> showEmotes(player, page, status);
             case Page.REACTION_ADD -> showReactionAdd(player, page, status);
             case Page.COUNTDOWN -> showCountdownInsert(player, page, status);
+            case Page.COUNTDOWN_EDIT -> showCountdownEdit(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -1065,7 +1066,21 @@ public final class Dialogs implements Listener {
                 DialogInput.text("when", TextFormat.parse(layout.getString("when", ""))).width(width).build(),
                 DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width).build(),
                 DialogInput.singleOption("line", TextFormat.parse(layout.getString("line", "")), places).width(width).build());
-        List<ActionButton> buttons = List.of(button(player, label("insertcountdown"), tip("button.insertcountdown"), view -> {
+        List<ActionButton> buttons = new ArrayList<>();
+        ConfigurationSection known = object.config().getConfigurationSection(Countdowns.KEY);
+        for (String key : CountdownInsert.keys(lines, Countdowns.token(object.name(), CountdownInsert.KEY_MARK))) {
+            ConfigurationSection one = known == null ? null : known.getConfigurationSection(key);
+            if (one == null) continue;
+            String when = CountdownInsert.when(one.getValues(false));
+            String shown = when.isEmpty() ? key : when;
+            String end = TextFormat.plain(one.getString("end", ""));
+            Page next = Page.push(page, new Page(object.name(), Page.COUNTDOWN_EDIT,
+                    YamlPaths.join(Countdowns.KEY, key), false, 0, null));
+            buttons.add(button(player, TextFormat.parse(Messages.fill(layout.getString("existing", "{when}"),
+                            "when", StateLine.escape(shown))), width,
+                    tip("countdownedit", "when", shown, "end", end), view -> render(player, next)));
+        }
+        buttons.add(0, button(player, label("insertcountdown"), tip("button.insertcountdown"), view -> {
             Map<String, Object> countdown = CountdownInsert.parse(text(view, "when"), text(view, "end"), shape);
             if (countdown == null) {
                 render(player, page, TextFormat.parse(shape.getString("bad", "")));
@@ -1083,6 +1098,56 @@ public final class Dialogs implements Listener {
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, width));
         body.add(DialogBody.plainMessage(TextFormat.parse(layout.getString("intro", "")), width));
+        send(player, page, pathTitle(page), body, inputs, buttons);
+    }
+
+    private void showCountdownEdit(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        Page back = page.parent() == null ? Page.home() : page.parent();
+        ConfigurationSection one = object == null ? null : object.config().getConfigurationSection(page.path());
+        if (one == null) {
+            render(player, back, status);
+            return;
+        }
+        ConfigurationSection layout = forms.get().yaml().getConfigurationSection("countdown-insert");
+        if (layout == null) layout = new YamlConfiguration();
+        ConfigurationSection shape = layout;
+        Map<String, Object> old = one.getValues(false);
+        String when = CountdownInsert.when(old);
+        String key = YamlPaths.last(page.path());
+        String token = Countdowns.token(object.name(), key);
+        int width = settings.get().dialogWidth();
+        List<DialogInput> inputs = List.of(
+                DialogInput.text("when", TextFormat.parse(layout.getString("when", ""))).width(width).initial(when).build(),
+                DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width)
+                        .initial(one.getString("end", "")).build());
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(player, label("save"), tip("button.save", "count", String.valueOf(inputs.size())), view -> {
+            String typed = text(view, "when");
+            Map<String, Object> parsed = typed.isBlank() && when.isEmpty() ? null
+                    : CountdownInsert.parse(typed, text(view, "end"), shape);
+            if (parsed == null && !(typed.isBlank() && when.isEmpty())) {
+                render(player, page, TextFormat.parse(shape.getString("bad", "")));
+                return;
+            }
+            change(player, page, config -> config.set(page.path(), CountdownInsert.update(old, parsed, text(view, "end"))),
+                    (result, outcome) -> render(player, back, result == ObjectStore.Result.OK
+                            ? TextFormat.parse(shape.getString("changed", "")) : outcome));
+        }));
+        buttons.add(button(player, label("removecountdown"), tip("button.removecountdown"), view -> change(player, page,
+                config -> {
+                    config.set(page.path(), null);
+                    if (back.form().equals(Page.COUNTDOWN)) {
+                        Object text = YamlPaths.get(config, back.path());
+                        List<String> left = CountdownInsert.strip(textLines(text), token);
+                        YamlPaths.set(config, back.path(), text instanceof List<?> || left.size() != 1 ? left : left.getFirst());
+                    }
+                }, (result, outcome) -> render(player, back, result == ObjectStore.Result.OK
+                        ? TextFormat.parse(shape.getString("removed", "")) : outcome))));
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, width));
+        body.add(DialogBody.plainMessage(TextFormat.parse(layout.getString(when.isEmpty() ? "edit-file" : "edit-intro", "")),
+                width));
         send(player, page, pathTitle(page), body, inputs, buttons);
     }
 

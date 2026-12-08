@@ -121,6 +121,7 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
+    removecountdown: "<sprite:items:item/clock_08>"
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
@@ -219,6 +220,7 @@ paths:
   pages:
     emotes: { label: "Choose emote", icon: emotes }
     countdown: { label: "Insert countdown", icon: insertcountdown }
+    countdownedit: { label: "Change countdown", icon: insertcountdown }
     lines: { label: "Line by line", icon: lines }
     versions: { label: "Versions", icon: versions }
     copy: { label: "Copy to", icon: copystyle }
@@ -264,6 +266,9 @@ tooltips:
     - "<gray>Lists every {kind}"
     - "<white>Count: <#00B0FF>{count}"
   summary-values: 2
+  countdownedit:
+    - "<gray>Change or remove this countdown"
+    - "<white>{when} <gray>▷ <white>{end}"
   emotehint:
     - "<gray>Set on the Emotes page"
     - "<white>{slot}: {emote}"
@@ -483,6 +488,9 @@ tooltips:
     removepoint:
       - "<gray>Removes the newest waypoint"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
+    removecountdown:
+      - "<gray>Takes the countdown out of the text"
+      - "<gray>Its settings are deleted too"
     insertcountdown:
       - "<gray>Puts a countdown into this text"
       - "<gray>You pick until when and the line next"
@@ -685,6 +693,11 @@ countdown-insert:
   line-length: 22
   bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
   done: "<#55FF55>Countdown inserted and saved."
+  changed: "<#55FF55>Countdown changed and saved."
+  removed: "<#55FF55>Countdown removed from the text."
+  existing: "<white>Change: <#00B0FF>{when}"
+  edit-intro: "<gray>Change until when or the text after it, or remove the countdown"
+  edit-file: "<gray>This one counts every hour, every few minutes or to a placeholder; that is set in the file. Here you change the text after it or remove it"
   new: { format: SHORT, end-seconds: 60 }
   days:
     monday: [ mon, montag, mo ]
