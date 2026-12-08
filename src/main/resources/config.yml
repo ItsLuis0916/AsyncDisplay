@@ -97,8 +97,6 @@ models:
     fallback-text: []
   click:
     reach: 6.0
-    cancel-event: true
-    cooldown-millis: 300
   default-step-ticks: 2
   api:
     url: "https://www.block-display.com/server-api"
@@ -512,7 +510,6 @@ limits:
     shadow-radius: [0, 64]
     shadow-strength: [0, 16]
   animation:
-    near-radius: [0.5, 256]
     scale: [0.01, 64]
     frame-duration-millis: [50, 3600000]
     transition:
@@ -598,7 +595,6 @@ dialog:
     height: 1.2
     ahead-range: [ 0, 400, 10 ]
     height-range: [ -100, 400, 10 ]
-    within-range: [ 0, 32, 1 ]
   close-delay-ticks: 4
   effect-preview-ticks: 80
   input-width: 300
@@ -692,9 +688,6 @@ defaults:
       view-distance: 128
     animation:
       trigger: NONE
-      repeat: false
-      near-radius: 6.0
-      click-button: ANY
     bedrock:
       mode: SIMPLIFIED
   menu:

@@ -410,7 +410,6 @@ dialog:
     nothing: "nothing"
   emotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
-    slot-title: "<#00B0FF>{name} <gray>▷ Emotes ▷ {slot}"
     group: "<white>{group}<gray>: {about}"
     help: "<gray>Click an emote to see it on the NPC, only you see it. Use keeps it."
     rig-hint: "<gray>Emotes that need the rig are left out. Rig: turn on shows them."
@@ -437,10 +436,6 @@ dialog:
     freed: "<#55FF55>{name} is free again and stays where it was."
     unchanged: "<gray>Nothing changed."
     created: "<#55FF55>{hologram} sits above {name}. Edit its text here."
-    pick-title: "<#00B0FF>{name} <gray>▷ Choose hologram"
-    pick-help: "<gray>Free holograms in this world, nearest first. The one you click moves above {name}."
-    pick-none: "<gray>No free hologram in this world. Use New hologram above instead."
-    pick-entry: "{name}"
     with: "<white>With {partner}: <#00B0FF>{list}"
     only: "<gray>Only this {kind}: {list}"
     shared: "<sprite:items:item/lead> <white>Counts for <#00B0FF>{partner} <white>too"
@@ -457,8 +452,6 @@ dialog:
     ahead-format: "%s: %s cm"
     height: "Height above the feet"
     height-format: "%s: %s cm"
-    within: "Opens when a player is within"
-    within-format: "%s: %s blocks, 0 = always"
     free: "<gray>Free. Pick an NPC or model, then the menu stands in front of it."
     following: "<sprite:items:item/lead> <white>Stands in front of <#00B0FF>{target}<white> and walks with it."
     hint: "<gray>Stand on the side where players come from, then save: the menu goes to that side and faces you."
@@ -679,10 +672,6 @@ dialog:
     animation-trigger:
       none: "Off"
       loop: "Loop"
-      click: "On click"
-      near: "Player nearby"
-    animation-click-button:
-      any: "Both"
     click-button:
       any: "Both"
     bedrock-mode:
@@ -827,8 +816,6 @@ dialog:
     emotes: "Choose emote"
     useemote: "Use: {emote}"
     attachnew: "New hologram above"
-    attachpick: "Choose hologram"
-    attachdrop: "Detach {hologram}"
     partner: "Edit {partner}"
     reactionsat: "Reactions at {partner}"
     noemote: "No emote"
@@ -910,9 +897,6 @@ set-keys:
   - animation.clip
   - animation.sound
   - animation.trigger
-  - animation.repeat
-  - animation.near-radius
-  - animation.click-button
   - bedrock.mode
   - collision.mode
   - collision.padding

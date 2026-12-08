@@ -130,10 +130,7 @@ A model is a set of display parts read from a file in `models/`. See [Importing]
 |---|---|
 | `model` | File name in `models/` without `.json` |
 | `style.scale`, `style.view-distance` | Size and visibility range |
-| `animation.trigger` | `NONE`, `LOOP`, `CLICK`, `NEAR` |
-| `animation.click-button` | `ANY`, `LEFT`, `RIGHT` |
-| `animation.near-radius` | Radius for `NEAR` |
-| `animation.repeat` | Repeat for click and near triggers |
+| `animation.trigger` | `NONE` or `LOOP` (always). On click or when someone comes near: a reaction with `effect: ANIMATION`, see [Reactions](reactions.md). Old `CLICK` and `NEAR` are turned into such a reaction when the file loads |
 | `animation.clip`, `animation.sound` | Clip name (empty = first) and sound track |
 | `bedrock.mode`, `bedrock.text` | See [Bedrock](bedrock.md) |
 
@@ -171,13 +168,12 @@ object can not follow itself or something that already follows it; such a save i
 
 No typing needed:
 
-- **NPC or model page:** without a label it shows **New hologram above** (makes `hologram_<name>` above the head) and
-  **Choose hologram** (free holograms in this world, nearest first). With a label it shows **Edit <label>** and
-  **Detach <label>**; a detached label stays where it is.
-- **Hologram page ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
+- **NPC or model ▷ Look:** without a label it shows **New hologram above** (makes `hologram_<name>` above the head),
+  with a label **Edit <label>**. An existing hologram is attached or let go on the hologram itself.
+- **Hologram ▷ Position ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
   **Height above the head** with a slider (counted from the NPC name when it has one, so the label never covers it). Side offsets and the exact height are under **Advanced: side and exact height**.
 - Pages say what they change: *Counts for npc_guide too* (position, reactions, walk path) or *Only this
-  hologram* (text, style, animation, Bedrock, collision). The main page lists both groups.
+  hologram* (text, style, animation, Bedrock, collision).
 - Shared settings are edited in one place: an attached hologram without own reactions shows **Reactions at <npc>**
   instead of its own Reactions page.
 

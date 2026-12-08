@@ -396,14 +396,6 @@ public final class Settings {
         return Math.max(1.0D, real("models.click.reach", 6.0D));
     }
 
-    public boolean clickCancel() {
-        return flag("models.click.cancel-event", true);
-    }
-
-    public long clickCooldownMillis() {
-        return Math.max(0L, whole("models.click.cooldown-millis", 300L));
-    }
-
     public long captureCooldownMillis() {
         return Math.max(0L, whole("models.capture.cooldown-millis", 2000L));
     }

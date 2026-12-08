@@ -125,4 +125,39 @@ class OldKeysTest {
         assertTrue(store.scan().isEmpty());
         assertEquals(written, Files.readString(objects.resolve("bank.yml")));
     }
+    @Test
+    void modelClickAndNearTriggersBecomeAnimationReactions() throws Exception {
+        YamlConfiguration click = load(OldKeys.migrate("""
+                type: MODEL
+                animation:
+                  trigger: CLICK
+                  click-button: RIGHT
+                  clip: open
+                  repeat: true
+                """));
+        assertEquals("NONE", click.getString("animation.trigger"));
+        assertFalse(click.contains("animation.click-button"));
+        assertFalse(click.contains("animation.repeat"));
+        assertEquals(List.of(Map.of("trigger", "RIGHT_CLICK", "effect", "ANIMATION", "value", "open")),
+                click.getMapList("reactions"));
+
+        YamlConfiguration near = load(OldKeys.migrate("""
+                type: MODEL
+                animation:
+                  trigger: near
+                  near-radius: 4.5
+                reactions:
+                - trigger: LOOK
+                  effect: GLOW
+                """));
+        assertEquals(2, near.getMapList("reactions").size());
+        assertEquals(Map.of("trigger", "NEAR", "range", 4.5D, "effect", "ANIMATION", "value", ""),
+                near.getMapList("reactions").get(1));
+        assertFalse(near.contains("animation.near-radius"));
+
+        String loop = "type: MODEL\nanimation:\n  trigger: LOOP\n";
+        assertSame(loop, OldKeys.migrate(loop));
+        String hologram = "type: HOLOGRAM\nreactions:\n- trigger: NEAR\n  effect: POP\n";
+        assertSame(hologram, OldKeys.migrate(hologram));
+    }
 }

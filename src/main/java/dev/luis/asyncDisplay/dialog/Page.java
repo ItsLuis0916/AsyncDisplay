@@ -17,7 +17,6 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String VERSIONS = "@versions";
     public static final String COPY = "@copy";
     public static final String EMOTES = "@emotes";
-    public static final String ATTACH_PICK = "@attachpick";
     public static final String REACTION_ADD = "@reactionadd";
     public static final String COUNTDOWN = "@countdown";
 

@@ -20,7 +20,6 @@ types:
     - style.view-distance
     - style.shadow-radius
     - style.shadow-strength
-    - animation.near-radius
     - animation.scale
     - animation.lines.row-spacing
     - animation.lines.row-start-offset
@@ -118,7 +117,6 @@ types:
     - animation.enabled
     - animation.loop
     - animation.random-order
-    - animation.repeat
     - animation.transition.fade
     - animation.lines.per-line
     - bedrock.visible
@@ -271,8 +269,8 @@ options:
   - keys: [style.alignment]
     values: [CENTER, LEFT, RIGHT]
   - keys: [animation.trigger]
-    values: [NONE, LOOP, CLICK, NEAR]
-  - keys: [animation.click-button, animation.interactive.click.button]
+    values: [NONE, LOOP]
+  - keys: [animation.interactive.click.button]
     values: [ANY, LEFT, RIGHT]
   - keys: [bedrock.mode]
     values: [SIMPLIFIED, "OFF", HOLOGRAM]

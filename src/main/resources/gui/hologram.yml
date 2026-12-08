@@ -1,7 +1,6 @@
 symbols:
   form:
     main: "<sprite:items:item/name_tag>"
-    emotes: "<sprite:items:item/ender_pearl>"
     textpages: "<sprite:items:item/globe_banner_pattern>"
     textpage: "<sprite:items:item/flow_banner_pattern>"
     attach: "<sprite:items:item/lead>"
@@ -26,6 +25,7 @@ symbols:
     imageview: "<sprite:blocks:block/observer_front>"
     style: "<sprite:items:item/painting>"
     position: "<sprite:items:item/compass_00>"
+    place: "<sprite:items:item/compass_16>"
     animation: "<sprite:items:item/clock_00>"
     playback: "<sprite:items:item/music_disc_cat>"
     rows: "<sprite:blocks:block/ladder>"
@@ -74,6 +74,13 @@ symbols:
     menulook: "<sprite:items:item/glass_bottle>"
     menuattach: "<sprite:items:item/lead>"
     menusounds: "<sprite:items:item/music_disc_creator>"
+    more: "<sprite:items:item/chest_minecart>"
+    npcmore: "<sprite:items:item/chest_minecart>"
+    modelmore: "<sprite:items:item/chest_minecart>"
+    menumore: "<sprite:items:item/chest_minecart>"
+    npcstyle: "<sprite:items:item/painting>"
+    npcemotes: "<sprite:items:item/ender_pearl>"
+    modellook: "<sprite:blocks:block/carved_pumpkin>"
   trigger:
     LOOK: "<sprite:items:item/spyglass>"
     LOOK_AWAY: "<sprite:items:item/prismarine_crystals>"
@@ -119,8 +126,6 @@ symbols:
     emotes: "<sprite:items:item/ender_pearl>"
     useemote: "<sprite:items:item/emerald>"
     attachnew: "<sprite:items:item/oak_hanging_sign>"
-    attachpick: "<sprite:items:item/flower_pot>"
-    attachdrop: "<sprite:items:item/flint_and_steel>"
     attachsave: "<sprite:items:item/emerald>"
     partner: "<sprite:items:item/lead>"
     reactionsat: "<sprite:items:item/heart_of_the_sea>"
@@ -206,6 +211,20 @@ symbols:
     npc: "<head:entity/player/wide/steve>"
     model: "<sprite:items:item/armor_stand>"
     menu: "<sprite:blocks:block/chiseled_bookshelf_occupied>"
+
+paths:
+  root: "<#00B0FF>{name}"
+  step: " <gray>▷ {step}"
+  pages:
+    emotes: { label: "Choose emote", icon: emotes }
+    countdown: { label: "Insert countdown", icon: insertcountdown }
+    lines: { label: "Line by line", icon: lines }
+    versions: { label: "Versions", icon: versions }
+    copy: { label: "Copy to", icon: copystyle }
+    templates: { label: "Templates", icon: templates }
+    savetemplate: { label: "Save as template", icon: savetemplate }
+    delete: { label: "Delete", icon: delete }
+    reactionadd: { label: "Add: {section}", icon: add }
 
 intros:
   search:
@@ -388,12 +407,6 @@ tooltips:
     attachnew:
       - "<gray>New hologram that follows {name}"
       - "<gray>Sits above the head, edit its text next"
-    attachpick:
-      - "<gray>An existing hologram follows {name}"
-      - "<gray>Lists free holograms, nearest first"
-    attachdrop:
-      - "<gray>{hologram} stops following {name}"
-      - "<gray>It stays where it is now"
     partner:
       - "<gray>Opens {partner}"
       - "<gray>Shared settings are edited there"
@@ -496,6 +509,7 @@ tooltips:
     block: "Shown block"
     style: "Size, facing, background, view"
     position: "World, coordinates, rotation"
+    place: "Move, teleport and exact position"
     animation: "Frames, transitions, bar, sound"
     attach: "Follow an NPC or model"
     attachoffset: "Offset to the side and exact height"
@@ -503,14 +517,13 @@ tooltips:
     collision: "Solid for players"
     modelcollision: "Solid for players"
     reactions: "Effects on look, near or click"
-    emotes: "Standing, near, look and click emotes"
-    npclook: "Skin, pose, glow, size"
+    npclook: "Skin, name, pose, equipment"
     npcequipment: "Items in hands and armor"
-    npcbehaviour: "Looking and idle emote"
+    npcbehaviour: "Turns to players nearby"
     npcrig: "Smooth emotes with a rig"
     npcpath: "Waypoints and speed"
-    modelstyle: "Model, size, view distance"
-    modelanimation: "Trigger, clip and sound"
+    modelstyle: "Size, view distance"
+    modelanimation: "Loop, clip and sound"
     modelbedrock: "What Bedrock players see"
     playback: "On, loop, order, size"
     rows: "Rows and their spacing"
@@ -548,6 +561,13 @@ tooltips:
     menuattach: "Stand in front of an NPC"
     menusounds: "Hover, click and page sounds"
     menubuttonmore: "Hover label and more actions"
+    more: "Bedrock, collision, history, copy and delete"
+    npcmore: "Looking, rig, walk path, Bedrock, history, delete"
+    modelmore: "Animation, Bedrock, collision, history, delete"
+    menumore: "Sounds, in front of an NPC, history, delete"
+    npcstyle: "Glow, size, view distance, click box"
+    npcemotes: "Standing, near, look and click emotes"
+    modellook: "Which model it shows"
   fields:
     style-billboard: "turns to player"
     style-double-sided: "fixed facing only"
@@ -640,7 +660,6 @@ emote-page:
 
 countdown-insert:
   prefix: timer
-  title: "<#00B0FF>{name} <gray>▷ Text ▷ Insert countdown"
   intro: "<gray>Counts down in the text and shows the text after it when the time is reached"
   when: "Until when: 2026-12-24 18:00, or 18:00 for every day, or friday 18:00 for every week"
   end: "Text after it, like Live now!"
@@ -675,7 +694,6 @@ reaction-page:
     leave: { label: "When they walk away", triggers: [ LEAVE ], add: LEAVE }
     click: { label: "On click", triggers: [ CLICK, LEFT_CLICK, RIGHT_CLICK ], add: CLICK }
     always: { label: "Always", triggers: [ IDLE ], add: IDLE }
-  add-title: "<#00B0FF>{name} <gray>▷ Reactions ▷ {section} ▷ Add"
   add-intro: "<gray>Pick what happens. You set the details next"
   effects: [ GLOW, POP, PULSE, TEXT, BOB, SPIN, SWAY, FLOAT, SHAKE, BOUNCE, SOUND, PARTICLE, MESSAGE, ACTIONBAR, TITLE, BOSSBAR, POPUP, COMMAND, CONSOLE, SERVER, TELEPORT, GIVE, DIALOG, ANIMATION ]
   only:
@@ -719,23 +737,57 @@ screens:
       - "<sprite:items:item/filled_map> <white>{world^}"
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
-      - { label: "Text", form: text, when: [ TEXT ] }
-      - { label: "Pages", form: textpages, when: [ TEXT ] }
-      - { label: "Item", form: item, when: [ ITEM ] }
-      - { label: "Block", form: block, when: [ BLOCK ] }
-      - { label: "Image", form: image, when: [ IMAGE ] }
-      - { label: "Facing and range", form: imageview, when: [ IMAGE ] }
+      - { label: "Look", form: text, when: [ TEXT ] }
+      - { label: "Look", form: item, when: [ ITEM ] }
+      - { label: "Look", form: block, when: [ BLOCK ] }
+      - { label: "Look", form: image, when: [ IMAGE ] }
       - { label: "Style", form: style, when: [ TEXT, ITEM, BLOCK ] }
-      - { label: "Position", form: position, free: true }
+      - { label: "Style", form: imageview, when: [ IMAGE ] }
+      - { label: "Reactions", form: reactions }
+      - { label: "Position", form: place, free: true }
+      - { label: "Position", form: attach, attached: true }
+      - { label: "More", form: more }
+
+  more:
+    title: "<#00B0FF>{name} <gray>▷ More"
+    state:
+      - "<gray>Settings you need less often"
+    links:
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
       - { label: "Bedrock players", form: bedrockview, when: [ TEXT, ITEM, BLOCK ] }
       - { label: "Collision", form: collision }
-    extra-links:
-      - { label: "Follows", form: attach }
-    life-links:
-      - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
-    object-actions: [ center, editor ]
+    actions: [ duplicate, copystyle, versions, undo, delete ]
+
+  npcmore:
+    title: "<#00B0FF>{name} <gray>▷ More"
+    state:
+      - "<gray>Settings you need less often"
+    links:
+      - { label: "Looking at players", form: npcbehaviour }
+      - { label: "Rig", form: npcrig }
+      - { label: "Walk path", form: npcpath }
+      - { label: "Bedrock players", form: bedrockview }
+      - { label: "Collision", form: collision }
+    actions: [ duplicate, copystyle, versions, undo, delete ]
+
+  modelmore:
+    title: "<#00B0FF>{name} <gray>▷ More"
+    state:
+      - "<gray>Settings you need less often"
+    links:
+      - { label: "Animation", form: modelanimation }
+      - { label: "Bedrock players", form: modelbedrock }
+      - { label: "Collision", form: modelcollision }
+    actions: [ duplicate, copystyle, versions, undo, delete ]
+
+  menumore:
+    title: "<#00B0FF>{name} <gray>▷ More"
+    state:
+      - "<gray>Settings you need less often"
+    links:
+      - { label: "Sounds", form: menusounds }
+      - { label: "In front of an NPC", form: menuattach }
+    actions: [ duplicate, versions, undo, delete ]
 
   attach:
     title: "<#00B0FF>{name} <gray>▷ Follows"
@@ -761,30 +813,33 @@ screens:
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
       - { label: "Look", form: npclook }
-      - { label: "Equipment", form: npcequipment }
-      - { label: "Behaviour", form: npcbehaviour }
-      - { label: "Rig", form: npcrig }
-      - { label: "Walk path", form: npcpath }
-      - { label: "Position", form: position }
-      - { label: "Bedrock players", form: bedrockview }
-      - { label: "Collision", form: collision }
-    life-links:
+      - { label: "Style", form: npcstyle }
       - { label: "Reactions", form: reactions }
-      - { label: "Emotes", form: emotes }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, delete ]
-    object-actions: [ center, editor ]
+      - { label: "Emotes", form: npcemotes }
+      - { label: "Position", form: place }
+      - { label: "More", form: npcmore }
 
   npclook:
     title: "<#00B0FF>{name} <gray>▷ Look"
     scope: own
     state:
-      - "<gray>Glow here is always on, only when looked at: Reactions"
+      - "<gray>Skin, name, pose and what it holds"
     fields:
       - { key: skin, type: text, preview: skin, label: "Skin: a player name, viewer (each player sees their own) or none", default: "none" }
       - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
       - { key: name, type: lines, mini: true, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
-      - { key: seat, type: text, label: "Sits on: a model with seats, model#2 for its 2nd seat (empty = stands)", default: "" }
+    links:
+      - { label: "Equipment", form: npcequipment }
+    actions: [ copyequipment ]
+    carrier-buttons: true
+
+  npcstyle:
+    title: "<#00B0FF>{name} <gray>▷ Style"
+    scope: own
+    state:
+      - "<gray>Glow here is always on, only when looked at: Reactions"
+    fields:
       - { key: glow.enabled, type: bool, label: "Glow", default: false }
       - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
@@ -805,7 +860,7 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
     scope: own
     state:
-      - "<gray>Item names like diamond_sword. To copy what you wear: NPC page"
+      - "<gray>Item names like diamond_sword. To copy what you wear: Look page"
     fields:
       - { key: equipment.main-hand, type: text, label: "Main hand", format: id }
       - { key: equipment.off-hand, type: text, label: "Off hand", format: id }
@@ -815,17 +870,14 @@ screens:
       - { key: equipment.boots, type: text, label: "Armor: boots", format: id }
 
   npcbehaviour:
-    title: "<#00B0FF>{name} <gray>▷ Behaviour"
+    title: "<#00B0FF>{name} <gray>▷ Looking at players"
     scope: own
-    state:
-      - "<gray>Looking at players. Emotes: Emotes page"
     fields:
       - { key: look.enabled, type: bool, label: "Looks at players", default: false }
       - { key: look.radius, type: number, label: "Looks at players within", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "When looking, turns", default: HEAD, options: [ HEAD, BODY ] }
-      - { key: emote.idle-seconds, type: int, label: "Idle emote every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
-  emotes:
+  npcemotes:
     title: "<#00B0FF>{name} <gray>▷ Emotes"
     columns: 1
     scope: own
@@ -851,23 +903,25 @@ screens:
       - "<sprite:items:item/filled_map> <white>{world^}"
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
     links:
-      - { label: "Size and range", form: modelstyle }
-      - { label: "Position", form: position }
-      - { label: "Animation", form: modelanimation }
-      - { label: "Bedrock players", form: modelbedrock }
-      - { label: "Collision", form: modelcollision }
-    life-links:
+      - { label: "Look", form: modellook }
+      - { label: "Style", form: modelstyle }
       - { label: "Reactions", form: reactions }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
-    object-actions: [ center, editor ]
+      - { label: "Position", form: place }
+      - { label: "More", form: modelmore }
 
-  modelstyle:
-    title: "<#00B0FF>{name} <gray>▷ Size and range"
+  modellook:
+    title: "<#00B0FF>{name} <gray>▷ Look"
     scope: own
     state:
       - "<sprite:items:item/armor_stand> <white>{model}"
     fields:
       - { key: model, type: text, label: "Model (file name in the models folder)" }
+    carrier-buttons: true
+
+  modelstyle:
+    title: "<#00B0FF>{name} <gray>▷ Style"
+    scope: own
+    fields:
       - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
 
@@ -875,12 +929,9 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Animation"
     scope: own
     state:
-      - "<gray>Trigger first, then clip and sound"
+      - "<gray>Loop plays it all the time. On click or when someone comes near: Reactions ▷ Animation"
     fields:
-      - { key: animation.trigger, type: option, label: "Trigger", default: NONE, options: [ NONE, LOOP, CLICK, NEAR ] }
-      - { key: animation.click-button, type: option, label: "Trigger: mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
-      - { key: animation.near-radius, type: number, label: "Trigger: near radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
-      - { key: animation.repeat, type: bool, label: "Trigger: repeat for click and near", default: false }
+      - { key: animation.trigger, type: option, label: "Plays", default: NONE, options: [ NONE, LOOP ] }
       - { key: animation.clip, type: text, label: "Clip name (empty = first)" }
       - { key: animation.sound, type: text, label: "Sound track (empty = matching)" }
     actions: [ trigger ]
@@ -892,7 +943,6 @@ screens:
       - "<sprite:blocks:block/amethyst_block> <white>{bedrock.mode^|SIMPLIFIED}"
     fields:
       - { key: bedrock.mode, type: option, label: "Bedrock players see", default: SIMPLIFIED, options: [ SIMPLIFIED, "OFF", HOLOGRAM ] }
-      - { key: bedrock.visible, type: bool, label: "Bedrock players see this model", default: true }
       - { key: bedrock.text, type: lines, mini: true, label: "Replacement hologram", height: 70 }
 
   bedrockview:
@@ -935,6 +985,7 @@ screens:
     actions: [ insertcountdown ]
     links:
       - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
+      - { label: "Pages", form: textpages }
 
   item:
     title: "<#00B0FF>{name} <gray>▷ Item"
@@ -999,8 +1050,20 @@ screens:
       - { key: style.shadow-radius, type: number, label: "Ground shadow: radius", default: 0, range: [ 0, 500, 10 ], unit: cm }
       - { key: style.shadow-strength, type: number, label: "Ground shadow: strength", default: 1, range: [ 0, 500, 5 ], unit: percent }
 
-  position:
+  place:
     title: "<#00B0FF>{name} <gray>▷ Position"
+    state:
+      - "<sprite:items:item/filled_map> <white>{world^}"
+      - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
+    fields:
+      - { key: seat, type: text, label: "Sits on: a model with seats, model#2 for its 2nd seat (empty = stands)", default: "", content: [ NPC ] }
+    links:
+      - { label: "Exact position", form: position }
+      - { label: "Follows an NPC or model", form: attach, when: [ TEXT, ITEM, BLOCK, IMAGE ] }
+    actions: [ grab, movehere, teleport, center ]
+
+  position:
+    title: "<#00B0FF>{name} <gray>▷ Exact position"
     scope: shared
     state:
       - "<gray>World and coordinates, then rotation"
@@ -1023,7 +1086,6 @@ screens:
       - { label: "Rows", form: rows }
       - { label: "Frames", form: frames }
       - { label: "Transition", form: transition }
-      - { label: "Text effect", form: texteffect }
       - { label: "Progress bar", form: bar, path: bar }
       - { label: "Sound", form: sound, path: sound }
       - { label: "Interaction", form: interactive, path: interactive }
@@ -1075,8 +1137,6 @@ screens:
       seed: text
       item: textpage
       new: [ "<white>New page", "<gray>Page {page} of {pages}" ]
-    links:
-      - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
 
   textpage:
     title: "<#00B0FF>{name} <gray>▷ Page"
@@ -1436,18 +1496,10 @@ screens:
       - "<sprite:items:item/compass_00> <#00B0FF>{x} {y} {z}"
       - "<gray>Every player sees their own page. Look at a button and click it."
     links:
-      - { label: "Pages and buttons", form: menupages }
-      - { label: "Layout", form: menulayout }
-      - { label: "Sizes", form: menusizes }
-      - { label: "Hover", form: menuhover }
+      - { label: "Look", form: menupages }
       - { label: "Style", form: menustyle }
-      - { label: "Colours and Back button", form: menulook }
-      - { label: "Sounds", form: menusounds }
-      - { label: "Position", form: position, free: true }
-    extra-links:
-      - { label: "In front of an NPC", form: menuattach }
-    actions: [ grab, movehere, teleport, duplicate, versions, undo, delete ]
-    object-actions: [ center, editor ]
+      - { label: "Position", form: place, free: true }
+      - { label: "More", form: menumore }
 
   menupages:
     title: "<#00B0FF>{name} <gray>▷ Pages"
@@ -1552,6 +1604,11 @@ screens:
       - { key: menu.switch-millis, type: int, label: "Page turn takes", default: 300, range: [ 0, 2000, 50 ], unit: ms }
       - { key: menu.reach, type: number, label: "Buttons work from up to", default: 8, range: [ 1, 32, 1 ], unit: blocks }
       - { key: menu.click-cooldown-millis, type: int, label: "Click cooldown", default: 300, range: [ 0, 5000, 50 ], unit: ms }
+    links:
+      - { label: "Layout", form: menulayout }
+      - { label: "Sizes", form: menusizes }
+      - { label: "Colours and Back button", form: menulook }
+      - { label: "Hover", form: menuhover }
 
   menulook:
     title: "<#00B0FF>{name} <gray>▷ Colours and Back button"

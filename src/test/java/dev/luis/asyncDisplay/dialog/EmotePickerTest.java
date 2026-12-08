@@ -92,7 +92,7 @@ class EmotePickerTest {
             }
         }
         assertFalse(gui.getStringList("reaction-page.effects").contains("EMOTE"));
-        assertTrue(gui.getMapList("screens.npc.life-links").stream().anyMatch(link -> "emotes".equals(link.get("form"))));
+        assertTrue(gui.getMapList("screens.npc.links").stream().anyMatch(link -> "npcemotes".equals(link.get("form"))));
         assertTrue(gui.isString("symbols.button.rigon"));
     }
 }

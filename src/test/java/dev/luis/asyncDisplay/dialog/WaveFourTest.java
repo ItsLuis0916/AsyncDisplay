@@ -46,8 +46,11 @@ class WaveFourTest {
     void clicksLiveOnlyInReactions() throws Exception {
         YamlConfiguration gui = load("gui/hologram.yml");
         for (String screen : List.of("main", "npc", "model")) {
-            List<Map<?, ?>> links = gui.getMapList("screens." + screen + ".life-links");
+            List<Map<?, ?>> links = gui.getMapList("screens." + screen + ".links");
             assertTrue(links.stream().anyMatch(link -> "reactions".equals(link.get("form"))), screen);
+        }
+        for (String screen : List.of("more", "npcmore", "modelmore", "reactions")) {
+            List<Map<?, ?>> links = gui.getMapList("screens." + screen + ".links");
             assertTrue(links.stream().noneMatch(link -> "clickhint".equals(link.get("form"))), screen);
         }
         assertEquals(List.of("playeffect"), gui.getStringList("screens.texteffect.actions"));

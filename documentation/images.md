@@ -64,7 +64,7 @@ and range**. Put new files into `images/` and open the page again, the list is r
 
 Reactions trigger like on every other object: look, near, click, idle, with sounds, messages, commands and so on.
 `GLOW` outlines the picture. Pop, bob, spin and other moving effects do not apply, the frames can not move smoothly.
-Click actions and click reactions work on the picture itself.
+Click reactions work on the picture itself.
 
 ## Performance
 
