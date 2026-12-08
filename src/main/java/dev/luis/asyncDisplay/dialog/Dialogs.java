@@ -884,7 +884,11 @@ public final class Dialogs implements Listener {
         if (form.getBoolean("carrier-buttons")) hologramButtons(player, page, object, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         for (String key : List.of("actions", "object-actions")) {
-            for (String action : form.getStringList(key)) buttons.add(action(player, page, action, fields));
+            for (String action : form.getStringList(key)) {
+                List<String> only = form.getStringList("action-effects." + action);
+                if (!only.isEmpty() && !only.contains(effect)) continue;
+                buttons.add(action(player, page, action, fields));
+            }
         }
         if (page.item() && made == null) itemButtons(player, page, fields, buttons);
 
@@ -1054,9 +1058,11 @@ public final class Dialogs implements Listener {
         if (layout == null) layout = new YamlConfiguration();
         ConfigurationSection shape = layout;
         List<String> lines = textLines(YamlPaths.get(object.config(), page.path()));
+        boolean single = page.parent() != null && REACTION_FORM.equals(page.parent().form());
         List<SingleOptionDialogInput.OptionEntry> places = new ArrayList<>();
-        places.add(SingleOptionDialogInput.OptionEntry.create("-1", TextFormat.parse(layout.getString("line-end", "")), true));
-        for (int i = 0; i < lines.size(); i++) {
+        places.add(SingleOptionDialogInput.OptionEntry.create("-1",
+                TextFormat.parse(layout.getString(single ? "line-single" : "line-end", "")), true));
+        for (int i = 0; i < lines.size() && !single; i++) {
             places.add(SingleOptionDialogInput.OptionEntry.create(String.valueOf(i), Component.text(Messages.fill(
                     layout.getString("line-at", "{number}"), "number", String.valueOf(i + 1), "text",
                     ObjectList.shorten(TextFormat.plain(lines.get(i)), layout.getInt("line-length", 22)))), false));
@@ -1090,8 +1096,13 @@ public final class Dialogs implements Listener {
             change(player, page, config -> {
                 String key = CountdownInsert.key(config.getConfigurationSection(Countdowns.KEY), shape.getString("prefix", "timer"));
                 config.set(Countdowns.KEY + "." + key, countdown);
-                YamlPaths.set(config, page.path(), CountdownInsert.insert(textLines(YamlPaths.get(config, page.path())),
-                        line == null ? -1 : line.intValue(), Countdowns.token(page.object(), key)));
+                String token = Countdowns.token(page.object(), key);
+                List<String> now = textLines(YamlPaths.get(config, page.path()));
+                if (single) {
+                    YamlPaths.set(config, page.path(), now.isEmpty() ? token : CountdownInsert.insert(now, 0, token).getFirst());
+                } else {
+                    YamlPaths.set(config, page.path(), CountdownInsert.insert(now, line == null ? -1 : line.intValue(), token));
+                }
             }, (result, outcome) -> render(player, page.parent() == null ? page : page.parent(),
                     result == ObjectStore.Result.OK ? TextFormat.parse(shape.getString("done", "")) : outcome));
         }));
@@ -1730,7 +1741,8 @@ public final class Dialogs implements Listener {
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
             case "insertcountdown" -> save(player, page, label, tooltip, fields, saved -> render(player,
-                    Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), "text"), false, 0, null))));
+                    Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), forms.get().yaml()
+                            .getString("screens." + page.form() + ".countdown-key", "text")), false, 0, null))));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
     }

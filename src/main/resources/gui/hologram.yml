@@ -689,6 +689,7 @@ countdown-insert:
   end: "Text after it, like Live now!"
   line: "Where"
   line-end: "New line at the end"
+  line-single: "At the end of the text"
   line-at: "In line {number}: {text}"
   line-length: 22
   bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
@@ -1481,6 +1482,10 @@ screens:
       - { label: "Range and condition", form: reactionwhen }
       - { label: "Size and motion", form: reactionmotion }
       - { label: "Timing", form: reactiontiming }
+    actions: [ insertcountdown ]
+    action-effects:
+      insertcountdown: [ ACTIONBAR, TITLE, BOSSBAR ]
+    countdown-key: value
 
   reactionwhen:
     title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Range and condition"

@@ -77,4 +77,15 @@ class CountdownInsertTest {
         assertEquals(List.of("Event", "%countdown_other_timer9% and %countdown_hall_x-2%"),
                 CountdownInsert.strip(lines, "%countdown_hall_timer1%"));
     }
+
+    @Test
+    void hudReactionsOfferTheCountdownOnTheirText() {
+        ConfigurationSection reaction = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                        CountdownInsertTest.class.getClassLoader().getResourceAsStream("gui/hologram.yml"),
+                        StandardCharsets.UTF_8))
+                .getConfigurationSection("screens.reaction");
+        assertEquals(List.of("insertcountdown"), reaction.getStringList("actions"));
+        assertEquals(List.of("ACTIONBAR", "TITLE", "BOSSBAR"), reaction.getStringList("action-effects.insertcountdown"));
+        assertEquals("value", reaction.getString("countdown-key"));
+    }
 }
