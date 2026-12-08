@@ -1,0 +1,56 @@
+{
+ "type": "HOLOGRAM",
+ "content": "TEXT",
+ "position": {
+  "world": "world",
+  "x": 203.2,
+  "y": -58.814,
+  "z": -98.6,
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ "text": [
+  "<#FFE23B><b>SLIDE</b>",
+  "<white>old rows slide out,",
+  "<white>new rows slide in"
+ ],
+ "style": {
+  "billboard": "FIXED",
+  "scale": 0.6,
+  "view-distance": 128,
+  "background": "transparent",
+  "shadow": true,
+  "see-through": false,
+  "alignment": "CENTER",
+  "line-width": 600
+ },
+ "animation": {
+  "enabled": true,
+  "loop": true,
+  "frame-duration-millis": 3500,
+  "transition": {
+   "type": "SLIDE",
+   "direction": "UP",
+   "duration-millis": 400,
+   "distance": 0.25,
+   "fade": false
+  },
+  "lines": {
+   "per-line": true,
+   "keep-unchanged": true,
+   "row-delay-millis": 80
+  },
+  "frames": [
+   [
+    "<#FFE23B><b>SLIDE</b>",
+    "<white>old rows slide out,",
+    "<white>new rows slide in"
+   ],
+   [
+    "<#FFE23B><b>SLIDE</b>",
+    "<white>keep-unchanged:",
+    "<white>the title stays"
+   ]
+  ]
+ }
+}

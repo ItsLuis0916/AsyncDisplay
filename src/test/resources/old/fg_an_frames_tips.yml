@@ -1,0 +1,68 @@
+{
+ "type": "HOLOGRAM",
+ "content": "TEXT",
+ "position": {
+  "world": "world",
+  "x": 209.0,
+  "y": -58.466,
+  "z": -98.7,
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ "text": [
+  "<#FFE23B><b>SERVER TIPS</b>",
+  "<dark_gray>[Server Hologram]",
+  " ",
+  "<white>Use <#85FF00>/rtp<white> to find",
+  "<white>your own land."
+ ],
+ "style": {
+  "billboard": "FIXED",
+  "scale": 0.7,
+  "view-distance": 128,
+  "background": "transparent",
+  "shadow": true,
+  "see-through": false,
+  "alignment": "CENTER",
+  "line-width": 600
+ },
+ "animation": {
+  "enabled": true,
+  "loop": true,
+  "frame-duration-millis": 3000,
+  "transition": {
+   "type": "NONE"
+  },
+  "sound": {
+   "enabled": true,
+   "volume": 0.4,
+   "radius": 8.0
+  },
+  "frames": [
+   [
+    "<#FFE23B><b>SERVER TIPS</b>",
+    "<dark_gray>[Server Hologram]",
+    " ",
+    "<white>Use <#85FF00>/rtp<white> to find",
+    "<white>your own land."
+   ],
+   {
+    "text": [
+     "<#FFE23B><b>SERVER TIPS</b>",
+     "<dark_gray>[Server Hologram]",
+     " ",
+     "<white>Sell loot with <#8BF808>/sell<white>",
+     "<white>to earn money."
+    ],
+    "duration-millis": 5000
+   },
+   [
+    "<#FFE23B><b>SERVER TIPS</b>",
+    "<dark_gray>[Server Hologram]",
+    " ",
+    "<white>Team up with <#00C8E0>/team<white>",
+    "<white>and share a base."
+   ]
+  ]
+ }
+}

@@ -96,6 +96,7 @@ public final class LifeEngine {
             for (DisplayObject source : sources) {
                 if (pages != null || !source.yaml().contains(Pages.KEY)) continue;
                 pages = Pages.read(source.config());
+                if (pages != null && !pages.click()) pages = null;
                 if (pages == null) continue;
                 pagesOwner = source.name();
                 pageEffect = TextEffect.read(source.config().getConfigurationSection(TEXT_EFFECT));

@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.store;
 
 import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.life.Effect;
+import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Trigger;
 import org.bukkit.configuration.ConfigurationSection;
@@ -25,12 +26,18 @@ public final class OldKeys {
     private static final Pattern OLD = Pattern.compile("(?m)^(" + ACTIONS + "|" + HINT + "):");
     private static final Pattern MODEL_TRIGGER = Pattern.compile("(?im)^\\s+trigger:\\s*['\"]?(click|near)\\b");
     private static final String ANIMATION = "animation.";
+    private static final Pattern FRAMES = Pattern.compile("(?m)^\\s*\"?frames\"?\\s*:");
+    private static final String FRAME_LIST = ANIMATION + "frames";
+    private static final String FRAME_MILLIS = ANIMATION + "frame-duration-millis";
+    private static final long FRAME_DEFAULT = 4000L;
+    private static final double MILLIS = 1000.0D;
 
     private OldKeys() {
     }
 
     public static String migrate(String yaml) {
-        if (yaml == null || !OLD.matcher(yaml).find() && !MODEL_TRIGGER.matcher(yaml).find()) return yaml;
+        if (yaml == null || !OLD.matcher(yaml).find() && !MODEL_TRIGGER.matcher(yaml).find()
+                && !FRAMES.matcher(yaml).find()) return yaml;
         YamlConfiguration config = new YamlConfiguration();
         try {
             config.loadFromString(yaml);
@@ -39,7 +46,7 @@ public final class OldKeys {
         }
         if (config.contains(Reaction.KEY) && !config.isList(Reaction.KEY)) return yaml;
         List<Map<String, Object>> added = new ArrayList<>();
-        boolean changed = actions(config, added) | hint(config, added) | model(config, added);
+        boolean changed = actions(config, added) | hint(config, added) | model(config, added) | frames(config);
         if (!changed) return yaml;
         List<Object> reactions = new ArrayList<>(config.getList(Reaction.KEY, List.of()));
         reactions.addAll(added);
@@ -110,6 +117,43 @@ public final class OldKeys {
         config.set(ANIMATION + "near-radius", null);
         config.set(ANIMATION + "repeat", null);
         return true;
+    }
+
+    private static boolean frames(YamlConfiguration config) {
+        if (!"HOLOGRAM".equalsIgnoreCase(config.getString("type", "HOLOGRAM"))
+                || !"TEXT".equalsIgnoreCase(config.getString("content", "TEXT"))
+                || !(config.getList(FRAME_LIST) instanceof List<?> raw) || raw.isEmpty()
+                || config.contains(Pages.KEY)) return false;
+        long fallback = config.getLong(FRAME_MILLIS, FRAME_DEFAULT);
+        List<Object> pages = new ArrayList<>();
+        for (Object frame : raw) {
+            List<String> lines = new ArrayList<>();
+            Object text = frame instanceof Map<?, ?> map ? map.get("text") : frame;
+            if (text instanceof List<?> list) list.forEach(line -> lines.add(String.valueOf(line)));
+            else if (text != null) lines.add(String.valueOf(text));
+            if (!(frame instanceof Map<?, ?> map)) {
+                pages.add(lines);
+                continue;
+            }
+            Map<String, Object> page = new LinkedHashMap<>();
+            page.put("text", lines);
+            if (map.get("duration-millis") instanceof Number millis && millis.longValue() != fallback) {
+                page.put(Pages.SECONDS, seconds(millis.longValue()));
+            }
+            if (map.get(Pages.CLICK_COMMAND) != null) page.put(Pages.CLICK_COMMAND, String.valueOf(map.get(Pages.CLICK_COMMAND)));
+            pages.add(page.size() == 1 ? lines : page);
+        }
+        config.set(Pages.KEY, pages);
+        config.set(Pages.EVERY, seconds(fallback));
+        config.set(Pages.CLICK, false);
+        config.set(FRAME_LIST, null);
+        config.set(FRAME_MILLIS, null);
+        return true;
+    }
+
+    private static Object seconds(long millis) {
+        double seconds = millis / MILLIS;
+        return seconds == Math.rint(seconds) ? (Object) (long) seconds : (Object) seconds;
     }
 
     private static boolean hint(YamlConfiguration config, List<Map<String, Object>> added) {

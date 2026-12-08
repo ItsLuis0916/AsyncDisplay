@@ -29,8 +29,6 @@ symbols:
     animation: "<sprite:items:item/clock_00>"
     playback: "<sprite:items:item/music_disc_cat>"
     rows: "<sprite:blocks:block/ladder>"
-    frames: "<sprite:items:item/item_frame>"
-    frame: "<sprite:items:item/glow_item_frame>"
     transition: "<sprite:items:item/feather>"
     slide: "<sprite:items:item/phantom_membrane>"
     timing: "<sprite:items:item/sugar>"
@@ -539,7 +537,6 @@ tooltips:
     modelbedrock: "What Bedrock players see"
     playback: "On, loop, order, size"
     rows: "Rows and their spacing"
-    frames: "Pictures of the animation"
     transition: "How frames change"
     slide: "Direction of the slide"
     timing: "Duration, distance, speed curve"
@@ -1095,12 +1092,11 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Animation"
     scope: own
     state:
-      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}  <sprite:items:item/item_frame> <white>Frames {frames#}"
+      - "<sprite:items:item/clock_00> <white>Enabled {enabled|true}"
+      - "<gray>Pages, how they turn and the transition: Look ▷ Pages"
     links:
       - { label: "Playback", form: playback }
       - { label: "Rows", form: rows }
-      - { label: "Frames", form: frames }
-      - { label: "Transition", form: transition }
       - { label: "Progress bar", form: bar, path: bar }
       - { label: "Sound", form: sound, path: sound }
       - { label: "Interaction", form: interactive, path: interactive }
@@ -1128,25 +1124,19 @@ screens:
       - { key: lines.row-delay-millis, type: int, label: "Rows appear one by one, delay", default: 60, range: [ 0, 2000, 10 ], unit: ms }
     actions: [ play ]
 
-  frames:
-    title: "<#00B0FF>{name} <gray>▷ Frames"
-    state:
-      - "<sprite:items:item/item_frame> <white>Frames <#00B0FF>{frames#}"
-    list:
-      path: frames
-      item: frame
-      new:
-        text: [ "<white>New frame" ]
-        duration-millis: 4000
 
   textpages:
     title: "<#00B0FF>{name} <gray>▷ Pages"
     scope: own
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
-      - "<gray>Page 1 is what everyone sees, a click turns the page for that player. The first Add keeps your text as page 1."
+      - "<gray>Page 1 is what everyone sees first. The first Add keeps your text as page 1."
+      - "<gray>On click: each player turns their own page, without transition. Only by itself: all see the same page, with the transition."
     fields:
-      - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = only on click", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
+      - { key: page-click, type: bool, label: "A click turns the page", default: true }
+      - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = never", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
+    links:
+      - { label: "Transition", form: transition, path: animation }
     list:
       path: pages
       seed: text
@@ -1161,13 +1151,6 @@ screens:
       - { key: text, type: lines, mini: true, label: "One line per row, {page} and {pages} show the numbers" }
     actions: [ insertcountdown ]
 
-  frame:
-    title: "<#00B0FF>{name} <gray>▷ Frame"
-    state:
-      - "<sprite:items:item/glow_item_frame> <white>Rows <#00B0FF>{text#}"
-    fields:
-      - { key: text, type: lines, mini: true, label: "One line per row" }
-      - { key: duration-millis, type: int, label: "Shown for", default: 4000, range: [ 100, 30000, 100 ], unit: ms }
 
   transition:
     title: "<#00B0FF>{name} <gray>▷ Transition"

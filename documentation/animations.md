@@ -1,7 +1,8 @@
 # Animations and text effects
 
-Text holograms animate under the `animation` key: a list of frames (or pages), a transition between them, an optional
-progress bar, a sound and text effects.
+Text holograms animate under the `animation` key: a transition between pages, an optional progress bar, a sound and
+text effects. The pages themselves are `pages:` with `page-click: false`, see [Pages](text.md#pages). `animation.frames`
+below still plays, but is turned into `pages` when an object loads; the editor only shows **Pages**.
 
 ![FLIP transition](../assets/transitions-flip.gif)
 
@@ -34,7 +35,7 @@ Looping hologram frames run on the shared server clock: objects with the same fr
 switch together, also after a reload. `/display play <name>` runs one transition early and then locks back on, while
 `random-order: true` and `loop: false` keep their own timing.
 
-## Frames
+## Frames (old format)
 
 A frame is a list of rows, a single string, or a map:
 

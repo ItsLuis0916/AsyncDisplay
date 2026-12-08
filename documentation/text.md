@@ -46,16 +46,36 @@ spaces is sent empty and without background on Bedrock.
 
 ## Pages
 
-A text hologram can have `pages:` instead of one text. Page 1 is what everyone sees; a click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only, and after the last page it starts again. `page-every-seconds` turns the pages by itself as well (0 = only on click). `{page}` and `{pages}` show the numbers. A text effect (`animation.text-effect` or `<fx:...>` at the start of a row) plays again each time a player turns to a page.
+A text hologram can have `pages:` instead of one text. Page 1 is what everyone sees first. The pages turn on click, by
+themselves, or both:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. No transition |
+| `page-every-seconds` | `0` | Turns the pages by itself (0 = never). With `page-click: false` all players see the same page and the transition under `animation.transition` plays (FLIP, SLIDE and the others, see [Animations](animations.md#transitions)) |
+| `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
+| `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
+
+After the last page it starts again. `{page}` and `{pages}` show the numbers. A text effect (`animation.text-effect` or
+`<fx:...>` at the start of a row) plays again each time a page shows.
 
 ```yaml
 pages:
   - [ "<gold>Rules", "<white>Be nice", "<gray>Page {page}/{pages}" ]
-  - [ "<gold>Rules", "<white>No griefing", "<gray>Page {page}/{pages}" ]
-page-every-seconds: 0
+  - text: [ "<gold>Rules", "<white>No griefing", "<gray>Page {page}/{pages}" ]
+    seconds: 8
+page-every-seconds: 4
+page-click: false
+animation:
+  transition:
+    type: FLIP
 ```
 
-In the editor, **Pages** on a text hologram lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor. The first **Add** on a
+Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
+durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.
+
+In the editor, **Look ▷ Pages** on a text hologram has **A click turns the page**, **Turns by itself every** and a link to
+the **Transition**, and lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor. The first **Add** on a
 hologram that has text keeps that text as page 1 and adds the new page as page 2, so nothing disappears.
 
 ## Conditions
