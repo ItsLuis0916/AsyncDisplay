@@ -237,7 +237,7 @@ public final class PacketBoard {
                 continue;
             }
             String raw = perViewerText.get(i);
-            if (raw != null && near(viewer)) sendResolved(player, i, row, raw);
+            if (raw != null && near(viewer)) sendCurrent(player, i, row, raw);
         }
     }
 
@@ -729,13 +729,24 @@ public final class PacketBoard {
         }
         if (near.isEmpty()) return;
         if (!Placeholders.shares(rawLine)) {
-            for (Player viewer : near) sendResolved(viewer, index, display, rawLine);
+            for (Player viewer : near) sendCurrent(viewer, index, display, rawLine);
             return;
         }
         Player first = near.get(0);
         first.getScheduler().run(plugin, Perf.main(task -> {
+            if (!current(index, rawLine)) return;
             String line = Placeholders.applyShared(first, rawLine);
             for (Player viewer : near) sendResolved(viewer, index, display, line);
+        }), null);
+    }
+
+    private boolean current(int index, String rawLine) {
+        return rawLine.equals(perViewerText.get(index));
+    }
+
+    private void sendCurrent(Player viewer, int index, PacketDisplay display, String rawLine) {
+        viewer.getScheduler().run(plugin, Perf.main(task -> {
+            if (current(index, rawLine)) deliver(viewer, index, display, Placeholders.apply(viewer, rawLine));
         }), null);
     }
 
@@ -783,7 +794,7 @@ public final class PacketBoard {
     private void sendPlaceholderLines(Player viewer) {
         for (Map.Entry<Integer, String> entry : perViewerText.entrySet()) {
             int index = entry.getKey();
-            if (index < rows.size()) sendResolved(viewer, index, rows.get(index), entry.getValue());
+            if (index < rows.size()) sendCurrent(viewer, index, rows.get(index), entry.getValue());
         }
     }
 

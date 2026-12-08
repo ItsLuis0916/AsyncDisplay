@@ -2181,12 +2181,6 @@ public final class Dialogs implements Listener {
         int width = width(showGroup ? "dialog.emotes.button-width" : "dialog.emotes.group-width", showGroup ? 100 : 200);
         if (showGroup) {
             for (Emote emote : open.emotes()) buttons.add(emotePickButton(player, page, emote, emote.equals(picked), width));
-            if (picked != null) {
-                String pickedName = labels().emote(picked);
-                buttons.add(button(player, iconed("button.useemote", messages.get().text("dialog.button.useemote",
-                        "emote", StateLine.escape(pickedName))), width, tip("button.useemote", "emote", pickedName),
-                        view -> useEmote(player, page)));
-            }
         } else {
             for (EmotePicker.Group group : groups) {
                 Page next = Page.push(page, new Page(page.object(), Page.EMOTE_GROUP, group.key(), false, 0, null));
@@ -2248,14 +2242,7 @@ public final class Dialogs implements Listener {
                         return;
                     }
                     emotePicks.put(player.getUniqueId(), new EmotePick(pick.path(), pick.mode(), key));
-                    String shown = StateLine.escape(name);
-                    Component status;
-                    if (!engine.get().emote(page.object(), player.getUniqueId(), List.of(emote))) {
-                        status = messages.get().text("dialog.preview.none");
-                    } else {
-                        status = messages.get().text("dialog.preview.playing", "emote", shown);
-                    }
-                    render(player, page, status);
+                    useEmote(player, page);
                 });
     }
 
@@ -2855,8 +2842,13 @@ public final class Dialogs implements Listener {
         return icon.isEmpty() ? "" : "button." + icon;
     }
 
+    static String symbol(ConfigurationSection forms, String id) {
+        String path = "symbols." + id;
+        return id == null || id.isBlank() || !forms.isString(path) ? "" : forms.getString(path, "");
+    }
+
     private Component iconed(String id, Component text) {
-        String icon = forms.get().yaml().getString("symbols." + id, "");
+        String icon = symbol(forms.get().yaml(), id);
         if (icon.isEmpty()) return text;
         return Component.empty().append(TextFormat.parse(icon)).append(Component.space()).append(text);
     }
