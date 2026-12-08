@@ -107,6 +107,7 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
+    removecountdown: "<sprite:items:item/clock_08>"
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
@@ -205,6 +206,7 @@ paths:
   pages:
     emotes: { label: "Choose emote", icon: emotes }
     countdown: { label: "Insert countdown", icon: insertcountdown }
+    countdownedit: { label: "Change countdown", icon: insertcountdown }
     lines: { label: "Line by line", icon: lines }
     versions: { label: "Versions", icon: versions }
     copy: { label: "Copy to", icon: copystyle }
@@ -250,6 +252,9 @@ tooltips:
     - "<gray>Lists every {kind}"
     - "<white>Count: <#00B0FF>{count}"
   summary-values: 2
+  countdownedit:
+    - "<gray>Change or remove this countdown"
+    - "<white>{when} <gray>▷ <white>{end}"
   emotehint:
     - "<gray>Set on the Emotes page"
     - "<white>{slot}: {emote}"
@@ -469,6 +474,9 @@ tooltips:
     removepoint:
       - "<gray>Removes the newest waypoint"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
+    removecountdown:
+      - "<gray>Takes the countdown out of the text"
+      - "<gray>Its settings are deleted too"
     insertcountdown:
       - "<gray>Puts a countdown into this text"
       - "<gray>You pick until when and the line next"
@@ -641,7 +649,8 @@ emote-page:
   empty: "<gray>no emote"
   hint: "<gray>» <white>{emote} <gray>(Emotes)"
   slots:
-    standing: { label: "Standing" }
+    standing: { label: "Standing", path: rig.idle, rig: true, mode: CLIP, clear: none }
+    every: { label: "Every few seconds", path: emote.idle, mode: IDLE }
     near: { label: "When someone comes near", triggers: [ NEAR ], add: NEAR }
     look: { label: "When looked at", triggers: [ LOOK ], add: LOOK }
     click: { label: "On click", triggers: [ CLICK, RIGHT_CLICK, LEFT_CLICK ], add: CLICK }
@@ -653,10 +662,16 @@ countdown-insert:
   end: "Text after it, like Live now!"
   line: "Where"
   line-end: "New line at the end"
+  line-single: "At the end of the text"
   line-at: "In line {number}: {text}"
   line-length: 22
   bad: "<#FF0000>Until when is not clear. Write a date like 2026-12-24 18:00, a time like 18:00 or a day and time like friday 18:00"
   done: "<#55FF55>Countdown inserted and saved."
+  changed: "<#55FF55>Countdown changed and saved."
+  removed: "<#55FF55>Countdown removed from the text."
+  existing: "<white>Change: <#00B0FF>{when}"
+  edit-intro: "<gray>Change until when or the text after it, or remove the countdown"
+  edit-file: "<gray>This one counts every hour, every few minutes or to a placeholder; that is set in the file. Here you change the text after it or remove it"
   new: { format: SHORT, end-seconds: 60 }
   days:
     monday: [ mon, montag, mo ]
@@ -871,7 +886,7 @@ screens:
     state:
       - "<gray>Click a moment to pick its emote. Click an emote there to see it, only you see it"
     fields:
-      - { key: emote.idle-seconds, type: int, label: "Standing emote every (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds, unrigged: true }
+      - { key: emote.idle-seconds, type: int, label: "Every few seconds: how often (seconds)", default: 10, range: [ 1, 120, 1 ], unit: seconds }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"
@@ -1305,6 +1320,10 @@ screens:
       - { label: "Range and condition", form: reactionwhen }
       - { label: "Size and motion", form: reactionmotion }
       - { label: "Timing", form: reactiontiming }
+    actions: [ insertcountdown ]
+    action-effects:
+      insertcountdown: [ ACTIONBAR, TITLE, BOSSBAR ]
+    countdown-key: value
 
   reactionwhen:
     title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Range and condition"

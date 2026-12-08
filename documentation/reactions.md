@@ -69,6 +69,10 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `BOSSBAR` | Bossbar | Bar at the top while the trigger holds | `value`, `color`: `white`, `pink`, `blue`, `red`, `green`, `yellow`, `purple` |
 | `POPUP` | Popup top right | A toast like a finished advancement, once | `value`; icon, frame and how long under `life.hud.popup` |
 
+`ACTIONBAR`, `TITLE` and `BOSSBAR` have **Insert countdown** on their page, the same as a hologram text: the countdown
+goes at the end of the text and keeps counting while it shows (action bar and bossbar update every
+`life.hud.refresh-millis`).
+
 `BOB` is called **Bob up and down** in the dialog and `FLOAT` **Float and tilt**.
 
 Further keys: `if` (see below), `range` (0 = the standard range of the trigger, the dialog names it in blocks), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a

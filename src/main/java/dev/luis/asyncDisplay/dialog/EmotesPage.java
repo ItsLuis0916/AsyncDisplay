@@ -14,16 +14,19 @@ import java.util.Set;
 
 public final class EmotesPage {
 
-    public record Slot(String key, String label, List<String> triggers, String add) {
+    public record Slot(String key, String label, List<String> triggers, String add, String path, boolean rig,
+                       String mode, String clear) {
 
-        public boolean standing() {
-            return triggers.isEmpty();
+        public boolean keyed() {
+            return !path.isEmpty();
+        }
+
+        public boolean shows(boolean rigged) {
+            return !rig || rigged;
         }
     }
 
     public static final String PREFIX = "@slot:";
-    private static final String RIG_IDLE = "rig.idle";
-    private static final String IDLE = "emote.idle";
 
     private EmotesPage() {
     }
@@ -37,7 +40,8 @@ public final class EmotesPage {
             if (slot == null) continue;
             List<String> triggers = slot.getStringList("triggers");
             slots.add(new Slot(key, slot.getString("label", key), triggers,
-                    slot.getString("add", triggers.isEmpty() ? "" : triggers.getFirst())));
+                    slot.getString("add", triggers.isEmpty() ? "" : triggers.getFirst()), slot.getString("path", ""),
+                    slot.getBoolean("rig", false), slot.getString("mode", "REACTION"), slot.getString("clear", "")));
         }
         return slots;
     }
@@ -56,7 +60,7 @@ public final class EmotesPage {
     }
 
     public static int reaction(List<Map<?, ?>> reactions, Slot slot) {
-        if (slot.standing()) return -1;
+        if (slot.keyed()) return -1;
         for (int i = 0; i < reactions.size(); i++) {
             Map<?, ?> reaction = reactions.get(i);
             if (Effect.EMOTE.name().equals(upper(reaction.get("effect")))
@@ -74,10 +78,10 @@ public final class EmotesPage {
         return owned;
     }
 
-    public static String current(ConfigurationSection config, Slot slot, boolean rigged, String rigIdle, String none) {
+    public static String current(ConfigurationSection config, Slot slot, String rigIdle, String none) {
         String value;
-        if (slot.standing()) {
-            value = rigged ? config.getString(RIG_IDLE, rigIdle) : config.getString(IDLE, "");
+        if (slot.keyed()) {
+            value = config.getString(slot.path(), slot.rig() ? rigIdle : "");
         } else {
             List<Map<?, ?>> reactions = config.getMapList(Reaction.KEY);
             int index = reaction(reactions, slot);
@@ -86,10 +90,9 @@ public final class EmotesPage {
         return value == null || value.isBlank() || value.trim().equalsIgnoreCase(none) ? "" : value.trim();
     }
 
-    public static void apply(ConfigurationSection config, Slot slot, boolean rigged, String emote, String none) {
-        if (slot.standing()) {
-            if (rigged) config.set(RIG_IDLE, emote == null ? none : emote);
-            else config.set(IDLE, emote);
+    public static void apply(ConfigurationSection config, Slot slot, String emote) {
+        if (slot.keyed()) {
+            config.set(slot.path(), emote != null ? emote : slot.clear().isEmpty() ? null : slot.clear());
             return;
         }
         List<Map<?, ?>> reactions = new ArrayList<>(config.getMapList(Reaction.KEY));

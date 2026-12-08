@@ -150,11 +150,12 @@ that the skin does not exist. Press it again if the lookup is still running.
 
 ### Emotes page
 
-An NPC has one **Emotes** page with four fixed moments: **Standing**, **When someone comes near**, **When looked at** and
-**On click**. Each shows its emote (*On click: Nod*); a click opens the emote picker for exactly that moment, and **Use**
-saves it at once. **No emote** clears the moment. Standing is the rig loop (`rig.idle`) on a rigged NPC and the emote
-played every few seconds (`emote.idle`, how often: on the page) on one without a rig. The other three are `EMOTE`
-reactions with that trigger; they are not listed again on the Reactions page.
+An NPC has one **Emotes** page with fixed moments: **Standing**, **Every few seconds**, **When someone comes near**,
+**When looked at** and **On click**. Each shows its emote (*On click: Nod*); a click opens the emote picker for exactly
+that moment, and **Use** saves it at once. **No emote** clears the moment. **Standing** is the endless loop of a rigged
+NPC (`rig.idle`) and only shows when the NPC has smooth moves. **Every few seconds** is for every NPC (`emote.idle`);
+how often is the slider on the same page (`emote.idle-seconds`). The last three are `EMOTE` reactions with that
+trigger; on the Reactions page they show as a hint like *Wave (Emotes)* that opens this page.
 
 ### Emote picker
 
