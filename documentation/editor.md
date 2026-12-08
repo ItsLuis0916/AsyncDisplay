@@ -53,13 +53,26 @@ editor:
 `/display` without arguments opens the main menu: buttons for holograms, NPCs and models with their counts,
 **Nearby**, **Search** and **New object**. From there you can create objects, switch the editor mode, change editor
 settings and open any object. `/display edit` without a name opens the object you look at, or else the nearest one
-within `dialog.edit-radius` (8) blocks. An object's dialog links to its pages (text, style, position, animation,
-reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has
-a hover tooltip with what it does and the current value. The **Text** and **Pages** pages of a text hologram link straight
-to its **Text effect** (typewriter, rainbow and the others). **Play effect** there saves, hides the menu for
+within `dialog.edit-radius` (8) blocks.
+
+The title of every page is the path to it, for example *test_shop ▷ Style* or *test_shop ▷ Reactions ▷ Reaction 2*.
+An object's page has at most six big areas:
+
+| Area | Holograms | NPCs | Models | Menus |
+|---|---|---|---|---|
+| **Look** | Text, item, block or image | Skin, name, pose, **Equipment**, **Copy my equipment**, the label above it | Model, the label above it | Pages and buttons |
+| **Style** | Size, facing, background, view | Glow, size, view distance, click box | Size, view distance | Size, facing, layout, sizes, colours, hover |
+| **Reactions** | yes | yes | yes | - |
+| **Emotes** | - | Idle emote, emote when near | - | - |
+| **Position** | Grab, Move here, Teleport, Center, **Exact position**, **Follows** | the same plus *Sits on* | the same | the same |
+| **More** | Animation, Bedrock, Collision, Click hint, Duplicate, Copy to, Versions, Undo, Delete | Looking at players, Rig, Walk path, Click actions, Click hint, Bedrock, Collision and the same actions | Animation, Click hint, Bedrock, Collision and the same actions | Sounds, In front of an NPC, Duplicate, Versions, Undo, Delete |
+
+A hologram that follows an NPC or model opens **Follows** from **Position**. Every button has
+a hover tooltip with what it does and the current value. The **Text** page of a text hologram links to its **Pages**,
+**Countdowns** and **Text effect** (typewriter, rainbow and the others). **Play effect** there saves, hides the menu for
 `dialog.effect-preview-ticks` (80) so you see the effect from its start, then opens the page again; **Play sound** only
-plays the typed sound. **Click hint** (the text above the hotbar while a player looks at a clickable object) sits next
-to **Reactions** on the first page of holograms, NPCs and models. The **Style** page of an item or block hides the fields that
+plays the typed sound. **Click hint** (the text above the hotbar while a player looks at a clickable object) is under
+**More**. The **Style** page of an item or block hides the fields that
 only change text (alignment, wrapping, text opacity and shadow, background).
 
 New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
@@ -88,9 +101,9 @@ and take you back to the game, **Back: ...** stays as a button next to Save. Res
 
 ### Label above an NPC
 
-On an NPC or model page, **New hologram above** makes a label that follows it and **Choose hologram** attaches one of
+On the **Look** page of an NPC or model, **New hologram above** makes a label that follows it and **Choose hologram** attaches one of
 the free holograms nearby. On the hologram, **Follows** picks the carrier and sets **Height above the head** with a
-slider; **Detach** on the NPC page lets the label go again. Each page says whether it counts for the NPC and its label
+slider; **Detach** on the same page lets the label go again. Each page says whether it counts for the NPC and its label
 together or only for the hologram. Details: [Attach in the editor](objects.md#in-the-editor).
 
 ### `/npc` and `/hologram`

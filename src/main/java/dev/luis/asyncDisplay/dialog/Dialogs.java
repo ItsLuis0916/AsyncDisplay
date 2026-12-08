@@ -844,9 +844,7 @@ public final class Dialogs implements Listener {
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet, sheets.size() == 1));
         links(player, object, page, form, config, fields, buttons);
         boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
-        if (root && (object.type() == ObjectType.NPC || object.type() == ObjectType.MODEL)) {
-            hologramButtons(player, page, object, fields, buttons);
-        }
+        if (form.getBoolean("carrier-buttons")) hologramButtons(player, page, object, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         for (String key : List.of("actions", "object-actions")) {
             for (String action : form.getStringList(key)) buttons.add(action(player, page, action, fields));
@@ -858,12 +856,10 @@ public final class Dialogs implements Listener {
         }
         if (root && page.parent() == null) buttons.add(objectsButton(player, page));
 
-        Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
         List<DialogBody> body = body(object, page, form, status);
         ItemStack head = skinHeads.remove(player.getUniqueId());
         if (head != null) body.add(0, DialogBody.item(head).showDecorations(false).build());
-        send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
-                body, inputs, buttons);
+        send(player, page, pathTitle(page), body, inputs, buttons);
     }
 
     private String countdownPreview(YamlConfiguration config, Page page) {
@@ -1272,7 +1268,7 @@ public final class Dialogs implements Listener {
 
     private void links(Player player, DisplayObject object, Page page, ConfigurationSection form,
                        YamlConfiguration config, List<Field> fields, List<ActionButton> buttons) {
-        String content = config.getString("content", "TEXT").toUpperCase(Locale.ROOT);
+        String content = kind(object).toUpperCase(Locale.ROOT);
         List<Map<?, ?>> all = new ArrayList<>(form.getMapList("links"));
         all.addAll(form.getMapList("extra-links"));
         all.addAll(form.getMapList("life-links"));
@@ -2489,15 +2485,56 @@ public final class Dialogs implements Listener {
             case Page.SEARCH -> messages.get().raw("dialog.back.search");
             default -> {
                 if (target.object() == null) yield messages.get().raw("dialog.back.menu");
-                String title = forms.get().yaml().getString("screens." + target.form() + ".title");
-                yield title == null ? target.object()
-                        : TextFormat.plain(Messages.fill(title, "name", target.object()));
+                String step = step(target);
+                yield step.isEmpty() ? target.object() : step;
             }
         };
     }
 
     private Component label(String key) {
         return iconed("button." + key, messages.get().text("dialog.button." + key));
+    }
+
+    Component pathTitle(Page page) {
+        DisplayObject object = service.store().get(page.object());
+        List<String> steps = new ArrayList<>();
+        for (Page at = page; at != null && java.util.Objects.equals(at.object(), page.object()); at = at.parent()) {
+            if (object != null && at.path().isEmpty() && at.form().equals(rootForm(object))) break;
+            String step = step(at);
+            if (!step.isEmpty() && (steps.isEmpty() || !steps.getFirst().equals(step))) steps.addFirst(step);
+        }
+        ConfigurationSection paths = forms.get().yaml().getConfigurationSection("paths");
+        StringBuilder text = new StringBuilder(Messages.fill(paths == null ? "{name}" : paths.getString("root", "{name}"),
+                "name", StateLine.escape(page.object())));
+        for (String step : steps) {
+            text.append(Messages.fill(paths == null ? " {step}" : paths.getString("step", " {step}"),
+                    "step", StateLine.escape(step)));
+        }
+        String icon = object == null ? "" : steps.isEmpty() ? "type." + kind(object) : icon(page);
+        return iconed(icon, TextFormat.parse(text.toString()));
+    }
+
+    private String step(Page page) {
+        String label;
+        if (page.form().startsWith("@")) {
+            label = forms.get().yaml().getString("paths.pages." + page.form().substring(1) + ".label", "");
+        } else {
+            label = lastStep(TextFormat.plain(forms.get().yaml().getString("screens." + page.form() + ".title", "")));
+        }
+        if (label.isEmpty() || !page.item()) return label;
+        String key = YamlPaths.last(page.path());
+        return label + " " + (key.matches("\\d+") ? String.valueOf(Integer.parseInt(key) + 1) : key);
+    }
+
+    static String lastStep(String title) {
+        int cut = title.lastIndexOf('▷');
+        return cut < 0 ? "" : title.substring(cut + 1).trim();
+    }
+
+    private String icon(Page page) {
+        if (!page.form().startsWith("@")) return "form." + page.form();
+        String icon = forms.get().yaml().getString("paths.pages." + page.form().substring(1) + ".icon", "");
+        return icon.isEmpty() ? "" : "button." + icon;
     }
 
     private Component iconed(String id, Component text) {
@@ -2518,6 +2555,7 @@ public final class Dialogs implements Listener {
 
     private void send(Player player, Page page, Component title, List<DialogBody> body, List<DialogInput> inputs,
                       List<ActionButton> buttons, int columns) {
+        if (page.object() != null) title = pathTitle(page);
         boolean done = finished.remove(player.getUniqueId()) && page.parent() != null;
         if (done) {
             buttons = new ArrayList<>(buttons);

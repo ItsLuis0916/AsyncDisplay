@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class DialogLayoutTest {
 
     private static final List<String> ROOTS = List.of("main", "npc", "model", "menu");
-    private static final List<String> SCROLLING = List.of("style", "npclook", "npcequipment");
+    private static final List<String> SCROLLING = List.of("style", "npcequipment");
     private static final int VISIBLE = 720 / 2 - 33 - 33;
     private static final int GAP = 10;
     private static final int WIDGET = 20;
@@ -49,16 +49,16 @@ class DialogLayoutTest {
             Set.of("type.text", "form.main"), Set.of("form.text", "form.linetext"),
             Set.of("type.npc", "form.npc"), Set.of("type.image", "form.image"), Set.of("type.model", "form.model"),
             Set.of("type.menu", "form.menu"), Set.of("form.pages", "form.menupages"), Set.of("form.page", "form.menupage"),
-            Set.of("form.style", "form.modelstyle", "form.menustyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
+            Set.of("form.style", "form.modelstyle", "form.menustyle", "form.npcstyle"), Set.of("form.position", "form.barplace", "form.lineplace"),
             Set.of("form.animation", "form.modelanimation"), Set.of("form.npcactions", "form.interactive"),
             Set.of("form.hover", "form.linehover", "form.menuhover"), Set.of("form.timing", "form.reactiontiming"),
             Set.of("trigger.LOOK", "emote.look-around"), Set.of("button.create", "button.add", "button.addpoint"),
-            Set.of("button.remove", "button.removepoint"), Set.of("button.spawn", "button.newnpc"),
-            Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
+            Set.of("button.remove", "button.removepoint"), Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
             Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"),
             Set.of("form.attach", "button.partner", "form.menuattach"), Set.of("form.reactions", "button.reactionsat", "button.emotenear"),
-            Set.of("form.npcrig", "button.rigon"), Set.of("button.exportpack", "button.exportgroup"));
+            Set.of("form.npcrig", "button.rigon"), Set.of("form.npcemotes", "button.emotes"),
+            Set.of("form.more", "form.npcmore", "form.modelmore", "form.menumore"));
     private static final List<String> UNBOUNDED = List.of("position.x", "position.y", "position.z");
     private static final Pattern SPRITE = Pattern.compile("<sprite:(items|blocks):((?:item|block)/[a-z0-9_]+)>");
     private static final Pattern HEAD = Pattern.compile("<head:([a-z0-9_/]+)>");

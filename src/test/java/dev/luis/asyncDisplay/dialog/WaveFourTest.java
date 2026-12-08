@@ -45,8 +45,8 @@ class WaveFourTest {
     @Test
     void clickHintSitsNextToReactions() throws Exception {
         YamlConfiguration gui = load("gui/hologram.yml");
-        for (String screen : List.of("main", "npc", "model")) {
-            List<Map<?, ?>> links = gui.getMapList("screens." + screen + ".life-links");
+        for (String screen : List.of("more", "npcmore", "modelmore")) {
+            List<Map<?, ?>> links = gui.getMapList("screens." + screen + ".links");
             assertTrue(links.stream().anyMatch(link -> "clickhint".equals(link.get("form"))), screen);
         }
         assertEquals(List.of("playeffect"), gui.getStringList("screens.texteffect.actions"));

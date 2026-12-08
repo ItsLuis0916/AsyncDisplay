@@ -89,8 +89,8 @@ class EmotePickerTest {
         Emote emote = Emote.parse(first);
         assertTrue(emote != null && !emote.rigOnly() && !emote.loop(), first);
         YamlConfiguration gui = load("gui/hologram.yml");
-        assertTrue(gui.getStringList("screens.npcbehaviour.actions").contains("emotenear"));
-        assertTrue(gui.getMapList("screens.npcbehaviour.links").isEmpty());
+        assertTrue(gui.getStringList("screens.npcemotes.actions").contains("emotenear"));
+        assertTrue(gui.getMapList("screens.npcemotes.links").isEmpty());
         assertTrue(gui.isString("symbols.button.rigon"));
     }
 }
