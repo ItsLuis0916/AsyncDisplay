@@ -3,8 +3,8 @@
 `plugins/AsyncDisplay/config.yml`. Updates add new keys and refresh values you never changed on load; your own values are kept, see [Updates](files.md#updates). Apply changes
 with `/display reload`. Values shown are the defaults. Sections appear in file order.
 
-- [render](#render) · [store](#store) · [bedrock](#bedrock) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
-  [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [life](#life) · [create](#create) ·
+- [render](#render) · [store](#store) · [bedrock](#bedrock) · [images](#images) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
+  [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [life](#life) · [stats](#stats) · [create](#create) ·
   [interact](#interact) · [collision](#collision) · [npc](#npc) · [limits](#limits) · [editor](#editor) ·
   [dialog](#dialog) · [defaults](#defaults) · [import](#import)
 
@@ -42,6 +42,7 @@ How objects are sent to players. See [View distance and performance](performance
 | `merge-lines.enabled` | `true` | Send animated holograms with still lines as one display |
 | `merge-lines.spacing-tolerance` | `0.03` | Allowed difference to the client line height (0 = exact) |
 | `fold-cache` | `true` | Build fold transition layouts once per page |
+| `shutdown-wait-millis` | `2000` | How long `/display reload` and a stop wait for a running render tick before going on; the old engine still cleans up when that tick ends |
 
 ## store
 
@@ -60,6 +61,21 @@ See [Bedrock](bedrock.md).
 | `enabled` | `true` | Use the Bedrock layout for Floodgate players |
 | `line-spacing` | `0.28` | Row spacing of the flat layout |
 | `object-symbol` | empty | Symbol in place of heads and sprites |
+
+## images
+
+See [Images and QR codes](images.md#settings-in-configyml).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `folder` | `images` | Folder for picture files |
+| `max-blocks` | `8` | Largest width and height in blocks |
+| `max-source-pixels` | `4096` | Largest width or height of a source picture |
+| `max-download-kb` | `4096` | Largest file or download |
+| `download-timeout-seconds` | `10` | Time limit of a download |
+| `retry-seconds` | `60` | An image that could not load is tried again after this time, then after twice as long each time (up to 32x); `0` waits for the next save or reload |
+| `allow-urls` | `true` | Pictures from links |
+| `map-id-start` | `1000000000` | First map id used for the packets |
 
 ## copy
 
@@ -99,8 +115,6 @@ What **Copy to...** and `/display copy` carry over, see [Copy to...](editor.md#c
 | `lod-hysteresis` | `3` | Blocks past a step before parts are taken away again |
 | `bedrock.*` | see [Bedrock](bedrock.md#models) | Bedrock view of models |
 | `click.reach` | `6.0` | Click reach of models |
-| `click.cancel-event` | `true` | Cancel the underlying interaction |
-| `click.cooldown-millis` | `300` | Cooldown of model clicks |
 | `default-step-ticks` | `2` | Ticks per animation step |
 | `api.url` | `https://www.block-display.com/server-api` | BDEngine export API |
 | `api.timeout-seconds` | `20` | Download timeout |
@@ -175,6 +189,11 @@ Reactions. See [Reactions](reactions.md).
 | `motion.shake.angle`, `.period-millis`, `.duration-millis` | `9`, `300`, `600` | `SHAKE` defaults |
 | `motion.bounce.height`, `.period-millis`, `.duration-millis` | `0.25`, `450`, `1350` | `BOUNCE` defaults |
 | `command-cooldown-millis` | `1000` | Least cooldown of `COMMAND` and `CONSOLE` |
+| `hud.show-millis` | `3000` | How long `ACTIONBAR` and `BOSSBAR` stay after a click or walking away |
+| `hud.refresh-millis` | `2000` | Send the action bar text again after this time while it holds |
+| `hud.bossbar-color` | `white` | Bossbar colour when the reaction has none |
+| `hud.title.fade-in-millis`, `stay-millis`, `fade-out-millis` | `250`, `2500`, `500` | Times of `TITLE` |
+| `hud.popup.icon`, `frame`, `background`, `remove-ticks` | `bell`, `TASK`, stone, `40` | Look of `POPUP` and when the toast entry is removed again |
 | `click.range` | `12.0` | Default click range of reactions |
 | `click.client-reach` | `6.0` | Client interaction range while looking at a clickable object (0 = off) |
 | `click.client-reach-cone` | `30` | Degrees around the look within which a clickable object in click reach already lifts the range, so a click right after turning to it counts (0 = only the exact look) |
@@ -200,6 +219,7 @@ Reactions. See [Reactions](reactions.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `distance` | `3.0` | How far in front of you a new object appears |
+| `wall-gap` | `0.6` | A new object stops this many blocks in front of a closer wall, tree or fence |
 | `ground-range` | `64` | Range for finding the ground |
 | `ground-tolerance` | `0.1` | Tolerance when standing a model on the ground |
 
@@ -217,6 +237,14 @@ Reactions. See [Reactions](reactions.md).
 | `proxy-channel` | `BungeeCord` | Plugin message channel for `SERVER` (`BungeeCord` is `bungeecord:main`) |
 | `proxy-connect` | `Connect` | Sub-channel written before the server name |
 | `give-max-amount` | `2304` | Most items one `GIVE` hands out |
+
+## look-hint
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Show the click hint in the action bar, see [Click hint](objects.md#click-hint) |
+| `check-ticks` | `2` | How often a player's view is checked |
+| `refresh-millis` | `2000` | Send the same hint again after this time, so it stays while the player keeps looking |
 
 ## interact
 
@@ -244,7 +272,6 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `look.max-head-yaw` | `60` | Most the head turns away from the body (degrees) |
 | `look.body-turn-per-tick` | `10` | Degrees per tick in `BODY` look mode |
 | `path-speed` | `2.0` | Default walk speed |
-| `click-cooldown-millis` | `500` | Cooldown of click actions |
 | `skin.cache-hours` | `24` | How long a skin lookup is kept |
 | `skin.retry-minutes` | `10` | Wait before a failed lookup is tried again |
 | `skin.timeout-seconds` | `30` | Lookup timeout |
@@ -280,7 +307,7 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `sizes.*` | default 0.8 x 1.8, player 0.6 x 1.8, and more | Hitbox sizes per entity type |
 | `emotes.arm-entities` | player, zombie, skeleton, ... | Entities that can `wave` and `swing` |
 | `emotes.<name>.*` | see below | Timing of the fallback motions |
-| `dialogs.<id>` | `welcome` | Dialogs for the `dialog:` click action and `DIALOG` effect |
+| `dialogs.<id>` | `welcome` | Dialogs for the `DIALOG` effect and menu buttons |
 
 Fallback timing (`duration-ticks`, `interval-ticks`, `angle`): `wave` 40/7, `swing` 8/8, `sit` 100, `look-around`
 60 with angle 60, `nod` 24/8 with angle 22, `sneak` 32/8, `shake` 27/9 with angle 30, `none` 40.
@@ -322,7 +349,6 @@ Ranges `/display set` accepts. Edit them to tighten or widen what can be set.
 | `style.line-width` | `[1, 100000]` |
 | `style.opacity` | `[0, 255]` |
 | `style.shadow-radius`, `style.shadow-strength` | `[0, 64]`, `[0, 16]` |
-| `animation.near-radius` | `[0.5, 256]` |
 | `animation.scale` | `[0.01, 64]` |
 | `animation.frame-duration-millis` | `[50, 3600000]` |
 | `animation.transition.duration-millis`, `.fade-millis` | `[0, 600000]` |
@@ -343,7 +369,6 @@ See [Editor](editor.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `tools.<tool>.material`, `.model` | move `BLAZE_ROD`, rotate `CLOCK`, scale `SLIME_BALL`, create `NETHER_STAR`, edit `NAME_TAG`, delete `SHEARS`, undo `RECOVERY_COMPASS`, grid `AMETHYST_SHARD`, exit `RED_DYE`; model empty | Item of each tool and an optional item model |
-| `highlight.selection-color` | `yellow` | Glow of the objects you selected for [Edit together](editor.md#edit-several-objects-together), only for you |
 | `highlight.color`, `highlight.every-ticks` | `aqua`, `3` | Glow of the aimed or held object |
 | `labels.enabled` | `true` | Name above objects in editor mode |
 | `labels.format`, `.range`, `.scale`, `.offset`, `.background` | `<gray>{name}`, `32`, `0.45`, `0.15`, `#80000000` | Look of the labels |
@@ -368,15 +393,15 @@ See [Editor](editor.md).
 | `versions.time-format` | `dd.MM. HH:mm` | Time format of the **Versions** list |
 | `versions.changes-length` | `34` | Letters of the changed parts shown on a **Versions** entry, the rest is cut |
 | `back-length` | `22` | Letters of the page name on the **Back** button, the rest is cut |
-| `selection.names` | `12` | Names listed on the selection page before it says how many more |
-| `symbols.columns` | `8` | Columns of the symbol picker of the spawn NPC dialog |
-| `symbols.button-width` | `40` | Width of a symbol button |
 | `emotes.columns`, `emotes.button-width` | `3`, `100` | Layout of the emote picker |
-| `attach.targets` | `12` | NPCs and models offered on **Follows**, and holograms on **Choose hologram**, nearest first |
+| `attach.targets` | `12` | NPCs and models offered on **Follows**, nearest first |
 | `attach.gap` | `0.25` | Blocks between the head and a new or newly attached label |
 | `attach.head-fallback` | `1.8` | Head height (times the size) when the NPC is not loaded |
 | `attach.above-min`, `attach.above-max`, `attach.above-step` | `-100`, `300`, `5` | Range of the **Height above the head** slider, in cm |
+| `menu-attach.ahead`, `menu-attach.height` | `1.3`, `1.2` | Start values in blocks of **In front of an NPC** on a [menu](menus.md#in-front-of-an-npc) |
+| `menu-attach.ahead-range`, `.height-range` | `[0, 400, 10]`, `[-100, 400, 10]` | Slider ranges there: min, max, step (cm) |
 | `close-delay-ticks` | `4` | Delay before a dialog is reopened or closed |
+| `effect-preview-ticks` | `80` | Play effect hides the menu this long so the text effect can be seen, then reopens it |
 | `input-width`, `button-width` | `300`, `150` | Widths in the dialogs |
 | `columns` | `2` | Button columns |
 | `multiline-height` | `100` | Height of multi-line fields |
@@ -390,13 +415,19 @@ See [Editor](editor.md).
 | `list.chat-per-page` | `10` | Rows per page of `/display list` |
 | `callback-minutes` | `30` | How long a dialog answer is accepted |
 | `edit-radius` | `8` | `/display edit` without a name opens the object you look at, else the nearest one within this many blocks |
-| `emote-near` | `wave` | First emote of the reaction that **Emote when near** adds |
 | `max-inputs` | `12` | Most inputs on a dialog page |
+
+## menus
+
+The look every [menu](menus.md) has unless its own file sets the key under `menu`: `layout`, `columns`, `spacing`,
+`row-spacing`, `list-width`, `list-row-height`, `icon-size`, `label-size`, `text-size`, `title-size`, `show-within`,
+`reach`, `button-background`, `click-cooldown-millis`, `switch-millis`, `hover.*`, `back.*` and `sounds.*`. The
+defaults and their meaning are listed in [Layout and look](menus.md#layout-and-look).
 
 ## defaults
 
-What a new object starts with. `defaults.text`, `defaults.item`, `defaults.block`, `defaults.model` and `defaults.npc`
-each hold the keys of an object file.
+What a new object starts with. `defaults.text`, `defaults.item`, `defaults.block`, `defaults.image`, `defaults.model`,
+`defaults.npc` and `defaults.menu` each hold the keys of an object file. `defaults.menu` is the starter menu with two pages.
 
 ```yaml
 defaults:
@@ -423,7 +454,7 @@ defaults:
 | `text` | Two rows (`New hologram`, `/display edit`), `billboard: CENTER`, `scale: 1.0`, `view-distance: 128`, `background: transparent`, `shadow: true` |
 | `item` | `item: minecraft:diamond`, `item-transform: NONE`, `billboard: VERTICAL` |
 | `block` | `block: minecraft:stone`, `billboard: FIXED` |
-| `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `repeat: false`, `near-radius: 6.0`, `click-button: ANY`, `bedrock.mode: SIMPLIFIED` |
+| `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `bedrock.mode: SIMPLIFIED` |
 
 ## import
 

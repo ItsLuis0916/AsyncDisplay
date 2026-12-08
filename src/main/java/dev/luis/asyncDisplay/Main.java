@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
+import dev.luis.asyncDisplay.bridge.ApiBridge;
 import dev.luis.asyncDisplay.command.DisplayCommand;
 import dev.luis.asyncDisplay.command.TypeCommand;
 import dev.luis.asyncDisplay.config.Messages;
@@ -21,6 +22,8 @@ import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.dialog.Labels;
 import dev.luis.asyncDisplay.util.Similar;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import com.google.common.base.Suppliers;
 import java.util.Arrays;
 import java.util.function.Supplier;
@@ -32,9 +35,9 @@ import dev.luis.asyncDisplay.editor.EditorGuard;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ToolItems;
-import dev.luis.asyncDisplay.editor.Selection;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.InteractionManager;
+import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.model.BdeClient;
 import dev.luis.asyncDisplay.model.ModelLibrary;
@@ -47,6 +50,8 @@ import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Conditions;
+import dev.luis.asyncDisplay.util.Countdown;
+import dev.luis.asyncDisplay.util.Countdowns;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -67,12 +72,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import dev.luis.asyncDisplay.store.FolderWatch;
-import java.io.File;
-import java.io.InputStream;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Set;
-import dev.luis.asyncDisplay.config.ShippedFile;
+import java.time.ZoneId;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -102,7 +103,6 @@ public final class Main extends JavaPlugin implements Listener {
     private EditorMode editor;
     private volatile Messages toolTexts;
     private Dialogs dialogs;
-    private final Selection selection = new Selection();
     private Bedrock bedrock;
     private SeatManager seats;
     private ModelLibrary library;
@@ -116,10 +116,9 @@ public final class Main extends JavaPlugin implements Listener {
     private PacketListenerCommon perf;
     private PacketListenerCommon reachPackets;
     private ClientReach clientReach;
-    private Messages spawnTemplate;
-    private Messages symbolLibrary;
+    private final LookHint lookHint = new LookHint();
+    private ApiBridge api;
 
-    private static final String SPAWN_TEMPLATE = "templates/npc/spawn-npc.yml";
     private static final String SHIPPED = ".shipped";
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
             "gui/editor.yml", "templates.yml");
@@ -137,7 +136,6 @@ public final class Main extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         load();
-        if (!new File(getDataFolder(), "templates.yml").exists()) saveResource("templates.yml", false);
         templates = new Templates(getDataFolder().toPath());
         templates.reload();
         Placeholders.detect();
@@ -164,7 +162,7 @@ public final class Main extends JavaPlugin implements Listener {
         editor = new EditorMode(this, () -> settings, () -> messages, () -> engine, service, grabber,
                 new ToolItems(this, () -> settings, () -> toolTexts), gate);
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
-                templates, () -> spawnTemplate, () -> symbolLibrary, () -> skins, selection);
+                templates, () -> skins);
         editor.dialogs(dialogs);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
@@ -195,6 +193,8 @@ public final class Main extends JavaPlugin implements Listener {
         typeCommand("hologram", ObjectType.HOLOGRAM);
 
         start();
+        api = new ApiBridge(this, service, () -> check);
+        api.enable();
         getServer().getOnlinePlayers().forEach(this::track);
         getServer().getOnlinePlayers().forEach(
                 player -> player.getScheduler().run(this, task -> {
@@ -204,6 +204,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (api != null) api.disable();
         if (editor != null) editor.shutdown();
         if (clientReach != null) clientReach.shutdown(getServer().getOnlinePlayers());
         if (seats != null) seats.shutdown();
@@ -219,11 +220,11 @@ public final class Main extends JavaPlugin implements Listener {
         if (bde != null) bde.close();
     }
 
-    public void reload() {
+    public Map<String, YamlMerge.Broken> reload() {
         seats.standAll();
         stop();
         grabber.clear();
-        load();
+        Map<String, YamlMerge.Broken> broken = load();
         seats.blocks().load();
         service.poll();
         templates.reload();
@@ -231,12 +232,14 @@ public final class Main extends JavaPlugin implements Listener {
         skins.forgetFailures();
         start();
         getServer().getOnlinePlayers().forEach(this::reach);
+        return broken;
     }
 
-    private void load() {
+    private Map<String, YamlMerge.Broken> load() {
         saveDefaultConfig();
         Map<String, Integer> merged = new LinkedHashMap<>();
-        for (String resource : MERGED) merge(resource, merged);
+        Map<String, YamlMerge.Broken> broken = new LinkedHashMap<>();
+        for (String resource : MERGED) merge(resource, merged, broken);
         reloadConfig();
         getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
@@ -246,34 +249,28 @@ public final class Main extends JavaPlugin implements Listener {
         PacketDisplay.textCache(getConfig().getInt("render.text-packet-cache", 4096));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
         messages = Messages.load(this, "messages.yml");
+        Countdowns.configure(new Countdown.Units(messages.raw("countdown.days"), messages.raw("countdown.hours"),
+                messages.raw("countdown.minutes"), messages.raw("countdown.seconds"), messages.raw("countdown.invalid"),
+                messages.raw("countdown.waiting")), ZoneId.systemDefault());
         forms = Messages.load(this, "gui/hologram.yml");
         toolTexts = Messages.load(this, "gui/editor.yml");
-        refreshShipped(SPAWN_TEMPLATE);
-        spawnTemplate = Messages.load(this, SPAWN_TEMPLATE);
-        symbolLibrary = Messages.load(this, "gui/symbols.yml");
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
+        broken.forEach((resource, error) -> getLogger().warning(TextFormat.plain(Messages.fill(
+                messages.raw(brokenKey("log.yml-", error)), brokenValues(resource, error)))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
                 raw -> HologramEngine.entity(raw) != null, this::attachable, false)
                 .similarItems(raw -> Similar.closest(Labels.shortId(raw), ITEMS.get(), 3));
+        return broken;
     }
 
-    private void refreshShipped(String resource) {
-        try (InputStream shipped = getResource(resource);
-             InputStream known = getResource(resource.replace(".yml", ".known"))) {
-            if (shipped == null || known == null) return;
-            Set<String> hashes = Set.copyOf(new String(known.readAllBytes(), StandardCharsets.UTF_8).lines()
-                    .map(String::trim).filter(line -> !line.isEmpty()).toList());
-            Path trash = getDataFolder().toPath().resolve("trash")
-                    .resolve(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")))
-                    .resolve(resource).getParent();
-            if (ShippedFile.refresh(getDataFolder().toPath().resolve(resource), shipped.readAllBytes(), hashes, trash)) {
-                getLogger().info(Messages.fill(messages.raw("log.shipped-updated"), "name", resource));
-            }
-        } catch (IOException exception) {
-            getLogger().warning(Messages.fill(messages.raw("log.shipped-failed"), "name", resource));
-        }
+    public static String brokenKey(String prefix, YamlMerge.Broken error) {
+        return prefix + (error.line() > 0 ? "broken" : "unreadable");
+    }
+
+    public static String[] brokenValues(String resource, YamlMerge.Broken error) {
+        return new String[]{"name", resource, "line", String.valueOf(error.line()), "problem", error.problem()};
     }
 
     private String mineSkinKey() {
@@ -284,11 +281,14 @@ public final class Main extends JavaPlugin implements Listener {
         }
     }
 
-    private void merge(String resource, Map<String, Integer> merged) {
+    private void merge(String resource, Map<String, Integer> merged, Map<String, YamlMerge.Broken> broken) {
+        Path data = getDataFolder().toPath();
+        if (!Files.exists(data.resolve(resource))) saveResource(resource, false);
         try (Reader reader = new InputStreamReader(getResource(resource), StandardCharsets.UTF_8)) {
-            Path data = getDataFolder().toPath();
             int added = YamlMerge.apply(data.resolve(resource), reader, data.resolve(SHIPPED).resolve(resource));
             if (added > 0) merged.put(resource, added);
+        } catch (YamlMerge.Broken exception) {
+            broken.put(resource, exception);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
@@ -319,7 +319,8 @@ public final class Main extends JavaPlugin implements Listener {
     private void start() {
         EntityIds.start(settings.entityIdStart());
         bedrock = Bedrock.detect(settings.bedrockEnabled());
-        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions, selection);
+        engine = new HologramEngine(this, settings, service.store(), interactions, library, skins, actions,
+                service::warn);
         long period = settings.tickPeriod();
         ticker = getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             if (!ticking.compareAndSet(false, true)) return;
@@ -361,7 +362,7 @@ public final class Main extends JavaPlugin implements Listener {
     private Viewer view(Player player) {
         Location eye = player.getEyeLocation();
         double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
-        double reach = engine == null ? 0.0D : Math.max(engine.lookReach(), click);
+        double reach = engine == null ? 0.0D : Math.max(Math.max(engine.lookReach(), engine.hintReach()), click);
         double sight = Double.MAX_VALUE;
         if (reach > 0.0D) {
             RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
@@ -369,14 +370,16 @@ public final class Main extends JavaPlugin implements Listener {
             if (block != null) sight = block.getHitPosition().distance(eye.toVector());
         }
         if (click > 0.0D) clientReach.aim(player, engine.facing(eye, settings.clientReachCone(), click)
-                || engine.aimed(eye, Math.min(sight, click)));
+                || engine.aimed(eye, Math.min(sight, click)) || engine.menuAimed(player.getUniqueId()));
         return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight);
     }
 
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
         Consumer<ScheduledTask> body = run -> {
-            engine.viewer(view(player));
+            Viewer seen = view(player);
+            engine.viewer(seen);
+            if (player.getTicksLived() % settings.lookHintTicks() == 0) hint(player, seen);
             if (player.getTicksLived() % Math.max(1, getConfig().getInt("conditions.refresh-ticks", 20)) == 0) {
                 Conditions.refresh(player);
             }
@@ -386,6 +389,19 @@ public final class Main extends JavaPlugin implements Listener {
         if (task == null) return;
         ScheduledTask previous = trackers.put(uuid, task);
         if (previous != null) previous.cancel();
+    }
+
+    private void hint(Player player, Viewer seen) {
+        LookHint.Spot spot = !settings.lookHint() || editor.active(player.getUniqueId()) ? null
+                : engine.hinted(seen.eye(), playerReach(player), seen.sight());
+        String kind = spot == null ? LookHint.STANDARD_KIND : spot.kind();
+        String standard = messages.yaml().getString("look-hint." + kind, messages.raw("look-hint.standard"));
+        lookHint.show(player, spot, standard, settings.lookHintRefreshMillis());
+    }
+
+    private double playerReach(Player player) {
+        AttributeInstance own = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        return Math.max(own == null ? 0.0D : own.getValue(), clientReach == null ? 0.0D : clientReach.reach(player));
     }
 
     private void reset(Player player) {
@@ -416,6 +432,7 @@ public final class Main extends JavaPlugin implements Listener {
         UUID uuid = event.getPlayer().getUniqueId();
         if (uses != null) uses.forget(uuid);
         Conditions.forget(uuid);
+        lookHint.forget(uuid);
         ScheduledTask task = trackers.remove(uuid);
         if (task != null) task.cancel();
         engine.quit(uuid);

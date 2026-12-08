@@ -52,6 +52,21 @@ class StoreTest {
     }
 
     @Test
+    void oldGroupKeysLoadAndStay() throws IOException {
+        Files.createDirectories(root.resolve("objects"));
+        Files.writeString(root.resolve("objects/old.yml"), yaml("hi") + "group: shop\n");
+        ObjectStore store = new ObjectStore(root, 50);
+        store.scan();
+        DisplayObject object = store.get("old");
+        assertNotNull(object);
+        assertEquals("shop", object.config().getString("group"));
+        YamlConfiguration changed = object.config();
+        changed.set("text", List.of("new"));
+        assertEquals(ObjectStore.Result.OK, store.put("old", changed.saveToString()));
+        assertEquals("shop", store.get("old").config().getString("group"));
+    }
+
+    @Test
     void undoRestoresChangesAndDeletes() throws IOException {
         ObjectStore store = new ObjectStore(root, 50);
         store.put("a", yaml("one"));

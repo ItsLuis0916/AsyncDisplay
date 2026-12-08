@@ -13,9 +13,14 @@ reactions:
 
 ## In the editor
 
-**Reactions ▷ Add** adds a new reaction (*Looked at ▷ Pop*). Pick the trigger and the reaction, **Save**, then fine-tune
-it on **Content**, **Size and motion**, **Timing** and **Trigger settings**. The tables below give the names used in the
-dialog next to the names in the file.
+The **Reactions** page is sorted by when something happens: **When looked at**, **When someone comes near**, **When they
+walk away**, **On click** and **Always** (`IDLE`). Each part lists its reactions by name (*Glow blue*, *Sound: bell*,
+*Command: /shop*); a click opens exactly that reaction with its main setting on the same page. **+** next to a part adds
+one: pick what happens (Glow, Sound, Title ...), the new reaction opens right away and is kept when you press **Save**
+(Back without Save adds nothing). Its page has **When** (to move it to another part) and the fields of its kind; the
+picker only offers kinds that fit the object. On an NPC, emotes set on the Emotes page show up in their part as
+*Wave (Emotes)* and open that page. **Range and condition**, **Size and
+motion** and **Timing** hold the rest. The tables below give the names used in the dialog next to the names in the file.
 
 ## Triggers
 
@@ -28,7 +33,7 @@ dialog next to the names in the file.
 | `LEFT_CLICK` | Left click | A player left clicks it |
 | `RIGHT_CLICK` | Right click | A player right clicks it |
 | `CLICK` | Left or right click | A player left or right clicks it (one reaction, one cooldown for both; `ANY_CLICK` is read as `CLICK`) |
-| `IDLE` | Idle | Continuously, or every `every-millis` |
+| `IDLE` | Always | Continuously, or every `every-millis` |
 
 Looking and walking up are measured on the object's hitbox: `LOOK` fires within `life.look.range` (4.5) blocks of the
 box, `NEAR` within `life.near.radius` (3.5, with `life.near.hysteresis` 1.0). `LOOK` uses the same hitbox as clicks and
@@ -41,7 +46,7 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `POP` | Pop | Scales the object up | `scale` |
 | `GLOW` | Glow | Glow colour | `color`: a colour name (`aqua`, `red`, ...) or `#RRGGBB` |
 | `TEXT` | New text | Replaces the text | `text` |
-| `BOB` | Float | Floats up and down | `height`, `period-millis` |
+| `BOB` | Bob up and down | Floats up and down | `height`, `period-millis` |
 | `SPIN` | Spin | Turns | `period-millis` |
 | `PULSE` | Pulse | Grows and shrinks softly | `scale`, `period-millis` |
 | `SWAY` | Sway | Tilts left and right | `angle`, `period-millis` |
@@ -59,12 +64,16 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `SERVER` | Send to server | Sends the player to another server behind Velocity or BungeeCord (plugin message `Connect` on `actions.proxy-channel`; Velocity needs `bungee-plugin-message-channel = true`) | `value`: server name |
 | `TELEPORT` | Teleport | Teleports the player (async, Folia safe) | `value`: `world x y z [yaw pitch]`, placeholders work |
 | `GIVE` | Give item | Gives an item, what does not fit drops at the feet | `value`: `item [amount] [name] \| lore \| lore`, MiniMessage in name and lore, at most `actions.give-max-amount` |
+| `ACTIONBAR` | Actionbar text | Text above the hotbar while the trigger holds (looking, near, always; a click shows it `life.hud.show-millis`). Replaces the standard click hint of this object, empty text = no hint | `value` |
+| `TITLE` | Title + subtitle | Big title in the middle of the screen, once | `value`, `subtitle`; times under `life.hud.title` |
+| `BOSSBAR` | Bossbar | Bar at the top while the trigger holds | `value`, `color`: `white`, `pink`, `blue`, `red`, `green`, `yellow`, `purple` |
+| `POPUP` | Popup top right | A toast like a finished advancement, once | `value`; icon, frame and how long under `life.hud.popup` |
 
-`BOB` is called **Float** in the dialog and `FLOAT` **Float and tilt**.
+`BOB` is called **Bob up and down** in the dialog and `FLOAT` **Float and tilt**.
 
-Further keys: `if` (see below), `range` (0 = default), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
+Further keys: `if` (see below), `range` (0 = the standard range of the trigger, the dialog names it in blocks), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
 delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause
-while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown. NPC click actions take the same as lines: `server: lobby`, `teleport: world 0 64 0`, `give: diamond 3 <aqua>Shiny | <gray>From the NPC`.
+while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown.
 The dialog shows the `-millis` values in seconds (**Delay**, **Duration, 0 = automatic**, **Cooldown**, **Idle every, 0 = nonstop**)
 and writes them back in milliseconds. Defaults are under `life` in `config.yml`, accepted ranges under `limits.reactions` (see [Config](config.md#limits)).
 
@@ -147,9 +156,8 @@ period, never more often than `life.motion-step-ticks`; the client interpolates 
 
 A hologram attached to an NPC or model reacts together with its carrier, see [Attach and link](objects.md#attach-and-link).
 
-On an NPC, **Behaviour ▷ Emote when near** adds a *Comes near ▷ Emote* reaction (starting with
-`dialog.emote-near`, `wave`) and opens the emote picker for it; Save on the content page keeps the pick. **Click actions**
-links to the reactions as *Click reactions*, and **Look** says that its glow is always on while a `LOOK` + `GLOW`
+On an NPC, emotes on look, near and click are set on the **Emotes** page and do not show up here a second time.
+**Look** says that its glow is always on while a `LOOK` + `GLOW`
 reaction only glows while someone looks.
 
 ## Templates

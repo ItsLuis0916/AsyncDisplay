@@ -3,13 +3,13 @@ package dev.luis.asyncDisplay.editor;
 import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.hologram.AnimationReader;
+import dev.luis.asyncDisplay.store.UndoStack;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
@@ -35,7 +35,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
-import java.util.Collection;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -123,20 +122,14 @@ public final class ObjectService {
                 return ObjectStore.Result.REJECTED;
             }
             YamlConfiguration before = object.config();
-            String adopted = Groups.adopted(before, config, store::get);
-            if (adopted != null) Groups.set(config, adopted);
+            if (looped(sender, object.name(), before, config)) return ObjectStore.Result.REJECTED;
             ValueCheck.Problem problem = check.get().check(before, config);
             if (problem != null) {
                 messages.get().send(sender, problem.message(),
                         "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
                 return ObjectStore.Result.REJECTED;
             }
-            Map<String, String> contents = new LinkedHashMap<>();
-            contents.put(object.name(), config.saveToString());
-            String group = Groups.of(config);
-            if (!group.equals(Groups.of(before))) follow(contents, object.name(), group);
-            ObjectStore.Result result = contents.size() == 1
-                    ? store.put(object.name(), contents.get(object.name())) : store.putAll(contents);
+            ObjectStore.Result result = store.put(source(sender), object.name(), config.saveToString());
             if (result == ObjectStore.Result.OK && object.type() == ObjectType.NPC) {
                 emoteHint(sender, object.name(), object.config(), config);
             }
@@ -145,81 +138,21 @@ public final class ObjectService {
         }, name, then);
     }
 
-    private void follow(Map<String, String> contents, String name, String group) {
-        for (String follower : Groups.followers(store.all(), name)) {
-            DisplayObject other = store.get(follower);
-            if (contents.containsKey(follower) || other == null || store.broken(follower)) continue;
-            YamlConfiguration moved = other.config();
-            if (Groups.of(moved).equals(group)) continue;
-            Groups.set(moved, group);
-            contents.put(follower, moved.saveToString());
-        }
+    private boolean looped(CommandSender sender, String name, ConfigurationSection before, ConfigurationSection after) {
+        if (!Attach.loops(name, after, store::get) || Attach.loops(name, before, store::get)) return false;
+        messages.get().send(sender, "invalid.attach-loop", "name", name,
+                "target", after.getString("attach.to", ""));
+        return true;
     }
 
-    public void editAll(CommandSender sender, Collection<String> names,
-                        BiConsumer<DisplayObject, YamlConfiguration> change, Consumer<ObjectStore.Result> then) {
-        submit(sender, () -> {
-            scan();
-            Map<String, String> contents = new LinkedHashMap<>();
-            Map<String, String> regrouped = new LinkedHashMap<>();
-            for (String name : names) {
-                if (store.broken(name)) {
-                    messages.get().send(sender, conflictKey(true), "name", name);
-                    return ObjectStore.Result.REJECTED;
-                }
-                DisplayObject object = store.get(name);
-                if (object == null) continue;
-                YamlConfiguration before = object.config();
-                YamlConfiguration config = object.config();
-                try {
-                    change.accept(object, config);
-                } catch (YamlPaths.Rejected rejected) {
-                    messages.get().send(sender, "invalid.index", "key", rejected.getMessage());
-                    return ObjectStore.Result.REJECTED;
-                }
-                String adopted = Groups.adopted(before, config, store::get);
-                if (adopted != null) Groups.set(config, adopted);
-                ValueCheck.Problem problem = check.get().check(before, config);
-                if (problem != null) {
-                    messages.get().send(sender, problem.message(),
-                            "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
-                    return ObjectStore.Result.REJECTED;
-                }
-                String yaml = config.saveToString();
-                if (yaml.equals(before.saveToString())) continue;
-                contents.put(name, yaml);
-                if (!Groups.of(config).equals(Groups.of(before))) regrouped.put(name, Groups.of(config));
-            }
-            regrouped.forEach((name, group) -> follow(contents, name, group));
-            if (contents.isEmpty()) {
-                messages.get().send(sender, "selection.nothing");
-                return ObjectStore.Result.REJECTED;
-            }
-            ObjectStore.Result result = store.putAll(contents);
-            if (result == ObjectStore.Result.OK) {
-                messages.get().send(sender, "selection.changed", "count", String.valueOf(contents.size()));
-            }
-            return result;
-        }, "", then);
+    private Map<String, String> freed(Set<String> gone) {
+        Map<String, String> freed = Attach.freed(store.all(), gone, store::get);
+        freed.keySet().removeIf(store::broken);
+        return freed;
     }
 
-    public void deleteAll(CommandSender sender, Collection<String> names, Consumer<ObjectStore.Result> then) {
-        submit(sender, () -> {
-            scan();
-            Map<String, String> contents = new LinkedHashMap<>();
-            for (String name : names) {
-                if (store.get(name) != null) contents.put(name, null);
-            }
-            if (contents.isEmpty()) {
-                messages.get().send(sender, "selection.nothing");
-                return ObjectStore.Result.REJECTED;
-            }
-            ObjectStore.Result result = store.putAll(contents);
-            if (result == ObjectStore.Result.OK) {
-                messages.get().send(sender, "selection.deleted", "count", String.valueOf(contents.size()));
-            }
-            return result;
-        }, "", then);
+    private void detached(CommandSender sender, Set<String> names) {
+        if (!names.isEmpty()) messages.get().send(sender, "object.detached", "names", String.join(", ", names));
     }
 
     private void animationHint(CommandSender sender, DisplayObject object, YamlConfiguration after) {
@@ -269,8 +202,15 @@ public final class ObjectService {
         config.set("attach.offset.x", 0.0D);
         config.set("attach.offset.y", lift);
         config.set("attach.offset.z", 0.0D);
-        DisplayObject carrier = store.get(target);
-        if (carrier != null) Groups.set(config, Groups.of(carrier.config()));
+        insert(sender, name, config.saveToString(), then);
+    }
+
+    public void createMenu(CommandSender sender, String name, Position position, Consumer<ObjectStore.Result> then) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("id", UUID.randomUUID().toString());
+        config.set("type", ObjectType.MENU.name());
+        position.write(config);
+        defaults(config, "menu");
         insert(sender, name, config.saveToString(), then);
     }
 
@@ -339,7 +279,7 @@ public final class ObjectService {
                 messages.get().send(sender, "copy.nothing", "name", from);
                 return ObjectStore.Result.REJECTED;
             }
-            ObjectStore.Result result = store.putAll(contents);
+            ObjectStore.Result result = store.putAll(source(sender), contents);
             if (result == ObjectStore.Result.OK) {
                 messages.get().send(sender, "copy.done", "name", from, "part",
                         messages.get().raw("copy.part." + part), "targets", String.join(", ", contents.keySet()));
@@ -361,42 +301,6 @@ public final class ObjectService {
         return check.check(known, config);
     }
 
-    public void createGroup(CommandSender sender, Map<String, String> contents, Consumer<ObjectStore.Result> then) {
-        for (String yaml : contents.values()) {
-            YamlConfiguration config = new YamlConfiguration();
-            try {
-                config.loadFromString(yaml);
-            } catch (org.bukkit.configuration.InvalidConfigurationException exception) {
-                return;
-            }
-            ValueCheck.Problem problem = fresh(check.get(), config, contents.keySet());
-            if (problem != null) {
-                messages.get().send(sender, problem.message(),
-                        "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
-                if (then != null) then.accept(ObjectStore.Result.REJECTED);
-                return;
-            }
-        }
-        submit(sender, () -> {
-            scan();
-            for (String name : contents.keySet()) {
-                if (!DisplayObject.validName(name)) {
-                    messages.get().send(sender, "object.bad-name", "name", name);
-                    return ObjectStore.Result.REJECTED;
-                }
-                if (store.get(name) != null || store.broken(name)) {
-                    messages.get().send(sender, "object.exists", "name", name);
-                    return ObjectStore.Result.REJECTED;
-                }
-            }
-            ObjectStore.Result result = store.putAll(contents);
-            if (result == ObjectStore.Result.OK) {
-                for (String name : contents.keySet()) messages.get().send(sender, "object.created", "name", name);
-            }
-            return result;
-        }, contents.keySet().iterator().next(), then);
-    }
-
     public String changes(List<String> parts) {
         if (parts.isEmpty()) return messages.get().raw("dialog.versions.nothing");
         return String.join(", ", parts.stream()
@@ -415,7 +319,7 @@ public final class ObjectService {
                 messages.get().send(sender, "object.unknown", "name", name);
                 return ObjectStore.Result.REJECTED;
             }
-            ObjectStore.Result result = store.put(name, content);
+            ObjectStore.Result result = store.put(source(sender), name, content);
             if (result == ObjectStore.Result.OK) messages.get().send(sender, "versions.restored", "name", name);
             return result;
         }, name, then);
@@ -513,12 +417,23 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
-    private void defaults(YamlConfiguration config, String key) {
+    public void defaults(YamlConfiguration config, String key) {
         ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults." + key);
         if (defaults == null) return;
         for (Map.Entry<String, Object> entry : defaults.getValues(true).entrySet()) {
             if (!(entry.getValue() instanceof ConfigurationSection)) config.set(entry.getKey(), entry.getValue());
         }
+    }
+
+    public void apply(CommandSender sender, Supplier<ObjectStore.Result> action, Consumer<ObjectStore.Result> then) {
+        submit(sender, () -> {
+            scan();
+            return action.get();
+        }, "", then);
+    }
+
+    public ValueCheck check() {
+        return check.get();
     }
 
     public void run(Runnable task) {
@@ -547,7 +462,7 @@ public final class ObjectService {
                 messages.get().send(sender, "object.exists", "name", name);
                 return ObjectStore.Result.REJECTED;
             }
-            ObjectStore.Result result = store.put(name, yaml);
+            ObjectStore.Result result = store.put(source(sender), name, yaml);
             if (result == ObjectStore.Result.OK) messages.get().send(sender, "object.created", "name", name);
             return result;
         }, name, then);
@@ -582,8 +497,20 @@ public final class ObjectService {
     public void delete(CommandSender sender, String name, Consumer<ObjectStore.Result> then) {
         submit(sender, () -> {
             scan();
-            ObjectStore.Result result = store.delete(name);
-            if (result == ObjectStore.Result.OK) messages.get().send(sender, "object.deleted", "name", name);
+            Map<String, String> freed = store.get(name) == null ? Map.of() : freed(Set.of(name));
+            ObjectStore.Result result;
+            if (freed.isEmpty()) {
+                result = store.delete(source(sender), name);
+            } else {
+                Map<String, String> contents = new LinkedHashMap<>();
+                contents.put(name, null);
+                contents.putAll(freed);
+                result = store.putAll(source(sender), contents);
+            }
+            if (result == ObjectStore.Result.OK) {
+                messages.get().send(sender, "object.deleted", "name", name);
+                detached(sender, freed.keySet());
+            }
             return result;
         }, name, then);
     }
@@ -591,17 +518,20 @@ public final class ObjectService {
     public void undo(CommandSender sender, Consumer<ObjectStore.Result> then) {
         submit(sender, () -> {
             scan();
-            ObjectStore.Undone undone = store.undo();
+            ObjectStore.Undone undone = store.undo(source(sender));
             if (undone == null) {
                 messages.get().send(sender, "undo.empty");
                 return ObjectStore.Result.OK;
             }
-            if (undone.result() != ObjectStore.Result.OK) report(sender, undone.result(), undone.name());
+            if (undone.result() == ObjectStore.Result.CONFLICT && !store.broken(undone.name())) {
+                messages.get().send(sender, "undo.conflict", "name", undone.name());
+            }
+            else if (undone.result() != ObjectStore.Result.OK) report(sender, undone.result(), undone.name());
             else if (undone.kind() == ObjectStore.Kind.IMPORT || undone.kind() == ObjectStore.Kind.GROUP) {
                 reportImport(sender, undone);
             }
             else messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
-                        "name", undone.name(), "what", changes(undone.changed()));
+                        "name", undone.name(), "what", changes(undone.changed()), "by", whose(undone));
             return ObjectStore.Result.OK;
         }, "", then);
     }
@@ -609,18 +539,20 @@ public final class ObjectService {
     public void redo(CommandSender sender, Consumer<ObjectStore.Result> then) {
         submit(sender, () -> {
             scan();
-            ObjectStore.Undone redone = store.redo();
+            ObjectStore.Undone redone = store.redo(source(sender));
             if (redone == null) {
                 messages.get().send(sender, "redo.empty");
+            } else if (redone.result() == ObjectStore.Result.CONFLICT && !store.broken(redone.name())) {
+                messages.get().send(sender, "redo.conflict", "name", redone.name());
             } else if (redone.result() != ObjectStore.Result.OK) {
                 report(sender, redone.result(), redone.name());
             } else if (redone.kind() == ObjectStore.Kind.IMPORT || redone.kind() == ObjectStore.Kind.GROUP) {
                 redone.kept().forEach(name -> messages.get().send(sender, "redo.kept", "name", name));
                 messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
-                        "count", String.valueOf(redone.removed().size()));
+                        "count", String.valueOf(redone.removed().size()), "by", whose(redone));
             } else {
                 messages.get().send(sender, "redo." + redone.kind().name().toLowerCase(Locale.ROOT),
-                        "name", redone.name(), "what", changes(redone.changed()));
+                        "name", redone.name(), "what", changes(redone.changed()), "by", whose(redone));
             }
             return ObjectStore.Result.OK;
         }, "", then);
@@ -632,7 +564,15 @@ public final class ObjectService {
         String names = String.join(", ", undone.removed().subList(0, shown));
         messages.get().send(sender, "undo." + undone.kind().name().toLowerCase(Locale.ROOT),
                 "count", String.valueOf(undone.removed().size()),
-                "names", shown < undone.removed().size() ? names + ", …" : names);
+                "names", shown < undone.removed().size() ? names + ", …" : names, "by", whose(undone));
+    }
+
+    private String whose(ObjectStore.Undone undone) {
+        return messages.get().raw("undo.by-own");
+    }
+
+    public static String source(CommandSender sender) {
+        return sender instanceof Player player ? player.getUniqueId().toString() : UndoStack.CONSOLE;
     }
 
     private void submit(CommandSender sender, Supplier<ObjectStore.Result> action, String name,

@@ -44,6 +44,36 @@ public final class Versions {
         return List.copyOf(parts);
     }
 
+    public static String patch(String current, String expected, String target) {
+        if (current == null || expected == null || target == null) return null;
+        Map<String, Object> now = leaves(current);
+        Map<String, Object> from = leaves(expected);
+        Map<String, Object> to = leaves(target);
+        Set<String> keys = new LinkedHashSet<>(from.keySet());
+        keys.addAll(to.keySet());
+        YamlConfiguration config = new YamlConfiguration();
+        try {
+            config.loadFromString(current);
+        } catch (InvalidConfigurationException exception) {
+            return null;
+        }
+        for (String key : keys) {
+            if (Objects.equals(from.get(key), to.get(key)) || Objects.equals(now.get(key), to.get(key))) continue;
+            if (!Objects.equals(now.get(key), from.get(key))) return null;
+            config.set(key, to.get(key));
+        }
+        prune(config);
+        return config.saveToString();
+    }
+
+    private static void prune(org.bukkit.configuration.ConfigurationSection section) {
+        for (String key : section.getKeys(false)) {
+            if (!(section.get(key) instanceof org.bukkit.configuration.ConfigurationSection child)) continue;
+            prune(child);
+            if (child.getKeys(false).isEmpty()) section.set(key, null);
+        }
+    }
+
     public static List<String> changed(String before, String after) {
         Map<String, Object> old = leaves(before);
         Map<String, Object> now = leaves(after);

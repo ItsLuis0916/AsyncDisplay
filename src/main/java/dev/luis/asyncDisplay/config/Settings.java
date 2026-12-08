@@ -150,6 +150,10 @@ public final class Settings {
         return Math.max(100L, whole("store.watch-millis", 1000L));
     }
 
+    public long shutdownWaitMillis() {
+        return Math.max(0L, whole("render.shutdown-wait-millis", 2000L));
+    }
+
     public long fullScanMillis() {
         return Math.max(1000L, whole("store.full-scan-millis", 30000L));
     }
@@ -186,10 +190,6 @@ public final class Settings {
 
     public String highlightColor() {
         return text("editor.highlight.color", "aqua").toLowerCase(Locale.ROOT);
-    }
-
-    public String selectionColor() {
-        return text("editor.highlight.selection-color", "yellow").toLowerCase(Locale.ROOT);
     }
 
     public boolean editorLabels() {
@@ -294,6 +294,10 @@ public final class Settings {
         return real("create.distance", 3.0D);
     }
 
+    public double createWallGap() {
+        return Math.max(0.0D, real("create.wall-gap", 0.6D));
+    }
+
     public int dialogWidth() {
         return clamp(integer("dialog.input-width", 300), 1, 1024);
     }
@@ -392,14 +396,6 @@ public final class Settings {
         return Math.max(1.0D, real("models.click.reach", 6.0D));
     }
 
-    public boolean clickCancel() {
-        return flag("models.click.cancel-event", true);
-    }
-
-    public long clickCooldownMillis() {
-        return Math.max(0L, whole("models.click.cooldown-millis", 300L));
-    }
-
     public long captureCooldownMillis() {
         return Math.max(0L, whole("models.capture.cooldown-millis", 2000L));
     }
@@ -430,6 +426,18 @@ public final class Settings {
 
     public double clientReach() {
         return Math.max(0.0D, real("life.click.client-reach", 6.0D));
+    }
+
+    public boolean lookHint() {
+        return flag("look-hint.enabled", true);
+    }
+
+    public int lookHintTicks() {
+        return Math.max(1, integer("look-hint.check-ticks", 2));
+    }
+
+    public long lookHintRefreshMillis() {
+        return Math.max(0L, whole("look-hint.refresh-millis", 2000L));
     }
 
     public double clientReachCone() {
@@ -541,9 +549,6 @@ public final class Settings {
         return real("npc.path-speed", 2.0D);
     }
 
-    public long npcCooldownMillis() {
-        return Math.max(0L, whole("npc.click-cooldown-millis", 500L));
-    }
 
     public double[] npcSize(String type) {
         List<Double> size = file.getDoubleList("npc.sizes." + type.toLowerCase(Locale.ROOT));

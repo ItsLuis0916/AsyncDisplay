@@ -5,25 +5,25 @@ Every object is one file in `objects/<name>.yml`. The file name is the object na
 | Key | Meaning |
 |---|---|
 | `id` | Unique id (UUID), written by the plugin |
-| `type` | `HOLOGRAM`, `NPC` or `MODEL` |
+| `type` | `HOLOGRAM`, `NPC`, `MODEL` or `MENU` (see [Menus in the world](menus.md)) |
 | `position.world`, `.x`, `.y`, `.z`, `.yaw`, `.pitch` | Where it stands |
 | `style.*` | Look, see below |
 | `reactions` | See [Reactions and templates](reactions.md) |
 | `attach.*` | Carry another object, see [Attach and link](#attach-and-link) |
-| `group` | Group in the object list (`a-z`, `0-9`, `_`, `-`, up to 32 characters). Missing = no group, see [Groups](editor.md#object-list-groups-and-favourites) |
 | `collision.*` | See [Collision](collision.md) |
 | `seats`, `seat` | See [Seats](seats.md) |
 | `bedrock.*` | See [Bedrock](bedrock.md) |
 
 ## Hologram
 
-Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`.
+Content is `text`, `item`, `block` or `image`: `/display create <name> [text|item|block|image]`. Images and QR codes
+have their own page: [Images and QR codes](images.md).
 
 ![Hologram styles](../assets/hologram-styles.jpg)
 
 | Key | Meaning |
 |---|---|
-| `content` | `TEXT`, `ITEM` or `BLOCK` |
+| `content` | `TEXT`, `ITEM`, `BLOCK` or `IMAGE` |
 | `text` | List of rows ([MiniMessage](text.md)) |
 | `item`, `item-transform` | Shown item (in the dialog `diamond sword` or `DIAMOND_SWORD` work too, a wrong name lists the three closest) and its display transform: `NONE`, `GROUND`, `FIXED`, `GUI`, `HEAD`, `THIRDPERSON_RIGHTHAND`, `THIRDPERSON_LEFTHAND`, `FIRSTPERSON_RIGHTHAND`, `FIRSTPERSON_LEFTHAND` |
 | `block` | Block state |
@@ -40,7 +40,8 @@ Content is `text`, `item` or `block`: `/display create <name> [text|item|block]`
 
 If PlaceholderAPI is installed, placeholders are resolved per viewer. `%player%` works without it.
 
-Defaults for new holograms are under `defaults.text`, `defaults.item` and `defaults.block` in `config.yml`.
+Defaults for new holograms are under `defaults.text`, `defaults.item`, `defaults.block` and `defaults.image` in
+`config.yml`.
 
 ### Frames and pages as one block
 
@@ -72,7 +73,6 @@ hologram (columns, leaderboards).
 | `glow.enabled`, `glow.color` | Glow outline, one of the 16 chat colours |
 | `look.enabled`, `look.radius`, `look.mode` | Turn towards players (`HEAD` or `BODY`), radius 0.5 to 128 |
 | `equipment.main-hand`, `.off-hand`, `.helmet`, `.chestplate`, `.leggings`, `.boots` | Items. A rig NPC shows hands, helmet and chestplate as item displays (placement under `npc.rig.equipment`), no leggings or boots |
-| `actions.left`, `actions.right`, `actions.cooldown-millis` | Click actions, see below |
 | `path.points`, `path.speed`, `path.mode` | Walk path, waypoints as `x y z pause-ms`, mode `LOOP` or `BOUNCE` |
 | `emote.idle`, `emote.idle-seconds` | Emote played every few seconds, or `NONE` |
 | `emote.idle-pool.emotes`, `emote.idle-pool.gap-seconds` | Calm emotes picked at random by weight, see [Emotes](emotes.md#idle-pool) |
@@ -102,28 +102,23 @@ reactions:
   - { trigger: CLICK, effect: COMMAND, value: kit, cooldown-millis: 3000, range: 6 }
 ```
 
-### Click actions
+### Clicks
 
-`actions.left` and `actions.right` are lists of lines of the form `command:`, `console:`, `message:`, `sound:`, `dialog:`,
-`server:`, `teleport:` or `give:` followed by the value (`server: lobby` sends the player to another server, `teleport: world 0 64 0`
-teleports, `give: diamond 3 <aqua>Shiny | <gray>From the NPC` hands out an item, see [Effects](reactions.md#effects)). `%player%` is replaced with the player name. `console:` runs with console rights.
-`dialog:` takes an id from `npc.dialogs` in `config.yml` or the key of a registered dialog.
-A line without a prefix is a player command (`shop`). A leading `/` is dropped, here and in `COMMAND` and `CONSOLE`
-reactions, so `/shop` works too.
-
-```yaml
-actions:
-  cooldown-millis: 1000
-  right:
-    - "command:warp shop"
-    - "sound:minecraft:entity.experience_orb.pickup 0.8 1.2"
-  left:
-    - "message:<white>Hello %player%"
-```
-
-For anything more than a single click action, [reactions](reactions.md) are more flexible (range, cooldown, several
-effects at once). `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay
+What a click does is set with [reactions](reactions.md) (`CLICK`, `LEFT_CLICK`, `RIGHT_CLICK`), the same as for every
+other object. `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay
 invisible while the world is on Peaceful (`npc.hidden-in-peaceful`).
+
+Older files with `actions.left`, `actions.right` and `actions.cooldown-millis` are turned into click reactions once when
+they are loaded: the same command on both buttons becomes one `CLICK` reaction, otherwise `RIGHT_CLICK` and `LEFT_CLICK`,
+the cooldown goes to each reaction. The old file is kept in `backups/migrate-<time>/` first.
+
+### Click hint
+
+While a player looks at a clickable object and is close enough to click it, a short standard text shows above the
+hotbar (the action bar, `look-hint.standard` in `messages.yml`). The ray and the reach are the same as for the click
+itself, never through blocks. Clickable means click reactions or clickable pages. `look-hint.enabled` in `config.yml`
+turns it off for all objects. An object with an `ACTIONBAR` reaction shows that text instead (empty text = no hint), see
+[Effects](reactions.md#effects). An old `hint:` block is turned into such a reaction when the file is loaded.
 
 ## Model
 
@@ -135,10 +130,7 @@ A model is a set of display parts read from a file in `models/`. See [Importing]
 |---|---|
 | `model` | File name in `models/` without `.json` |
 | `style.scale`, `style.view-distance` | Size and visibility range |
-| `animation.trigger` | `NONE`, `LOOP`, `CLICK`, `NEAR` |
-| `animation.click-button` | `ANY`, `LEFT`, `RIGHT` |
-| `animation.near-radius` | Radius for `NEAR` |
-| `animation.repeat` | Repeat for click and near triggers |
+| `animation.trigger` | `NONE` or `LOOP` (always). On click or when someone comes near: a reaction with `effect: ANIMATION`, see [Reactions](reactions.md). Old `CLICK` and `NEAR` are turned into such a reaction when the file loads |
 | `animation.clip`, `animation.sound` | Clip name (empty = first) and sound track |
 | `bedrock.mode`, `bedrock.text` | See [Bedrock](bedrock.md) |
 
@@ -164,21 +156,24 @@ same curve. The label's own reactions join the group: a `TEXT` reaction still ch
 `EMOTE` plays on the carrier. Set `attach.link: false` to let the hologram react on its own. Editing stays per object.
 
 A linked label is part of the carrier's hitbox: its interaction box reaches down to the top of the carrier, and a left
-or right click on it runs the carrier's `actions` (NPC) or click animation (model), the same as a click on the
+or right click on it runs the carrier's click reactions or click animation (model), the same as a click on the
 carrier. `attach` is read from YAML and JSON object files alike. On Bedrock, where labels cannot grow, a label takes
 the pop tint (`bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
+
+Deleting a carrier keeps what hangs on it: the attached objects stay exactly where they were shown and no longer follow
+anything. Delete and detach are one step, so `/display undo` brings the carrier back with its labels attached. An
+object can not follow itself or something that already follows it; such a save is rejected.
 
 ### In the editor
 
 No typing needed:
 
-- **NPC or model page:** without a label it shows **New hologram above** (makes `hologram_<name>` above the head) and
-  **Choose hologram** (free holograms in this world, nearest first). With a label it shows **Edit <label>** and
-  **Detach <label>**; a detached label stays where it is.
-- **Hologram page ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
+- **NPC or model ▷ Look:** without a label it shows **New hologram above** (makes `hologram_<name>` above the head),
+  with a label **Edit <label>**. An existing hologram is attached or let go on the hologram itself.
+- **Hologram ▷ Position ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
   **Height above the head** with a slider (counted from the NPC name when it has one, so the label never covers it). Side offsets and the exact height are under **Advanced: side and exact height**.
-- Pages say what they change: *Counts for npc_guide too* (position, reactions, click actions, walk path) or *Only this
-  hologram* (text, style, animation, Bedrock, collision). The main page lists both groups.
+- Pages say what they change: *Counts for npc_guide too* (position, reactions, walk path) or *Only this
+  hologram* (text, style, animation, Bedrock, collision).
 - Shared settings are edited in one place: an attached hologram without own reactions shows **Reactions at <npc>**
   instead of its own Reactions page.
 
@@ -195,7 +190,7 @@ ranges can be tightened under `limits` in `config.yml`.
 ```
 
 A number in a key is a list position, counted from 0. The next free position adds an entry, a gap is rejected. A whole
-list can also be written as `[first, second]`. From the console and RCON, `/display` waits for the change to finish
+list can also be written as `[first, second]`; `pages.0` on a hologram without pages starts the page list. From the console and RCON, `/display` waits for the change to finish
 before it returns, so the answer is part of the command output (at most `commands.console-wait-millis`).
 
 The keys and their types are listed in `schema.yml` inside the jar: numbers, integers, booleans, text, items, blocks,

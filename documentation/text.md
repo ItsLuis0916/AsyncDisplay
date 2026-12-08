@@ -70,3 +70,40 @@ text:
 ```
 
 Lines with a condition are resolved per player like placeholders, so they refresh with `render.placeholder-refresh-millis`, and each result is cached for `conditions.cache-millis`.
+
+## Countdowns
+
+A text hologram can carry countdowns. In the editor: **Text** (or a page of **Pages**), **Insert countdown**. Fill in
+only **Until when** and the text after it, and pick the line:
+
+- `2026-12-24 18:00` counts down to that date,
+- `18:00` to the next 18:00 every day,
+- `friday 18:00` (or `fri`, `sa`, several days like `fri, sat 20:00`) to that time every week.
+
+The countdown lands right in that line (or a new line at the end) as a token like `%countdown_spawn_timer1%` (object
+name, then the countdown's key); the same token works in any other text. Repeating countdowns show the end text for
+60 seconds, then count to the next time. Hourly, every few minutes, placeholder targets and other looks are set in the
+file (keys below); existing countdowns keep working as they are.
+
+```yaml
+countdowns:
+  timer1:
+    target: WEEKLY          # DATE, DAILY, WEEKLY, HOURLY, EVERY or PLACEHOLDER
+    time: "20:00"           # DAILY and WEEKLY, server time zone
+    days: { friday: true, saturday: true }
+    format: SHORT           # LONG 2h 14m 5s, SHORT 2h 14m, CLOCK 2:14:05, OWN
+    end: "<green>Live now!"
+    end-seconds: 60         # repeating targets: show the end text this long, then the next date
+```
+
+| Key | Meaning |
+|---|---|
+| `target` | `DATE` one fixed date, `DAILY` every day at `time`, `WEEKLY` at `time` on the ticked `days`, `HOURLY` every full hour, `EVERY` every `every-minutes` minutes counted from midnight, `PLACEHOLDER` the time a placeholder gives |
+| `date` | `DATE` only, `yyyy-MM-dd HH:mm` in the server time zone |
+| `placeholder`, `unit` | `PLACEHOLDER` only. `unit` `AUTO` reads large numbers as Unix milliseconds or seconds and small ones as seconds left; `UNIX_SECONDS`, `UNIX_MILLIS`, `SECONDS_LEFT` force one |
+| `format`, `own-format`, `zeros` | `OWN` uses `own-format` with `{d}` `{h}` `{m}` `{s}`; a unit that is left out is added to the next smaller one (`{h}:{m}` shows 26:03). `zeros` writes 05 instead of 5 |
+| `end` | Text once the time is reached. A `DATE` keeps it, repeating targets show it for `end-seconds` |
+
+Countdowns are resolved per player like placeholders: only for players within `render.placeholder-distance`, once per
+`render.placeholder-refresh-millis` (one second by default), and a row is only sent again when its text changed. The
+unit letters and the marker for an incomplete countdown are in `messages.yml` under `countdown`.

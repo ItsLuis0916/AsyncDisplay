@@ -29,17 +29,15 @@ tools:
     name: "<#00B0FF><b>Edit"
     lore:
       - "<white>Right click: <gray>open the object"
-      - "<white>Sneak + right click: <gray>select or unselect"
-      - "<white>Sneak + left click: <gray>edit the selection"
   delete:
     name: "<#FF0000><b>Delete"
     lore:
       - "<white>Right click: <gray>delete after asking"
   undo:
-    name: "<#00B0FF><b>Undo / Redo"
+    name: "<#00B0FF><b>Undo <gray>(right click) <#00B0FF><b>/ Redo <gray>(left click)"
     lore:
-      - "<white>Left click: <gray>undo"
-      - "<white>Right click: <gray>redo"
+      - "<white>Right click: <gray>undo your last step"
+      - "<white>Left click: <gray>redo it"
   grid:
     name: "<#00B0FF><b>Grid"
     lore:

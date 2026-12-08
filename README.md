@@ -29,21 +29,23 @@ YAML file.
 
 ## Features
 
+- Image holograms from files, links or QR codes, painted sharp onto maps (packets only)
 - Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, `[if:]` lines, per-viewer placeholders
-- NPCs with any skin, entity type, glow, pose, equipment, walk paths and click actions, plus a label above the head that follows them (picked in the dialog, height by slider)
+- NPCs with any skin, entity type, glow, pose, equipment and walk paths, plus a label above the head that follows them (picked in the dialog, height by slider)
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands
-- Reactions can be limited with `if:` conditions (permission or placeholder), and click actions can send players to another server, teleport them or give items
+- Reactions sorted by when they happen (look, near, walk away, click, always), including action bar text, title, bossbar and a popup
+- Countdowns in any text: to a date, daily, on weekdays, hourly, every few minutes or from a placeholder, with an end text
+- Reactions can be limited with `if:` conditions (permission or placeholder), and click reactions can send players to another server, teleport them or give items
 - Display-entity models with clips, sounds, level of detail and optional collision
+- Menus in the world: text, item and block buttons in a grid or list, hover glow, click actions, pages per player with a fold between them, a Back button, `if:` per button, in front of an NPC
 - Seats on models, stairs and slabs
 - Editor mode with Move, Rotate, Size, Create, Edit, Delete, Undo and Grid tools; your inventory is saved and restored
 - Dialogs with a line-by-line text editor, colour swatches, an emote picker sorted by kind, sound and skin preview, version history, and `/npc` and `/hologram` shortcuts
-- Spawn NPC template: an NPC with a label, reactions and click action in one step (`/npc create`)
 - Copy the style or reactions of one object to others with `/display copy`
-- Groups and favourites in the object list; search by name, group, type or text
-- Edit several objects together: select in the list, by group or with the Edit tool, then change, move or delete them in one undo step
 - Importer for FancyNpcs, FancyHolograms and AsyncHoloAnim; BDEngine import and capture
 - Bedrock support through Floodgate with separate layouts
+- Developer API: create and change objects from your own plugin, temporary per-player objects, click, look, near and change events
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders
 
 ## Requirements

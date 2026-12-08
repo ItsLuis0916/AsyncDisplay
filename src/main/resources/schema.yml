@@ -1,5 +1,16 @@
 types:
   number:
+    - menu.spacing
+    - menu.row-spacing
+    - menu.list-width
+    - menu.list-row-height
+    - menu.icon-size
+    - menu.label-size
+    - menu.text-size
+    - menu.title-size
+    - menu.show-within
+    - menu.reach
+    - menu.hover.scale
     - position.x
     - position.y
     - position.z
@@ -9,7 +20,6 @@ types:
     - style.view-distance
     - style.shadow-radius
     - style.shadow-strength
-    - animation.near-radius
     - animation.scale
     - animation.lines.row-spacing
     - animation.lines.row-start-offset
@@ -57,14 +67,17 @@ types:
     - reactions.*.height
     - reactions.*.angle
   int:
+    - image.width
+    - image.height
     - page-every-seconds
+    - countdowns.*.every-minutes
+    - countdowns.*.end-seconds
     - reactions.*.count
     - reactions.*.delay-millis
     - reactions.*.duration-millis
     - reactions.*.cooldown-millis
     - reactions.*.every-millis
     - reactions.*.period-millis
-    - actions.cooldown-millis
     - emote.idle-seconds
     - style.line-width
     - style.opacity
@@ -84,8 +97,16 @@ types:
     - animation.text-effect.width
     - animation.text-effect.duration-millis
     - animation.text-effect.gap
+    - menu.columns
+    - menu.switch-millis
+    - menu.click-cooldown-millis
+    - menu.hover.millis
   bool:
+    - image.dither
+    - menu.back.auto
     - reactions.*.cancel-on-end
+    - countdowns.*.zeros
+    - countdowns.*.days.*
     - glow.enabled
     - look.enabled
     - rig.enabled
@@ -96,7 +117,6 @@ types:
     - animation.enabled
     - animation.loop
     - animation.random-order
-    - animation.repeat
     - animation.transition.fade
     - animation.lines.per-line
     - bedrock.visible
@@ -120,13 +140,34 @@ types:
     - skin
   target:
     - attach.to
-  group:
-    - group
   waypoint:
     - path.points
     - path.points.*
   text:
+    - countdowns.*.date
+    - countdowns.*.time
+    - countdowns.*.placeholder
+    - countdowns.*.own-format
+    - countdowns.*.end
+    - image.file
+    - image.url
+    - image.qr
+    - menu.start
+    - menu.back.text
+    - menu.hover.glow
+    - menu.hover.color
+    - menu.sounds.hover
+    - menu.sounds.click
+    - menu.sounds.page
+    - menu.pages.*.title
+    - menu.pages.*.buttons.*.label
+    - menu.pages.*.buttons.*.hover-label
+    - menu.pages.*.buttons.*.value
+    - menu.pages.*.buttons.*.if
+    - menu.pages.*.buttons.*.also
+    - menu.pages.*.buttons.*.also.*
     - reactions.*.value
+    - reactions.*.subtitle
     - reactions.*.value.*
     - pages.*
     - pages.*.*
@@ -137,10 +178,6 @@ types:
     - reactions.*.text.*
     - name
     - name.*
-    - actions.left
-    - actions.left.*
-    - actions.right
-    - actions.right.*
     - position.world
     - rig.idle
     - animation.text-effect.charset
@@ -174,6 +211,7 @@ types:
     - animation.interactive.pages.*.lines.*.click
     - animation.interactive.pages.*.lines.*.hover-group
   item:
+    - menu.pages.*.buttons.*.item
     - item
     - equipment.main-hand
     - equipment.off-hand
@@ -182,22 +220,30 @@ types:
     - equipment.leggings
     - equipment.boots
   block:
+    - menu.pages.*.buttons.*.block
     - block
   model:
     - model
   glow:
     - reactions.*.color
   color:
+    - menu.button-background
     - style.background
     - animation.text-effect.color
     - animation.text-effect.second-color
     - animation.bar.backdrop
 
 options:
+  - keys: [countdowns.*.target]
+    values: [DATE, DAILY, WEEKLY, HOURLY, EVERY, PLACEHOLDER]
+  - keys: [countdowns.*.unit]
+    values: [AUTO, UNIX_SECONDS, UNIX_MILLIS, SECONDS_LEFT]
+  - keys: [countdowns.*.format]
+    values: [LONG, SHORT, CLOCK, OWN]
   - keys: [reactions.*.trigger]
     values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, ANY_CLICK, IDLE]
   - keys: [reactions.*.effect]
-    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE]
+    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, ACTIONBAR, BOSSBAR, TITLE, POPUP]
   - keys: [reactions.*.when]
     values: [ALWAYS, ALONE]
   - keys: [collision.mode]
@@ -213,7 +259,9 @@ options:
   - keys: [rig.model]
     values: [AUTO, WIDE, SLIM]
   - keys: [content]
-    values: [TEXT, ITEM, BLOCK]
+    values: [TEXT, ITEM, BLOCK, IMAGE]
+  - keys: [image.source]
+    values: [FILE, URL, QR]
   - keys: [item-transform]
     values: [NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND]
   - keys: [style.billboard]
@@ -221,8 +269,8 @@ options:
   - keys: [style.alignment]
     values: [CENTER, LEFT, RIGHT]
   - keys: [animation.trigger]
-    values: [NONE, LOOP, CLICK, NEAR]
-  - keys: [animation.click-button, animation.interactive.click.button]
+    values: [NONE, LOOP]
+  - keys: [animation.interactive.click.button]
     values: [ANY, LEFT, RIGHT]
   - keys: [bedrock.mode]
     values: [SIMPLIFIED, "OFF", HOLOGRAM]
@@ -238,3 +286,9 @@ options:
     values: [NONE, BAR, DOTS]
   - keys: [animation.bar.grow]
     values: [RIGHT, LEFT, BOTH]
+  - keys: [menu.layout]
+    values: [GRID, LIST]
+  - keys: [menu.pages.*.buttons.*.kind]
+    values: [TEXT, ITEM, BLOCK]
+  - keys: [menu.pages.*.buttons.*.action]
+    values: [NONE, PAGE, BACK, COMMAND, CONSOLE, MESSAGE, SOUND, DIALOG, SERVER, TELEPORT, GIVE]

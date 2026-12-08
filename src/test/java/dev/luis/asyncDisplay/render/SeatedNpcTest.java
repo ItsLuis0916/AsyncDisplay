@@ -40,7 +40,7 @@ class SeatedNpcTest {
         Constructor<?> constructor = type.getDeclaredConstructor();
         constructor.setAccessible(true);
         Object npc = constructor.newInstance();
-        set(npc, "spec", NpcSpec.read(new YamlConfiguration(), 48.0F, 1.0D, 0L));
+        set(npc, "spec", NpcSpec.read(new YamlConfiguration(), 48.0F, 1.0D));
         set(npc, "seat", "chair#0");
         try {
             assertEquals(false, call("sitting", npc));

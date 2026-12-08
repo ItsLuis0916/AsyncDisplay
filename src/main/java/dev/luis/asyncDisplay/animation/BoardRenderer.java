@@ -766,6 +766,10 @@ public final class BoardRenderer {
         return true;
     }
 
+    public void replay(String boardName, long now) {
+        if (shownSince.containsKey(boardName)) shownSince.put(boardName, now);
+    }
+
     public void forget(String boardName) {
         rowKeys.remove(boardName);
         lastSerial.remove(boardName);

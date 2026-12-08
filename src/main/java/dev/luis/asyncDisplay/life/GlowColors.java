@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
+import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 
@@ -24,6 +25,10 @@ public final class GlowColors {
     public static NamedTextColor nearest(String value) {
         TextColor color = exact(value);
         return color == null ? null : NamedTextColor.nearestTo(color);
+    }
+
+    public static boolean bar(String value) {
+        return value != null && BossBar.Color.NAMES.value(value.trim().toLowerCase(Locale.ROOT)) != null;
     }
 
     public static boolean valid(String value) {

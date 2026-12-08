@@ -33,7 +33,6 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BoundingBox;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.joml.Matrix4f;
 
@@ -48,13 +47,11 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 
 final class ModelEngine {
 
     record Stats(int models, int viewers, int parts, int packets, long micros) {
-    }
-
-    private record Click(String name, UUID viewer) {
     }
 
     private record Candidate(Live live, double distance) {
@@ -81,7 +78,6 @@ final class ModelEngine {
         private final boolean bedrock;
         private final Map<Integer, State> states = new HashMap<>();
         private int shown;
-        private boolean inside;
         private boolean near = true;
         private Playback playback;
         private Overlay overlay = Overlay.NONE;
@@ -130,8 +126,6 @@ final class ModelEngine {
     private final int glowAlpha;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> clicked = new ConcurrentHashMap<>();
-    private final ConcurrentLinkedQueue<Click> clicks = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<String> plays = new ConcurrentLinkedQueue<>();
     private final Outbox outbox;
 
@@ -179,7 +173,6 @@ final class ModelEngine {
 
         if (rangeTick || changed) {
             select(online, now);
-            triggers(online, now);
         }
         requests(now);
         for (Live entry : live.values()) {
@@ -204,7 +197,6 @@ final class ModelEngine {
             }
             entry.watches.keySet().removeIf(uuid -> !online.containsKey(uuid));
         }
-        clicked.keySet().removeIf(uuid -> !online.containsKey(uuid));
     }
 
     private void update(DisplayObject object, HologramEngine.Preview preview, long now) {
@@ -266,8 +258,7 @@ final class ModelEngine {
         entry.loopStarted = now;
         for (ModelPart part : data.parts()) entry.parts.add(display(entry, part));
         entry.area = area(entry);
-        if (spec.trigger() == ModelSpec.Trigger.CLICK
-                || object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config())
+        if (object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config())
                 || Seats.present(object)) entry.hit = new HitBox(targets, object.name());
         bedrock(entry);
         return entry;
@@ -460,6 +451,12 @@ final class ModelEngine {
         return entry != null && entry.hit != null;
     }
 
+    void clickables(Consumer<String> sink) {
+        live.forEach((name, entry) -> {
+            if (entry.hit != null) sink.accept(name);
+        });
+    }
+
 
     void flush() {
         packets.add(outbox.flush());
@@ -511,6 +508,7 @@ final class ModelEngine {
             for (Live entry : live.values()) {
                 if (viewer.eye().getWorld() != entry.origin.getWorld()) continue;
                 if (viewer.bedrock() && entry.spec.hiddenOnBedrock()) continue;
+                if (!ApiHooks.sees(viewing.getKey(), entry.source.name())) continue;
                 double distance = viewer.eye().distance(entry.origin);
                 if (distance <= entry.spec.style().viewDistance()) candidates.add(new Candidate(entry, distance));
             }
@@ -582,23 +580,6 @@ final class ModelEngine {
         watch.shown = keep;
     }
 
-    private void triggers(Map<UUID, Viewer> online, long now) {
-        for (Live entry : live.values()) {
-            if (entry.clip == null || entry.spec.trigger() != ModelSpec.Trigger.NEAR) continue;
-            double radius = entry.spec.nearRadius() * entry.spec.nearRadius();
-            for (Map.Entry<UUID, Watch> watching : entry.watches.entrySet()) {
-                Viewer viewer = online.get(watching.getKey());
-                Watch watch = watching.getValue();
-                if (viewer == null || viewer.eye().getWorld() != entry.origin.getWorld()) continue;
-                boolean inside = viewer.eye().distanceSquared(entry.origin) <= radius;
-                if (inside == watch.inside) continue;
-                watch.inside = inside;
-                if (inside) watch.playback = new Playback(now, entry.spec.repeat(), entry.clip);
-                else rest(entry, watch);
-            }
-        }
-    }
-
     private void rest(Live entry, Watch watch) {
         watch.playback = null;
         for (Integer index : watch.states.keySet()) {
@@ -610,16 +591,6 @@ final class ModelEngine {
     }
 
     private void requests(long now) {
-        Click click;
-        while ((click = clicks.poll()) != null) {
-            Live entry = live.get(click.name());
-            if (entry == null || entry.clip == null) continue;
-            Watch watch = entry.watches.get(click.viewer());
-            if (watch == null) continue;
-            if (entry.spec.repeat() && watch.playback != null) rest(entry, watch);
-            else watch.playback = new Playback(now, entry.spec.repeat(), entry.clip);
-        }
-
         String name;
         while ((name = plays.poll()) != null) {
             Live entry = live.get(name);
@@ -761,41 +732,6 @@ final class ModelEngine {
         float width = (float) Math.min(settings.maxHitboxWidth(), Math.max(box.getWidthX(), box.getWidthZ()));
         entry.hit.sync(players, box.getCenterX(), box.getMinY(), box.getCenterZ(), width,
                 (float) box.getHeight(), outbox);
-    }
-
-    boolean click(Player player, boolean leftClick) {
-        Location eye = player.getEyeLocation();
-        String world = player.getWorld().getName();
-        String best = null;
-        double nearest = settings.clickReach();
-        for (Map.Entry<String, Live> candidate : live.entrySet()) {
-            Live entry = candidate.getValue();
-            ModelSpec spec = entry.spec;
-            Target area = entry.area;
-            if (spec == null || area == null || spec.trigger() != ModelSpec.Trigger.CLICK
-                    || !spec.button().matches(leftClick) || !area.world().getName().equals(world)) continue;
-            RayTraceResult hit = area.box().rayTrace(eye.toVector(), eye.getDirection(), nearest);
-            if (hit == null) continue;
-            nearest = hit.getHitPosition().distance(eye.toVector());
-            best = candidate.getKey();
-        }
-        return best != null && trigger(best, player);
-    }
-
-    boolean click(String name, Player player, boolean leftClick) {
-        Live entry = live.get(name);
-        if (entry == null || entry.spec.trigger() != ModelSpec.Trigger.CLICK
-                || !entry.spec.button().matches(leftClick)) return false;
-        return trigger(name, player);
-    }
-
-    private boolean trigger(String name, Player player) {
-        long now = System.currentTimeMillis();
-        Long last = clicked.get(player.getUniqueId());
-        if (last != null && now - last < settings.clickCooldownMillis()) return settings.clickCancel();
-        clicked.put(player.getUniqueId(), now);
-        clicks.add(new Click(name, player.getUniqueId()));
-        return settings.clickCancel();
     }
 
     boolean play(String name) {

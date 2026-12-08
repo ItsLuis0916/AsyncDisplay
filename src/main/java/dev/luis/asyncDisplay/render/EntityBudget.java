@@ -56,6 +56,7 @@ public final class EntityBudget {
     }
 
     public boolean allows(UUID viewer, String name) {
+        if (!ApiHooks.sees(viewer, name)) return false;
         if (!rules.on()) return true;
         Plan plan = plans.get(viewer);
         return plan == null || !plan.rejected().contains(name);

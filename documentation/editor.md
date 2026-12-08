@@ -13,9 +13,9 @@ away and the hotbar holds nine tools:
 | 2 | Rotate | Right click grabs, scroll turns, left click places |
 | 3 | Size | Right click grabs, scroll scales, left click places |
 | 4 | Create | Right click opens the create dialog, the object appears where you look. Sneak + right click clones the aimed object. Sneak + swap hands captures display entities into a model |
-| 5 | Edit | Right click opens the aimed object. Sneak + right click selects or unselects it, sneak + left click opens the selection |
+| 5 | Edit | Right click opens the aimed object |
 | 6 | Delete | Right click asks, then moves the object to the trash |
-| 7 | Undo / Redo | Left click undoes, right click redoes |
+| 7 | Undo / Redo | Right click undoes your last step, left click redoes it |
 | 8 | Grid | Right click toggles the grid, sneak + right click opens the editor settings |
 | 9 | Exit editor | Click leaves the mode |
 
@@ -50,12 +50,38 @@ editor:
 
 ## Dialogs
 
-`/display` without arguments opens the main menu: buttons for holograms, NPCs and models with their counts,
-**Nearby**, **Search** and **New object**. From there you can create objects, switch the editor mode, change editor
+`/display` without arguments opens the main menu: one button per kind with its count, in the words of **New object**
+(Text, Item, Block, Image or QR code, NPC, Menu, and Model when there is one; a kind with nothing in it is left out),
+then **Search** and **New object**. Lists are sorted nearest first. After a delete the list or main menu shows
+**Undo delete**. From there you can create objects, switch the editor mode, change editor
 settings and open any object. `/display edit` without a name opens the object you look at, or else the nearest one
-within `dialog.edit-radius` (8) blocks. An object's dialog links to its pages (text, style, position, animation,
-reactions and so on) and offers actions such as grab, move here, teleport, duplicate, undo and delete. Every button has
-a hover tooltip with what it does and the current value.
+within `dialog.edit-radius` (8) blocks.
+
+The title of every page is the path to it, for example *test_shop ▷ Style* or *test_shop ▷ Reactions ▷ Reaction 2*.
+An object's page has at most six big areas:
+
+| Area | Holograms | NPCs | Models | Menus |
+|---|---|---|---|---|
+| **Look** | Text, item, block or image | Skin, name, pose, **Equipment**, **Copy my equipment**, the label above it | Model, the label above it | Pages and buttons |
+| **Style** | Size, facing, background, view | Glow, size, view distance, click box | Size, view distance | Size, facing, layout, sizes, colours, hover |
+| **Reactions** | yes | yes | yes | - |
+| **Emotes** | - | Standing, comes near, looked at, on click | - | - |
+| **Position** | Grab, Move here, Teleport, Center, **Exact position**, **Follows** | the same plus *Sits on* | the same | the same |
+| **More** | Animation, Bedrock, Collision, Duplicate, Copy to, Versions, Undo, Delete | Looking at players, Rig, Walk path, Bedrock, Collision and the same actions | Animation, Bedrock, Collision and the same actions | Sounds, In front of an NPC, Duplicate, Versions, Undo, Delete |
+
+A hologram that follows an NPC or model opens **Follows** from **Position**. Every button has
+a hover tooltip with what it does and the current value. The **Text** page of a text hologram links to its **Pages**
+and **Text effect** (typewriter, rainbow and the others) and has **Insert countdown**. **Play effect** there saves, hides the menu for
+`dialog.effect-preview-ticks` (80) so you see the effect from its start, then opens the page again; **Play sound** only
+plays the typed sound. Everything that happens on look, near or click is on **Reactions**, sorted by when it happens
+(see [Reactions](reactions.md#in-the-editor)). The **Style** page of an item or block hides the fields that
+only change text (alignment, wrapping, text opacity and shadow, background).
+
+New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
+`create.wall-gap` blocks in front of it instead of inside it.
+
+**Versions** on an object's page lists its earlier states, newest first. Each button names what it undoes (*Before 10:51
+· undoes Style, Pages*): bringing back a state also takes back every change made after it.
 
 Sliders always name their unit: centimetres for small moves, blocks for distances, % for sizes and text visibility
 (stored as `style.opacity` 0-255), seconds or milliseconds for times and blocks per second for walking. Labels avoid
@@ -65,61 +91,21 @@ to* the view distance (an object without its own value uses `render.default-view
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
 opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
-not saved is discarded. Results of a search go back to the list the search started from, with its filter.
+not saved is discarded. The main menu always has **Close**. Titles show the path: lists *AsyncDisplay ▷ NPC*,
+objects *NPC ▷ npc_shop ▷ Style*. Results of a search go back to the list the search started from, with its filter.
 **Previous page** and **Next page** only show where there is a page to go to.
 
-### Object list, groups and favourites
+### Object list
 
-Each object can be in one group (`group:` in its file). Pick it on the object's **Group** page from the groups that
-exist already, or type a new name there (`a-z`, `0-9`, `_` and `-`; spaces become `-`). `/display group <name> <group>`
-does the same, `none` takes the object out of its group. Objects without `group:` are in no group; nothing is grouped
-for you.
-
-An attached hologram takes the group of its NPC or model when you attach it, and when an NPC or model changes its group,
-everything attached to it follows in the same step (one `/display undo` takes it all back).
-
-As soon as one group exists, the list shows a row per group with the number of objects. In a list of one type
-(holograms, NPCs) a row says `(2 of 4)` when the group also holds objects of other types. Click a row to open or close
-it. Long names are cut at the end.
-Groups start closed, **No group** comes last and starts open. **Favourite** on an object's page puts it into the
-**Favourites** row at the top of your list. Favourites belong to you, other admins keep their own (they are stored on
-your player, not in the object file, so starring something is not a change and never lands in the undo history).
-
-**Search** matches every word against the name, the group, the type (`npc`, `hologram`, `model`, and `text`, `item` or
-`block` for holograms) and the text. `group:shop` shows only that group, `group:none` the objects without a group,
-`type:npc` only NPCs. A search shows a plain list, favourites first. `/display list group:shop` does the same in chat.
-
-### Edit several objects together
-
-The selection belongs to you and lasts until you log out. There are three ways to fill it:
-
-- **Select several** in the object list switches the list to ticking: a click on an object ticks or unticks it, and
-  every group row gets an **All in ...** row next to it that selects or unselects the whole group, also while the group
-  is closed. A list without groups, such as search results, starts with **All results**. Ticking ends when you leave
-  the list (search included).
-- In editor mode, sneak + right click with the Edit tool selects or unselects the object you look at.
-- `/display select <name>`, `/display select group:<name>`.
-
-Selected objects glow yellow (`editor.highlight.selection-color`), only for you, also outside editor mode, so they do
-not look like the object's own glow. As long as something is selected the list shows **Selected: N** instead of
-**Select several**. That button, sneak + left click with the Edit tool or `/display select` opens the selection page:
-
-- **Edit together** shows one form with the settings all selected objects have: group, view distance, size, for NPCs
-  glow and glow colour, for holograms the background, and the range of their reactions when every one of them has
-  reactions. A field whose objects differ says *different* and keeps each value until you change it. Three sliders move
-  every object by the same number of blocks; walk paths move along. An attached hologram only moves with its NPC or
-  model, its height stays as set on its **Follows** page (side offsets under **Advanced: side and exact height**).
-- **Delete all** asks once, then moves all files to the trash.
-- **Select more** opens the list in ticking mode, **Clear selection** unselects everything.
-
-Every save and every delete of the selection is one step in the history: one `/display undo` takes back all objects of
-it. Changing the group of an NPC or model also moves its attached objects into that group in the same step.
+**Search** matches every word against the name, the type (`npc`, `hologram`, `model`, and `text`, `item` or
+`block` for holograms) and the text. `type:npc` shows only NPCs. `/display list all <text>` does the same in chat,
+`/display search <text>` is short for it.
 
 ### Label above an NPC
 
-On an NPC or model page, **New hologram above** makes a label that follows it and **Choose hologram** attaches one of
-the free holograms nearby. On the hologram, **Follows** picks the carrier and sets **Height above the head** with a
-slider; **Detach** on the NPC page lets the label go again. Each page says whether it counts for the NPC and its label
+On the **Look** page of an NPC or model, **New hologram above** makes a label that follows it; with a label the page
+shows **Edit <label>** instead. Which NPC or model a hologram follows is set in one place, on the hologram: **Position ▷
+Follows** picks the carrier (or *Nothing* to let it go) and sets **Height above the head** with a slider. Each page says whether it counts for the NPC and its label
 together or only for the hologram. Details: [Attach in the editor](objects.md#in-the-editor).
 
 ### `/npc` and `/hologram`
@@ -129,46 +115,6 @@ together or only for the hologram. Details: [Attach in the editor](objects.md#in
 `asyncdisplay.admin`, like `/display`. They are switched with `commands.npc` and `commands.hologram` in `config.yml` (a
 restart applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and
 AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
-
-### Spawn NPC
-
-**Spawn NPC** (in the create dialog, or `/npc create [name]`) builds a whole spawn NPC in one step: an NPC with a rig
-(idle `breathe`), looking at players within 30 blocks, plus a hologram attached 2.05 blocks above it (see
-[Attach in the editor](objects.md#in-the-editor)). It asks for name,
-title, colour (palette or own name / `#RRGGBB`), a symbol from the symbol list (`gui/symbols.yml`), two hologram lines,
-what a click does (a command or a chat message), skin (`viewer` = every player sees their own) and the emote when
-someone comes near. A name typed in the create dialog is carried over. Looking makes it glow in the
-colour, pop and ring, a click runs the command or sends the message with a sound. The objects are called `npc_<name>` and
-`hologram_<name>` and are created as one undo step.
-
-The template is `templates/npc/spawn-npc.yml`; edit it to change what every new spawn NPC gets. These placeholders are
-filled in: `{name}`, `{title}`, `{color}`, `{symbol}`, `{line1}`, `{line2}`, `{command}`, `{skin}`, `{emote}`, and a
-`{message}` row that becomes the message lines. An empty `title` uses the name in capitals.
-
-```yaml
-names:
-  npc: "npc_{name}"
-  hologram: "hologram_{name}"
-hologram-offset: 2.05
-defaults:
-  title: ""
-  color: "#00BFFC"
-  symbol: "⚐"
-  skin: viewer
-  emote: wave
-npc:
-  reactions:
-    - { trigger: LOOK, effect: GLOW, color: "{color}", range: 6 }
-    - { trigger: LOOK, effect: POP, scale: 1.1, range: 6 }
-    - { trigger: NEAR, effect: EMOTE, value: "{emote}" }
-click:
-  command:
-    - { trigger: CLICK, effect: COMMAND, value: "{command}", range: 6 }
-```
-
-The symbol list in `gui/symbols.yml` is a list of `{ symbol, name }` entries shown as buttons (`dialog.symbols.columns`
-and `dialog.symbols.button-width` in `config.yml`). Test a symbol in game before you add it: some characters show as a
-box or a blob with the client font.
 
 ### Copy to...
 
@@ -183,7 +129,7 @@ reactions, its style or both to one or more other objects. Which keys each part 
 
 ### Lines editor
 
-Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions,
+Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text,
 waypoints) has an **Edit line by line** button (**Line by line: <field>** when a page has more than one). It opens the lines one at a time: the list on top is numbered and shows each line
 rendered like in game (colours, bold, heads, placeholders filled in for you), the chosen line is marked. Type into the
 line, pick another line with the slider and use **Add**, **Remove**, **Move up**, **Move down** or **Go to line**;
@@ -202,18 +148,24 @@ sound you typed, with its volume and pitch, only for you, and reopens the page w
 **Preview skin** next to the `skin` field of an NPC looks the typed player name up before you save, shows its head, or says
 that the skin does not exist. Press it again if the lookup is still running.
 
+### Emotes page
+
+An NPC has one **Emotes** page with four fixed moments: **Standing**, **When someone comes near**, **When looked at** and
+**On click**. Each shows its emote (*On click: Nod*); a click opens the emote picker for exactly that moment, and **Use**
+saves it at once. **No emote** clears the moment. Standing is the rig loop (`rig.idle`) on a rigged NPC and the emote
+played every few seconds (`emote.idle`, how often: on the page) on one without a rig. The other three are `EMOTE`
+reactions with that trigger; they are not listed again on the Reactions page.
+
 ### Emote picker
 
-**Choose emote** appears on every page that picks an emote (idle emote, **Rig: animation while standing**, an `EMOTE` reaction, the
-spawn NPC). It opens a page with all emotes sorted by kind: Gestures, Dances, Sitting, With tools and Posture, plus
+The picker opens from the Emotes page (and from an `EMOTE` reaction that is not one of the four moments). It shows the emotes sorted by kind: Gestures, Dances, Sitting, With tools and Posture, plus
 Own emotes for clips a server added to `rig/emotes.yml`. Each emote has an icon, and its tooltip says in one sentence
 what it does and how it plays without a rig.
 
 - A click plays the emote on that NPC, only for you. Nothing is saved yet.
-- **Use** puts the emote into the form and goes back. Everything else you typed there stays, press Save to keep it.
-- On an NPC without a rig, emotes marked ◇ only play as a simpler move (for example a swing). **Rig: turn on** right
-  there switches the rig on (needs the MineSkin key); the NPC changes after a few seconds.
-- On the spawn NPC page there is no NPC yet, so a click only picks the emote.
+- **Use** keeps the emote and goes back.
+- Only emotes the NPC can play are listed. Without smooth moves (the rig) the ones that need it are left out; **Smooth moves: turn on** right
+  there switches the rig on (needs the MineSkin key) and shows them.
 
 To just watch an emote once, use `/display emote <npc> <emote>`.
 
@@ -233,8 +185,12 @@ under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
   restore is a change of its own, so `/display undo` takes it back. Entries written before this version have no time and
   show as an older change.
 - `/display undo` reverts changes, creations, deletions and imports. Its message names the parts it took back
-  (`Undone on npc_shop: Skin, Reactions.`). The Undo tool can also redo. The history keeps
-  `store.undo-limit` steps (default 50) in `history.yml`.
+  (`Undone on npc_shop: Skin, Reactions. It was your own step.`). The Undo tool can also redo. The history keeps
+  `store.undo-limit` steps (default 50) per player in `history.yml`.
+- Every player has an own history, and so do the console and plugins using the API: undo never takes back someone
+  else's step. An undo only reverts the keys of that step, so what someone else changed on the same object afterwards
+  stays. If they changed the same keys, the step is dropped and the message says so. Steps saved before this version
+  belong to nobody and can only be restored through **Versions**.
 - Deleted objects and deleted templates are moved to `trash/<timestamp>/`, not erased.
 
 ## Changing a file while you edit it

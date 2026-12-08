@@ -1,6 +1,5 @@
 package dev.luis.asyncDisplay.npc;
 
-import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.render.DisplayStyle;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -21,9 +20,6 @@ public record NpcSpec(String entity,
                       boolean look,
                       double lookRadius,
                       boolean lookBody,
-                      List<ClickCommand> left,
-                      List<ClickCommand> right,
-                      long cooldownMillis,
                       List<WalkPath.Point> points,
                       double speed,
                       WalkPath.Mode mode,
@@ -38,8 +34,7 @@ public record NpcSpec(String entity,
     public static final List<String> SLOTS =
             List.of("main-hand", "off-hand", "helmet", "chestplate", "leggings", "boots");
 
-    public static NpcSpec read(ConfigurationSection root, float defaultViewDistance, double defaultSpeed,
-                               long defaultCooldown) {
+    public static NpcSpec read(ConfigurationSection root, float defaultViewDistance, double defaultSpeed) {
         Map<String, String> equipment = new LinkedHashMap<>();
         for (String slot : SLOTS) {
             String item = root.getString("equipment." + slot, "");
@@ -58,9 +53,6 @@ public record NpcSpec(String entity,
                 root.getBoolean("look.enabled", false),
                 Math.max(0.5D, root.getDouble("look.radius", 6.0D)),
                 root.getString("look.mode", "HEAD").equalsIgnoreCase("BODY"),
-                commands(root, "actions.left"),
-                commands(root, "actions.right"),
-                Math.max(0L, root.getLong("actions.cooldown-millis", defaultCooldown)),
                 lines(root, "path.points").stream().map(WalkPath::parse).filter(Objects::nonNull).toList(),
                 Math.max(0.05D, root.getDouble("path.speed", defaultSpeed)),
                 parse(WalkPath.Mode.class, root.getString("path.mode"), WalkPath.Mode.LOOP),
@@ -96,17 +88,9 @@ public record NpcSpec(String entity,
         return factor == followed ? moveTicks : 0;
     }
 
-    public boolean clickable() {
-        return !left.isEmpty() || !right.isEmpty();
-    }
-
     private static List<String> lines(ConfigurationSection root, String path) {
         if (root.get(path) instanceof String single) return List.of(single);
         return root.getStringList(path);
-    }
-
-    private static List<ClickCommand> commands(ConfigurationSection root, String path) {
-        return lines(root, path).stream().map(ClickCommand::parse).filter(Objects::nonNull).toList();
     }
 
     private static <E extends Enum<E>> E parse(Class<E> type, String raw, E fallback) {

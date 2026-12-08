@@ -56,6 +56,9 @@ public final class LifeEngine {
         private boolean away;
         private int page;
         private long pageAt;
+        private int bar = -1;
+        private int boss = -1;
+        private long barAt;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -270,6 +273,16 @@ public final class LifeEngine {
         return roots.getOrDefault(name, name);
     }
 
+    public double swingReach(String name) {
+        Subject subject = subjects.get(roots.getOrDefault(name, name));
+        if (subject == null) return 0.0D;
+        double reach = subject.pages != null ? settings.clickRange() : 0.0D;
+        for (Reaction reaction : subject.reactions) {
+            if (reaction.trigger().clicks(true)) reach = Math.max(reach, reaction.range());
+        }
+        return reach;
+    }
+
     public Stats stats() {
         return stats;
     }
@@ -281,7 +294,7 @@ public final class LifeEngine {
         checks = 0;
         changes = 0;
         for (int i = 0; i < reborn.size(); i++) {
-            for (Subject subject : subjects.values()) subject.presences.remove(reborn.get(i));
+            for (Subject subject : subjects.values()) clear(subject, subject.presences.remove(reborn.get(i)));
             sessions.remove(reborn.get(i));
         }
         sync(objects, now);
@@ -314,6 +327,7 @@ public final class LifeEngine {
                 Object handle = viewer == null || subject.target == null ? null : handle(subject, uuid);
                 if (handle == null) {
                     iterator.remove();
+                    clear(subject, presence);
                     prune(subject, uuid, now);
                     continue;
                 }
@@ -436,8 +450,31 @@ public final class LifeEngine {
     private void hide(Subject subject) {
         for (Map.Entry<UUID, Presence> watched : subject.presences.entrySet()) {
             if (!watched.getValue().applied.plain()) send(subject, watched.getKey(), Overlay.NONE, null);
+            clear(subject, watched.getValue());
         }
         subject.presences.clear();
+    }
+
+    private void clear(Subject subject, Presence presence) {
+        if (presence == null) return;
+        if (presence.bar >= 0) effects.actionbar(presence.player, null);
+        if (presence.boss >= 0) effects.bossbar(presence.player, subject.names[0], null);
+        presence.bar = -1;
+        presence.boss = -1;
+    }
+
+    private void hud(Subject subject, Presence presence, long now) {
+        int bar = presence.timeline.top(Effect.Channel.ACTIONBAR, subject.reactions);
+        int boss = presence.timeline.top(Effect.Channel.BOSSBAR, subject.reactions);
+        if (bar != presence.bar || bar >= 0 && now - presence.barAt >= settings.hudRefreshMillis()) {
+            if (bar >= 0 || presence.bar >= 0) effects.actionbar(presence.player, bar < 0 ? null : subject.reactions.get(bar));
+            presence.bar = bar;
+            presence.barAt = now;
+        }
+        if (boss != presence.boss) {
+            effects.bossbar(presence.player, subject.names[0], boss < 0 ? null : subject.reactions.get(boss));
+            presence.boss = boss;
+        }
     }
 
     private void prune(Subject subject, UUID viewer, long now) {
@@ -683,7 +720,7 @@ public final class LifeEngine {
         } else if (reaction.trigger().holds()) {
             length = Timeline.HELD;
         } else {
-            length = settings.durationMillis();
+            length = reaction.effect().hud() ? settings.hudMillis() : settings.durationMillis();
         }
         presence.timeline.start(slot, now, reaction.delayMillis(), length, reaction.cooldownMillis());
     }
@@ -733,13 +770,15 @@ public final class LifeEngine {
                 presence.pageAt = now;
             }
         }
-        if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0) return;
+        if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0 && presence.bar < 0
+                && presence.boss < 0) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
             int slot = Long.numberOfTrailingZeros(begun);
             begun &= begun - 1L;
             once(subject, viewer, presence, slot);
         }
+        hud(subject, presence, now);
 
         List<Reaction> reactions = subject.reactions;
         int pop = presence.timeline.top(Effect.Channel.SCALE, reactions);
@@ -904,14 +943,14 @@ public final class LifeEngine {
         switch (reaction.effect()) {
             case EMOTE -> stage.gesture(subject.names[0], viewer, reaction.value());
             case ANIMATION -> stage.animate(subject.names[0], viewer, reaction.value());
-            case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE -> {
+            case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, TITLE, POPUP -> {
                 Target at = subject.main;
                 for (int i = 0; i < subject.names.length; i++) {
                     if (subject.names[i].equals(owner) && subject.parts[i] != null) at = subject.parts[i];
                 }
                 effects.play(presence.player, reaction, at);
             }
-            case POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE -> {
+            case POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, ACTIONBAR, BOSSBAR -> {
             }
         }
     }

@@ -88,6 +88,7 @@ final class CollisionEngine implements Listener {
         this.store = store;
         this.targets = targets;
         this.link = BarrierShell.Link.server(plugin);
+        listen();
     }
 
     CollisionEngine(Settings settings, ObjectStore store, BarrierShell.Link link, Predicate<UUID> bedrockPlayer,
@@ -155,7 +156,6 @@ final class CollisionEngine implements Listener {
 
     int tick(Map<UUID, Viewer> online, List<UUID> resets, Function<DisplayObject, Shape> shapes, long now,
              boolean rangeTick) {
-        listen();
         for (UUID uuid : resets) {
             for (Live entry : live.values()) {
                 ViewerReset.guard(() -> {

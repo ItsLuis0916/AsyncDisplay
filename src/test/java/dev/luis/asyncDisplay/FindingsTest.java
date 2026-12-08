@@ -97,7 +97,7 @@ class FindingsTest {
         assertNull(set("style.billboard", "fixed"));
         assertNull(set("bedrock.mode", "OFF"));
         assertNull(set("animation.transition.easing", "ease-in"));
-        assertEquals("invalid.bool", set("animation.repeat", "yes").message());
+        assertEquals("invalid.bool", set("animation.loop", "yes").message());
         assertEquals("invalid.model", set("model", "nope").message());
         assertEquals("invalid.key", set("style.sclae", 2).message());
         assertEquals("invalid.color", set("animation.bar.backdrop", "red").message());

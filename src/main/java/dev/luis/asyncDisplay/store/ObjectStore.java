@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public final class ObjectStore {
 
@@ -57,15 +59,22 @@ public final class ObjectStore {
 
     private final Path objectsDir;
     private final Path trashDir;
+    private final Path backupDir;
     private final Path historyFile;
     private final UndoStack undo;
     private final Map<String, DisplayObject> objects = new ConcurrentHashMap<>();
     private final Map<String, Seen> seen = new ConcurrentHashMap<>();
     private final Set<String> broken = ConcurrentHashMap.newKeySet();
+    private final Set<String> temporary = ConcurrentHashMap.newKeySet();
+    private volatile BiConsumer<DisplayObject, DisplayObject> listener = (before, after) -> {
+    };
+    private volatile Consumer<String> created = name -> {
+    };
 
     public ObjectStore(Path root, int undoLimit) throws IOException {
         this.objectsDir = root.resolve("objects");
         this.trashDir = root.resolve("trash");
+        this.backupDir = root.resolve("backups");
         this.historyFile = root.resolve("history.yml");
         this.undo = new UndoStack(undoLimit);
         Files.createDirectories(objectsDir);
@@ -84,19 +93,67 @@ public final class ObjectStore {
         return broken.contains(name);
     }
 
+    public boolean temporary(String name) {
+        return name != null && temporary.contains(name);
+    }
+
+    public void listen(BiConsumer<DisplayObject, DisplayObject> listener) {
+        this.listener = listener == null ? (before, after) -> {
+        } : listener;
+    }
+
+    public synchronized Result putTemporary(String name, String content) {
+        if (!DisplayObject.validName(name)) return Result.INVALID;
+        if (!temporary.contains(name) && (objects.containsKey(name) || seen.containsKey(name)
+                || broken.contains(name) || Files.exists(objectsDir.resolve(name + SUFFIX)))) return Result.CONFLICT;
+        DisplayObject parsed;
+        try {
+            parsed = DisplayObject.parse(name, OldKeys.migrate(content));
+        } catch (InvalidConfigurationException exception) {
+            return Result.INVALID;
+        }
+        temporary.add(name);
+        changed(objects.put(name, parsed), parsed);
+        return Result.OK;
+    }
+
+    public synchronized Result removeTemporary(String name) {
+        if (name == null || !temporary.remove(name)) return Result.MISSING;
+        changed(objects.remove(name), null);
+        return Result.OK;
+    }
+
+    private void changed(DisplayObject before, DisplayObject after) {
+        if (before == null && after == null) return;
+        try {
+            listener.accept(before, after);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    public void onCreate(Consumer<String> hook) {
+        created = hook == null ? name -> {
+        } : hook;
+    }
+
     public synchronized int undoSize() {
         return undo.size();
+    }
+
+    public synchronized int undoSize(String source) {
+        return undo.size(source);
     }
 
     public synchronized List<Change> scan() throws IOException {
         List<Change> changes = new ArrayList<>();
         Set<String> present = new HashSet<>();
+        Path backup = null;
 
         try (DirectoryStream<Path> files = Files.newDirectoryStream(objectsDir, "*" + SUFFIX)) {
             for (Path file : files) {
                 String fileName = file.getFileName().toString();
                 String name = fileName.substring(0, fileName.length() - SUFFIX.length());
-                if (!DisplayObject.validName(name)) continue;
+                if (!DisplayObject.validName(name) || temporary.contains(name)) continue;
                 present.add(name);
                 try {
                     BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
@@ -106,11 +163,25 @@ public final class ObjectStore {
                     if (known != null && known.modified() == modified && known.size() == size) continue;
 
                     String content = Files.readString(file, StandardCharsets.UTF_8);
+                    String migrated = OldKeys.migrate(content);
+                    if (!migrated.equals(content)) {
+                        try {
+                            if (backup == null) backup = backupDir.resolve("migrate-" + LocalDateTime.now().format(STAMP));
+                            Files.createDirectories(backup);
+                            Files.writeString(backup.resolve(name + SUFFIX), content, StandardCharsets.UTF_8);
+                            write(file, migrated);
+                            content = migrated;
+                            modified = Files.getLastModifiedTime(file).toMillis();
+                            size = Files.size(file);
+                        } catch (IOException ignored) {
+                        }
+                    }
                     seen.put(name, new Seen(content, modified, size));
                     if (known != null && known.content().equals(content)) continue;
 
                     try {
-                        objects.put(name, DisplayObject.parse(name, content));
+                        DisplayObject parsed = DisplayObject.parse(name, OldKeys.migrate(content));
+                        changed(objects.put(name, parsed), parsed);
                         broken.remove(name);
                         changes.add(new Change(name, false));
                     } catch (InvalidConfigurationException exception) {
@@ -127,24 +198,36 @@ public final class ObjectStore {
             if (present.contains(name)) continue;
             seen.remove(name);
             broken.remove(name);
-            if (objects.remove(name) != null) changes.add(new Change(name, false));
+            DisplayObject gone = objects.remove(name);
+            if (gone == null) continue;
+            changed(gone, null);
+            changes.add(new Change(name, false));
         }
 
         return changes;
     }
 
     public synchronized Result put(String name, String content) {
+        return put(UndoStack.API, name, content);
+    }
+
+    public synchronized Result put(String source, String name, String content) {
         if (!DisplayObject.validName(name)) return Result.INVALID;
         String before = knownContent(name);
         Result result = apply(name, content);
+        if (result == Result.OK && before == null && content != null) created.accept(name);
         if (result == Result.OK && !Objects.equals(before, content)) {
-            undo.push(new UndoStack.Entry(name, before, content));
+            undo.push(new UndoStack.Entry(name, before, content).by(source));
             saveHistory();
         }
         return result;
     }
 
     public synchronized Result putAll(Map<String, String> contents) {
+        return putAll(UndoStack.API, contents);
+    }
+
+    public synchronized Result putAll(String source, Map<String, String> contents) {
         List<UndoStack.Entry> done = new ArrayList<>();
         Result result = Result.OK;
         for (Map.Entry<String, String> entry : contents.entrySet()) {
@@ -154,58 +237,100 @@ public final class ObjectStore {
                 break;
             }
             String before = knownContent(name);
+            if (Objects.equals(before, entry.getValue())) continue;
             result = apply(name, entry.getValue());
             if (result != Result.OK) break;
+            if (before == null && entry.getValue() != null) created.accept(name);
             done.add(new UndoStack.Entry(name, before, entry.getValue()));
         }
         if (!done.isEmpty()) {
-            undo.push(UndoStack.Entry.group(done));
+            undo.push(UndoStack.Entry.group(source, done));
             saveHistory();
         }
         return result;
     }
 
     public synchronized Result delete(String name) {
+        return delete(UndoStack.API, name);
+    }
+
+    public synchronized Result delete(String source, String name) {
         String before = knownContent(name);
         if (before == null) return Result.MISSING;
         Result result = apply(name, null);
         if (result == Result.OK) {
-            undo.push(new UndoStack.Entry(name, before, null));
+            undo.push(new UndoStack.Entry(name, before, null).by(source));
             saveHistory();
         }
         return result;
     }
 
     public synchronized Undone undo() {
-        UndoStack.Entry entry = undo.pop();
+        return undone(undo.pop());
+    }
+
+    public synchronized Undone undo(String source) {
+        while (true) {
+            UndoStack.Entry entry = undo.pop(source);
+            if (entry == null) return null;
+            Undone done = undone(entry);
+            if (!hollow(done)) return done;
+        }
+    }
+
+    private static boolean hollow(Undone done) {
+        return (done.kind() == Kind.GROUP || done.kind() == Kind.IMPORT) && done.removed().isEmpty()
+                && done.kept().isEmpty();
+    }
+
+    private Undone undone(UndoStack.Entry entry) {
         if (entry == null) return null;
         Undone result = entry.group().isEmpty()
                 ? step(entry, entry.after(), entry.before(), () -> undo.undone(entry))
-                : group(entry.group(), true);
+                : group(entry, true);
         saveHistory();
         return result;
     }
 
     public synchronized Undone redo() {
-        UndoStack.Entry entry = undo.popRedo();
+        return redone(undo.popRedo());
+    }
+
+    public synchronized Undone redo(String source) {
+        while (true) {
+            UndoStack.Entry entry = undo.popRedo(source);
+            if (entry == null) return null;
+            Undone done = redone(entry);
+            if (!hollow(done)) return done;
+        }
+    }
+
+    private Undone redone(UndoStack.Entry entry) {
         if (entry == null) return null;
         Undone result = entry.group().isEmpty()
                 ? step(entry, entry.before(), entry.after(), () -> undo.redone(entry))
-                : group(entry.group(), false);
+                : group(entry, false);
         saveHistory();
         return result;
     }
 
     private Undone step(UndoStack.Entry entry, String expected, String target, Runnable done) {
         Kind kind = entry.before() == null ? Kind.CREATE : entry.after() == null ? Kind.DELETE : Kind.CHANGE;
-        Result result = Objects.equals(knownContent(entry.name()), expected)
-                ? apply(entry.name(), target) : Result.CONFLICT;
+        Result result = settle(entry.name(), expected, target);
         if (result == Result.OK) done.run();
         return new Undone(entry.name(), result, kind, List.of(), List.of(),
                 Versions.parts(Versions.changed(entry.before(), entry.after())));
     }
 
-    private Undone group(List<UndoStack.Entry> changes, boolean back) {
+    private Result settle(String name, String expected, String target) {
+        String now = knownContent(name);
+        if (Objects.equals(now, expected)) return apply(name, target);
+        String merged = Versions.patch(now, expected, target);
+        return merged == null ? Result.CONFLICT : apply(name, merged);
+    }
+
+    private Undone group(UndoStack.Entry entry, boolean back) {
+        List<UndoStack.Entry> changes = entry.group();
         List<String> moved = new ArrayList<>();
         List<String> kept = new ArrayList<>();
         List<UndoStack.Entry> done = new ArrayList<>();
@@ -214,7 +339,7 @@ public final class ObjectStore {
             String target = back ? change.before() : change.after();
             String now = knownContent(change.name());
             if (now == null && target == null) continue;
-            if (Objects.equals(now, expected) && apply(change.name(), target) == Result.OK) {
+            if (settle(change.name(), expected, target) == Result.OK) {
                 moved.add(change.name());
                 done.add(change);
             } else {
@@ -222,8 +347,8 @@ public final class ObjectStore {
             }
         }
         if (!done.isEmpty()) {
-            if (back) undo.undone(UndoStack.Entry.group(done));
-            else undo.redone(UndoStack.Entry.group(done));
+            if (back) undo.undone(UndoStack.Entry.group(entry.source(), done));
+            else undo.redone(UndoStack.Entry.group(entry.source(), done));
         }
         Kind kind = changes.stream().allMatch(change -> change.before() == null) ? Kind.IMPORT : Kind.GROUP;
         return new Undone("", Result.OK, kind, moved, kept, List.of());
@@ -242,7 +367,8 @@ public final class ObjectStore {
         return known == null ? null : known.content();
     }
 
-    private Result apply(String name, String content) {
+    private Result apply(String name, String raw) {
+        String content = OldKeys.migrate(raw);
         Path file = objectsDir.resolve(name + SUFFIX);
         DisplayObject parsed = null;
         if (content != null) {
@@ -252,7 +378,7 @@ public final class ObjectStore {
                 return Result.INVALID;
             }
         }
-        if (broken.contains(name)) return Result.CONFLICT;
+        if (broken.contains(name) || temporary.contains(name)) return Result.CONFLICT;
         try {
             String disk = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
             if (!Objects.equals(disk, knownContent(name))) return Result.CONFLICT;
@@ -264,13 +390,13 @@ public final class ObjectStore {
                     Files.move(file, target.resolve(name + SUFFIX), StandardCopyOption.REPLACE_EXISTING);
                 }
                 seen.remove(name);
-                objects.remove(name);
+                changed(objects.remove(name), null);
                 return Result.OK;
             }
 
             write(file, content);
             seen.put(name, new Seen(content, Files.getLastModifiedTime(file).toMillis(), Files.size(file)));
-            objects.put(name, parsed);
+            changed(objects.put(name, parsed), parsed);
             return Result.OK;
         } catch (IOException exception) {
             return Result.FAILED;
