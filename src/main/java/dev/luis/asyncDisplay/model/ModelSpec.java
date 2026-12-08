@@ -1,6 +1,5 @@
 package dev.luis.asyncDisplay.model;
 
-import dev.luis.asyncDisplay.interact.ClickButton;
 import dev.luis.asyncDisplay.render.DisplayStyle;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -13,18 +12,13 @@ public record ModelSpec(String model,
                         String clip,
                         String sound,
                         Trigger trigger,
-                        boolean repeat,
-                        double nearRadius,
-                        ClickButton button,
                         BedrockMode bedrock,
                         List<String> bedrockText,
                         boolean bedrockVisible) {
 
     public enum Trigger {
         NONE,
-        LOOP,
-        CLICK,
-        NEAR
+        LOOP
     }
 
     public enum BedrockMode {
@@ -50,9 +44,6 @@ public record ModelSpec(String model,
                 root.getString("animation.clip", ""),
                 root.getString("animation.sound", ""),
                 parse(Trigger.class, root.getString("animation.trigger"), Trigger.NONE),
-                root.getBoolean("animation.repeat", false),
-                Math.max(0.5D, root.getDouble("animation.near-radius", 6.0D)),
-                ClickButton.parse(root.getString("animation.click-button"), ClickButton.ANY),
                 Boolean.FALSE.equals(root.get("bedrock.mode")) ? BedrockMode.OFF
                         : parse(BedrockMode.class, root.getString("bedrock.mode"), BedrockMode.SIMPLIFIED),
                 root.getStringList("bedrock.text"),

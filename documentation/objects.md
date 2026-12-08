@@ -130,10 +130,7 @@ A model is a set of display parts read from a file in `models/`. See [Importing]
 |---|---|
 | `model` | File name in `models/` without `.json` |
 | `style.scale`, `style.view-distance` | Size and visibility range |
-| `animation.trigger` | `NONE`, `LOOP`, `CLICK`, `NEAR` |
-| `animation.click-button` | `ANY`, `LEFT`, `RIGHT` |
-| `animation.near-radius` | Radius for `NEAR` |
-| `animation.repeat` | Repeat for click and near triggers |
+| `animation.trigger` | `NONE` or `LOOP` (always). On click or when someone comes near: a reaction with `effect: ANIMATION`, see [Reactions](reactions.md). Old `CLICK` and `NEAR` are turned into such a reaction when the file loads |
 | `animation.clip`, `animation.sound` | Clip name (empty = first) and sound track |
 | `bedrock.mode`, `bedrock.text` | See [Bedrock](bedrock.md) |
 

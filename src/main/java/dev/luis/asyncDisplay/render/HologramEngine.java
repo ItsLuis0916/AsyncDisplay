@@ -295,10 +295,7 @@ public final class HologramEngine implements Stage {
     public boolean click(Player player, boolean leftClick) {
         if (menus.click(player, leftClick)) return true;
         String barrier = collisions.aimed(player, settings.clickReach());
-        if (barrier != null) return clickTarget(player, barrier, leftClick);
-        String model = models.aimed(player, leftClick);
-        if (model == null) return false;
-        return models.click(model, player, leftClick);
+        return barrier != null && clickTarget(player, barrier, leftClick);
     }
 
     public boolean aimed(Location eye, double limit) {
@@ -407,25 +404,13 @@ public final class HologramEngine implements Stage {
         SeatManager seats = SeatManager.get();
         if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
         boolean handled = switch (object.type()) {
-            case HOLOGRAM -> interactions.click(player, leftClick) | carried(name, player, leftClick);
-            case MODEL -> models.click(name, player, leftClick);
-            case NPC -> false;
+            case HOLOGRAM -> interactions.click(player, leftClick);
+            case MODEL, NPC -> false;
             case MENU -> menus.click(name, player, leftClick);
         };
         Location eye = player.getEyeLocation();
         return life.click(name, player.getUniqueId(), leftClick,
                 life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ())) || handled;
-    }
-
-    private boolean carried(String name, Player player, boolean leftClick) {
-        String carrier = carrier(name);
-        if (carrier == null) return false;
-        DisplayObject root = store.get(carrier);
-        if (root == null) return false;
-        return switch (root.type()) {
-            case MODEL -> models.click(carrier, player, leftClick);
-            case NPC, HOLOGRAM, MENU -> false;
-        };
     }
 
     String carrier(String name) {

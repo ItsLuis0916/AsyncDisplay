@@ -523,7 +523,7 @@ tooltips:
     npcrig: "Smooth emotes with a rig"
     npcpath: "Waypoints and speed"
     modelstyle: "Size, view distance"
-    modelanimation: "Trigger, clip and sound"
+    modelanimation: "Loop, clip and sound"
     modelbedrock: "What Bedrock players see"
     playback: "On, loop, order, size"
     rows: "Rows and their spacing"
@@ -904,12 +904,9 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Animation"
     scope: own
     state:
-      - "<gray>Trigger first, then clip and sound"
+      - "<gray>Loop plays it all the time. On click or when someone comes near: Reactions ▷ Animation"
     fields:
-      - { key: animation.trigger, type: option, label: "Trigger", default: NONE, options: [ NONE, LOOP, CLICK, NEAR ] }
-      - { key: animation.click-button, type: option, label: "Trigger: mouse button", default: ANY, options: [ ANY, LEFT, RIGHT ] }
-      - { key: animation.near-radius, type: number, label: "Trigger: near radius", default: 6, range: [ 1, 64, 1 ], unit: blocks }
-      - { key: animation.repeat, type: bool, label: "Trigger: repeat for click and near", default: false }
+      - { key: animation.trigger, type: option, label: "Plays", default: NONE, options: [ NONE, LOOP ] }
       - { key: animation.clip, type: text, label: "Clip name (empty = first)" }
       - { key: animation.sound, type: text, label: "Sound track (empty = matching)" }
     actions: [ trigger ]

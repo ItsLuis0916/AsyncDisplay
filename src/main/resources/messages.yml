@@ -672,10 +672,6 @@ dialog:
     animation-trigger:
       none: "Off"
       loop: "Loop"
-      click: "On click"
-      near: "Player nearby"
-    animation-click-button:
-      any: "Both"
     click-button:
       any: "Both"
     bedrock-mode:
@@ -901,9 +897,6 @@ set-keys:
   - animation.clip
   - animation.sound
   - animation.trigger
-  - animation.repeat
-  - animation.near-radius
-  - animation.click-button
   - bedrock.mode
   - collision.mode
   - collision.padding

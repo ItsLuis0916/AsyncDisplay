@@ -115,8 +115,6 @@ What **Copy to...** and `/display copy` carry over, see [Copy to...](editor.md#c
 | `lod-hysteresis` | `3` | Blocks past a step before parts are taken away again |
 | `bedrock.*` | see [Bedrock](bedrock.md#models) | Bedrock view of models |
 | `click.reach` | `6.0` | Click reach of models |
-| `click.cancel-event` | `true` | Cancel the underlying interaction |
-| `click.cooldown-millis` | `300` | Cooldown of model clicks |
 | `default-step-ticks` | `2` | Ticks per animation step |
 | `api.url` | `https://www.block-display.com/server-api` | BDEngine export API |
 | `api.timeout-seconds` | `20` | Download timeout |
@@ -351,7 +349,6 @@ Ranges `/display set` accepts. Edit them to tighten or widen what can be set.
 | `style.line-width` | `[1, 100000]` |
 | `style.opacity` | `[0, 255]` |
 | `style.shadow-radius`, `style.shadow-strength` | `[0, 64]`, `[0, 16]` |
-| `animation.near-radius` | `[0.5, 256]` |
 | `animation.scale` | `[0.01, 64]` |
 | `animation.frame-duration-millis` | `[50, 3600000]` |
 | `animation.transition.duration-millis`, `.fade-millis` | `[0, 600000]` |
@@ -458,7 +455,7 @@ defaults:
 | `text` | Two rows (`New hologram`, `/display edit`), `billboard: CENTER`, `scale: 1.0`, `view-distance: 128`, `background: transparent`, `shadow: true` |
 | `item` | `item: minecraft:diamond`, `item-transform: NONE`, `billboard: VERTICAL` |
 | `block` | `block: minecraft:stone`, `billboard: FIXED` |
-| `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `repeat: false`, `near-radius: 6.0`, `click-button: ANY`, `bedrock.mode: SIMPLIFIED` |
+| `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `bedrock.mode: SIMPLIFIED` |
 
 ## import
 

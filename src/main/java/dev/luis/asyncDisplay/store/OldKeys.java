@@ -11,6 +11,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -22,12 +23,14 @@ public final class OldKeys {
     private static final String COOLDOWN = "cooldown-millis";
     private static final String HINT = "hint";
     private static final Pattern OLD = Pattern.compile("(?m)^(" + ACTIONS + "|" + HINT + "):");
+    private static final Pattern MODEL_TRIGGER = Pattern.compile("(?im)^\\s+trigger:\\s*['\"]?(click|near)\\b");
+    private static final String ANIMATION = "animation.";
 
     private OldKeys() {
     }
 
     public static String migrate(String yaml) {
-        if (yaml == null || !OLD.matcher(yaml).find()) return yaml;
+        if (yaml == null || !OLD.matcher(yaml).find() && !MODEL_TRIGGER.matcher(yaml).find()) return yaml;
         YamlConfiguration config = new YamlConfiguration();
         try {
             config.loadFromString(yaml);
@@ -36,7 +39,7 @@ public final class OldKeys {
         }
         if (config.contains(Reaction.KEY) && !config.isList(Reaction.KEY)) return yaml;
         List<Map<String, Object>> added = new ArrayList<>();
-        boolean changed = actions(config, added) | hint(config, added);
+        boolean changed = actions(config, added) | hint(config, added) | model(config, added);
         if (!changed) return yaml;
         List<Object> reactions = new ArrayList<>(config.getList(Reaction.KEY, List.of()));
         reactions.addAll(added);
@@ -81,6 +84,32 @@ public final class OldKeys {
             if (cooldown instanceof Number number) reaction.put(COOLDOWN, number.longValue());
             added.add(reaction);
         }
+    }
+
+    private static boolean model(YamlConfiguration config, List<Map<String, Object>> added) {
+        if (!"MODEL".equalsIgnoreCase(config.getString("type", ""))) return false;
+        String trigger = config.getString(ANIMATION + "trigger", "").trim().toUpperCase(Locale.ROOT);
+        if (!trigger.equals(Trigger.CLICK.name()) && !trigger.equals(Trigger.NEAR.name())) return false;
+        Map<String, Object> reaction = new LinkedHashMap<>();
+        if (trigger.equals(Trigger.NEAR.name())) {
+            reaction.put("trigger", Trigger.NEAR.name());
+            if (config.isSet(ANIMATION + "near-radius")) reaction.put("range", config.getDouble(ANIMATION + "near-radius"));
+        } else {
+            String button = config.getString(ANIMATION + "click-button", "ANY").trim().toUpperCase(Locale.ROOT);
+            reaction.put("trigger", switch (button) {
+                case "LEFT" -> Trigger.LEFT_CLICK.name();
+                case "RIGHT" -> Trigger.RIGHT_CLICK.name();
+                default -> Trigger.CLICK.name();
+            });
+        }
+        reaction.put("effect", Effect.ANIMATION.name());
+        reaction.put("value", config.getString(ANIMATION + "clip", ""));
+        added.add(reaction);
+        config.set(ANIMATION + "trigger", "NONE");
+        config.set(ANIMATION + "click-button", null);
+        config.set(ANIMATION + "near-radius", null);
+        config.set(ANIMATION + "repeat", null);
+        return true;
     }
 
     private static boolean hint(YamlConfiguration config, List<Map<String, Object>> added) {
