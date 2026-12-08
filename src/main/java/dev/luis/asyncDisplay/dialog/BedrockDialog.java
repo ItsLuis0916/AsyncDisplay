@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.dialog;
 
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.body.ItemDialogBody;
 import io.papermc.paper.registry.data.dialog.body.PlainMessageDialogBody;
@@ -18,6 +19,7 @@ import java.util.List;
 final class BedrockDialog {
 
     private static final double LIGHT = 150.0D;
+    static final DialogBase.DialogAfterAction AFTER_CLICK = DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE;
 
     private BedrockDialog() {}
 

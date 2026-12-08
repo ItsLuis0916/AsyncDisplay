@@ -33,6 +33,13 @@ class BedrockDialogTest {
         assertTrue(colours.contains("#00b0ff"), colours::toString);
     }
 
+    @Test
+    void bedrockWaitsForTheNextPageInsteadOfReopeningTheOldOne() {
+        assertEquals(io.papermc.paper.registry.data.dialog.DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE,
+                BedrockDialog.AFTER_CLICK);
+        assertEquals(io.papermc.paper.registry.data.dialog.DialogBase.DialogAfterAction.NONE, Dialogs.AFTER_CLICK);
+    }
+
     private static void collect(Component node, List<String> colours) {
         if (node.color() != null) colours.add(node.color().asHexString().toLowerCase(java.util.Locale.ROOT));
         node.children().forEach(child -> collect(child, colours));
