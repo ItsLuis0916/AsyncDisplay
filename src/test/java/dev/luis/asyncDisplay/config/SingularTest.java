@@ -20,9 +20,9 @@ class SingularTest {
             yaml = YamlConfiguration.loadConfiguration(reader);
         }
         Messages messages = Messages.of(yaml);
-        assertEquals("selection.added-one", messages.single("selection.added", "count", "1"));
-        assertEquals("selection.added", messages.single("selection.added", "count", "2"));
-        assertEquals("selection.cleared", messages.single("selection.cleared", "count", "1"));
+        assertEquals("undo.group-one", messages.single("undo.group", "count", "1"));
+        assertEquals("undo.group", messages.single("undo.group", "count", "2"));
+        assertEquals("reloaded", messages.single("reloaded", "count", "1"));
         for (String key : yaml.getKeys(true)) {
             if (key.endsWith("-one") && !key.endsWith("lines-one")) {
                 assertTrue(yaml.contains(key.substring(0, key.length() - 4)), key);

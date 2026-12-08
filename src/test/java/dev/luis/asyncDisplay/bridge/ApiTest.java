@@ -136,8 +136,7 @@ class ApiTest {
         try {
             YamlConfiguration carrier = new YamlConfiguration();
             carrier.set("type", "NPC");
-            carrier.set("group", "crates");
-            new Position("world", 10.0D, 70.0D, 10.0D, 45.0F, 0.0F).write(carrier);
+                new Position("world", 10.0D, 70.0D, 10.0D, 45.0F, 0.0F).write(carrier);
             npc = DisplayObject.parse("crate_npc", carrier.saveToString());
         } catch (InvalidConfigurationException exception) {
             throw new IllegalStateException(exception);
@@ -158,10 +157,9 @@ class ApiTest {
         assertEquals("crate_npc", config.getString("attach.to"));
         assertEquals(2.25D, config.getDouble("attach.offset.y"));
         assertEquals(72.25D, config.getDouble("position.y"));
-        assertEquals("crates", config.getString("group"));
+        assertFalse(config.contains("group"));
 
-        changes.group("Other Group").skin("").reactions(List.of()).set("style.scale", null);
-        assertEquals("other-group", config.getString("group"));
+        changes.skin("").reactions(List.of()).set("style.scale", null);
         assertFalse(config.contains("skin"));
         assertFalse(config.contains("reactions"));
         assertFalse(config.contains("style.scale"));
@@ -192,7 +190,6 @@ class ApiTest {
         assertTrue(view.temporary());
         assertEquals("world", view.world());
         assertEquals(List.of("hi"), view.text());
-        assertEquals("lobby", view.group());
         assertEquals("", view.skin());
         assertEquals(2.0D, view.get("style.scale"));
         assertEquals(Map.of("scale", 2.0D), view.get("style"));

@@ -1,31 +1,16 @@
 package dev.luis.asyncDisplay.dialog;
 
-import dev.luis.asyncDisplay.editor.SpawnNpc;
 import dev.luis.asyncDisplay.object.Placement;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WaveThreeTest {
-
-    @Test
-    void hiddenHologramRowsTakeTheirSpacerWith() {
-        List<String> rows = List.of("<b>{title}</b>", "<white>", "<white>{line1}", "<white>", "{action}", "<white>",
-                "{hint}");
-        assertEquals(rows, SpawnNpc.rows(rows, Set.of()));
-        assertEquals(List.of("<b>{title}</b>", "<white>", "<white>{line1}", "<white>", "{action}"),
-                SpawnNpc.rows(rows, Set.of(SpawnNpc.HINT)));
-        assertEquals(List.of("<b>{title}</b>", "<white>", "<white>{line1}", "<white>", "{hint}"),
-                SpawnNpc.rows(rows, Set.of(SpawnNpc.ACTION)));
-        assertEquals(List.of("<b>{title}</b>", "<white>", "<white>{line1}"),
-                SpawnNpc.rows(rows, Set.of(SpawnNpc.ACTION, SpawnNpc.HINT)));
-    }
 
     @Test
     void newObjectsStopInFrontOfWalls() {

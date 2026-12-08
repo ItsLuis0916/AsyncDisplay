@@ -13,17 +13,12 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `messages.yml` | All messages | `/display reload` |
 | `gui/hologram.yml` | Dialog layout, labels, icons and tooltips | `/display reload` |
 | `gui/editor.yml` | Editor tool names and lore | `/display reload` |
-| `groups.yml` | Groups that are hidden or on a schedule, see [Show a group only at set times](editor.md#show-a-group-only-at-set-times) | Read again within a minute |
 | `seats.yml` | Stairs and slabs made sittable | `/display seat` or `/display reload` |
 | `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
-| `stats/` | Look and click [statistics](statistics.md), one file per day and `total.yml` | Written by the plugin |
 | `skins/` | Skin cache, rig parts in `skins/rig/` | |
-| `packs/` | Saved packs, one `.zip` each, see [Packs](packs.md) | Copy in and out freely |
 | `editor/` | Inventories of players in editor mode | Do not edit |
 | `trash/` | Deleted objects and templates, one folder per time | |
 | `history.yml` | Undo history and the earlier versions of objects, with the time of each change | |
-| `templates/npc/spawn-npc.yml` | Template of the spawn NPC dialog, see [Spawn NPC](editor.md#spawn-npc) | Edit freely; a copy you never changed is replaced by a newer version on start (old copy in `trash/`) |
-| `gui/symbols.yml` | Symbols offered by the spawn NPC dialog | `/display reload` |
 
 A broken object file is reported and left untouched. If a file was changed by hand while you edit the same object in
 game, it is reloaded and nothing is overwritten.

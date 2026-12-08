@@ -29,8 +29,6 @@ tools:
     name: "<#00B0FF><b>Edit"
     lore:
       - "<white>Right click: <gray>open the object"
-      - "<white>Sneak + right click: <gray>select or unselect"
-      - "<white>Sneak + left click: <gray>edit the selection"
   delete:
     name: "<#FF0000><b>Delete"
     lore:

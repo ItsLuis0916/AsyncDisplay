@@ -1,14 +1,6 @@
 package dev.luis.asyncDisplay.dialog;
 
-import dev.luis.asyncDisplay.stats.ObjectStats;
-import dev.luis.asyncDisplay.object.GroupSchedule;
-import dev.luis.asyncDisplay.object.GroupVisibility;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumSet;
 import org.bukkit.inventory.meta.SkullMeta;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.destroystokyo.paper.profile.PlayerProfile;
@@ -19,17 +11,12 @@ import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.life.Pages;
-import dev.luis.asyncDisplay.life.GlowColors;
-import dev.luis.asyncDisplay.editor.SpawnNpc;
 import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ObjectService;
-import dev.luis.asyncDisplay.editor.Packs;
-import dev.luis.asyncDisplay.editor.Selection;
-import dev.luis.asyncDisplay.editor.Together;
 import dev.luis.asyncDisplay.editor.Snap;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.LifeSettings;
@@ -41,7 +28,6 @@ import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.menu.MenuPlace;
 import dev.luis.asyncDisplay.menu.MenuSpec;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.util.Placeholders;
@@ -66,7 +52,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
 import dev.luis.asyncDisplay.npc.EmoteSupport;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
@@ -98,8 +83,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HexFormat;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -110,7 +93,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 
 public final class Dialogs implements Listener {
 
@@ -134,8 +116,6 @@ public final class Dialogs implements Listener {
     private static final String OWN = "c";
 
     private final JavaPlugin plugin;
-    private ObjectStats stats;
-    private GroupVisibility groups;
     private final Supplier<Settings> settings;
     private final Supplier<Messages> messages;
     private final Supplier<Messages> forms;
@@ -147,34 +127,19 @@ public final class Dialogs implements Listener {
 
     private final Map<UUID, ObjectList.View> views = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Integer>> pages = new ConcurrentHashMap<>();
-    private final Map<UUID, Set<String>> toggledGroups = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Page, ObjectList.View>> listViews = new ConcurrentHashMap<>();
     private static final String SEARCHED = "searched";
     private static final int REMEMBERED_LISTS = 16;
-    private final Set<UUID> selecting = ConcurrentHashMap.newKeySet();
     private final Set<UUID> finished = ConcurrentHashMap.newKeySet();
-    private final Selection selection;
-    private Packs packs;
     private final Map<UUID, Position> anchors = new ConcurrentHashMap<>();
     private final Map<UUID, Long> opened = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Object>> drafts = new ConcurrentHashMap<>();
     private final Map<UUID, LineSpec> lineSpecs = new ConcurrentHashMap<>();
-    private final Map<UUID, Map<String, String>> spawnDrafts = new ConcurrentHashMap<>();
-    private final Supplier<Messages> spawnTemplate;
-    private final Supplier<Messages> symbolLibrary;
     private final Supplier<SkinService> skins;
     private final Map<UUID, ItemStack> skinHeads = new ConcurrentHashMap<>();
     private final Map<UUID, EmotePick> emotePicks = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
     private static final String TEXTURES = "textures";
-    private static final List<String> SPAWN_TEXTS = List.of("name", "title", "own", "line1", "line2",
-            "command", "message", "skin");
-    private static final String SYMBOL_ID = "s";
-    private static final List<String> SPAWN_SWITCHES = List.of("showcommand", "showhint");
-    private static final List<String> SPAWN_OPTIONS = List.of("color", "mode", "emote");
-    private static final String COMMAND_MODE = "command";
-    private static final String MESSAGE_MODE = "message";
-    private static final String SPAWN_ENTITY = "player";
     private static final Object DRAFT = new Object();
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final String EMOTE_PREVIEW = "emote";
@@ -190,13 +155,9 @@ public final class Dialogs implements Listener {
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, EditorMode editor,
-                   Templates templates, Supplier<Messages> spawnTemplate, Supplier<Messages> symbolLibrary,
-                   Supplier<SkinService> skins, Selection selection) {
-        this.selection = selection;
+                   Templates templates, Supplier<SkinService> skins) {
         this.skins = skins;
         this.templates = templates;
-        this.spawnTemplate = spawnTemplate;
-        this.symbolLibrary = symbolLibrary;
         this.plugin = plugin;
         this.settings = settings;
         this.messages = messages;
@@ -207,28 +168,9 @@ public final class Dialogs implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    public void stats(ObjectStats stats) {
-        this.stats = stats;
-    }
-
-    public void groups(GroupVisibility groups) {
-        this.groups = groups;
-    }
-
-    public void groupVisible(Player player, String group) {
-        render(player, new Page(null, Page.GROUP_VISIBLE, group, false, 0, null));
-    }
-
     public void open(Player player, String object) {
         anchors.remove(player.getUniqueId());
         render(player, object == null ? Page.home() : objectPage(object));
-    }
-
-    public void spawn(Player player, String name) {
-        Map<String, String> draft = new HashMap<>();
-        if (name != null && !name.isBlank()) draft.put("name", name.trim().toLowerCase(Locale.ROOT));
-        spawnDrafts.put(player.getUniqueId(), draft);
-        render(player, Page.of(null, Page.SPAWN));
     }
 
     public void browse(Player player, ObjectType type) {
@@ -312,7 +254,6 @@ public final class Dialogs implements Listener {
     }
 
     private void render(Player player, Page page, Component status) {
-        if (!page.form().equals(Page.LIST) && !page.form().equals(Page.SEARCH)) selecting.remove(player.getUniqueId());
         switch (page.form()) {
             case Page.HOME -> showHome(player, page, status);
             case Page.SEARCH -> showSearch(player, page, status);
@@ -326,15 +267,8 @@ public final class Dialogs implements Listener {
             case Page.LINES -> showLines(player, page, status);
             case Page.VERSIONS -> showVersions(player, page, status);
             case Page.COPY -> showCopy(player, page, status);
-            case Page.SPAWN -> showSpawn(player, page, status);
             case Page.EMOTES -> showEmotes(player, page, status);
-            case Page.SELECTION -> showSelection(player, page, status);
-            case Page.SELECTION_EDIT -> showSelectionEdit(player, page, status);
-            case Page.SELECTION_DELETE -> confirmSelectionDelete(player, page, status);
             case Page.ATTACH_PICK -> showAttachPick(player, page, status);
-            case Page.GROUP_VISIBLE -> showGroupVisible(player, page, status);
-            case Page.PACKS -> showPacks(player, page, status);
-            case Page.STATS -> showStats(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -349,7 +283,6 @@ public final class Dialogs implements Listener {
 
         List<ActionButton> buttons = new ArrayList<>();
         for (String id : ObjectList.HOME) {
-            if (id.equals("packs") && packs == null || id.equals("stats") && stats == null) continue;
             buttons.add(switch (id) {
                 case "holograms" -> typed(player, page, width, ObjectType.HOLOGRAM, counts);
                 case "npcs" -> typed(player, page, width, ObjectType.NPC, counts);
@@ -365,8 +298,6 @@ public final class Dialogs implements Listener {
                 case "mode" -> button(player, label("mode"), tool,
                         tip("button.mode", "state", onOff(editor.active(player.getUniqueId()))),
                         response -> editor.toggle(player));
-                case "packs" -> open(player, page, tool, label("packs"), tip("button.packs"), Page.PACKS);
-                case "stats" -> open(player, page, tool, label("stats"), tip("button.stats"), Page.STATS);
                 default -> open(player, page, tool, label("editor"), tip("button.editor", "grid", grid(player)),
                         Page.EDITOR);
             });
@@ -379,59 +310,6 @@ public final class Dialogs implements Listener {
                 "count", String.valueOf(scoped.size())), settings.get().dialogWidth()));
         send(player, page, messages.get().text("dialog.home.title"), body, List.of(), buttons,
                 columns("dialog.browse.columns"));
-    }
-
-    private void showPacks(Player player, Page page, Component status) {
-        int width = width("dialog.browse.button-width", 200);
-        List<String> files = packs.files();
-        List<ActionButton> buttons = new ArrayList<>();
-        for (String file : files) {
-            buttons.add(button(player, iconed("button.packs", messages.get().text("dialog.packs.entry", "file", file)),
-                    width, tip("button.packimport", "file", file), view -> packs.importPack(player, file, false,
-                            result -> player.getScheduler().run(plugin, task -> {
-                                if (result == ObjectStore.Result.OK) player.closeDialog();
-                                else render(player, page, messages.get().text("dialog.packs.failed", "file", file));
-                            }, null))));
-        }
-        List<DialogBody> body = new ArrayList<>();
-        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
-        body.add(DialogBody.plainMessage(messages.get().text(files.isEmpty() ? "dialog.packs.empty" : "dialog.packs.intro",
-                "count", String.valueOf(files.size()),
-                "folder", plugin.getConfig().getString("packs.folder", "packs")), settings.get().dialogWidth()));
-        send(player, page, iconed("button.packs", messages.get().text("dialog.packs.title")), body, List.of(), buttons,
-                columns("dialog.browse.columns"));
-    }
-
-    private void showStats(Player player, Page page, Component status) {
-        int width = settings.get().dialogWidth();
-        List<ActionButton> buttons = new ArrayList<>();
-        String intro = "dialog.ranking.disabled";
-        if (stats.enabled()) {
-            ObjectStore store = service.store();
-            List<String> roots = store.all().stream()
-                    .filter(object -> ObjectStats.root(object, store::get).equals(object.name()))
-                    .map(DisplayObject::name).toList();
-            List<ObjectStats.Ranked> top = stats.top(roots, stats.settings().top());
-            intro = top.isEmpty() ? "dialog.ranking.empty" : "dialog.ranking.intro";
-            for (int i = 0; i < top.size(); i++) {
-                ObjectStats.Ranked entry = top.get(i);
-                ObjectStats.Numbers week = entry.summary().week();
-                ObjectStats.Numbers total = entry.summary().total();
-                String name = entry.name();
-                buttons.add(button(player, messages.get().text("dialog.ranking.entry", "place", String.valueOf(i + 1),
-                                "name", name, "looks", String.valueOf(week.looks()),
-                                "clicks", String.valueOf(week.clicks())), width,
-                        tip("ranking", "name", name, "players", String.valueOf(week.players()),
-                                "total-looks", String.valueOf(total.looks()),
-                                "total-clicks", String.valueOf(total.clicks())),
-                        view -> render(player, Page.push(page, objectPage(name)))));
-            }
-        }
-        List<DialogBody> body = new ArrayList<>();
-        if (status != null) body.add(DialogBody.plainMessage(status, width));
-        body.add(DialogBody.plainMessage(messages.get().text(intro), width));
-        send(player, page, iconed("button.stats", messages.get().text("dialog.ranking.title")), body, List.of(),
-                buttons, 1);
     }
 
     private ActionButton typed(Player player, Page page, int width, ObjectType type, Map<ObjectType, Integer> counts) {
@@ -616,10 +494,7 @@ public final class Dialogs implements Listener {
         List<DisplayObject> scoped = ObjectList.scoped(all, view, viewer, radius);
         List<DisplayObject> arranged = ObjectList.arrange(scoped, view, viewer,
                 name -> changed.getOrDefault(name, 0L));
-        Set<String> favorites = Favorites.of(player);
-        Set<String> toggled = toggledGroups.computeIfAbsent(player.getUniqueId(), id -> ConcurrentHashMap.newKeySet());
-        List<ObjectList.Row> rows = ObjectList.rows(arranged, favorites, toggled, !view.search().isEmpty());
-        ObjectList.Slice<ObjectList.Row> slice = ObjectList.slice(rows, view.page(),
+        ObjectList.Slice<DisplayObject> slice = ObjectList.slice(arranged, view.page(),
                 config.getInt("dialog.browse.per-page", 12));
         remember(player, page, view.page(slice.page()));
         views.put(player.getUniqueId(), view.page(slice.page()));
@@ -654,47 +529,9 @@ public final class Dialogs implements Listener {
                 render(player, page);
             }));
         }
-        boolean choosing = selecting.contains(player.getUniqueId());
-        if (view.type() == ObjectType.NPC && !choosing) {
-            buttons.add(button(player, label("newnpc"), width, tip("button.newnpc"), response -> {
-                spawnDrafts.put(player.getUniqueId(), new HashMap<>());
-                render(player, Page.push(page, Page.of(null, Page.SPAWN)));
-            }));
-        }
-        if (!arranged.isEmpty()) buttons.add(selectControl(player, page, width));
-        int columns = columns("dialog.browse.columns");
-        if (choosing && !arranged.isEmpty() && rows.stream().noneMatch(ObjectList.Row::header)) {
-            buttons.add(selectAll(player, page, arranged, width));
-        }
-        Map<String, Integer> totals = totals(player);
-        for (ObjectList.Row row : slice.entries()) {
-            if (row.header()) {
-                while (buttons.size() % columns != 0) buttons.add(spacer(player, page, width));
-                buttons.add(groupHeader(player, page, row, width, totals.getOrDefault(row.group(), row.count())));
-                if (choosing) buttons.add(selectGroup(player, page, row, width));
-                boolean named = !row.group().isEmpty() && !row.group().equals(ObjectList.FAVORITES);
-                if (!choosing && named && groups != null) {
-                    buttons.add(button(player, label("groupvisible"), width, tip("button.groupvisible"),
-                            response -> render(player, Page.push(page,
-                                    new Page(null, Page.GROUP_VISIBLE, row.group(), false, 0, null)))));
-                }
-                boolean export = !choosing && row.open() && packs != null && named;
-                if (export) {
-                    List<String> members = service.store().all().stream()
-                            .filter(object -> Groups.of(object.config()).equals(row.group()))
-                            .map(DisplayObject::name).toList();
-                    buttons.add(exportPack(player, page, width, "exportgroup", members, row.group(),
-                            "group", row.group(), "count", String.valueOf(members.size())));
-                }
-                while (buttons.size() % columns != 0) buttons.add(spacer(player, page, width));
-                continue;
-            }
-            DisplayObject object = row.object();
+        for (DisplayObject object : slice.entries()) {
             String name = object.name();
             String shown = ObjectList.shorten(name, nameLength);
-            if (favorites.contains(name)) {
-                shown = Messages.fill(messages.get().raw("dialog.browse.favorite"), "name", shown);
-            }
             double distance = ObjectList.distance(object, viewer);
             Component label = Double.isFinite(distance)
                     ? messages.get().text("dialog.browse.entry", "name", shown,
@@ -707,20 +544,7 @@ public final class Dialogs implements Listener {
             values.put("type", typeName(object));
             values.put("world", at.world());
             values.put("position", coordinates(at));
-            String group = Groups.of(object.config());
-            values.put("group", group.isEmpty() ? messages.get().raw("dialog.group.none") : group);
             if (Double.isFinite(distance)) values.put("distance", String.valueOf(Math.round(distance)));
-            if (choosing) {
-                boolean chosen = selection.contains(player.getUniqueId(), name);
-                Component box = messages.get().text(chosen ? "dialog.selection.checked" : "dialog.selection.unchecked")
-                        .append(label);
-                buttons.add(button(player, box, width, tip(chosen ? "selection.unselect" : "selection.select", values),
-                        response -> {
-                            selection.toggle(player.getUniqueId(), name);
-                            render(player, page);
-                        }));
-                continue;
-            }
             buttons.add(button(player, iconed("type." + kind(object), label), width, tip("object", values),
                     response -> render(player, Page.push(page, objectPage(name)))));
         }
@@ -733,145 +557,6 @@ public final class Dialogs implements Listener {
                 settings.get().dialogWidth()));
         send(player, page, messages.get().text("dialog.home.title"), body, List.of(), buttons,
                 columns("dialog.browse.columns"));
-    }
-
-    private Component groupSaved(Page page, List<Field> fields, Component saved) {
-        DisplayObject object = service.store().get(page.object());
-        if (object == null || fields.stream().noneMatch(field -> field.initial() instanceof GroupChoice)) return saved;
-        String group = Groups.of(object.config());
-        return messages.get().text("dialog.status.saved-group", "group",
-                StateLine.escape(group.isEmpty() ? messages.get().raw("dialog.group.none") : group));
-    }
-
-    private Map<String, Integer> totals(Player player) {
-        Map<String, Integer> totals = new HashMap<>();
-        for (DisplayObject object : service.store().all()) totals.merge(Groups.of(object.config()), 1, Integer::sum);
-        Set<String> favorites = Favorites.of(player);
-        totals.put(ObjectList.FAVORITES, (int) favorites.stream().filter(name -> service.store().get(name) != null)
-                .count());
-        return totals;
-    }
-
-    private ActionButton spacer(Player player, Page page, int width) {
-        return button(player, Component.empty(), width, null, response -> render(player, page));
-    }
-
-    private ActionButton selectAll(Player player, Page page, List<DisplayObject> arranged, int width) {
-        List<String> names = arranged.stream().map(DisplayObject::name).toList();
-        boolean all = names.stream().allMatch(name -> selection.contains(player.getUniqueId(), name));
-        long chosen = names.stream().filter(name -> selection.contains(player.getUniqueId(), name)).count();
-        Component label = messages.get().text(all ? "dialog.selection.results-all" : "dialog.selection.results-some",
-                "count", String.valueOf(names.size()), "chosen", String.valueOf(chosen));
-        return button(player, label, width, tip(all ? "selection.unselectresults" : "selection.selectresults",
-                "count", String.valueOf(names.size())), response -> {
-            if (all) selection.remove(player.getUniqueId(), names);
-            else selection.add(player.getUniqueId(), names);
-            render(player, page);
-        });
-    }
-
-    private ActionButton groupHeader(Player player, Page page, ObjectList.Row row, int width, int total) {
-        String group = row.group();
-        String id = group.equals(ObjectList.FAVORITES) ? "favorites" : group.isEmpty() ? "none" : "named";
-        String count = String.valueOf(row.count());
-        String text = (row.open() ? "dialog.group.open" : "dialog.group.closed") + (total > row.count() ? "-part" : "");
-        Component label = messages.get().text(text, "group", groupLabel(group), "count", count,
-                "total", String.valueOf(total));
-        Component tooltip = tip("group." + (row.open() ? "open" : "closed"), "group", groupLabel(group),
-                "count", count);
-        return button(player, iconed("group." + id, label), width, tooltip, response -> {
-            Set<String> toggled = toggledGroups.computeIfAbsent(player.getUniqueId(),
-                    key -> ConcurrentHashMap.newKeySet());
-            if (!toggled.add(group)) toggled.remove(group);
-            render(player, page);
-        });
-    }
-
-    private String groupLabel(String group) {
-        if (group.equals(ObjectList.FAVORITES)) return messages.get().raw("dialog.group.favorites");
-        if (group.isEmpty()) return messages.get().raw("dialog.group.none");
-        String name = StateLine.escape(group);
-        if (groups == null || groups.rule(group).plain()) return name;
-        return Messages.fill(messages.get().raw(groups.hidden(group) ? "dialog.group.hidden" : "dialog.group.timed"),
-                "group", name);
-    }
-
-    private void showGroupVisible(Player player, Page page, Component status) {
-        String group = page.path();
-        GroupVisibility.Rule rule = groups.rule(group);
-        GroupSchedule schedule = rule.schedule();
-        int width = settings.get().dialogWidth();
-        long count = service.store().all().stream().filter(object -> Groups.of(object.config()).equals(group)).count();
-        List<DialogInput> inputs = new ArrayList<>();
-        inputs.add(DialogInput.bool("visible", messages.get().text("dialog.groupvisible.visible"))
-                .initial(rule.visible()).build());
-        inputs.add(DialogInput.text("dates", messages.get().text("dialog.groupvisible.dates")).width(width)
-                .initial(schedule.datesText()).build());
-        inputs.add(DialogInput.bool("yearly", messages.get().text("dialog.groupvisible.yearly"))
-                .initial(schedule.from() == null || schedule.yearly()).build());
-        for (DayOfWeek day : DayOfWeek.values()) {
-            inputs.add(DialogInput.bool(dayKey(day), messages.get().text("dialog.groupvisible.day",
-                            "day", messages.get().raw("dialog.weekdays." + dayKey(day))))
-                    .initial(schedule.days().isEmpty() || schedule.days().contains(day)).build());
-        }
-        inputs.add(DialogInput.text("time", messages.get().text("dialog.groupvisible.time")).width(width)
-                .initial(schedule.timesText()).build());
-
-        List<ActionButton> buttons = List.of(button(player, label("save"),
-                tip("button.groupvisible-save", "group", group), view -> {
-            String dates = text(view, "dates").trim();
-            String time = text(view, "time").trim();
-            LocalDate[] range = dates.isEmpty() ? null : GroupSchedule.parseDates(dates, LocalDate.now().getYear());
-            LocalTime[] hours = time.isEmpty() ? null : GroupSchedule.parseTimes(time);
-            if (!dates.isEmpty() && range == null) {
-                render(player, page, messages.get().text("dialog.groupvisible.bad-dates",
-                        "value", StateLine.escape(dates)));
-                return;
-            }
-            if (!time.isEmpty() && hours == null) {
-                render(player, page, messages.get().text("dialog.groupvisible.bad-time",
-                        "value", StateLine.escape(time)));
-                return;
-            }
-            Set<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
-            for (DayOfWeek day : DayOfWeek.values()) {
-                if (Boolean.TRUE.equals(view.getBoolean(dayKey(day)))) days.add(day);
-            }
-            if (days.size() == DayOfWeek.values().length) days.clear();
-            Boolean visible = view.getBoolean("visible");
-            Boolean yearly = view.getBoolean("yearly");
-            boolean every = !Boolean.FALSE.equals(yearly) && !GroupSchedule.hasYear(dates);
-            GroupSchedule next = GroupSchedule.NONE.dates(range, every).days(days).times(hours);
-            groups.set(group, new GroupVisibility.Rule(!Boolean.FALSE.equals(visible), next));
-            Bukkit.getAsyncScheduler().runNow(plugin, task -> groups.save());
-            render(player, page, messages.get().text("dialog.groupvisible.saved",
-                    "state", StateLine.escape(visibilityState(group))));
-        }));
-
-        LocalDateTime now = LocalDateTime.now();
-        List<DialogBody> body = new ArrayList<>();
-        if (status != null) body.add(DialogBody.plainMessage(status, width));
-        body.add(DialogBody.plainMessage(joined(List.of(
-                messages.get().text("dialog.groupvisible.now", "state", StateLine.escape(visibilityState(group)),
-                        "count", String.valueOf(count)),
-                messages.get().text("dialog.groupvisible.clock",
-                        "day", messages.get().raw("dialog.weekdays." + dayKey(now.getDayOfWeek())),
-                        "date", now.format(DateTimeFormatter.ofPattern("dd.MM.", Locale.ROOT)),
-                        "time", now.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))),
-                messages.get().text("dialog.groupvisible.hint"))), width));
-        send(player, page, iconed("form.group", messages.get().text("dialog.groupvisible.title", "group", group)),
-                body, inputs, buttons);
-    }
-
-    private String visibilityState(String group) {
-        GroupVisibility.Rule rule = groups.rule(group);
-        String key = !rule.visible() ? "off" : rule.schedule().empty() ? "shown"
-                : groups.hidden(group) ? "timed-hidden" : "timed-shown";
-        return messages.get().raw("dialog.groupvisible.states." + key);
-    }
-
-    private static String dayKey(DayOfWeek day) {
-        return day.name().toLowerCase(Locale.ROOT);
     }
 
     private ObjectList.View view(Player player) {
@@ -892,16 +577,12 @@ public final class Dialogs implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         views.remove(event.getPlayer().getUniqueId());
         pages.remove(event.getPlayer().getUniqueId());
-        toggledGroups.remove(event.getPlayer().getUniqueId());
         listViews.remove(event.getPlayer().getUniqueId());
-        selecting.remove(event.getPlayer().getUniqueId());
         finished.remove(event.getPlayer().getUniqueId());
-        selection.clear(event.getPlayer().getUniqueId());
         anchors.remove(event.getPlayer().getUniqueId());
         opened.remove(event.getPlayer().getUniqueId());
         drafts.remove(event.getPlayer().getUniqueId());
         lineSpecs.remove(event.getPlayer().getUniqueId());
-        spawnDrafts.remove(event.getPlayer().getUniqueId());
         emotePicks.remove(event.getPlayer().getUniqueId());
         skinHeads.remove(event.getPlayer().getUniqueId());
     }
@@ -936,13 +617,6 @@ public final class Dialogs implements Listener {
             if (content.equals(NPC)) service.createNpc(replies.sender(), name, null, at, then);
             else if (content.equals(MENU)) service.createMenu(replies.sender(), name, at, then);
             else service.create(replies.sender(), name, content, at, then);
-        }));
-        buttons.add(button(player, label("spawn"), tip("button.spawn"), view -> {
-            Map<String, String> draft = new HashMap<>();
-            String typed = text(view, "name").trim().toLowerCase(Locale.ROOT);
-            if (!typed.isEmpty()) draft.put("name", typed);
-            spawnDrafts.put(player.getUniqueId(), draft);
-            render(player, Page.push(page, Page.of(null, Page.SPAWN)));
         }));
         if (page.parent() == null) buttons.add(objectsButton(player, page));
         send(player, page, messages.get().text("dialog.create-title"), intro(status, "create"), inputs, buttons);
@@ -1160,7 +834,7 @@ public final class Dialogs implements Listener {
             buttons.add(button(player, label("save"), tip("button.save", "count", String.valueOf(fields.size())),
                     view -> edit(player, page, fields, view, null, saved -> {
                         if (saved != null) finished.add(player.getUniqueId());
-                        show(player, page, saved != null ? groupSaved(page, fields, saved)
+                        show(player, page, saved != null ? saved
                                 : messages.get().text("dialog.status.unchanged"));
                     })));
         }
@@ -1314,13 +988,6 @@ public final class Dialogs implements Listener {
                 case "countdown-token" -> Countdowns.token(object.name(), YamlPaths.last(page.path()));
                 default -> YamlPaths.get(config, YamlPaths.join(page.path(), key));
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
-        }
-        if (stats != null && stats.enabled() && page.form().equals(rootForm(object))) {
-            ObjectStats.Summary summary = stats.summary(ObjectStats.root(object, service.store()::get));
-            lines.add(messages.get().text("dialog.stats", "looks", String.valueOf(summary.week().looks()),
-                    "clicks", String.valueOf(summary.week().clicks()),
-                    "players", String.valueOf(summary.week().players()),
-                    "total", String.valueOf(summary.total().looks())));
         }
 
         lines.addAll(scopeLines(object, page, form));
@@ -1497,7 +1164,6 @@ public final class Dialogs implements Listener {
                 fields.add(new Field(id, path, page.path(), type, initial));
             }
             case "choice" -> choice(spec, id, path, page.path(), label, current, fields, inputs);
-            case "group" -> group(id, path, page.path(), label, Groups.clean(stringify(current)), fields, inputs);
             default -> {
                 String format = String.valueOf(spec.get("format"));
                 String value = switch (format) {
@@ -1565,20 +1231,15 @@ public final class Dialogs implements Listener {
                        List<Field> fields, List<DialogInput> inputs, String set) {
         List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets" + set);
         List<String> values = presets.stream().map(preset -> String.valueOf(preset.get("value"))).toList();
-        boolean mixed = current.equals(GroupChoice.MIXED);
-        ColorChoice choice = mixed ? new ColorChoice(GroupChoice.MIXED, "") : ColorChoice.of(current, values);
+        ColorChoice choice = ColorChoice.of(current, values);
         List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
-        if (mixed) {
-            entries.add(SingleOptionDialogInput.OptionEntry.create(GroupChoice.MIXED,
-                    TextFormat.parse(forms.get().raw("selection.different")), true));
-        }
         for (Map<?, ?> preset : presets) {
             String value = String.valueOf(preset.get("value"));
             entries.add(SingleOptionDialogInput.OptionEntry.create(value,
                     TextFormat.parse(swatch(value) + preset.get("label")), value.equals(choice.choice())));
         }
         int width = settings.get().dialogWidth();
-        String shown = mixed ? "" : swatch(current);
+        String shown = swatch(current);
         inputs.add(DialogInput.singleOption(id, shown.isEmpty() ? label : label.append(TextFormat.parse(" " + shown)),
                         entries)
                 .width(width).build());
@@ -1586,33 +1247,6 @@ public final class Dialogs implements Listener {
         inputs.add(DialogInput.text(id + OWN, forms.get().text(own))
                 .width(width).maxLength(settings.get().dialogTextLength()).initial(choice.own()).build());
         fields.add(new Field(id, path, base, "color", choice));
-    }
-
-    private void group(String id, String path, String base, Component label, String current,
-                       List<Field> fields, List<DialogInput> inputs) {
-        boolean mixed = current.equals(GroupChoice.MIXED);
-        GroupChoice choice = mixed ? new GroupChoice(GroupChoice.MIXED) : GroupChoice.of(current);
-        Map<String, Integer> counts = new TreeMap<>();
-        for (DisplayObject object : service.store().all()) {
-            String group = Groups.of(object.config());
-            if (!group.isEmpty()) counts.merge(group, 1, Integer::sum);
-        }
-        if (!current.isEmpty() && !mixed) counts.putIfAbsent(current, 0);
-        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
-        if (mixed) {
-            entries.add(SingleOptionDialogInput.OptionEntry.create(GroupChoice.MIXED,
-                    TextFormat.parse(forms.get().raw("selection.different")), true));
-        }
-        entries.add(SingleOptionDialogInput.OptionEntry.create(GroupChoice.NONE,
-                TextFormat.parse(forms.get().raw("groups.none")), choice.choice().equals(GroupChoice.NONE)));
-        counts.forEach((group, count) -> entries.add(SingleOptionDialogInput.OptionEntry.create(group,
-                TextFormat.parse(Messages.fill(forms.get().raw("groups.entry"), "group", group,
-                        "count", String.valueOf(count))), group.equals(choice.choice()))));
-        int width = settings.get().dialogWidth();
-        inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
-        inputs.add(DialogInput.text(id + OWN, forms.get().text("groups.new"))
-                .width(width).maxLength(Groups.MAX).initial("").build());
-        fields.add(new Field(id, path, base, "group", choice));
     }
 
     private String swatch(String value) {
@@ -1788,12 +1422,6 @@ public final class Dialogs implements Listener {
         return switch (action) {
             case "grab" -> save(player, page, label, tooltip, fields, saved -> editor.grab(player, name));
             case "emotenear" -> save(player, page, label, tooltip, fields, saved -> emoteNear(player, page));
-            case "groupvisible" -> save(player, page, label, tooltip, fields, saved -> {
-                DisplayObject found = service.store().get(name);
-                String group = found == null ? "" : Groups.of(found.config());
-                if (group.isEmpty()) render(player, page, messages.get().text("dialog.groupvisible.no-group"));
-                else render(player, Page.push(page, new Page(null, Page.GROUP_VISIBLE, group, false, 0, null)));
-            });
             case "movehere" -> button(player, label, tooltip, view -> {
                 DisplayObject found = service.store().get(name);
                 if (found == null) {
@@ -1848,271 +1476,11 @@ public final class Dialogs implements Listener {
                     Page.push(page, Page.of(name, Page.VERSIONS))));
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
-            case "favorite" -> favoriteButton(player, page, name);
             case "showcountdown" -> save(player, page, label, tooltip, fields, saved -> change(player, page,
                     config -> showCountdown(config, Countdowns.token(name, YamlPaths.last(page.path()))),
                     (result, status) -> show(player, page, status)));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
-    }
-
-    public Selection selection() {
-        return selection;
-    }
-
-    public void packs(Packs packs) {
-        this.packs = packs;
-    }
-
-    private ActionButton exportPack(Player player, Page page, int width, String id, List<String> names, String file,
-                                    String... values) {
-        return button(player, label(id), width, tip("button." + id, values),
-                view -> run(player, (sender, done) -> packs.export(sender, names, file,
-                        player.getLocation().getYaw(), done), (result, status) -> render(player, page, status)));
-    }
-
-    public void select(Player player, String name) {
-        boolean on = selection.toggle(player.getUniqueId(), name);
-        int count = selected(player).size();
-        player.sendActionBar(messages.get().text(on ? "dialog.selection.added" : "dialog.selection.removed",
-                "name", name, "count", String.valueOf(count)));
-        messages.get().send(player, on ? "selection.picked" : "selection.unpicked",
-                "name", name, "count", String.valueOf(count));
-    }
-
-    public void selection(Player player) {
-        anchors.remove(player.getUniqueId());
-        render(player, Page.of(null, Page.SELECTION));
-    }
-
-    public int selectedCount(Player player) {
-        return selected(player).size();
-    }
-
-    private List<DisplayObject> selected(Player player) {
-        return selection.of(player.getUniqueId(), name -> service.store().get(name) != null).stream()
-                .map(service.store()::get).filter(java.util.Objects::nonNull).toList();
-    }
-
-    private ActionButton selectControl(Player player, Page page, int width) {
-        int count = selected(player).size();
-        if (!selecting.contains(player.getUniqueId()) && count == 0) {
-            return button(player, label("select"), width, tip("button.select", "count", String.valueOf(count)),
-                    response -> {
-                        selecting.add(player.getUniqueId());
-                        render(player, page);
-                    });
-        }
-        return button(player, iconed("button.selection", messages.get().text("dialog.button.selection",
-                        "count", String.valueOf(count))), width,
-                tip("button.selection", "count", String.valueOf(count)), response -> {
-                    selecting.remove(player.getUniqueId());
-                    render(player, Page.push(page, Page.of(null, Page.SELECTION)));
-                });
-    }
-
-    private ActionButton selectGroup(Player player, Page page, ObjectList.Row row, int width) {
-        List<String> names = row.members().stream().map(DisplayObject::name).toList();
-        boolean all = names.stream().allMatch(name -> selection.contains(player.getUniqueId(), name));
-        long chosen = names.stream().filter(name -> selection.contains(player.getUniqueId(), name)).count();
-        Component label = messages.get().text(all ? "dialog.selection.group-all" : "dialog.selection.group-some",
-                "group", groupLabel(row.group()), "count", String.valueOf(names.size()),
-                "chosen", String.valueOf(chosen));
-        return button(player, label, width, tip(all ? "selection.unselectgroup" : "selection.selectgroup",
-                "group", groupLabel(row.group()), "count", String.valueOf(names.size())), response -> {
-            if (all) selection.remove(player.getUniqueId(), names);
-            else selection.add(player.getUniqueId(), names);
-            render(player, page);
-        });
-    }
-
-    private void showSelection(Player player, Page page, Component status) {
-        List<DisplayObject> objects = selected(player);
-        int width = width("dialog.browse.button-width", 200);
-        List<ActionButton> buttons = new ArrayList<>();
-        String count = String.valueOf(objects.size());
-        if (!objects.isEmpty()) {
-            buttons.add(button(player, label("together"), width, tip("button.together", "count", count),
-                    view -> render(player, Page.push(page, Page.of(null, Page.SELECTION_EDIT)))));
-        }
-        buttons.add(button(player, label("selectmore"), width, tip("button.selectmore", "count", count), view -> {
-            selecting.add(player.getUniqueId());
-            browse(player, page, null, false, "");
-        }));
-        if (!objects.isEmpty() && packs != null) {
-            Set<String> groups = objects.stream().map(object -> Groups.of(object.config()))
-                    .collect(java.util.stream.Collectors.toSet());
-            String file = groups.size() == 1 && !groups.iterator().next().isEmpty()
-                    ? groups.iterator().next() : "selection";
-            buttons.add(exportPack(player, page, width, "exportpack", objects.stream().map(DisplayObject::name)
-                    .toList(), file, "count", count, "file", file));
-        }
-        if (!objects.isEmpty()) {
-            buttons.add(button(player, label("deleteall"), width, tip("button.deleteall", "count", count),
-                    view -> render(player, Page.push(page, Page.of(null, Page.SELECTION_DELETE)))));
-            buttons.add(button(player, label("clearselection"), width, tip("button.clearselection", "count", count),
-                    view -> {
-                        selection.clear(player.getUniqueId());
-                        render(player, page, messages.get().text("dialog.selection.cleared"));
-                    }));
-        }
-        List<DialogBody> body = intro(status, objects.isEmpty() ? "selection-empty" : "selection",
-                "count", count, "names", names(objects));
-        send(player, page, iconed("button.selection", messages.get().text("dialog.selection.title", "count", count)),
-                body, List.of(), buttons, columns("dialog.browse.columns"));
-    }
-
-    private String names(List<DisplayObject> objects) {
-        int limit = Math.max(1, plugin.getConfig().getInt("dialog.selection.names", 12));
-        List<String> names = objects.stream().map(DisplayObject::name).toList();
-        String shown = String.join(", ", names.subList(0, Math.min(limit, names.size())));
-        return names.size() > limit ? Messages.fill(messages.get().raw("dialog.selection.more"), "names", shown,
-                "count", String.valueOf(names.size() - limit)) : shown;
-    }
-
-    private void showSelectionEdit(Player player, Page page, Component status) {
-        List<DisplayObject> objects = selected(player);
-        ConfigurationSection form = forms.get().yaml().getConfigurationSection("selection");
-        if (objects.isEmpty() || form == null) {
-            render(player, page.parent() == null ? Page.of(null, Page.SELECTION) : page.parent(), status);
-            return;
-        }
-        List<Field> fields = new ArrayList<>();
-        List<DialogInput> inputs = new ArrayList<>();
-        Map<String, Map<?, ?>> specs = new HashMap<>();
-        for (Map<?, ?> spec : form.getMapList("fields")) {
-            if (!Together.fits(spec, objects)) continue;
-            String key = String.valueOf(spec.get("key"));
-            String type = String.valueOf(spec.get("type"));
-            String id = "f" + fields.size();
-            List<YamlConfiguration> configs = objects.stream().filter(object -> Together.applies(spec, object))
-                    .map(DisplayObject::config).toList();
-            Together.Common common = Together.common(configs, key, spec.get("default"));
-            String some = configs.size() < objects.size() ? Messages.fill(forms.get().raw("selection.some"),
-                    "count", String.valueOf(configs.size())) : "";
-            Component label = TextFormat.parse(spec.get("label") + some
-                    + (common.mixed() ? forms.get().raw("selection.mixed") : ""));
-            int before = fields.size();
-            switch (type) {
-                case "group" -> group(id, Groups.KEY, "", label,
-                        common.mixed() ? GroupChoice.MIXED : Groups.clean(stringify(common.value())), fields, inputs);
-                case "color" -> color(id, id, "", label,
-                        common.mixed() ? GroupChoice.MIXED : stringify(common.value()), fields,
-                        inputs, spec.get("presets") instanceof String set ? "-" + set : "");
-                case "bool" -> choices(id, label, common, List.of("true", "false"),
-                        value -> onOff(Boolean.parseBoolean(value)), fields, inputs);
-                case "option" -> choices(id, label, common, spec.get("options") instanceof List<?> list
-                                ? list.stream().map(Dialogs::option).toList() : List.of(),
-                        value -> labels().option(key, value), fields, inputs);
-                default -> {
-                    if (spec.get("range") instanceof List<?> range && range.size() == 3) {
-                        slider(spec, range, id, id, "", type, label, common.value(), fields, inputs);
-                    }
-                }
-            }
-            if (fields.size() > before) specs.put(id, spec);
-        }
-        ConfigurationSection move = form.getConfigurationSection("move");
-        double reach = move == null ? 10.0D : move.getDouble("range", 10.0D);
-        float step = move == null ? 0.5F : (float) move.getDouble("step", 0.5D);
-        for (String axis : List.of("x", "y", "z")) {
-            inputs.add(DialogInput.numberRange("m" + axis, forms.get().text("selection.move-" + axis),
-                            (float) -reach, (float) reach).step(step).initial(0.0F)
-                    .labelFormat(forms.get().raw("selection.move-format")).width(settings.get().dialogWidth())
-                    .build());
-        }
-        Set<String> names = objects.stream().map(DisplayObject::name).collect(java.util.stream.Collectors.toSet());
-        ActionButton save = button(player, label("save"), tip("button.savetogether", "count",
-                String.valueOf(objects.size())), view -> {
-            YamlConfiguration scratch = new YamlConfiguration();
-            Map<String, Object> values = new LinkedHashMap<>();
-            Map<String, String> keys = new HashMap<>();
-            for (Field field : fields) {
-                Consumer<YamlConfiguration> change = changed(field, view);
-                if (change == null) continue;
-                change.accept(scratch);
-                Map<?, ?> spec = specs.get(field.id());
-                Object value = scratch.get(field.path());
-                if ("bool".equals(spec.get("type")) && value instanceof String text) value = Boolean.parseBoolean(text);
-                values.put(String.valueOf(spec.get("key")), value);
-                keys.put(String.valueOf(spec.get("key")), field.id());
-            }
-            double[] shift = Together.relative(player.getYaw(), offset(view, "mx"), offset(view, "my"),
-                    offset(view, "mz"));
-            double x = shift[0];
-            double y = shift[1];
-            double z = shift[2];
-            if (values.isEmpty() && x == 0.0D && y == 0.0D && z == 0.0D) {
-                showSelectionEdit(player, page, messages.get().text("dialog.status.unchanged"));
-                return;
-            }
-            boolean moving = x != 0.0D || y != 0.0D || z != 0.0D;
-            List<DisplayObject> attached = moving ? objects.stream()
-                    .filter(object -> Together.attached(object.config())).toList() : List.of();
-            List<String> riding = attached.stream().filter(object -> names.contains(
-                    object.config().getString("attach.to", ""))).map(DisplayObject::name).toList();
-            List<String> stuck = attached.stream().map(DisplayObject::name)
-                    .filter(name -> !riding.contains(name)).toList();
-            run(player, (sender, then) -> {
-                if (!stuck.isEmpty()) {
-                    messages.get().send(sender, "selection.attached-stay", "names", String.join(", ", stuck));
-                }
-                service.editAll(sender, names, (object, config) -> {
-                    values.forEach((key, value) -> {
-                        if (Together.applies(specs.get(keys.get(key)), object)) Together.apply(config, key, value);
-                    });
-                    Together.shift(config, x, y, z);
-                }, riding, then);
-            }, (result, outcome) -> showSelectionEdit(player, page, outcome));
-        });
-        List<DialogBody> body = intro(status, "selectionedit", "count", String.valueOf(objects.size()),
-                "names", names(objects));
-        send(player, page, iconed("button.together", messages.get().text("dialog.selection.edit-title",
-                "count", String.valueOf(objects.size()))), body, inputs, List.of(save));
-    }
-
-    private static double offset(DialogResponseView view, String id) {
-        Float value = view.getFloat(id);
-        return value == null ? 0.0D : Math.round(value * 1000.0D) / 1000.0D;
-    }
-
-    private void choices(String id, Component label, Together.Common common, List<String> values,
-                         UnaryOperator<String> namer, List<Field> fields, List<DialogInput> inputs) {
-        if (values.isEmpty()) return;
-        String stored = String.valueOf(common.value());
-        String current = common.mixed() ? GroupChoice.MIXED : values.stream()
-                .filter(value -> value.equalsIgnoreCase(stored) || value.equalsIgnoreCase(option(common.value())))
-                .findFirst().orElse(values.get(0));
-        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
-        if (common.mixed()) {
-            entries.add(SingleOptionDialogInput.OptionEntry.create(GroupChoice.MIXED,
-                    TextFormat.parse(forms.get().raw("selection.different")), true));
-        }
-        for (String value : values) {
-            entries.add(SingleOptionDialogInput.OptionEntry.create(value,
-                    Component.text(namer.apply(value)), value.equals(current)));
-        }
-        inputs.add(DialogInput.singleOption(id, label, entries).width(settings.get().dialogWidth()).build());
-        fields.add(new Field(id, id, "", "option", current));
-    }
-
-    private void confirmSelectionDelete(Player player, Page page, Component status) {
-        List<DisplayObject> objects = selected(player);
-        if (objects.isEmpty()) {
-            render(player, page.parent() == null ? Page.of(null, Page.SELECTION) : page.parent(), status);
-            return;
-        }
-        List<String> names = objects.stream().map(DisplayObject::name).toList();
-        List<DialogBody> body = intro(status, "selectiondelete", "count", String.valueOf(names.size()),
-                "names", names(objects));
-        send(player, page, messages.get().text("dialog.selection.delete-title", "count", String.valueOf(names.size())),
-                body, List.of(), List.of(button(player, label("deleteall"),
-                        tip("button.confirmdeleteall", "count", String.valueOf(names.size())), view -> run(player,
-                                (sender, then) -> service.deleteAll(sender, names, then), (result, outcome) -> {
-                                    if (result == ObjectStore.Result.OK) selection.remove(player.getUniqueId(), names);
-                                    render(player, page.parent() == null ? Page.of(null, Page.SELECTION)
-                                            : page.parent(), outcome);
-                                }))));
     }
 
     private String leader(DisplayObject object) {
@@ -2466,15 +1834,6 @@ public final class Dialogs implements Listener {
         return value == null ? fallback : value;
     }
 
-    private ActionButton favoriteButton(Player player, Page page, String name) {
-        String state = Favorites.of(player).contains(name) ? "unfavorite" : "favorite";
-        return button(player, label(state), tip("button." + state, "name", name), view -> {
-            boolean added = Favorites.toggle(player, name);
-            show(player, page, messages.get().text(added ? "dialog.status.favorite" : "dialog.status.unfavorite",
-                    "name", name));
-        });
-    }
-
     private ActionButton emotesButton(Player player, Page page, List<Field> fields, Field emoteField,
                                       EmotePicker.Mode mode) {
         return button(player, label("emotes"), tip("button.emotes"), view -> {
@@ -2696,176 +2055,6 @@ public final class Dialogs implements Listener {
         }));
         send(player, page, iconed("button.copystyle", messages.get().text("dialog.copy.title",
                 "name", page.object())), intro(status, "copy", "name", page.object()), inputs, buttons);
-    }
-
-    private String spawnValue(Map<String, String> draft, String key) {
-        String value = draft.get(key);
-        if (value != null) return value;
-        return spawnTemplate.get().yaml().getString("defaults." + key, "");
-    }
-
-    private void showSpawn(Player player, Page page, Component status) {
-        Map<String, String> draft = spawnDrafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>());
-        int width = settings.get().dialogWidth();
-        int length = settings.get().dialogTextLength();
-        List<DialogInput> inputs = new ArrayList<>();
-        inputs.add(spawnText("name", spawnValue(draft, "name"), width, length));
-        inputs.add(spawnText("title", spawnValue(draft, "title"), width, length));
-
-        List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets-glow");
-        String color = spawnValue(draft, "color");
-        ColorChoice choice = ColorChoice.of(color, presets.stream().map(preset -> String.valueOf(preset.get("value"))).toList());
-        List<SingleOptionDialogInput.OptionEntry> colors = new ArrayList<>();
-        for (Map<?, ?> preset : presets) {
-            String value = String.valueOf(preset.get("value"));
-            colors.add(SingleOptionDialogInput.OptionEntry.create(value,
-                    TextFormat.parse(swatch(value) + preset.get("label")), value.equals(choice.choice())));
-        }
-        inputs.add(DialogInput.singleOption("color", messages.get().text("dialog.spawn.color")
-                .append(TextFormat.parse(" " + swatch(color))), colors).width(width).build());
-        inputs.add(spawnText("own", draft.getOrDefault("own", choice.own()), width, length));
-        inputs.add(spawnSymbols(spawnValue(draft, "symbol"), width));
-        inputs.add(spawnText("line1", spawnValue(draft, "line1"), width, length));
-        inputs.add(spawnText("line2", spawnValue(draft, "line2"), width, length));
-        for (String key : SPAWN_SWITCHES) {
-            inputs.add(DialogInput.bool(key, messages.get().text("dialog.spawn." + key))
-                    .initial(!"false".equals(spawnValue(draft, key))).build());
-        }
-
-        String mode = draft.getOrDefault("mode", COMMAND_MODE);
-        inputs.add(DialogInput.singleOption("mode", messages.get().text("dialog.spawn.mode"), List.of(
-                SingleOptionDialogInput.OptionEntry.create(COMMAND_MODE, messages.get().text("dialog.spawn.mode-command"),
-                        mode.equals(COMMAND_MODE)),
-                SingleOptionDialogInput.OptionEntry.create(MESSAGE_MODE, messages.get().text("dialog.spawn.mode-message"),
-                        mode.equals(MESSAGE_MODE)))).width(width).build());
-        inputs.add(spawnText("command", spawnValue(draft, "command"), width, length));
-        String message = spawnValue(draft, "message");
-        inputs.add(DialogInput.text("message", messages.get().text("dialog.spawn.message")).width(width)
-                .maxLength(Math.max(length, message.length())).initial(message)
-                .multiline(TextDialogInput.MultilineOptions.create(null, settings.get().dialogTextHeight())).build());
-        inputs.add(spawnText("skin", spawnValue(draft, "skin"), width, length));
-
-        String emote = spawnValue(draft, "emote");
-        List<SingleOptionDialogInput.OptionEntry> emotes = new ArrayList<>();
-        for (Emote option : EmoteSupport.playable(EmoteSupport.supported(SPAWN_ENTITY, plugin.getConfig()), true)) {
-            if (option.loop()) continue;
-            emotes.add(SingleOptionDialogInput.OptionEntry.create(option.key(), Component.text(labels().emote(option)),
-                    option.key().equalsIgnoreCase(emote)));
-        }
-        if (!emotes.isEmpty()) {
-            inputs.add(DialogInput.singleOption("emote", messages.get().text("dialog.spawn.emote"), emotes)
-                    .width(width).build());
-        }
-
-        List<ActionButton> buttons = List.of(button(player, label("spawncreate"), tip("button.spawncreate"),
-                view -> createSpawn(player, page, spawnRead(view, draft))));
-        send(player, page, iconed("button.spawn", messages.get().text("dialog.spawn.heading")),
-                intro(status, "spawn"), inputs, buttons);
-    }
-
-    private DialogInput spawnSymbols(String current, int width) {
-        Map<String, String> names = new LinkedHashMap<>();
-        for (Map<?, ?> entry : symbolLibrary.get().yaml().getMapList("symbols")) {
-            names.putIfAbsent(String.valueOf(entry.get("symbol")), String.valueOf(entry.get("name")));
-        }
-        List<String> choices = new ArrayList<>(List.of(""));
-        for (String symbol : spawnTemplate.get().yaml().getStringList("symbols")) {
-            if (names.containsKey(symbol) && !choices.contains(symbol)) choices.add(symbol);
-        }
-        if (!choices.contains(current)) choices.add(current);
-        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
-        for (String symbol : choices) {
-            Component shown = symbol.isEmpty() ? messages.get().text("dialog.spawn.symbol-none")
-                    : Component.text(symbol + " " + names.getOrDefault(symbol, ""));
-            entries.add(SingleOptionDialogInput.OptionEntry.create(symbol.isEmpty() ? KEEP
-                    : SYMBOL_ID + HexFormat.of().formatHex(symbol.getBytes(StandardCharsets.UTF_8)), shown,
-                    symbol.equals(current)));
-        }
-        return DialogInput.singleOption("symbol", messages.get().text("dialog.spawn.symbol"), entries)
-                .width(width).build();
-    }
-
-    private DialogInput spawnText(String key, String value, int width, int length) {
-        return DialogInput.text(key, messages.get().text("dialog.spawn." + key)).width(width)
-                .maxLength(Math.max(length, value.length())).initial(value).build();
-    }
-
-    private Map<String, String> spawnRead(DialogResponseView view, Map<String, String> draft) {
-        for (String key : SPAWN_TEXTS) {
-            String value = view.getText(key);
-            if (value != null) draft.put(key, value.replace(CARRIAGE, ""));
-        }
-        for (String key : SPAWN_OPTIONS) {
-            String value = view.getText(key);
-            if (value != null) draft.put(key, value);
-        }
-        String symbol = view.getText("symbol");
-        if (symbol != null && symbol.startsWith(SYMBOL_ID)) {
-            draft.put("symbol", new String(HexFormat.of().parseHex(symbol.substring(SYMBOL_ID.length())),
-                    StandardCharsets.UTF_8));
-        } else if (symbol != null) {
-            draft.put("symbol", "");
-        }
-        for (String key : SPAWN_SWITCHES) {
-            Boolean on = view.getBoolean(key);
-            if (on != null) draft.put(key, String.valueOf(on));
-        }
-        return draft;
-    }
-
-    private void createSpawn(Player player, Page page, Map<String, String> draft) {
-        String name = draft.getOrDefault("name", "").trim().toLowerCase(Locale.ROOT);
-        String own = draft.getOrDefault("own", "").trim();
-        String color = own.isEmpty() ? draft.getOrDefault("color", spawnValue(draft, "color")) : own;
-        if (!color.startsWith("#") && GlowColors.exact(color) == null && GlowColors.exact("#" + color) != null) {
-            color = "#" + color;
-        }
-        if (color.equals(ColorChoice.CUSTOM) || !GlowColors.valid(color)) {
-            render(player, page, bad(messages.get().raw("dialog.spawn.bad-color")));
-            return;
-        }
-        if (!DisplayObject.validName(name)) {
-            render(player, page, bad(messages.get().raw(name.isEmpty() ? "dialog.spawn.no-name" : "dialog.spawn.bad-name")));
-            return;
-        }
-        boolean command = COMMAND_MODE.equals(draft.getOrDefault("mode", COMMAND_MODE));
-        String commandText = draft.getOrDefault("command", "").trim();
-        if (commandText.startsWith("/")) commandText = commandText.substring(1);
-        if (command && commandText.isEmpty()) {
-            render(player, page, bad(messages.get().raw("dialog.spawn.bad-command")));
-            return;
-        }
-        Map<String, String> values = new HashMap<>();
-        values.put("name", name);
-        String title = draft.getOrDefault("title", "").trim();
-        values.put("title", title.isEmpty() ? name.toUpperCase(Locale.ROOT) : title);
-        values.put("color", color);
-        values.put("symbol", spawnValue(draft, "symbol").trim());
-        values.put("line1", spawnValue(draft, "line1"));
-        values.put("line2", spawnValue(draft, "line2"));
-        values.put("command", commandText);
-        values.put("skin", spawnValue(draft, "skin").trim());
-        values.put("emote", spawnValue(draft, "emote"));
-        List<String> message = LineSheet.read(draft.getOrDefault("message", ""), "");
-        Replies replies = new Replies(player);
-        YamlConfiguration template = spawnTemplate.get().yaml();
-        service.grounded(ObjectType.NPC, inFront(player), (world, landed) -> {
-            Set<String> hidden = new java.util.HashSet<>();
-            if ("false".equals(draft.get("showcommand"))) hidden.add(SpawnNpc.ACTION);
-            if ("false".equals(draft.get("showhint"))) hidden.add(SpawnNpc.HINT);
-            SpawnNpc.Plan plan = SpawnNpc.build(template, values, message, command, landed, hidden);
-            Map<String, String> contents = new LinkedHashMap<>();
-            contents.put(plan.npc(), plan.npcYaml());
-            contents.put(plan.hologram(), plan.hologramYaml());
-            service.createGroup(replies.sender(), contents, result -> player.getScheduler().run(plugin, task -> {
-                if (result == ObjectStore.Result.OK) {
-                    spawnDrafts.remove(player.getUniqueId());
-                    render(player, objectPage(plan.npc()), good(heard(replies)));
-                } else {
-                    render(player, page, bad(heard(replies)));
-                }
-            }, null));
-        });
     }
 
     private void showVersions(Player player, Page page, Component status) {
@@ -3209,10 +2398,6 @@ public final class Dialogs implements Listener {
             String value = choice.changed(view.getText(field.id()), view.getText(field.id() + OWN));
             return value == null ? null : config -> YamlPaths.set(config, field.path(), value);
         }
-        if (field.initial() instanceof GroupChoice choice) {
-            String value = choice.changed(view.getText(field.id()), view.getText(field.id() + OWN));
-            return value == null ? null : config -> Groups.set(config, value);
-        }
         if (field.type().equals("bool")) {
             Boolean value = view.getBoolean(field.id());
             if (value == null || value.equals(field.initial())) return null;
@@ -3301,7 +2486,6 @@ public final class Dialogs implements Listener {
                 yield view == null ? messages.get().raw("dialog.back.list")
                         : TextFormat.plain(ObjectList.filter(view, messages.get()::raw));
             }
-            case Page.SELECTION, Page.SELECTION_EDIT, Page.SELECTION_DELETE -> messages.get().raw("dialog.back.selection");
             case Page.SEARCH -> messages.get().raw("dialog.back.search");
             default -> {
                 if (target.object() == null) yield messages.get().raw("dialog.back.menu");

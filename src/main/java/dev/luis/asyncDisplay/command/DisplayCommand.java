@@ -14,12 +14,6 @@ import dev.luis.asyncDisplay.life.Templates;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.EmoteSupport;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.GroupSchedule;
-import dev.luis.asyncDisplay.object.GroupVisibility;
-import dev.luis.asyncDisplay.object.Groups;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.Bukkit;
 import dev.luis.asyncDisplay.object.Position;
@@ -28,7 +22,6 @@ import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.seat.SeatBlocks;
 import dev.luis.asyncDisplay.seat.SeatManager;
 import dev.luis.asyncDisplay.seat.Seats;
-import dev.luis.asyncDisplay.stats.ObjectStats;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import org.bukkit.command.Command;
@@ -43,26 +36,19 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "group", "select", "search", "stats", "group-visible", "pack");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "search");
     private static final List<String> NAMED =
-            List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote",
-                    "group");
+            List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "image", "npc", "menu");
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
     private static final List<String> SEAT_ACTIONS = List.of("add", "remove", "sit", "stand");
-    private static final List<String> GROUP_VISIBLE_ACTIONS = List.of("on", "off", "schedule");
-    private static final List<String> SCHEDULE_PARTS = List.of("dates", "days", "time", "clear");
-    private static final List<String> PACK_ACTIONS = List.of("export", "import", "list");
-    private static final List<String> PACK_MODES = List.of("here", "original");
-    private static final String SELECTION = "selection";
     private static final List<String> LINE_KEYS =
             List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points",
                     "animation.frames");
@@ -118,8 +104,8 @@ public final class DisplayCommand implements TabExecutor {
             }
         }
 
-        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture",
-                "select").contains(sub);
+        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture")
+                .contains(sub);
         if (sub.equals("import") && "fancy".equals(name)) {
             fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
             return;
@@ -150,11 +136,6 @@ public final class DisplayCommand implements TabExecutor {
                 }
             }
             case "copy" -> copy(sender, args);
-            case "group" -> group(sender, name, args);
-            case "select" -> select(player, name);
-            case "stats" -> stats(sender, name);
-            case "group-visible" -> groupVisible(sender, player, args);
-            case "pack" -> pack(sender, player, args);
             case "path" -> path(sender, name, args);
             case "template" -> template(sender, args);
             case "seat" -> seat(sender, player, args);
@@ -222,7 +203,6 @@ public final class DisplayCommand implements TabExecutor {
         plugin.messages().send(sender, "help-npc");
         plugin.messages().send(sender, "help-template");
         plugin.messages().send(sender, "help-seat");
-        plugin.messages().send(sender, "help-pack");
     }
 
     private void seat(CommandSender sender, Player player, String[] args) {
@@ -371,259 +351,11 @@ public final class DisplayCommand implements TabExecutor {
         }
     }
 
-    private void select(Player player, String target) {
-        Dialogs dialogs = plugin.dialogs();
-        Messages messages = plugin.messages();
-        if (target == null) {
-            dialogs.selection(player);
-        } else if (target.equals("clear")) {
-            dialogs.selection().clear(player.getUniqueId());
-            messages.send(player, "selection.cleared");
-        } else if (target.startsWith(ObjectList.GROUP_TOKEN)) {
-            String wanted = Groups.clean(target.substring(ObjectList.GROUP_TOKEN.length()));
-            List<String> names = plugin.service().store().all().stream()
-                    .filter(object -> Groups.of(object.config()).equals(wanted)).map(DisplayObject::name).toList();
-            dialogs.selection().add(player.getUniqueId(), names);
-            messages.send(player, "selection.added", "count", String.valueOf(names.size()));
-        } else if (plugin.service().store().get(target) != null) {
-            dialogs.select(player, target);
-        } else {
-            messages.send(player, "object.unknown", "name", target);
-        }
-    }
-
-    private void stats(CommandSender sender, String name) {
-        Messages messages = plugin.messages();
-        ObjectStats stats = plugin.stats();
-        if (!stats.enabled()) {
-            messages.send(sender, "stats.disabled");
-            return;
-        }
-        ObjectStore store = plugin.service().store();
-        if (name == null) {
-            List<String> roots = store.all().stream()
-                    .filter(object -> ObjectStats.root(object, store::get).equals(object.name()))
-                    .map(DisplayObject::name).toList();
-            List<ObjectStats.Ranked> top = stats.top(roots, stats.settings().top());
-            if (top.isEmpty()) {
-                messages.send(sender, "stats.empty");
-                return;
-            }
-            messages.send(sender, "stats.top-header");
-            for (int i = 0; i < top.size(); i++) {
-                ObjectStats.Ranked entry = top.get(i);
-                ObjectStats.Numbers week = entry.summary().week();
-                messages.send(sender, "stats.top-entry", "place", String.valueOf(i + 1), "name", entry.name(),
-                        "looks", String.valueOf(week.looks()), "clicks", String.valueOf(week.clicks()),
-                        "players", String.valueOf(week.players()),
-                        "total", String.valueOf(entry.summary().total().looks()));
-            }
-            return;
-        }
-        DisplayObject object = store.get(name);
-        if (object == null) {
-            messages.send(sender, "object.unknown", "name", name);
-            return;
-        }
-        String root = ObjectStats.root(object, store::get);
-        List<String> members = new ArrayList<>(List.of(root));
-        members.addAll(Groups.followers(store.all(), root));
-        members.remove(name);
-        ObjectStats.Summary summary = stats.summary(root);
-        messages.send(sender, "stats.header", "name", name);
-        if (!members.isEmpty()) messages.send(sender, "stats.together", "names", String.join(", ", members));
-        period(sender, "today", summary.today());
-        period(sender, "week", summary.week());
-        period(sender, "total", summary.total());
-        messages.send(sender, "stats.hint");
-    }
-
-    private void period(CommandSender sender, String period, ObjectStats.Numbers numbers) {
-        plugin.messages().send(sender, "stats.period", "period", plugin.messages().raw("stats.periods." + period),
-                "looks", String.valueOf(numbers.looks()), "clicks", String.valueOf(numbers.clicks()),
-                "players", String.valueOf(numbers.players()));
-    }
-
-    private void groupVisible(CommandSender sender, Player player, String[] args) {
-        Messages messages = plugin.messages();
-        if (args.length < 2) {
-            messages.send(sender, "help-group-visible");
-            return;
-        }
-        String group = args[1].toLowerCase(Locale.ROOT);
-        if (!Groups.valid(group)) {
-            messages.send(sender, "group.bad-name");
-            return;
-        }
-        GroupVisibility groups = plugin.groups();
-        GroupVisibility.Rule rule = groups.rule(group);
-        String action = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "";
-        if (action.isEmpty()) {
-            describeGroup(sender, group);
-            return;
-        }
-        if (action.equals("on") || action.equals("off")) {
-            changeGroup(sender, group, new GroupVisibility.Rule(action.equals("on"), rule.schedule()));
-            return;
-        }
-        if (!action.equals("schedule")) {
-            messages.send(sender, "help-group-visible");
-            return;
-        }
-        if (args.length == 3) {
-            if (player != null) plugin.dialogs().groupVisible(player, group);
-            else describeGroup(sender, group);
-            return;
-        }
-        String part = args[3].toLowerCase(Locale.ROOT);
-        String value = args.length > 4 ? args[4] : "";
-        boolean clear = value.isEmpty() || value.equalsIgnoreCase("all");
-        GroupSchedule schedule = rule.schedule();
-        switch (part) {
-            case "clear" -> schedule = GroupSchedule.NONE;
-            case "dates" -> {
-                LocalDate[] range = clear ? null : GroupSchedule.parseDates(value, LocalDate.now().getYear());
-                if (!clear && range == null) {
-                    messages.send(sender, "group-visible.bad-dates", "value", value);
-                    return;
-                }
-                boolean once = args.length > 5 && args[5].equalsIgnoreCase("once");
-                schedule = schedule.dates(range, !once && !GroupSchedule.hasYear(value));
-            }
-            case "days" -> {
-                List<String> names = clear ? List.of() : List.of(value.split("[,\\s]+"));
-                Set<DayOfWeek> days = GroupSchedule.parseDays(names);
-                if (!clear && (days.isEmpty() || names.stream().anyMatch(day -> GroupSchedule.parseDays(List.of(day)).isEmpty()))) {
-                    messages.send(sender, "group-visible.bad-days", "value", value);
-                    return;
-                }
-                schedule = schedule.days(days.size() == 7 ? Set.of() : days);
-            }
-            case "time" -> {
-                LocalTime[] hours = clear ? null : GroupSchedule.parseTimes(value);
-                if (!clear && hours == null) {
-                    messages.send(sender, "group-visible.bad-time", "value", value);
-                    return;
-                }
-                schedule = schedule.times(hours);
-            }
-            default -> {
-                messages.send(sender, "help-group-visible");
-                return;
-            }
-        }
-        changeGroup(sender, group, new GroupVisibility.Rule(rule.visible(), schedule));
-    }
-
-    private void changeGroup(CommandSender sender, String group, GroupVisibility.Rule rule) {
-        GroupVisibility groups = plugin.groups();
-        groups.set(group, rule);
-        Bukkit.getAsyncScheduler().runNow(plugin, task -> groups.save());
-        describeGroup(sender, group);
-    }
-
-    private void describeGroup(CommandSender sender, String group) {
-        Messages messages = plugin.messages();
-        GroupVisibility groups = plugin.groups();
-        GroupVisibility.Rule rule = groups.rule(group);
-        GroupSchedule schedule = rule.schedule();
-        long count = plugin.service().store().all().stream()
-                .filter(object -> Groups.of(object.config()).equals(group)).count();
-        String state = !rule.visible() ? "off" : schedule.empty() ? "shown"
-                : groups.hidden(group) ? "timed-hidden" : "timed-shown";
-        messages.send(sender, "group-visible.state", "group", group, "count", String.valueOf(count),
-                "state", messages.raw("dialog.groupvisible.states." + state));
-        if (schedule.from() != null) {
-            messages.send(sender, "group-visible.dates", "dates", schedule.datesText(),
-                    "repeat", messages.raw(schedule.yearly() ? "group-visible.yearly" : "group-visible.once"));
-        }
-        if (!schedule.days().isEmpty()) {
-            List<String> days = new ArrayList<>();
-            for (DayOfWeek day : DayOfWeek.values()) {
-                if (schedule.days().contains(day)) {
-                    days.add(messages.raw("dialog.weekdays." + day.name().toLowerCase(Locale.ROOT)));
-                }
-            }
-            messages.send(sender, "group-visible.days", "days", String.join(", ", days));
-        }
-        if (schedule.start() != null) messages.send(sender, "group-visible.time", "time", schedule.timesText());
-    }
-
-    private void pack(CommandSender sender, Player player, String[] args) {
-        Messages messages = plugin.messages();
-        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
-        switch (action) {
-            case "list" -> plugin.packs().list(sender);
-            case "export" -> {
-                if (args.length < 3) {
-                    messages.send(sender, "help-pack");
-                    return;
-                }
-                String target = args[2].toLowerCase(Locale.ROOT);
-                if (target.startsWith(ObjectList.GROUP_TOKEN)) target = target.substring(ObjectList.GROUP_TOKEN.length());
-                List<String> chosen = player == null ? List.of() : List.copyOf(plugin.dialogs().selection()
-                        .of(player.getUniqueId(), name -> plugin.service().store().get(name) != null));
-                List<String> names;
-                String file;
-                if (target.equals(SELECTION) && !chosen.isEmpty()) {
-                    names = chosen;
-                    file = SELECTION;
-                } else {
-                    names = plugin.packs().groupNames(target);
-                    file = Groups.clean(target);
-                    if (names.isEmpty()) {
-                        messages.send(sender, target.equals(SELECTION) ? "pack.no-selection" : "pack.no-group",
-                                "group", Groups.clean(target));
-                        return;
-                    }
-                }
-                plugin.packs().export(sender, names, args.length > 3 ? args[3] : file,
-                        player == null ? 0.0F : player.getLocation().getYaw(), null);
-            }
-            case "import" -> {
-                if (player == null) {
-                    messages.send(sender, "players-only");
-                    return;
-                }
-                if (args.length < 3) {
-                    messages.send(sender, "help-pack");
-                    return;
-                }
-                boolean original = args.length > 3 && args[3].equalsIgnoreCase("original");
-                plugin.packs().importPack(player, args[2], original, null);
-            }
-            default -> messages.send(sender, "help-pack");
-        }
-    }
-
     private String typeLabel(DisplayObject object) {
         String kind = (object.type() == ObjectType.HOLOGRAM ? object.config().getString("content", "TEXT")
                 : object.type().name()).toLowerCase(Locale.ROOT);
         return plugin.messages().yaml().getString("dialog.content." + kind,
                 plugin.messages().yaml().getString("type." + kind, kind));
-    }
-
-    private void group(CommandSender sender, String name, String[] args) {
-        Messages messages = plugin.messages();
-        if (args.length < 3) {
-            String current = Groups.of(plugin.service().store().get(name).config());
-            if (current.isEmpty()) messages.send(sender, "group.current-none", "name", name);
-            else messages.send(sender, "group.current", "name", name, "group", current);
-            return;
-        }
-        String raw = args[2].toLowerCase(Locale.ROOT);
-        String group = raw.equals(Groups.NONE) ? "" : raw;
-        if (!group.isEmpty() && !Groups.valid(group)) {
-            messages.send(sender, "group.bad-name");
-            return;
-        }
-        List<String> followers = Groups.followers(plugin.service().store().all(), name);
-        plugin.service().edit(sender, name, config -> Groups.set(config, group), result -> {
-            if (result != ObjectStore.Result.OK) return;
-            if (group.isEmpty()) messages.send(sender, "group.cleared", "name", name);
-            else messages.send(sender, "group.set", "name", name, "group", group);
-            if (!followers.isEmpty()) messages.send(sender, "group.followed", "names", String.join(", ", followers));
-        });
     }
 
     private void set(CommandSender sender, String name, String[] args) {
@@ -861,11 +593,6 @@ public final class DisplayCommand implements TabExecutor {
                 "reactions", String.valueOf(packets.reactions()));
     }
 
-    private void groupTokens(List<String> options) {
-        options.add(ObjectList.GROUP_TOKEN + Groups.NONE);
-        Groups.all(plugin.service().store().all()).forEach(group -> options.add(ObjectList.GROUP_TOKEN + group));
-    }
-
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
@@ -873,42 +600,8 @@ public final class DisplayCommand implements TabExecutor {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("stats")) {
-            plugin.service().store().all().forEach(object -> options.add(object.name()));
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("group-visible")) {
-            options.addAll(Groups.all(plugin.service().store().all()));
-            options.addAll(plugin.groups().rules().keySet());
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("group-visible")) {
-            options.addAll(GROUP_VISIBLE_ACTIONS);
-        } else if (args.length == 4 && args[0].equalsIgnoreCase("group-visible")
-                && args[2].equalsIgnoreCase("schedule")) {
-            options.addAll(SCHEDULE_PARTS);
-        } else if (args.length == 5 && args[0].equalsIgnoreCase("group-visible")
-                && args[2].equalsIgnoreCase("schedule")) {
-            options.addAll(plugin.messages().yaml().getStringList("group-visible.examples." + args[3].toLowerCase(Locale.ROOT)));
-        } else if (args.length == 6 && args[0].equalsIgnoreCase("group-visible") && args[3].equalsIgnoreCase("dates")) {
-            options.add("once");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
             options.addAll(List.of("all", "holograms", "npcs", "models"));
-            groupTokens(options);
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("list")) {
-            groupTokens(options);
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("select")) {
-            options.add("clear");
-            groupTokens(options);
-            plugin.service().store().all().forEach(object -> options.add(object.name()));
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("group")) {
-            options.addAll(Groups.all(plugin.service().store().all()));
-            options.add(Groups.NONE);
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("pack")) {
-            options.addAll(PACK_ACTIONS);
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("export")) {
-            options.add(SELECTION);
-            options.addAll(Groups.all(plugin.service().store().all()));
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("import")) {
-            options.addAll(plugin.packs().files());
-        } else if (args.length == 4 && args[0].equalsIgnoreCase("pack") && args[1].equalsIgnoreCase("import")) {
-            options.addAll(PACK_MODES);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
             options.addAll(TEMPLATE_ACTIONS);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("template") && !args[1].equalsIgnoreCase("list")) {

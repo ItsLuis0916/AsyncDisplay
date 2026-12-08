@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,27 +24,17 @@ class WaveFourTest {
     }
 
     @Test
-    void mixedColourStaysUntilSomethingIsPicked() {
-        ColorChoice mixed = new ColorChoice(GroupChoice.MIXED, "");
-        assertNull(mixed.changed(GroupChoice.MIXED, ""));
-        assertNull(mixed.changed(ColorChoice.CUSTOM, ""));
-        assertEquals("transparent", mixed.changed("transparent", ""));
-        assertEquals("#FF00BFFC", mixed.changed(GroupChoice.MIXED, "#FF00BFFC"));
-    }
-
-    @Test
-    void favouriteButtonSaysWhatItDoes() throws Exception {
-        YamlConfiguration messages = load("messages.yml");
-        assertEquals("Add to favourites", messages.getString("dialog.button.favorite"));
-        assertEquals("Remove from favourites", messages.getString("dialog.button.unfavorite"));
-    }
-
-    @Test
-    void mainMenuReachesPacksAndStatistics() throws Exception {
-        assertTrue(ObjectList.HOME.containsAll(List.of("packs", "stats")));
+    void removedFeaturesLeaveNoButtons() throws Exception {
         YamlConfiguration messages = load("messages.yml");
         YamlConfiguration gui = load("gui/hologram.yml");
-        for (String id : List.of("packs", "stats", "newnpc", "done", "playeffect")) {
+        for (String id : List.of("packs", "stats", "newnpc", "favorite", "unfavorite", "select", "selection",
+                "together", "groupvisible", "exportpack", "exportgroup", "spawn", "spawncreate")) {
+            assertFalse(ObjectList.HOME.contains(id), id);
+            assertNull(messages.getString("dialog.button." + id), id);
+            assertNull(gui.getString("symbols.button." + id), id);
+            assertTrue(gui.getStringList("tooltips.button." + id).isEmpty(), id);
+        }
+        for (String id : List.of("done", "playeffect")) {
             assertNotNull(messages.getString("dialog.button." + id), id);
             assertNotNull(gui.getString("symbols.button." + id), id);
             assertTrue(gui.getStringList("tooltips.button." + id).size() >= 2, id);

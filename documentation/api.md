@@ -63,7 +63,7 @@ AsyncDisplay is not enabled.
 `kind` is `DisplayKind.HOLOGRAM`, `NPC` or `MODEL` (a model also needs `set("model", "<name>")`). Names are
 lowercase letters, digits, `_` and `-`, at most 48 characters, and are shared by saved and temporary objects.
 
-A `Display` is a snapshot: `text()`, `location()`, `skin()`, `group()`, `reactions()` and `get("style.scale")` show the
+A `Display` is a snapshot: `text()`, `location()`, `skin()`, `reactions()` and `get("style.scale")` show the
 object at the moment the snapshot was taken. Call `api.find(name)` again for the current state.
 
 ### Changes
@@ -77,7 +77,6 @@ object at the moment the snapshot was taken. Call `api.find(name)` again for the
 | `style(key, value)` | `style.<key>`, e.g. `scale`, `billboard`, `background`, `view-distance` |
 | `skin(skin)` | `skin`: a player name, `viewer`, a skin image URL or a placeholder |
 | `reactions(list)` | `reactions`, every entry a map as in [Reactions and templates](reactions.md) |
-| `group(group)` | `group`, shown in the object list |
 | `attachTo(target, height)` | The hologram follows an NPC or model, `height` blocks above it |
 | `set(path, value)` | Any key from [Objects](objects.md); `null` removes it. `type` and `id` cannot change |
 
@@ -179,7 +178,7 @@ public void onEnable() {
     AsyncDisplayAPI api = AsyncDisplayAPI.get();
     if (api.find("shop_npc").isEmpty()) {
         Location at = new Location(getServer().getWorld("world"), 0.5, 64, 10.5, 180, 0);
-        api.create(DisplayKind.NPC, "shop_npc", at, changes -> changes.skin("Notch").group("shop"))
+        api.create(DisplayKind.NPC, "shop_npc", at, changes -> changes.skin("Notch"))
                 .exceptionally(error -> {
                     getLogger().warning(error.getMessage());
                     return null;

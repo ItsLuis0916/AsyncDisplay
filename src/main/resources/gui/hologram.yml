@@ -68,7 +68,6 @@ symbols:
     reactiontiming: "<sprite:items:item/sugar>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
-    group: "<sprite:items:item/chest_minecart>"
     menu: "<sprite:blocks:block/chiseled_bookshelf_occupied>"
     menupages: "<sprite:items:item/book>"
     menupage: "<sprite:items:item/paper>"
@@ -81,10 +80,6 @@ symbols:
     menulook: "<sprite:items:item/glass_bottle>"
     menuattach: "<sprite:items:item/lead>"
     menusounds: "<sprite:items:item/music_disc_creator>"
-  group:
-    favorites: "<sprite:items:item/golden_carrot>"
-    named: "<sprite:items:item/chest_minecart>"
-    none: "<sprite:items:item/hopper_minecart>"
   trigger:
     LOOK: "<sprite:items:item/spyglass>"
     LOOK_AWAY: "<sprite:items:item/prismarine_crystals>"
@@ -136,7 +131,6 @@ symbols:
     partner: "<sprite:items:item/lead>"
     reactionsat: "<sprite:items:item/heart_of_the_sea>"
     emotenear: "<sprite:items:item/heart_of_the_sea>"
-    groupvisible: "<sprite:blocks:block/redstone_lamp_on>"
     rigon: "<sprite:items:item/bone>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
@@ -145,10 +139,6 @@ symbols:
     copyrun: "<sprite:items:item/black_dye>"
     playsound: "<sprite:items:item/music_disc_otherside>"
     skinpreview: "<sprite:items:item/mojang_banner_pattern>"
-    spawn: "<sprite:items:item/villager_spawn_egg>"
-    newnpc: "<sprite:items:item/villager_spawn_egg>"
-    spawncreate: "<sprite:items:item/end_crystal>"
-    symbol: "<sprite:items:item/firework_star>"
     selectline: "<sprite:items:item/trial_key>"
     templates: "<sprite:items:item/enchanted_book>"
     savetemplate: "<sprite:items:item/knowledge_book>"
@@ -160,18 +150,6 @@ symbols:
     search: "<sprite:items:item/echo_shard>"
     sort: "<sprite:items:item/hopper>"
     nearby: "<sprite:items:item/recovery_compass_00>"
-    packs: "<sprite:items:item/furnace_minecart>"
-    stats: "<sprite:blocks:block/lectern_front>"
-    favorite: "<sprite:items:item/golden_carrot>"
-    unfavorite: "<sprite:items:item/gunpowder>"
-    select: "<sprite:items:item/magma_cream>"
-    selection: "<sprite:items:item/clay_ball>"
-    together: "<sprite:items:item/quartz>"
-    selectmore: "<sprite:items:item/snowball>"
-    deleteall: "<sprite:items:item/tnt_minecart>"
-    clearselection: "<sprite:items:item/bone_meal>"
-    exportpack: "<sprite:items:item/brown_bundle>"
-    exportgroup: "<sprite:items:item/brown_bundle>"
   emotegroup:
     gestures: "<sprite:items:item/leather_helmet>"
     dances: "<sprite:items:item/disc_fragment_5>"
@@ -236,22 +214,8 @@ symbols:
     menu: "<sprite:blocks:block/chiseled_bookshelf_occupied>"
 
 intros:
-  selection:
-    - "<gray>Selected (<white>{count}<gray>): <white>{names}"
-    - "<gray>Edit together changes them all in one step, /display undo takes it back."
-    - "<gray>Editor mode: sneak + right click with the Edit tool selects or unselects what you look at."
-  selection-empty:
-    - "<gray>Nothing selected yet."
-    - "<gray>Tick objects in the list with Select more, or sneak + right click them with the Edit tool in editor mode."
-  selectionedit:
-    - "<gray>Only settings all {count} objects have. A field that says different keeps each value until you change it."
-    - "<gray>Move shifts every object by the same blocks. Attached holograms only move with their NPC or model."
-  selectiondelete:
-    - "<white>{names}"
-    - "<gray>All files go to the trash folder. /display undo brings them all back in one step."
   search:
-    - "<gray>Each word narrows the list: name, group, type (npc, hologram, model) or text."
-    - "<gray>group:shop shows one group, group:none the objects without a group."
+    - "<gray>Each word narrows the list: name, type (npc, hologram, model) or text."
   versions:
     - "<gray>Earlier states of <white>{name}<gray>, newest first."
     - "<gray>Click one to bring it back. Every later change is undone too, each button names what it undoes."
@@ -261,10 +225,6 @@ intros:
   copy:
     - "<gray>Copies from <white>{name} <gray>to the objects you name."
     - "<gray>All targets change in one step, /display undo takes it back."
-  spawn:
-    - "<gray>A spawn NPC with a hologram above it, in one step."
-    - "<gray>Looking makes it glow, pop and ring, coming near plays the emote, a click runs the command or sends the message."
-    - "<gray>The hologram shows: the title, your two lines, the command and a click hint. The two switches drop the last two."
   deletetemplate:
     - "<gray>Your own templates. Deleted ones go to the trash folder."
   create:
@@ -296,13 +256,9 @@ tooltips:
     - "<white>{text}"
     - "<gray>Click: save and open"
   object:
-    - "<white>Type: <#00B0FF>{type} <white>Group: <#00B0FF>{group}"
+    - "<white>Type: <#00B0FF>{type}"
     - "<white>{world} <#00B0FF>{position}"
     - "<white>Distance: <#00B0FF>{distance} m"
-  ranking:
-    - "<white>Players in 7 days: <#00B0FF>{players}"
-    - "<white>All time: <#00B0FF>{total-looks} <white>looks, <#00B0FF>{total-clicks} <white>clicks"
-    - "<gray>Click: open {name}"
   template:
     - "<gray>Adds its reactions to the object"
     - "<white>Reactions: <#00B0FF>{count}"
@@ -336,7 +292,7 @@ tooltips:
       - "<gray>Lists objects close to you"
       - "<white>Radius: <#00B0FF>{radius} m"
     search:
-      - "<gray>Find objects by name, group, type or text"
+      - "<gray>Find objects by name, type or text"
       - "<white>Search: <#00B0FF>{search}"
     new:
       - "<gray>Hologram, item, block, image or NPC"
@@ -348,15 +304,6 @@ tooltips:
     editor:
       - "<gray>Grid steps and list filter"
       - "<white>Grid: <#00B0FF>{grid}"
-    packs:
-      - "<gray>Saved groups as .zip files"
-      - "<gray>Click one to place it in front of you"
-    packimport:
-      - "<gray>Places <white>{file} <gray>here, facing your way"
-      - "<gray>/display undo removes all of it at once"
-    stats:
-      - "<gray>Which objects players look at"
-      - "<gray>and click the most, last 7 days"
     settings:
       - "<gray>Saves grid steps and list filter"
       - "<white>Grid now: <#00B0FF>{grid}"
@@ -392,65 +339,12 @@ tooltips:
     save:
       - "<gray>Writes the changed fields"
       - "<white>Fields on this page: <#00B0FF>{count}"
-    select:
-      - "<gray>Click objects to tick them, then edit them together"
-      - "<white>Selected now: <#00B0FF>{count}"
-    selection:
-      - "<gray>Opens the selection: edit together, delete or clear"
-      - "<white>Selected: <#00B0FF>{count}"
-    together:
-      - "<gray>One form for all selected objects"
-      - "<white>Selected: <#00B0FF>{count}"
-    savetogether:
-      - "<gray>Writes the changed fields and the move to all of them"
-      - "<white>Objects: <#00B0FF>{count} <gray>in one undo step"
-    selectmore:
-      - "<gray>Opens the list to tick more objects"
-      - "<white>Selected: <#00B0FF>{count}"
-    deleteall:
-      - "<gray>Asks before deleting all selected objects"
-      - "<white>Selected: <#00B0FF>{count}"
-    confirmdeleteall:
-      - "<gray>Moves all files to the trash"
-      - "<white>Objects: <#00B0FF>{count} <gray>in one undo step"
-    clearselection:
-      - "<gray>Unselects everything, nothing is deleted"
-      - "<white>Selected: <#00B0FF>{count}"
-    exportpack:
-      - "<gray>Saves the selected objects, their skins and own emotes"
-      - "<gray>as one .zip in the packs folder"
-      - "<white>File: <#00B0FF>{file}.zip <gray>({count} objects)"
-    exportgroup:
-      - "<gray>Saves the whole group, its skins and own emotes"
-      - "<gray>as one .zip in the packs folder"
-      - "<white>File: <#00B0FF>{group}.zip <gray>({count} objects)"
-    favorite:
-      - "<gray>Puts {name} at the top of your list"
-      - "<gray>Only for you"
-    unfavorite:
-      - "<gray>Takes {name} off the top of your list"
-      - "<gray>Only for you"
     copystyle:
       - "<gray>Copies reactions or style of this object"
       - "<gray>to one or more other objects"
     copyrun:
       - "<gray>Copies from <white>{name}"
       - "<gray>One undo step for all targets"
-    newnpc:
-      - "<gray>Opens the NPC assistant"
-      - "<gray>NPC, hologram and reactions in one step"
-    spawn:
-      - "<gray>NPC plus hologram plus reactions in one step"
-      - "<gray>Like the Discord NPC at spawn"
-    spawncreate:
-      - "<gray>Creates the NPC in front of you"
-      - "<gray>and the hologram above it"
-    symbol:
-      - "<gray>Opens the symbol list"
-      - "<gray>Your entries stay as they are"
-    pick:
-      - "<white>{name}"
-      - "<gray>Uses it next to the title"
     skinpreview:
       - "<gray>Looks the typed skin up and shows its head"
       - "<gray>Nothing is saved, your changes stay in the form"
@@ -500,12 +394,6 @@ tooltips:
     emotenear:
       - "<gray>Adds the reaction Comes near ▷ Emote"
       - "<gray>Then pick the emote and save"
-    groupvisible:
-      - "<gray>Turn the whole group off, or show it"
-      - "<gray>only on some dates, weekdays or hours"
-    groupvisible-save:
-      - "<gray>Applies to every object in {group}"
-      - "<gray>Hidden objects are gone for all players"
     rigon:
       - "<gray>Turns on the rig for {name}"
       - "<gray>All emotes then play fully"
@@ -592,36 +480,9 @@ tooltips:
     fromhand:
       - "<gray>Takes the item in your hand"
       - "<white>Now: <#00B0FF>{current}"
-  selection:
-    select:
-      - "<gray>Adds it to the selection"
-      - "<white>Type: <#00B0FF>{type} <white>Group: <#00B0FF>{group}"
-    unselect:
-      - "<gray>Takes it out of the selection"
-      - "<white>Type: <#00B0FF>{type} <white>Group: <#00B0FF>{group}"
-    selectgroup:
-      - "<gray>Selects all {count} objects of {group}"
-      - "<gray>Also when the group is closed"
-    unselectgroup:
-      - "<gray>Takes all {count} objects of {group}"
-      - "<gray>out of the selection"
-    selectresults:
-      - "<gray>Selects all {count} results"
-      - "<gray>also those on other pages"
-    unselectresults:
-      - "<gray>Takes all {count} results"
-      - "<gray>out of the selection"
-  group:
-    open:
-      - "<white>{group}<gray>: {count} objects"
-      - "<gray>Click: close"
-    closed:
-      - "<white>{group}<gray>: {count} objects"
-      - "<gray>Click: open"
   about:
     image: "Picture, link or QR code and its size"
     imageview: "Which way it faces and how far it is seen"
-    group: "Sorts it into a group of the list"
     textpages: "Text pages a click turns, per player"
     texteffect: "Typewriter, marquee, wave, counter and more"
     text: "Rows of the hologram"
@@ -700,29 +561,6 @@ tooltips:
     static: "does not move"
     when: "who is around"
     cancel-on-end: "stops the wait"
-
-selection:
-  fields:
-    - { key: group, type: group, label: "Group" }
-    - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
-    - { key: style.scale, type: number, label: "Size", default: 1, range: [ 5, 1000, 5 ], unit: percent }
-    - { key: glow.enabled, type: bool, label: "Glow", default: false, types: [ NPC ] }
-    - { key: glow.color, type: option, label: "Glow: colour", default: white, types: [ NPC ], options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
-    - { key: style.background, type: color, label: "Background", default: default, types: [ HOLOGRAM ] }
-    - { key: reactions.*.range, type: number, label: "Reactions: range", default: 6, range: [ 1, 64, 1 ], unit: blocks }
-  move: { range: 10, step: 0.5 }
-  mixed: " <gray>(different)"
-  different: "<gray>Different, keep each"
-  some: " <gray>(only {count} of them)"
-  move-x: "Move right (+) or left (-) of you"
-  move-y: "Move up (+) or down (-)"
-  move-z: "Move away from you (+) or closer (-)"
-  move-format: "%s: %s blocks"
-
-groups:
-  none: "No group"
-  entry: "{group} <gray>({count})"
-  new: "Or a new group (a-z, 0-9, _ and -)"
 
 emote-groups:
   - { key: gestures, label: "Gestures", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
@@ -810,20 +648,11 @@ screens:
       - { label: "Collision", form: collision }
     extra-links:
       - { label: "Follows", form: attach }
-      - { label: "Group", form: group }
     life-links:
       - { label: "Reactions", form: reactions }
       - { label: "Click hint", form: clickhint, free: true }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, favorite, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
     object-actions: [ center, editor ]
-
-  group:
-    title: "<#00B0FF>{name} <gray>▷ Group"
-    state:
-      - "<gray>Groups sort the object list. Attached holograms follow their NPC or model."
-    fields:
-      - { key: group, type: group, label: "Group" }
-    actions: [ groupvisible ]
 
   attach:
     title: "<#00B0FF>{name} <gray>▷ Follows"
@@ -857,11 +686,10 @@ screens:
       - { label: "Position", form: position }
       - { label: "Bedrock players", form: bedrockview }
       - { label: "Collision", form: collision }
-      - { label: "Group", form: group }
     life-links:
       - { label: "Reactions", form: reactions }
       - { label: "Click hint", form: clickhint }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, favorite, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   npclook:
@@ -955,11 +783,10 @@ screens:
       - { label: "Animation", form: modelanimation }
       - { label: "Bedrock players", form: modelbedrock }
       - { label: "Collision", form: modelcollision }
-      - { label: "Group", form: group }
     life-links:
       - { label: "Reactions", form: reactions }
       - { label: "Click hint", form: clickhint }
-    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, favorite, delete ]
+    actions: [ grab, movehere, teleport, duplicate, copystyle, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   modelstyle:
@@ -1006,7 +833,6 @@ screens:
     fields:
       - { key: bedrock.visible, type: bool, label: "Bedrock players see this", default: true }
       - { key: bedrock.text, type: lines, mini: true, label: "Bedrock players read this instead", height: 70 }
-
 
   collision:
     title: "<#00B0FF>{name} <gray>▷ Collision"
@@ -1618,8 +1444,7 @@ screens:
       - { label: "Position", form: position, free: true }
     extra-links:
       - { label: "In front of an NPC", form: menuattach }
-      - { label: "Group", form: group }
-    actions: [ grab, movehere, teleport, duplicate, versions, undo, favorite, delete ]
+    actions: [ grab, movehere, teleport, duplicate, versions, undo, delete ]
     object-actions: [ center, editor ]
 
   menupages:

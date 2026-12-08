@@ -10,7 +10,6 @@ Every object is one file in `objects/<name>.yml`. The file name is the object na
 | `style.*` | Look, see below |
 | `reactions` | See [Reactions and templates](reactions.md) |
 | `attach.*` | Carry another object, see [Attach and link](#attach-and-link) |
-| `group` | Group in the object list (`a-z`, `0-9`, `_`, `-`, up to 32 characters). Missing = no group, see [Groups](editor.md#object-list-groups-and-favourites) |
 | `collision.*` | See [Collision](collision.md) |
 | `seats`, `seat` | See [Seats](seats.md) |
 | `bedrock.*` | See [Bedrock](bedrock.md) |

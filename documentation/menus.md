@@ -132,7 +132,7 @@ A menu can stand in front of an NPC or model and walk with it. On the menu page 
 2. Pick the NPC (nearest first), set **Distance in front**, **Height above the feet** and **Opens when a player is
    within**, then **Save**.
 
-The menu moves to that side of the NPC, turns to face you and joins the NPC's group. With *Opens when a player is
+The menu moves to that side of the NPC and turns to face you. With *Opens when a player is
 within* at 5, the menu unfolds in front of the shop NPC as soon as a player walks up and folds away when they leave.
 **Advanced: exact offset** changes the offset in centimetres. In the file this is the normal `attach` section:
 

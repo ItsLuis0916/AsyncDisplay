@@ -41,7 +41,12 @@ public final class TypeCommand extends Command {
             return true;
         }
         if (type == ObjectType.NPC && args[0].equalsIgnoreCase(CREATE)) {
-            plugin.dialogs().spawn(player, args.length > 1 ? args[1] : "");
+            if (args.length > 1) {
+                plugin.service().createNpc(sender, args[1].toLowerCase(Locale.ROOT), null,
+                        plugin.dialogs().inFront(player), null);
+            } else {
+                plugin.dialogs().create(player);
+            }
             return true;
         }
         String name = args[0].toLowerCase(Locale.ROOT);

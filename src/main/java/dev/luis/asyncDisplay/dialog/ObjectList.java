@@ -2,7 +2,6 @@ package dev.luis.asyncDisplay.dialog;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import org.bukkit.configuration.ConfigurationSection;
@@ -16,8 +15,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
@@ -81,22 +78,12 @@ public final class ObjectList {
     public record Slice<T>(List<T> entries, int page, int pages) {
     }
 
-    public record Row(String group, DisplayObject object, int count, boolean open, List<DisplayObject> members) {
-
-        public boolean header() {
-            return object == null;
-        }
-    }
-
-    public static final String FAVORITES = "*";
-
     public record Query(ObjectType type, String search, int page) {
     }
 
     public static final List<String> HOME =
-            List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor", "packs", "stats");
+            List.of("holograms", "npcs", "models", "nearby", "search", "create", "mode", "editor");
 
-    public static final String GROUP_TOKEN = "group:";
     public static final String TYPE_TOKEN = "type:";
 
     private static final Pattern MARKUP = Pattern.compile("<[^<>]*>|[&\u00a7](#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR])");
@@ -143,40 +130,6 @@ public final class ObjectList {
                 .filter(object -> view.type() == null || object.type() == view.type())
                 .sorted(order)
                 .toList();
-    }
-
-    public static boolean open(String group, Set<String> toggled) {
-        return (group.isEmpty() || group.equals(FAVORITES)) != toggled.contains(group);
-    }
-
-    public static List<Row> rows(List<DisplayObject> arranged, Set<String> favorites, Set<String> toggled,
-                                 boolean flat) {
-        List<DisplayObject> starred = arranged.stream().filter(object -> favorites.contains(object.name())).toList();
-        Map<String, List<DisplayObject>> groups = new TreeMap<>();
-        List<DisplayObject> loose = new ArrayList<>();
-        for (DisplayObject object : arranged) {
-            String group = Groups.of(object.config());
-            if (group.isEmpty()) loose.add(object);
-            else groups.computeIfAbsent(group, key -> new ArrayList<>()).add(object);
-        }
-        List<Row> rows = new ArrayList<>();
-        if (flat || groups.isEmpty()) {
-            starred.forEach(object -> rows.add(new Row("", object, 0, true, List.of())));
-            arranged.stream().filter(object -> !favorites.contains(object.name()))
-                    .forEach(object -> rows.add(new Row("", object, 0, true, List.of())));
-            return rows;
-        }
-        section(rows, FAVORITES, starred, toggled);
-        groups.forEach((group, members) -> section(rows, group, members, toggled));
-        section(rows, "", loose, toggled);
-        return rows;
-    }
-
-    private static void section(List<Row> rows, String group, List<DisplayObject> members, Set<String> toggled) {
-        if (members.isEmpty()) return;
-        boolean open = open(group, toggled);
-        rows.add(new Row(group, null, members.size(), open, List.copyOf(members)));
-        if (open) members.forEach(object -> rows.add(new Row(group, object, 0, true, List.of())));
     }
 
     public static <T> Slice<T> slice(List<T> arranged, int page, int size) {
@@ -265,25 +218,20 @@ public final class ObjectList {
     private static boolean matches(DisplayObject object, String needle) {
         YamlConfiguration config = object.config();
         if (object.name().contains(needle) || contains(config, false, needle)) return true;
-        String group = Groups.of(config);
         for (String token : needle.split("\\s+")) {
-            if (!token.isEmpty() && !matches(object, config, group, token)) return false;
+            if (!token.isEmpty() && !matches(object, config, token)) return false;
         }
         return true;
     }
 
-    private static boolean matches(DisplayObject object, YamlConfiguration config, String group, String token) {
-        if (token.startsWith(GROUP_TOKEN)) {
-            String wanted = Groups.clean(token.substring(GROUP_TOKEN.length()));
-            return token.equals(GROUP_TOKEN) || wanted.isEmpty() ? group.isEmpty() : group.equals(wanted);
-        }
+    private static boolean matches(DisplayObject object, YamlConfiguration config, String token) {
         String kind = object.type() == ObjectType.HOLOGRAM
                 ? config.getString("content", "TEXT").toLowerCase(Locale.ROOT) : "";
         if (token.startsWith(TYPE_TOKEN)) {
             String wanted = token.substring(TYPE_TOKEN.length());
             return object.type() == type(wanted) || !kind.isEmpty() && kind.equals(wanted);
         }
-        return object.name().contains(token) || group.contains(token) || object.type() == type(token)
+        return object.name().contains(token) || object.type() == type(token)
                 || kind.equals(token) || contains(config, false, token);
     }
 

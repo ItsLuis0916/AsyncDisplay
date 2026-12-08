@@ -35,8 +35,6 @@ public interface Display {
      */
     List<String> text();
 
-    String group();
-
     /**
      * NPC skin as stored: a player name, {@code viewer}, a skin image URL or a placeholder; empty if none.
      */

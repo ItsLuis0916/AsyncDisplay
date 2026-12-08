@@ -4,7 +4,6 @@ import dev.luis.asyncDisplay.api.Changes;
 import dev.luis.asyncDisplay.api.DisplayException;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.life.Reaction;
@@ -70,16 +69,6 @@ final class ChangeSet implements Changes {
     }
 
     @Override
-    public Changes group(String group) {
-        String clean = Groups.clean(group);
-        if (group != null && !group.isBlank() && !Groups.valid(clean)) {
-            throw new DisplayException(DisplayException.Reason.INVALID_VALUE, Groups.KEY + "=" + group);
-        }
-        Groups.set(config, clean);
-        return this;
-    }
-
-    @Override
     public Changes attachTo(String target, double height) {
         if (target == null || target.isBlank()) {
             config.set(Attach.KEY, null);
@@ -94,7 +83,6 @@ final class ChangeSet implements Changes {
         if (carrier == null) return this;
         Position at = carrier.position();
         new Position(at.world(), at.x(), at.y() + height, at.z(), at.yaw(), 0.0F).write(config);
-        Groups.set(config, Groups.of(carrier.config()));
         return this;
     }
 

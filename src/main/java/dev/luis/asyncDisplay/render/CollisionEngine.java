@@ -166,12 +166,12 @@ final class CollisionEngine implements Listener {
         }
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            if (store.visible(entry.getKey()) != null) continue;
+            if (store.get(entry.getKey()) != null) continue;
             drop(entry.getValue());
             iterator.remove();
         }
-        rules.keySet().removeIf(name -> store.visible(name) == null);
-        for (DisplayObject object : store.visible()) {
+        rules.keySet().removeIf(name -> store.get(name) == null);
+        for (DisplayObject object : store.all()) {
             try {
                 update(object, online, shapes, now, rangeTick);
             } catch (RuntimeException exception) {

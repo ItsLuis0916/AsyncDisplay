@@ -38,8 +38,6 @@ public interface Changes {
      */
     Changes reactions(List<Map<String, Object>> reactions);
 
-    Changes group(String group);
-
     /**
      * Lets a hologram follow an NPC or model, {@code height} blocks above its position.
      */

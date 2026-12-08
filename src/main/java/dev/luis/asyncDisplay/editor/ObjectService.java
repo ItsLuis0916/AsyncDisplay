@@ -10,7 +10,6 @@ import java.util.concurrent.TimeoutException;
 import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
 import dev.luis.asyncDisplay.object.Position;
@@ -36,7 +35,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
-import java.util.Collection;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -125,20 +123,13 @@ public final class ObjectService {
             }
             YamlConfiguration before = object.config();
             if (looped(sender, object.name(), before, config)) return ObjectStore.Result.REJECTED;
-            String adopted = Groups.adopted(before, config, store::get);
-            if (adopted != null) Groups.set(config, adopted);
             ValueCheck.Problem problem = check.get().check(before, config);
             if (problem != null) {
                 messages.get().send(sender, problem.message(),
                         "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
                 return ObjectStore.Result.REJECTED;
             }
-            Map<String, String> contents = new LinkedHashMap<>();
-            contents.put(object.name(), config.saveToString());
-            String group = Groups.of(config);
-            if (!group.equals(Groups.of(before))) follow(contents, object.name(), group);
-            ObjectStore.Result result = contents.size() == 1
-                    ? store.put(source(sender), object.name(), contents.get(object.name())) : store.putAll(source(sender), contents);
+            ObjectStore.Result result = store.put(source(sender), object.name(), config.saveToString());
             if (result == ObjectStore.Result.OK && object.type() == ObjectType.NPC) {
                 emoteHint(sender, object.name(), object.config(), config);
             }
@@ -152,98 +143,6 @@ public final class ObjectService {
         messages.get().send(sender, "invalid.attach-loop", "name", name,
                 "target", after.getString("attach.to", ""));
         return true;
-    }
-
-    private void follow(Map<String, String> contents, String name, String group) {
-        for (String follower : Groups.followers(store.all(), name)) {
-            DisplayObject other = store.get(follower);
-            if (contents.containsKey(follower) || other == null || store.broken(follower)) continue;
-            YamlConfiguration moved = other.config();
-            if (Groups.of(moved).equals(group)) continue;
-            Groups.set(moved, group);
-            contents.put(follower, moved.saveToString());
-        }
-    }
-
-    public void editAll(CommandSender sender, Collection<String> names,
-                        BiConsumer<DisplayObject, YamlConfiguration> change, Consumer<ObjectStore.Result> then) {
-        editAll(sender, names, change, List.of(), then);
-    }
-
-    public void editAll(CommandSender sender, Collection<String> names,
-                        BiConsumer<DisplayObject, YamlConfiguration> change, Collection<String> riding,
-                        Consumer<ObjectStore.Result> then) {
-        submit(sender, () -> {
-            scan();
-            Map<String, String> contents = new LinkedHashMap<>();
-            Map<String, String> regrouped = new LinkedHashMap<>();
-            for (String name : names) {
-                if (store.broken(name)) {
-                    messages.get().send(sender, conflictKey(true), "name", name);
-                    return ObjectStore.Result.REJECTED;
-                }
-                DisplayObject object = store.get(name);
-                if (object == null) continue;
-                YamlConfiguration before = object.config();
-                YamlConfiguration config = object.config();
-                try {
-                    change.accept(object, config);
-                } catch (YamlPaths.Rejected rejected) {
-                    messages.get().send(sender, "invalid.index", "key", rejected.getMessage());
-                    return ObjectStore.Result.REJECTED;
-                }
-                if (looped(sender, name, before, config)) return ObjectStore.Result.REJECTED;
-                String adopted = Groups.adopted(before, config, store::get);
-                if (adopted != null) Groups.set(config, adopted);
-                ValueCheck.Problem problem = check.get().check(before, config);
-                if (problem != null) {
-                    messages.get().send(sender, problem.message(),
-                            "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
-                    return ObjectStore.Result.REJECTED;
-                }
-                String yaml = config.saveToString();
-                if (yaml.equals(before.saveToString())) continue;
-                contents.put(name, yaml);
-                if (!Groups.of(config).equals(Groups.of(before))) regrouped.put(name, Groups.of(config));
-            }
-            regrouped.forEach((name, group) -> follow(contents, name, group));
-            if (contents.isEmpty()) {
-                messages.get().send(sender, "selection.nothing");
-                return ObjectStore.Result.REJECTED;
-            }
-            ObjectStore.Result result = store.putAll(source(sender), contents);
-            long along = riding.stream().filter(name -> !contents.containsKey(name)).count();
-            if (result == ObjectStore.Result.OK && along > 0) {
-                messages.get().send(sender, "selection.changed-riding",
-                        "count", String.valueOf(contents.size() + along), "riding", String.valueOf(along));
-            } else if (result == ObjectStore.Result.OK) {
-                messages.get().send(sender, "selection.changed", "count", String.valueOf(contents.size()));
-            }
-            return result;
-        }, "", then);
-    }
-
-    public void deleteAll(CommandSender sender, Collection<String> names, Consumer<ObjectStore.Result> then) {
-        submit(sender, () -> {
-            scan();
-            Map<String, String> contents = new LinkedHashMap<>();
-            for (String name : names) {
-                if (store.get(name) != null) contents.put(name, null);
-            }
-            if (contents.isEmpty()) {
-                messages.get().send(sender, "selection.nothing");
-                return ObjectStore.Result.REJECTED;
-            }
-            int count = contents.size();
-            Map<String, String> freed = freed(contents.keySet());
-            contents.putAll(freed);
-            ObjectStore.Result result = store.putAll(source(sender), contents);
-            if (result == ObjectStore.Result.OK) {
-                messages.get().send(sender, "selection.deleted", "count", String.valueOf(count));
-                detached(sender, freed.keySet());
-            }
-            return result;
-        }, "", then);
     }
 
     private Map<String, String> freed(Set<String> gone) {
@@ -303,8 +202,6 @@ public final class ObjectService {
         config.set("attach.offset.x", 0.0D);
         config.set("attach.offset.y", lift);
         config.set("attach.offset.z", 0.0D);
-        DisplayObject carrier = store.get(target);
-        if (carrier != null) Groups.set(config, Groups.of(carrier.config()));
         insert(sender, name, config.saveToString(), then);
     }
 
@@ -402,42 +299,6 @@ public final class ObjectService {
         String target = config.getString(ATTACH_TO);
         if (target != null && group.contains(target)) known.set(ATTACH_TO, target);
         return check.check(known, config);
-    }
-
-    public void createGroup(CommandSender sender, Map<String, String> contents, Consumer<ObjectStore.Result> then) {
-        for (String yaml : contents.values()) {
-            YamlConfiguration config = new YamlConfiguration();
-            try {
-                config.loadFromString(yaml);
-            } catch (org.bukkit.configuration.InvalidConfigurationException exception) {
-                return;
-            }
-            ValueCheck.Problem problem = fresh(check.get(), config, contents.keySet());
-            if (problem != null) {
-                messages.get().send(sender, problem.message(),
-                        "key", problem.key(), "value", problem.value(), "allowed", problem.allowed());
-                if (then != null) then.accept(ObjectStore.Result.REJECTED);
-                return;
-            }
-        }
-        submit(sender, () -> {
-            scan();
-            for (String name : contents.keySet()) {
-                if (!DisplayObject.validName(name)) {
-                    messages.get().send(sender, "object.bad-name", "name", name);
-                    return ObjectStore.Result.REJECTED;
-                }
-                if (store.get(name) != null || store.broken(name)) {
-                    messages.get().send(sender, "object.exists", "name", name);
-                    return ObjectStore.Result.REJECTED;
-                }
-            }
-            ObjectStore.Result result = store.putAll(source(sender), contents);
-            if (result == ObjectStore.Result.OK) {
-                for (String name : contents.keySet()) messages.get().send(sender, "object.created", "name", name);
-            }
-            return result;
-        }, contents.keySet().iterator().next(), then);
     }
 
     public String changes(List<String> parts) {

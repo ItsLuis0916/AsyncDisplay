@@ -5,7 +5,6 @@ import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.Position;
-import dev.luis.asyncDisplay.store.PackFile;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.UndoStack;
 import net.kyori.adventure.text.Component;
@@ -94,12 +93,4 @@ class WaveFourTest {
         assertEquals(LookHint.STANDARD_KIND, LookHint.kind(List.of(shop)));
     }
 
-    @Test
-    void packsLandInFrontOfThePlayer() {
-        Position placed = PackFile.ahead(new Position("world", 0.0D, 64.0D, 0.0D, 0.0F, 0.0F), 3.0D);
-        assertEquals(3.0D, placed.z(), 1.0E-9D);
-        assertEquals(0.0D, placed.x(), 1.0E-9D);
-        Position west = PackFile.ahead(new Position("world", 0.0D, 64.0D, 0.0D, 90.0F, 0.0F), 3.0D);
-        assertEquals(-3.0D, west.x(), 1.0E-9D);
-    }
 }

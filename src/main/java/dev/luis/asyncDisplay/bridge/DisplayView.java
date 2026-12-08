@@ -5,7 +5,6 @@ import dev.luis.asyncDisplay.api.Display;
 import dev.luis.asyncDisplay.api.DisplayKind;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.object.DisplayObject;
-import dev.luis.asyncDisplay.object.Groups;
 import dev.luis.asyncDisplay.render.ApiHooks;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -83,11 +82,6 @@ final class DisplayView implements Display {
     @Override
     public List<String> text() {
         return kind() == DisplayKind.HOLOGRAM ? List.copyOf(config().getStringList("text")) : List.of();
-    }
-
-    @Override
-    public String group() {
-        return Groups.of(config());
     }
 
     @Override

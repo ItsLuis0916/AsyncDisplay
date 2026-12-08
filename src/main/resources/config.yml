@@ -209,7 +209,6 @@ seats:
     rig-drop: 0.0
     plain-drop: 0.0
 
-
 life:
   bedrock:
     pop: tint
@@ -278,15 +277,6 @@ life:
     transition-ticks: 4
     attribute-scale-ticks: 8
     glow-color: aqua
-
-stats:
-  enabled: true
-  keep-days: 30
-  look-range: 12.0
-  look-padding: 0.25
-  look-ticks: 10
-  save-seconds: 60
-  top: 10
 
 create:
   distance: 3.0
@@ -544,7 +534,6 @@ editor:
     exit: { material: RED_DYE, model: "" }
   highlight:
     color: aqua
-    selection-color: yellow
     every-ticks: 3
   labels:
     enabled: true
@@ -578,15 +567,10 @@ editor:
 
 dialog:
   back-length: 22
-  selection:
-    names: 12
   versions:
     max: 10
     changes-length: 34
     time-format: "dd.MM. HH:mm"
-  symbols:
-    columns: 8
-    button-width: 40
   emotes:
     columns: 3
     button-width: 100
@@ -741,14 +725,6 @@ defaults:
       enabled: true
       radius: 6.0
       mode: HEAD
-
-packs:
-  folder: packs
-  max-bytes: 33554432
-  max-file-bytes: 8388608
-  max-files: 2000
-  turn-step: 90
-  place-distance: 3.0
 
 import:
   folders:

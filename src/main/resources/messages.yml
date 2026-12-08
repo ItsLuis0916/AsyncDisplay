@@ -21,28 +21,14 @@ help:
   - "<#00B0FF>/display set <name> <key> [value]"
   - "<#00B0FF>/display import <id|file> [name]"
   - "<#00B0FF>/display capture [radius] [name]"
-  - "<#00B0FF>/display list [all|holograms|npcs|models] [search|group:name] [page]"
-  - "<#00B0FF>/display search <text> <white>- finds objects by name, group or text"
-  - "<#00B0FF>/display group <name> [group|none]"
-  - "<#00B0FF>/display select [name|group:name|clear] <white>- edit several objects together"
-  - "<#00B0FF>/display stats [name] <white>- who looks at and clicks your objects"
-  - "<#00B0FF>/display group-visible <group> [on|off|schedule] <white>- show a group only at set times"
+  - "<#00B0FF>/display list [all|holograms|npcs|models] [search] [page]"
+  - "<#00B0FF>/display search <text> <white>- finds objects by name, type or text"
   - "<#00B0FF>/display editor|undo|reload|debug"
 
 help-template:
   - "<#00B0FF>/display template list <white>- reaction templates"
   - "<#00B0FF>/display template save|apply <template> <object>"
   - "<#00B0FF>/display template delete <template>"
-
-
-help-group-visible:
-  - "<#00B0FF>/display group-visible <group> <white>- is the group shown right now"
-  - "<#00B0FF>/display group-visible <group> on|off <white>- show or hide it for everyone"
-  - "<#00B0FF>/display group-visible <group> schedule <white>- open the schedule"
-  - "<#00B0FF>/display group-visible <group> schedule dates 01.12.-26.12. [once]"
-  - "<#00B0FF>/display group-visible <group> schedule days sat,sun"
-  - "<#00B0FF>/display group-visible <group> schedule time 18:00-23:00"
-  - "<#00B0FF>/display group-visible <group> schedule dates|days|time all <white>- drop one condition, clear drops all"
 
 help-seat:
   - "<#00B0FF>/display seat add [x y z] [yaw] <white>- make stairs or a slab sittable"
@@ -78,41 +64,12 @@ template:
   shipped: "{prefix}<#FF0000>{name} comes with the plugin and cannot be deleted."
   delete-failed: "{prefix}<#FF0000>Could not delete template {name}."
 
-help-pack:
-  - "<#00B0FF>/display pack export <group|selection> [name] <white>- save objects as a .zip in packs/"
-  - "<#00B0FF>/display pack import <file> [here|original] <white>- place a pack where you stand"
-  - "<#00B0FF>/display pack list"
-
-pack:
-  exported: "{prefix}Saved <#00B0FF>packs/{file}.zip<white>: <#00B0FF>{count} <white>objects, <#00B0FF>{skins} <white>skins, <#00B0FF>{emotes} <white>own emotes, <#00B0FF>{models} <white>models."
-  imported: "{prefix}Pack <#00B0FF>{file} <white>placed with <#00B0FF>{count} <white>objects. /display undo removes all of them at once."
-  renamed: "{prefix}<#00B0FF>{from} <white>already exists, the copy is called <#00B0FF>{to}<white>."
-  regrouped: "{prefix}Group <#00B0FF>{from} <white>already exists, the pack uses <#00B0FF>{to}<white>."
-  remodeled: "{prefix}Model <#00B0FF>{from} <white>already exists with other parts, the pack uses <#00B0FF>{to}<white>."
-  console: "{prefix}<#FF0000>These objects run console commands: <white>{names}<#FF0000>. Check them before players click."
-  emotes: "{prefix}<#00B0FF>{count} <white>own emotes added to rig/emotes.yml: <#00B0FF>{names}<white>. Reloading."
-  header: "{prefix}<#00B0FF>{count} <white>packs in packs/"
-  entry: "<#00B0FF>{file} <gray>{count} objects, {size} KB"
-  entry-damaged: "<#FF0000>{file} <gray>cannot be read"
-  none: "{prefix}No packs yet. /display pack export <group|selection> saves one."
-  unknown: "{prefix}<#FF0000>There is no pack called {file} in packs/."
-  bad-name: "{prefix}<#FF0000>Pack names use a-z, 0-9, _ and -, up to 48 characters ({file})."
-  empty: "{prefix}<#FF0000>Nothing to save for {file}."
-  no-group: "{prefix}<#FF0000>There is no group called {group}."
-  no-selection: "{prefix}<#FF0000>You have nothing selected. Select objects first with /display select."
-  worlds: "{prefix}<#FF0000>The objects for {file} are in more than one world. A pack holds one place."
-  failed: "{prefix}<#FF0000>Could not write the pack {file}."
-  too-big: "{prefix}<#FF0000>{file} is larger than the pack limits allow ({detail}, see packs.max-bytes and packs.max-file-bytes). Nothing was placed."
-  unexpected: "{prefix}<#FF0000>{file} contains {detail}, which does not belong in a pack. Nothing was placed."
-  no-info: "{prefix}<#FF0000>{file} has no pack.yml. Nothing was placed."
-  format: "{prefix}<#FF0000>{file} was saved by a newer AsyncDisplay (format {detail}). Nothing was placed."
-  damaged: "{prefix}<#FF0000>{file} cannot be read ({detail}). Nothing was placed."
-
 help-center:
   - "<#00B0FF>/display center <name> <white>- move to the block centre"
 
 help-npc:
   - "<#00B0FF>/display create <name> npc [entity]"
+  - "<#00B0FF>/npc create <name> <white>- new NPC in front of you"
   - "<#00B0FF>/display path <name> add [pause ms]|remove [number]|clear|record"
   - "<#00B0FF>/display emote <name> <emote> [player] <white>- wave, nod, point, clap, cheer, bow, and your own ones"
 
@@ -218,58 +175,6 @@ list:
   near: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {distance} m"
   entry: "<click:run_command:'/display edit {name}'><#00B0FF>{name}</click> <white>{type} <gray>· {world} {x} {y} {z}"
 
-selection:
-  changed: "{prefix}<#00B0FF>{count} <white>objects changed. /display undo takes it back."
-  changed-one: "{prefix}<#00B0FF>1 <white>object changed. /display undo takes it back."
-  deleted: "{prefix}<#00B0FF>{count} <white>objects moved to the trash. /display undo brings them back."
-  deleted-one: "{prefix}<#00B0FF>1 <white>object moved to the trash. /display undo brings it back."
-  nothing: "{prefix}<#FF0000>Nothing to change."
-  empty: "{prefix}<#FF0000>Nothing selected."
-  added: "{prefix}<#00B0FF>{count} <white>objects selected."
-  added-one: "{prefix}<#00B0FF>1 <white>object selected."
-  cleared: "{prefix}Selection cleared."
-  attached-stay: "{prefix}<white>{names} <gray>moves only with its NPC or model. Its height is on its Follows page."
-  changed-riding: "{prefix}<#00B0FF>{count} <white>objects changed, <#00B0FF>{riding} <white>of them move with their NPC or model. /display undo takes it back."
-  picked: "{prefix}Selected <#00B0FF>{name} <white>({count} selected). /display select opens them."
-  unpicked: "{prefix}Unselected <#00B0FF>{name} <white>({count} selected)."
-
-group:
-  set: "{prefix}<#00B0FF>{name} <white>is in group <#00B0FF>{group}<white>."
-  cleared: "{prefix}<#00B0FF>{name} <white>is in no group now."
-  current: "{prefix}<#00B0FF>{name} <white>is in group <#00B0FF>{group}<white>. Change it with /display group {name} <group|none>"
-  current-none: "{prefix}<#00B0FF>{name} <white>is in no group. Set one with /display group {name} <group>"
-  followed: "{prefix}Attached objects follow: <#00B0FF>{names}"
-  bad-name: "{prefix}<#FF0000>Group names use a-z, 0-9, _ and -, up to 32 characters."
-
-stats:
-  disabled: "{prefix}<#FF0000>Statistics are off. Turn them on with stats.enabled in config.yml."
-  empty: "{prefix}Nobody has looked at or clicked an object yet."
-  top-header: "{prefix}Most looked at in the last 7 days <gray>(click a name for details)"
-  top-entry: "<gray>{place}. <click:run_command:'/display stats {name}'><#00B0FF>{name}</click>  <white>Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}  <white>Players <#00B0FF>{players}  <gray>(all time: {total} looks)"
-  header: "{prefix}Statistics of <#00B0FF>{name}"
-  together: "<gray>Counted together with <white>{names}<gray>, they belong to one NPC or model."
-  period: "<white>{period}<gray>:  <white>Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}  <white>Players <#00B0FF>{players}"
-  hint: "<gray>A look counts each time a player turns to it. A click counts on its own, also without a look first."
-  periods:
-    today: "Today"
-    week: "Last 7 days"
-    total: "In total"
-
-group-visible:
-  state: "{prefix}Group <#00B0FF>{group} <gray>(objects: {count})<white>: {state}"
-  dates: "<gray>Dates: <white>{dates} <gray>{repeat}"
-  days: "<gray>Weekdays: <white>{days}"
-  time: "<gray>Time: <white>{time} <gray>(server time)"
-  yearly: "every year"
-  once: "this time only"
-  bad-dates: "{prefix}<#FF0000>{value} is not a date range. Write it like 01.12.-26.12. or 01.12.2026-06.01.2027"
-  bad-days: "{prefix}<#FF0000>{value} are not weekdays. Write them like mon,tue,fri or sat,sun"
-  bad-time: "{prefix}<#FF0000>{value} is not a time range. Write it like 18:00-23:00"
-  examples:
-    dates: [ "01.12.-26.12.", "all" ]
-    days: [ "mon,tue,wed,thu,fri", "sat,sun", "all" ]
-    time: [ "18:00-23:00", "08:00-20:00", "all" ]
-
 versions:
   restored: "{prefix}<#00B0FF>{name} <white>is back at the chosen state. /display undo takes it back."
 copy:
@@ -315,24 +220,19 @@ invalid:
   target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
   waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
   glow: "{prefix}<#FF0000>{key}: {value} is not a glow colour. Use a colour name like aqua or #RRGGBB. Nothing saved."
-  group: "{prefix}<#FF0000>{key}: {value} is not a group name. Use a-z, 0-9, _ and -, up to 32 characters. Nothing saved."
 
 log:
   merged: "{count} keys added or updated in {name} (values you changed stay)"
-  shipped-updated: "{name} was never changed, so the new version replaced it. The old one is in trash."
-  shipped-failed: "{name} could not be checked for a new version."
   broken: "{name}.yml is not readable. The file stays untouched."
   yml-broken: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   yml-unreadable: "{name} could not be read (save it as UTF-8). The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   scan-failed: "Could not read the objects folder: {name}"
   editor-save-failed: "Could not save the editor inventory backup of {name}"
   editor-restore-failed: "Could not restore the editor inventory of {name}. The file in the editor folder stays."
-  stats-failed: "Could not save the object statistics: {reason}"
 
 yml:
   broken: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Nothing was changed, the built-in values are used until you fix it and reload."
   unreadable: "{prefix}<#FF0000>{name} could not be read, save it as UTF-8. Nothing was changed, the built-in values are used until you fix it and reload."
-  groups-failed: "Could not read or save groups.yml: {reason}"
 
 store:
   damaged: "{prefix}<#FF0000>{name}.yml is broken. Repair the file first, nothing was saved."
@@ -357,8 +257,6 @@ undo:
 
 editor:
   entered: "{prefix}Editor mode on. Your inventory is saved."
-  selection-kept: "{prefix}<#00B0FF>{count} <white>objects are still selected from before, the wand adds to them. <click:run_command:'/display select clear'><hover:show_text:'/display select clear'><#00B0FF>Clear the selection</hover></click>"
-  selection-kept-one: "{prefix}<#00B0FF>1 <white>object is still selected from before, the wand adds to it. <click:run_command:'/display select clear'><hover:show_text:'/display select clear'><#00B0FF>Clear the selection</hover></click>"
   left: "{prefix}Editor mode off. Your inventory is back."
   recovered: "{prefix}Your inventory from the editor is back."
   save-failed: "{prefix}<#FF0000>Could not save your inventory. Editor mode stays off."
@@ -391,26 +289,13 @@ redo:
   conflict: "{prefix}<#FF0000>{name} was changed again in the same places. Nothing redone, the step is dropped."
 
 dialog:
-  stats: "<sprite:items:item/spyglass> <white>Last 7 days  Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}  <white>Players <#00B0FF>{players}"
-  packs:
-    title: "<#00B0FF>Packs"
-    intro: "<gray>{count} packs in the {folder} folder. Click one to place it in front of you. Save a pack with Save group as pack in the list."
-    empty: "<gray>No packs yet. Open a group in the list and press Save group as pack. Packs from others go into plugins/AsyncDisplay/{folder}."
-    entry: "<white>{file}"
-    failed: "<#FF5555>{file} was not placed, the chat says why."
-  ranking:
-    title: "<#00B0FF>Statistics"
-    intro: "<gray>Most looked at in the last 7 days. A look counts each time a player turns to the object, a click counts on its own."
-    empty: "<gray>Nobody has looked at or clicked an object yet."
-    disabled: "<gray>Statistics are off on this server. An admin can turn them on in the config."
-    entry: "<white>{place}. <#00B0FF>{name}  <white>Looks <#00B0FF>{looks}  <white>Clicks <#00B0FF>{clicks}"
   home:
     title: "<#00B0FF>AsyncDisplay"
     count: "<gray>{count} objects on this server"
     count-world: "<gray>{count} objects in this world"
     create: "New object"
   browse:
-    input: "<white>Name, group, type or text"
+    input: "<white>Name, type or text"
     all: "<white>All objects"
     search: "<white>Search: <#00B0FF>{search}"
     world: "<gray>this world"
@@ -425,59 +310,6 @@ dialog:
       changed: "<gray>last changed first"
     entry: "<white>{name} <gray>· {distance} m"
     entry-elsewhere: "<white>{name} <gray>· {world}"
-    favorite: "★ {name}"
-  selection:
-    title: "<#00B0FF>Selection <gray>({count})"
-    edit-title: "<#00B0FF>{count} objects together"
-    edit-title-one: "<#00B0FF>1 object"
-    delete-title: "<#FF0000>Delete {count} objects?"
-    delete-title-one: "<#FF0000>Delete 1 object?"
-    added: "<white>{name} <gray>selected <white>({count})"
-    removed: "<white>{name} <gray>unselected <white>({count})"
-    cleared: "<white>Selection cleared."
-    checked: "<white>☑ "
-    unchecked: "<gray>☐ "
-    group-all: "<white>☑ All in {group} <gray>({count})"
-    group-some: "<gray>☐ All in {group} ({chosen}/{count})"
-    results-all: "<white>☑ All results <gray>({count})"
-    results-some: "<gray>☐ All results ({chosen}/{count})"
-    more: "{names} and {count} more"
-  group:
-    open: "<white>▼ {group} <gray>({count})"
-    open-part: "<white>▼ {group} <gray>({count} here, {total} in total)"
-    closed-part: "<white>▶ {group} <gray>({count} here, {total} in total)"
-    closed: "<white>▶ {group} <gray>({count})"
-    favorites: "Favourites"
-    none: "No group"
-    hidden: "{group} <#FF5555>hidden"
-    timed: "{group} <gray>on a schedule"
-  groupvisible:
-    title: "<#00B0FF>{group} <gray>▷ Shown when"
-    visible: "Shown (off hides the group for everyone)"
-    dates: "Only between these dates, like 01.12.-26.12. (empty: all year)"
-    yearly: "Repeat the dates every year"
-    day: "{day}"
-    time: "Only at these hours, like 18:00-23:00 (empty: all day)"
-    now: "<white>Right now: <#00B0FF>{state} <gray>(objects: {count})"
-    clock: "<gray>Server time: <white>{day} {date} {time}"
-    hint: "<gray>All conditions you set must fit. Checked every minute."
-    saved: "<#55FF55>Saved. Right now: {state}"
-    bad-dates: "<#FF5555>{value} is not a date range. Write it like 01.12.-26.12."
-    bad-time: "<#FF5555>{value} is not a time range. Write it like 18:00-23:00."
-    no-group: "<#FF5555>Choose a group first, then save."
-    states:
-      "off": "hidden, turned off"
-      shown: "shown"
-      timed-shown: "shown, on a schedule"
-      timed-hidden: "hidden until the schedule fits"
-  weekdays:
-    monday: "Monday"
-    tuesday: "Tuesday"
-    wednesday: "Wednesday"
-    thursday: "Thursday"
-    friday: "Friday"
-    saturday: "Saturday"
-    sunday: "Sunday"
   list:
     option: "<white>{label} <gray>({count})"
     sort: "<white>Sort: <gray>{sort}"
@@ -502,7 +334,6 @@ dialog:
     position: "Position"
     reactions: "Reactions"
     attach: "Follows"
-    group: "Group"
     menu: "Menu"
     glow: "Glow"
     skin: "Skin"
@@ -533,7 +364,6 @@ dialog:
     results: "Search results"
     search: "Search"
     menu: "Menu"
-    selection: "Selection"
   deletetemplate: "Delete a template"
   deletetemplate-title: "<#00B0FF>Delete templates"
   state-on: "on"
@@ -544,29 +374,6 @@ dialog:
     targets: "Target names, separated by spaces"
     part: "What"
     none: "Type at least one target name."
-  spawn:
-    heading: "<#00B0FF>Spawn NPC"
-    name: "Name (npc_ and hologram_ are added)"
-    title: "Title (empty = the name in capitals)"
-    color: "Colour"
-    own: "Own colour: a name or a hex code like #00BFFC"
-    symbol: "Symbol next to the title"
-    symbol-none: "No symbol"
-    showcommand: "Hologram: show the command (or the message hint)"
-    showhint: "Hologram: show the click hint at the bottom"
-    line1: "Hologram line 1"
-    line2: "Hologram line 2"
-    mode: "A click"
-    mode-command: "runs a command"
-    mode-message: "sends a message"
-    command: "Command, without the slash"
-    message: "Message, one line per row"
-    skin: "Skin: a player name, or viewer = every player sees their own"
-    emote: "Emote when someone comes near"
-    bad-color: "Pick a colour or type a name or a hex code like #00BFFC."
-    bad-name: "Names use a-z, 0-9, _ and -."
-    no-name: "Enter a name first."
-    bad-command: "Type the command the click should run."
   skin:
     found: "<white>Skin of {skin} found, its head is shown above. Not saved yet."
     missing: "<white>There is no skin for {skin}. Check the name."
@@ -706,9 +513,6 @@ dialog:
     saved: "<#55FF55>Saved."
     done: "<#55FF55>{reason}"
     unchanged: "<gray>Nothing changed."
-    favorite: "<#55FF55>{name} is at the top of your list now."
-    unfavorite: "<white>{name} is no longer at the top of your list."
-    saved-group: "<#55FF55>Saved as group {group}."
     failed: "<#FF0000>{reason}"
     failed-unknown: "<#FF0000>Nothing saved."
   editor:
@@ -1021,7 +825,6 @@ dialog:
     partner: "Edit {partner}"
     reactionsat: "Reactions at {partner}"
     emotenear: "Emote when near"
-    groupvisible: "Shown when..."
     rigon: "Rig: turn on"
     attachsave: "Save"
     lines: "Line by line: {label}"
@@ -1031,10 +834,6 @@ dialog:
     copyrun: "Copy"
     playsound: "Play sound"
     skinpreview: "Preview skin"
-    spawn: "Spawn NPC"
-    newnpc: "New NPC"
-    spawncreate: "Create"
-    symbol: "Pick symbol"
     selectline: "Go to line"
     templates: "Add from template"
     savetemplate: "Save as template"
@@ -1042,21 +841,9 @@ dialog:
     filternpcs: "NPCs"
     filtermodels: "Models"
     filtermenus: "Menus"
-    favorite: "Add to favourites"
-    unfavorite: "Remove from favourites"
-    select: "Select several"
-    selection: "Selected: {count}"
-    together: "Edit together"
-    selectmore: "Select more"
-    deleteall: "Delete all"
-    clearselection: "Clear selection"
-    exportpack: "Save as pack"
-    exportgroup: "Save group as pack"
     search: "Search"
     sort: "Sort"
     nearby: "Nearby"
-    packs: "Packs"
-    stats: "Statistics"
 
 npc-set-keys:
   - seat

@@ -211,20 +211,6 @@ Reactions. See [Reactions](reactions.md).
 | `defaults.attribute-scale-ticks` | `8` | Steps of `POP` on NPCs without a rig |
 | `defaults.glow-color` | `aqua` | Default `GLOW` colour |
 
-## stats
-
-Look and click counting, see [Statistics](statistics.md).
-
-| Key | Default | Meaning |
-|---|---|---|
-| `enabled` | `true` | Count looks and clicks. Off keeps the files and hides the line in the dialog |
-| `keep-days` | `30` | How many days of day files are kept (at least 7) |
-| `look-range` | `12.0` | How far a player may be away for a look to count, in blocks |
-| `look-padding` | `0.25` | Extra margin around an object a player already looks at, so small head movements do not count twice |
-| `look-ticks` | `10` | How often looks are checked, in ticks |
-| `save-seconds` | `60` | How often new counts are written to `stats/` |
-| `top` | `10` | Lines in the `/display stats` list |
-
 ## create
 
 | Key | Default | Meaning |
@@ -382,7 +368,6 @@ See [Editor](editor.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `tools.<tool>.material`, `.model` | move `BLAZE_ROD`, rotate `CLOCK`, scale `SLIME_BALL`, create `NETHER_STAR`, edit `NAME_TAG`, delete `SHEARS`, undo `RECOVERY_COMPASS`, grid `AMETHYST_SHARD`, exit `RED_DYE`; model empty | Item of each tool and an optional item model |
-| `highlight.selection-color` | `yellow` | Glow of the objects you selected for [Edit together](editor.md#edit-several-objects-together), only for you |
 | `highlight.color`, `highlight.every-ticks` | `aqua`, `3` | Glow of the aimed or held object |
 | `labels.enabled` | `true` | Name above objects in editor mode |
 | `labels.format`, `.range`, `.scale`, `.offset`, `.background` | `<gray>{name}`, `32`, `0.45`, `0.15`, `#80000000` | Look of the labels |
@@ -407,9 +392,6 @@ See [Editor](editor.md).
 | `versions.time-format` | `dd.MM. HH:mm` | Time format of the **Versions** list |
 | `versions.changes-length` | `34` | Letters of the changed parts shown on a **Versions** entry, the rest is cut |
 | `back-length` | `22` | Letters of the page name on the **Back** button, the rest is cut |
-| `selection.names` | `12` | Names listed on the selection page before it says how many more |
-| `symbols.columns` | `8` | Columns of the symbol picker of the spawn NPC dialog |
-| `symbols.button-width` | `40` | Width of a symbol button |
 | `emotes.columns`, `emotes.button-width` | `3`, `100` | Layout of the emote picker |
 | `attach.targets` | `12` | NPCs and models offered on **Follows**, and holograms on **Choose hologram**, nearest first |
 | `attach.gap` | `0.25` | Blocks between the head and a new or newly attached label |
@@ -473,10 +455,6 @@ defaults:
 | `item` | `item: minecraft:diamond`, `item-transform: NONE`, `billboard: VERTICAL` |
 | `block` | `block: minecraft:stone`, `billboard: FIXED` |
 | `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `repeat: false`, `near-radius: 6.0`, `click-button: ANY`, `bedrock.mode: SIMPLIFIED` |
-
-## packs
-
-See [Packs](packs.md#settings): `folder`, `max-bytes`, `max-file-bytes`, `max-files`, `turn-step`, `place-distance`.
 
 ## import
 

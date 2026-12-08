@@ -1,6 +1,5 @@
 package dev.luis.asyncDisplay.render;
 
-import dev.luis.asyncDisplay.editor.Selection;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
@@ -31,8 +30,6 @@ import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Stage;
 import dev.luis.asyncDisplay.life.Target;
-import dev.luis.asyncDisplay.stats.LookCounter;
-import dev.luis.asyncDisplay.stats.ObjectStats;
 import dev.luis.asyncDisplay.seat.SeatManager;
 import dev.luis.asyncDisplay.seat.Seats;
 import dev.luis.asyncDisplay.model.ModelLibrary;
@@ -129,7 +126,6 @@ public final class HologramEngine implements Stage {
     }
 
     private final Plugin plugin;
-    private final Selection selection;
     private final Settings settings;
     private final ObjectStore store;
     private final InteractionManager interactions;
@@ -147,8 +143,6 @@ public final class HologramEngine implements Stage {
     private final EditorMarks marks = new EditorMarks();
     private final CollisionEngine collisions;
     private final EntityBudget budget;
-    private final ObjectStats stats;
-    private final LookCounter looks = new LookCounter();
     private final ImageMaps images;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
@@ -169,11 +163,8 @@ public final class HologramEngine implements Stage {
     private boolean rejoined;
 
     public HologramEngine(Plugin plugin, Settings settings, ObjectStore store, InteractionManager interactions,
-                          ModelLibrary library, SkinService skins, Actions actions, Selection selection,
-                          ObjectStats stats, BiConsumer<String, String> warn) {
-        this.selection = selection;
-        this.stats = stats;
-        stats.ignore(marks::editing);
+                          ModelLibrary library, SkinService skins, Actions actions,
+                          BiConsumer<String, String> warn) {
         this.plugin = plugin;
         this.settings = settings;
         this.store = store;
@@ -307,7 +298,6 @@ public final class HologramEngine implements Stage {
         if (barrier != null) return clickTarget(player, barrier, leftClick);
         String model = models.aimed(player, leftClick);
         if (model == null) return false;
-        stats.click(model, player.getUniqueId());
         return models.click(model, player, leftClick);
     }
 
@@ -402,7 +392,6 @@ public final class HologramEngine implements Stage {
         if (aim == null) return false;
         if (ApiHooks.clicked(player, aim.name(), leftClick)) return true;
         if (!life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance())) return false;
-        stats.click(aim.name(), player.getUniqueId());
         return true;
     }
 
@@ -415,7 +404,6 @@ public final class HologramEngine implements Stage {
         if (object == null) return false;
         String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
         if (ApiHooks.clicked(player, carrier == null ? name : carrier, leftClick)) return true;
-        stats.click(ObjectStats.root(object, store::get), player.getUniqueId());
         SeatManager seats = SeatManager.get();
         if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
         boolean handled = switch (object.type()) {
@@ -688,10 +676,7 @@ public final class HologramEngine implements Stage {
         });
         Perf.stage(2, () -> models.tick(snapshot, previews, reborn, now, rangeTick));
         Perf.stage(3, () -> packets.add(collisions.tick(snapshot, reborn, this::shape, now, rangeTick)));
-        Perf.stage(4, () -> {
-            life.tick(store.visible(), snapshot, reborn, now, settings.tickPeriod());
-            looks.tick(store.visible(), snapshot, this::target, store::get, stats, settings.tickPeriod());
-        });
+        Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
         ApiHooks.ticked(snapshot, this::target);
         if (rangeTick) hints();
         if (rangeTick) Countdowns.sync(store.all());
@@ -704,7 +689,7 @@ public final class HologramEngine implements Stage {
     }
 
     private void marks(Map<UUID, Viewer> snapshot, List<UUID> reborn, boolean rangeTick) {
-        if (marks.idle() && selection.all().isEmpty()) return;
+        if (marks.idle()) return;
         List<UUID> gone = marks.drainLeft();
         for (PacketBoard label : marks.labels.values()) {
             gone.forEach(label::forgetViewer);
@@ -717,13 +702,10 @@ public final class HologramEngine implements Stage {
 
     private void highlight() {
         Overlay glow = new Overlay(1.0F, 0.0F, 0.0F, settings.highlightColor(), null, 0);
-        Overlay chosen = new Overlay(1.0F, 0.0F, 0.0F, settings.selectionColor(), null, 0);
         Set<UUID> players = new HashSet<>(marks.lit.keySet());
         players.addAll(marks.highlights().keySet());
-        players.addAll(selection.all().keySet());
         for (UUID uuid : players) {
-            Set<String> picked = selection.all().getOrDefault(uuid, Set.of());
-            Set<String> wanted = new HashSet<>(picked);
+            Set<String> wanted = new HashSet<>();
             String aimed = marks.highlights().get(uuid);
             if (aimed != null && !aimed.equals(EditorMarks.NOTHING)) wanted.add(aimed);
             for (String old : marks.lit.getOrDefault(uuid, Set.of())) {
@@ -731,7 +713,7 @@ public final class HologramEngine implements Stage {
             }
             if (wanted.isEmpty()) marks.lit.remove(uuid);
             else marks.lit.put(uuid, wanted);
-            for (String name : wanted) apply(name, uuid, name.equals(aimed) && !picked.contains(name) ? glow : chosen);
+            for (String name : wanted) apply(name, uuid, glow);
         }
     }
 
@@ -782,13 +764,13 @@ public final class HologramEngine implements Stage {
         if (rangeTick) worlds.clear();
         for (Iterator<Map.Entry<String, Live>> iterator = live.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Live> entry = iterator.next();
-            DisplayObject kept = store.visible(entry.getKey());
+            DisplayObject kept = store.get(entry.getKey());
             if (kept != null && kept.type() == ObjectType.HOLOGRAM) continue;
             drop(entry.getKey(), entry.getValue());
             iterator.remove();
         }
 
-        for (DisplayObject object : store.visible()) {
+        for (DisplayObject object : store.all()) {
             if (object.type() != ObjectType.HOLOGRAM) continue;
             try {
                 tickOne(object, now, snapshot, rangeTick);

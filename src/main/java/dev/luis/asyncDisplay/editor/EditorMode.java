@@ -122,8 +122,6 @@ public final class EditorMode implements Listener {
         session.task = player.getScheduler().runAtFixedRate(plugin, task -> tick(player, session),
                 () -> sessions.remove(uuid, session), 1L, 1L);
         messages.get().send(player, "editor.entered");
-        int kept = dialogs == null ? 0 : dialogs.selectedCount(player);
-        if (kept > 0) messages.get().send(player, "editor.selection-kept", "count", String.valueOf(kept));
         return true;
     }
 
@@ -256,8 +254,6 @@ public final class EditorMode implements Listener {
             case CLONE -> aimed(player, name -> service.duplicate(player, name, service.freeName(name),
                     dialogs.lookPoint(player), null));
             case EDIT -> aimed(player, name -> dialogs.open(player, name));
-            case SELECT -> aimed(player, name -> dialogs.select(player, name));
-            case SELECTION -> dialogs.selection(player);
             case DELETE -> aimed(player, name -> dialogs.delete(player, name));
             case UNDO -> service.undo(player, null);
             case REDO -> service.redo(player, null);
