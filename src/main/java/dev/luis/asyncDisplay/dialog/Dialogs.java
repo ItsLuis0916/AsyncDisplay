@@ -1072,10 +1072,13 @@ public final class Dialogs implements Listener {
                     ObjectList.shorten(TextFormat.plain(lines.get(i)), layout.getInt("line-length", 22)))), false));
         }
         int width = settings.get().dialogWidth();
-        List<DialogInput> inputs = List.of(
+        List<DialogInput> inputs = new ArrayList<>(List.of(
                 DialogInput.text("when", TextFormat.parse(layout.getString("when", ""))).width(width).build(),
-                DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width).build(),
-                DialogInput.singleOption("line", TextFormat.parse(layout.getString("line", "")), places).width(width).build());
+                DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width).build()));
+        if (!single) {
+            inputs.add(DialogInput.singleOption("line", TextFormat.parse(layout.getString("line", "")), places)
+                    .width(width).build());
+        }
         List<ActionButton> buttons = new ArrayList<>();
         ConfigurationSection known = object.config().getConfigurationSection(Countdowns.KEY);
         for (String key : CountdownInsert.keys(lines, Countdowns.token(object.name(), CountdownInsert.KEY_MARK))) {

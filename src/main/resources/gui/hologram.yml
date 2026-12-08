@@ -689,6 +689,7 @@ reaction-page:
   add-width: 100
   value-length: 24
   percent: "{n}%"
+  countdown: "(countdown)"
   header: "<#00B0FF>{section} <gray>+"
   item: "<gray>» <white>{name}"
   sections:
