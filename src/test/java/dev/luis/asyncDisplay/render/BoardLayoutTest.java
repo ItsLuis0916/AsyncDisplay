@@ -8,10 +8,6 @@ import dev.luis.asyncDisplay.animation.Direction;
 import dev.luis.asyncDisplay.animation.Frame;
 import dev.luis.asyncDisplay.animation.TransitionType;
 import dev.luis.asyncDisplay.hologram.HologramSpec;
-import dev.luis.asyncDisplay.interact.BlockLayout;
-import dev.luis.asyncDisplay.interact.HoloPage;
-import dev.luis.asyncDisplay.interact.InteractSettings;
-import dev.luis.asyncDisplay.interact.PageLine;
 import dev.luis.asyncDisplay.model.ModelSpec;
 import dev.luis.asyncDisplay.npc.NpcSpec;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -118,32 +114,6 @@ class BoardLayoutTest {
             new BoardRenderer(() -> 1000L).render(board, settings, new AnimationState(settings, 0L), 0L);
             assertEquals(3, board.rowCount());
         }
-    }
-
-    private static PageLine line(String text, String hover, int line, String click) {
-        return new PageLine(text, hover, line, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, null, false, click, null);
-    }
-
-    @Test
-    void clickZonesFollowTheRenderedRowsOfTheBlock() throws Exception {
-        HoloPage page = new HoloPage("a", List.of(line("Title", null, 0, null),
-                line("wide".repeat(20), null, 1, null), line("Next", "NEXT", 3, "page-next")));
-        PacketBoard board = board(false, "style: {line-width: 300}");
-
-        BlockLayout layout = BlockLayout.of(page, -1, board::visualRows);
-        assertEquals("Title\n" + "wide".repeat(20) + "\n\nNext", layout.text());
-        assertEquals(5, layout.rows());
-        assertEquals(4, layout.top(3));
-        assertTrue(BlockLayout.of(page, 2, board::visualRows).text().endsWith("NEXT"));
-
-        InteractSettings interact = new InteractSettings();
-        InteractSettings.Zone last = interact.blockZone(page.lines().get(2), layout, 0.0D, LINE);
-        assertEquals(-0.875D, last.center(), 1.0E-9D);
-        assertEquals(0.125D, last.halfHeight(), 1.0E-9D);
-        InteractSettings.Zone wrapped = interact.blockZone(page.lines().get(1), layout, 0.0D, LINE);
-        assertEquals(-0.25D, wrapped.center(), 1.0E-9D);
-        assertEquals(0.25D, wrapped.halfHeight(), 1.0E-9D);
-        assertEquals(1, BlockLayout.of(new HoloPage("empty", List.of()), -1, board::visualRows).rows());
     }
 
     @Test

@@ -68,35 +68,4 @@ class ResourcesTest {
         assertNotNull(icon, path);
         assertTrue(TextFormat.parse(icon) instanceof ObjectComponent, path + " " + icon);
     }
-
-    @Test
-    void animationSectionIsReadLikeAsyncHoloAnim() throws Exception {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.loadFromString("""
-                content: TEXT
-                text: [static]
-                animation:
-                  transition: {type: SLIDE, direction: LEFT}
-                  bar: {mode: DOTS}
-                  frames:
-                    - text: [a, b]
-                      duration-millis: 900
-                    - single
-                  interactive:
-                    enabled: true
-                    pages:
-                      main:
-                        lines:
-                          - {text: go, click: page-next, static: true}
-                """);
-        HologramSpec spec = HologramSpec.read("x", yaml, 48.0F);
-        assertTrue(spec.framed());
-        assertTrue(spec.paged());
-        assertEquals(2, spec.animation().frames().size());
-        assertEquals(900L, spec.animation().frames().get(0).durationMillis());
-        assertEquals("LEFT", spec.animation().transitionDirection().name());
-        assertEquals("DOTS", spec.animation().bar().mode().name());
-        assertEquals("page-next", spec.animation().interactive().page(0).lines().get(0).click());
-        assertEquals(List.of("static"), spec.text());
-    }
 }

@@ -1,6 +1,5 @@
 package dev.luis.asyncDisplay.animation;
 
-import dev.luis.asyncDisplay.interact.InteractSettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,7 +8,6 @@ public final class AnimationSettings {
 
     private final String hologramName;
     private final List<Frame> frames = new ArrayList<>();
-    private final InteractSettings interactive = new InteractSettings();
 
     private boolean enabled = true;
     private boolean loop = true;
@@ -144,9 +142,6 @@ public final class AnimationSettings {
         return sound;
     }
 
-    public InteractSettings interactive() {
-        return interactive;
-    }
 
     public String hologramName() {
         return hologramName;
@@ -297,7 +292,6 @@ public final class AnimationSettings {
 
     public boolean needsTicking() {
         if (!enabled) return false;
-        if (interactive.isEnabled() && interactive.hasPages()) return true;
         if (bar.mode() != BarMode.NONE && !frames.isEmpty()) return true;
         return frames.size() > 1;
     }

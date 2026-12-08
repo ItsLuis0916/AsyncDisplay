@@ -36,23 +36,6 @@ types:
     - animation.sound.pitch-min
     - animation.sound.pitch-max
     - animation.sound.radius
-    - animation.interactive.hover.scale
-    - animation.interactive.hover.half-width
-    - animation.interactive.hover.half-height
-    - animation.interactive.hover.max-distance
-    - animation.interactive.hover.sound.volume
-    - animation.interactive.hover.sound.pitch
-    - animation.interactive.click.sound.volume
-    - animation.interactive.click.sound.pitch
-    - animation.interactive.switch.distance
-    - animation.interactive.pages.*.lines.*.offset-x
-    - animation.interactive.pages.*.lines.*.offset-y
-    - animation.interactive.pages.*.lines.*.offset-z
-    - animation.interactive.pages.*.lines.*.scale
-    - animation.interactive.pages.*.lines.*.half-width
-    - animation.interactive.pages.*.lines.*.hover-scale
-    - animation.interactive.pages.*.lines.*.hit-offset-y
-    - animation.interactive.pages.*.lines.*.hit-half-height
     - attach.offset.x
     - attach.offset.y
     - attach.offset.z
@@ -87,13 +70,6 @@ types:
     - animation.lines.row-delay-millis
     - animation.bar.row
     - animation.bar.dot-count
-    - animation.frame-duration-millis
-    - animation.frames.*.duration-millis
-    - animation.interactive.hover.duration-millis
-    - animation.interactive.switch.millis
-    - animation.interactive.switch.row-delay-millis
-    - animation.interactive.click.cooldown-millis
-    - animation.interactive.pages.*.lines.*.line
     - animation.text-effect.step-millis
     - animation.text-effect.width
     - animation.text-effect.duration-millis
@@ -126,13 +102,6 @@ types:
     - animation.bar.text-shadow
     - animation.bar.animate
     - animation.sound.enabled
-    - animation.interactive.enabled
-    - animation.interactive.hover.only-clickable
-    - animation.interactive.hover.sound.enabled
-    - animation.interactive.click.sound.enabled
-    - animation.interactive.click.cancel-event
-    - animation.interactive.pages.*.lines.*.hoverable
-    - animation.interactive.pages.*.lines.*.static
   emote:
     - emote.idle
     - emote.idle-pool.emotes.*
@@ -194,24 +163,12 @@ types:
     - animation.transition.sound
     - animation.text-effect.sound
     - seat
-    - animation.frames.*
-    - animation.frames.*.*
-    - animation.frames.*.text
-    - animation.frames.*.text.*
-    - animation.frames.*.click-command
     - animation.bar.background
     - animation.bar.foreground
     - animation.bar.dot-symbol
     - animation.bar.dot-separator
     - animation.bar.dot-shown-color
     - animation.bar.dot-pending-color
-    - animation.interactive.hover.sound.key
-    - animation.interactive.click.sound.key
-    - animation.interactive.pages.*.lines.*
-    - animation.interactive.pages.*.lines.*.text
-    - animation.interactive.pages.*.lines.*.hover-text
-    - animation.interactive.pages.*.lines.*.click
-    - animation.interactive.pages.*.lines.*.hover-group
   item:
     - menu.pages.*.buttons.*.item
     - item
@@ -272,15 +229,13 @@ options:
     values: [CENTER, LEFT, RIGHT]
   - keys: [animation.trigger]
     values: [NONE, LOOP]
-  - keys: [animation.interactive.click.button]
-    values: [ANY, LEFT, RIGHT]
   - keys: [bedrock.mode]
     values: [SIMPLIFIED, "OFF", HOLOGRAM]
   - keys: [animation.transition.type]
     values: [NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN]
-  - keys: [animation.transition.direction, animation.transition.enter-direction, animation.interactive.switch.out-direction, animation.interactive.switch.in-direction]
+  - keys: [animation.transition.direction, animation.transition.enter-direction]
     values: [UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD]
-  - keys: [animation.transition.easing, animation.transition.fade-easing, animation.interactive.switch.easing, animation.interactive.switch.out-easing, animation.interactive.switch.in-easing]
+  - keys: [animation.transition.easing, animation.transition.fade-easing]
     values: [LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE]
   - keys: [animation.text-effect.type]
     values: [NONE, TYPEWRITER, SCRAMBLE, MARQUEE, WAVE, RAINBOW, GRADIENT, COUNTER, BLINK]

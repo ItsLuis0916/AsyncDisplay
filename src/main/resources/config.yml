@@ -511,7 +511,6 @@ limits:
     shadow-strength: [0, 16]
   animation:
     scale: [0.01, 64]
-    frame-duration-millis: [50, 3600000]
     transition:
       duration-millis: [0, 600000]
       fade-millis: [0, 600000]

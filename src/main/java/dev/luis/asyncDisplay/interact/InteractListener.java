@@ -13,17 +13,15 @@ import java.util.function.Supplier;
 
 public final class InteractListener implements Listener {
 
-    private final InteractionManager interactions;
     private final EditorMode editor;
     private final Supplier<HologramEngine> engine;
 
     private final ClickGate gate;
 
-    public InteractListener(InteractionManager interactions, EditorMode editor, Supplier<HologramEngine> engine,
+    public InteractListener(EditorMode editor, Supplier<HologramEngine> engine,
                             ClickGate gate) {
         this.gate = gate;
         this.engine = engine;
-        this.interactions = interactions;
         this.editor = editor;
     }
 
@@ -42,7 +40,7 @@ public final class InteractListener implements Listener {
             event.setCancelled(true);
             return;
         }
-        if (interactions.click(event.getPlayer(), left) || engine.get().click(event.getPlayer(), left)) {
+        if (engine.get().click(event.getPlayer(), left)) {
             event.setCancelled(true);
             return;
         }

@@ -5,6 +5,8 @@ import dev.luis.asyncDisplay.life.Reaction;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.luis.asyncDisplay.editor.ValueCheck;
+import dev.luis.asyncDisplay.store.OldKeys;
+import org.bukkit.configuration.InvalidConfigurationException;
 import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.npc.Texture;
 import dev.luis.asyncDisplay.object.DisplayObject;
@@ -474,7 +476,14 @@ public final class FancyReader {
         return value.contains(":") ? value : "minecraft:" + value;
     }
 
-    private boolean accept(String source, String name, ObjectType type, YamlConfiguration config) {
+    private boolean accept(String source, String name, ObjectType original, YamlConfiguration given) {
+        YamlConfiguration config = new YamlConfiguration();
+        try {
+            config.loadFromString(OldKeys.migrate(given.saveToString()));
+        } catch (InvalidConfigurationException exception) {
+            config = given;
+        }
+        ObjectType type = ObjectType.MENU.name().equalsIgnoreCase(config.getString("type")) ? ObjectType.MENU : original;
         YamlConfiguration before = new YamlConfiguration();
         before.set("id", config.getString("id"));
         before.set("type", type.name());
