@@ -171,7 +171,7 @@ public final class HologramEngine implements Stage {
         this.interactions = interactions;
         this.renderer = new BoardRenderer(settings::placeholderRefreshMillis);
         this.models = new ModelEngine(plugin, settings, store, library, targets, wire);
-        this.npcs = new NpcEngine(plugin, settings, store, skins, actions, targets, wire);
+        this.npcs = new NpcEngine(plugin, settings, store, skins, targets, wire);
         this.menus = new MenuEngine(plugin, settings, actions, targets, wire);
         this.lifeSettings = LifeSettings.read(settings.file());
         TextEffect.configure(settings.file());
@@ -409,7 +409,7 @@ public final class HologramEngine implements Stage {
         boolean handled = switch (object.type()) {
             case HOLOGRAM -> interactions.click(player, leftClick) | carried(name, player, leftClick);
             case MODEL -> models.click(name, player, leftClick);
-            case NPC -> npcs.click(name, player, leftClick);
+            case NPC -> false;
             case MENU -> menus.click(name, player, leftClick);
         };
         Location eye = player.getEyeLocation();
@@ -423,9 +423,8 @@ public final class HologramEngine implements Stage {
         DisplayObject root = store.get(carrier);
         if (root == null) return false;
         return switch (root.type()) {
-            case NPC -> npcs.click(carrier, player, leftClick);
             case MODEL -> models.click(carrier, player, leftClick);
-            case HOLOGRAM, MENU -> false;
+            case NPC, HOLOGRAM, MENU -> false;
         };
     }
 

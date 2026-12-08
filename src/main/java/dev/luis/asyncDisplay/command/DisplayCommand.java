@@ -50,8 +50,7 @@ public final class DisplayCommand implements TabExecutor {
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
     private static final List<String> SEAT_ACTIONS = List.of("add", "remove", "sit", "stand");
     private static final List<String> LINE_KEYS =
-            List.of("text", "bedrock.text", "name", "actions.left", "actions.right", "path.points",
-                    "animation.frames");
+            List.of("text", "bedrock.text", "name", "path.points", "animation.frames");
     private static final Pattern LITERAL = Pattern.compile("-?\\d+(\\.\\d+)?|true|false|[\\[{].*");
 
     private final Main plugin;

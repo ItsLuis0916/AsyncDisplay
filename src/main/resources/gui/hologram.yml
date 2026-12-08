@@ -10,8 +10,6 @@ symbols:
     npcequipment: "<sprite:items:item/diamond_chestplate>"
     npcbehaviour: "<sprite:blocks:block/redstone_torch>"
     npcrig: "<sprite:items:item/bone>"
-    npcactions: "<sprite:items:item/fire_charge>"
-    clickhint: "<sprite:items:item/birch_sign>"
     npcpath: "<sprite:items:item/golden_boots>"
     model: "<sprite:items:item/armor_stand>"
     modelstyle: "<sprite:items:item/painting>"
@@ -64,7 +62,6 @@ symbols:
     reactions: "<sprite:items:item/heart_of_the_sea>"
     reaction: "<sprite:items:item/glow_berries>"
     reactionwhen: "<sprite:items:item/redstone>"
-    reactioneffect: "<sprite:items:item/glowstone_dust>"
     reactionmotion: "<sprite:items:item/rabbit_foot>"
     reactiontiming: "<sprite:items:item/sugar>"
     templates: "<sprite:items:item/enchanted_book>"
@@ -230,6 +227,7 @@ paths:
     templates: { label: "Templates", icon: templates }
     savetemplate: { label: "Save as template", icon: savetemplate }
     delete: { label: "Delete", icon: delete }
+    reactionadd: { label: "Add: {section}", icon: add }
 
 intros:
   search:
@@ -263,6 +261,15 @@ intros:
 
 tooltips:
   summary-values: 2
+  reactionsection:
+    - "<gray>Adds a reaction"
+    - "<white>{section}"
+  reactionitem:
+    - "<gray>Change this reaction"
+    - "<white>{name}"
+  reactionadd:
+    - "<gray>Adds this reaction"
+    - "<white>{effect}"
   entries: "Entries: {count}"
   field-hint: " <gray>({hint})"
   link:
@@ -514,8 +521,6 @@ tooltips:
     npcequipment: "Items in hands and armor"
     npcbehaviour: "Turns to players nearby"
     npcrig: "Smooth emotes with a rig"
-    npcactions: "What a click runs"
-    clickhint: "Text above the hotbar while looked at"
     npcpath: "Waypoints and speed"
     modelstyle: "Size, view distance"
     modelanimation: "Trigger, clip and sound"
@@ -549,7 +554,6 @@ tooltips:
     countdownlook: "How the time is written"
     linehover: "Hover behaviour"
     reactionwhen: "Range and idle rhythm"
-    reactioneffect: "What the reaction shows"
     reactionmotion: "Size, height, speed"
     reactiontiming: "Delay, duration, cooldown"
     menupages: "Pages and their buttons"
@@ -647,6 +651,58 @@ colors:
     - { value: "#80FFFFFF", label: "White see-through" }
     - { value: "custom", label: "Own value" }
 
+reaction-page:
+  columns: 1
+  button-width: 260
+  add-columns: 3
+  add-width: 100
+  value-length: 24
+  percent: "{n}%"
+  header: "<#00B0FF>{section} <gray>+"
+  item: "<gray>» <white>{name}"
+  sections:
+    look: { label: "When looked at", triggers: [ LOOK, LOOK_AWAY ], add: LOOK }
+    near: { label: "When someone comes near", triggers: [ NEAR ], add: NEAR }
+    leave: { label: "When they walk away", triggers: [ LEAVE ], add: LEAVE }
+    click: { label: "On click", triggers: [ CLICK, LEFT_CLICK, RIGHT_CLICK ], add: CLICK }
+    always: { label: "Always", triggers: [ IDLE ], add: IDLE }
+  add-intro: "<gray>Pick what happens. You set the details next"
+  effects: [ GLOW, POP, PULSE, TEXT, BOB, SPIN, SWAY, FLOAT, SHAKE, BOUNCE, SOUND, PARTICLE, MESSAGE, ACTIONBAR, TITLE, BOSSBAR, POPUP, COMMAND, CONSOLE, SERVER, TELEPORT, GIVE, DIALOG, EMOTE, ANIMATION ]
+  only:
+    EMOTE: [ NPC ]
+    ANIMATION: [ MODEL ]
+  names:
+    GLOW: "Glow {color}"
+    POP: "Pop {scale}"
+    PULSE: "Pulse {scale}"
+    TEXT: "New text: {text}"
+    BOB: "Bob up and down"
+    SPIN: "Spin"
+    SWAY: "Sway"
+    FLOAT: "Float"
+    SHAKE: "Shake"
+    BOUNCE: "Bounce"
+    EMOTE: "Emote: {emote}"
+    ANIMATION: "Animation: {value}"
+    SOUND: "Sound: {sound}"
+    PARTICLE: "Particles: {value}"
+    COMMAND: "Command: /{value}"
+    CONSOLE: "Console: /{value}"
+    MESSAGE: "Message: {value}"
+    DIALOG: "Dialog: {value}"
+    SERVER: "Send to server: {value}"
+    TELEPORT: "Teleport: {value}"
+    GIVE: "Give: {value}"
+    ACTIONBAR: "Actionbar: {value}"
+    ACTIONBAR-EMPTY: "No click hint"
+    TITLE: "Title: {value}"
+    BOSSBAR: "Bossbar: {value}"
+    POPUP: "Popup: {value}"
+  prefixes:
+    LOOK_AWAY: "Looks away: "
+    LEFT_CLICK: "Left click: "
+    RIGHT_CLICK: "Right click: "
+
 screens:
   main:
     title: "<#00B0FF>{name}"
@@ -673,7 +729,6 @@ screens:
       - { label: "Animation", form: animation, path: animation, when: [ TEXT ] }
       - { label: "Bedrock players", form: bedrockview, when: [ TEXT, ITEM, BLOCK ] }
       - { label: "Collision", form: collision }
-      - { label: "Click hint", form: clickhint, free: true }
     actions: [ duplicate, copystyle, versions, undo, delete ]
 
   npcmore:
@@ -684,8 +739,6 @@ screens:
       - { label: "Looking at players", form: npcbehaviour }
       - { label: "Rig", form: npcrig }
       - { label: "Walk path", form: npcpath }
-      - { label: "Click actions", form: npcactions }
-      - { label: "Click hint", form: clickhint }
       - { label: "Bedrock players", form: bedrockview }
       - { label: "Collision", form: collision }
     actions: [ duplicate, copystyle, versions, undo, delete ]
@@ -696,7 +749,6 @@ screens:
       - "<gray>Settings you need less often"
     links:
       - { label: "Animation", form: modelanimation }
-      - { label: "Click hint", form: clickhint }
       - { label: "Bedrock players", form: modelbedrock }
       - { label: "Collision", form: modelcollision }
     actions: [ duplicate, copystyle, versions, undo, delete ]
@@ -808,20 +860,6 @@ screens:
       - { key: look.enabled, type: bool, label: "Looks at players", default: false }
       - { key: look.radius, type: number, label: "Looks at players within", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "When looking, turns", default: HEAD, options: [ HEAD, BODY ] }
-
-  npcactions:
-    title: "<#00B0FF>{name} <gray>▷ Click actions"
-    scope: shared
-    state:
-      - "<sprite:items:item/fire_charge> <white>Right {actions.right#}  <white>Left {actions.left#}"
-      - "<gray>A Clicked reaction does the same and can add sound and effects"
-    links:
-      - { label: "Click reactions", form: reactions }
-      - { label: "Click hint", form: clickhint }
-    fields:
-      - { key: actions.right, type: lines, label: "Right click, one per line. Examples: shop · console: give %player% diamond · message: Hello", height: 48 }
-      - { key: actions.left, type: lines, label: "Left click", height: 48 }
-      - { key: actions.cooldown-millis, type: int, label: "Cooldown", default: 500, range: [ 0, 10000, 50 ], unit: ms }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"
@@ -1413,60 +1451,23 @@ screens:
 
   reactions:
     title: "<#00B0FF>{name} <gray>▷ Reactions"
+    custom: reactions
     scope: shared
-    state:
-      - "<sprite:items:item/heart_of_the_sea> <white>Reactions <#00B0FF>{reactions#}"
-      - "<gray>Only the triggering player sees them"
     list:
       path: reactions
       item: reaction
-      label: reaction
-      new: { trigger: LOOK, effect: POP }
-    links:
-      - { label: "Click hint", form: clickhint }
+      new: { trigger: LOOK, effect: GLOW }
+    state:
+      - "<gray>Only the player who sets it off sees it. Click a reaction to change it, + to add one"
     actions: [ templates, savetemplate ]
 
-  clickhint:
-    title: "<#00B0FF>{name} <gray>▷ Click hint"
-    scope: shared
-    state:
-      - "<sprite:items:item/birch_sign> <white>Shown {hint.enabled|true}"
-      - "<gray>Shown above the hotbar while a player looks at this object and can click it"
-      - "<gray>Empty text uses the standard hint. MiniMessage and placeholders work"
-    fields:
-      - { key: hint.enabled, type: bool, label: "Show the hint", default: true }
-      - { key: hint.text, type: text, label: "Hint text, for example: Right click: open the shop" }
-
   reaction:
-    title: "<#00B0FF>{name} <gray>▷ Reaction"
+    title: "<#00B0FF>{name} <gray>▷ Reactions ▷ {reaction-name}"
     state:
       - "<sprite:items:item/glow_berries> <white>{trigger^|LOOK} <gray>▷ <#00B0FF>{effect^|POP}"
-      - "<gray>Pick both and save, then set the details"
     fields:
-      - { key: trigger, type: option, label: "Trigger", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, IDLE ] }
-      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE ] }
-    links:
-      - { label: "Trigger settings", form: reactionwhen }
-      - { label: "Content", form: reactioneffect }
-      - { label: "Size and motion", form: reactionmotion }
-      - { label: "Timing", form: reactiontiming }
-
-  reactionwhen:
-    title: "<#00B0FF>{name} <gray>▷ Trigger settings"
-    state:
-      - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|standard}"
-      - "<gray>Only if: a permission like perm:name or !perm:name, or a placeholder like %vault_eco_balance% >= 1000"
-    fields:
-      - { key: range, type: number, label: "Range, 0 = standard ({standard} blocks)", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
-      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
-      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
-      - { key: if, type: text, label: "Only if, empty = always" }
-
-  reactioneffect:
-    title: "<#00B0FF>{name} <gray>▷ Content"
-    state:
-      - "<sprite:items:item/glowstone_dust> <white>{value^}"
-    fields:
+      - { key: trigger, type: option, label: "When", options: [ LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, IDLE ] }
+      - { key: effect, type: option, label: "Reaction", options: [ POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, ACTIONBAR, TITLE, BOSSBAR, POPUP ] }
       - { key: value, type: option, emotes: true, preview: emote, label: "Emote", effects: [ EMOTE ] }
       - { key: value, type: text, label: "Name of the model clip or of the dialog", effects: [ ANIMATION, DIALOG ] }
       - { key: value, type: text, label: "Particle, like heart or flame", effects: [ PARTICLE ] }
@@ -1476,11 +1477,32 @@ screens:
       - { key: value, type: text, label: "Teleport: world x y z, optional yaw pitch", effects: [ TELEPORT ] }
       - { key: value, type: text, label: "Give: item amount name | lore | lore", effects: [ GIVE ] }
       - { key: value, type: lines, mini: true, split: "<newline>", label: "Message, one line per row", height: 120, effects: [ MESSAGE ] }
+      - { key: value, type: text, label: "Text above the hotbar, empty = no click hint", effects: [ ACTIONBAR ] }
+      - { key: value, type: text, label: "Big title", effects: [ TITLE ] }
+      - { key: subtitle, type: text, label: "Small line below", effects: [ TITLE ] }
+      - { key: value, type: text, label: "Bar text at the top", effects: [ BOSSBAR ] }
+      - { key: color, type: option, label: "Bar colour", default: white, options: [ white, pink, blue, red, green, yellow, purple ], effects: [ BOSSBAR ] }
+      - { key: value, type: text, label: "Popup text, top right", effects: [ POPUP ] }
       - { key: text, type: lines, mini: true, label: "New text while it plays, one line per row", height: 80, effects: [ TEXT ] }
       - { key: color, type: color, presets: glow, label: "Glow colour", effects: [ GLOW ] }
+    links:
+      - { label: "Range and condition", form: reactionwhen }
+      - { label: "Size and motion", form: reactionmotion }
+      - { label: "Timing", form: reactiontiming }
+
+  reactionwhen:
+    title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Range and condition"
+    state:
+      - "<sprite:items:item/redstone> <white>Range <#00B0FF>{range|standard}"
+      - "<gray>Only if: a permission like perm:name or !perm:name, or a placeholder like %vault_eco_balance% >= 1000"
+    fields:
+      - { key: range, type: number, label: "Range, 0 = standard ({standard} blocks)", default: 0, empty: 0, range: [ 0, 64, 0.5 ], unit: blocks, triggers: [ LOOK, LOOK_AWAY, NEAR, LEAVE, IDLE, LEFT_CLICK, RIGHT_CLICK, CLICK ] }
+      - { key: every-millis, type: int, label: "Idle every, 0 = nonstop", default: 0, empty: 0, range: [ 0, 600, 1 ], unit: secs, triggers: [ IDLE ] }
+      - { key: when, type: option, label: "Idle plays", options: [ ALWAYS, ALONE ], triggers: [ IDLE ] }
+      - { key: if, type: text, label: "Only if, empty = always" }
 
   reactionmotion:
-    title: "<#00B0FF>{name} <gray>▷ Size and motion"
+    title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Size and motion"
     state:
       - "<sprite:items:item/rabbit_foot> <white>For <#00B0FF>{effect^|POP}"
     fields:
@@ -1491,7 +1513,7 @@ screens:
       - { key: count, type: int, label: "Particles", default: 10, range: [ 1, 200, 1 ], unit: plain, effects: [ PARTICLE ] }
 
   reactiontiming:
-    title: "<#00B0FF>{name} <gray>▷ Timing"
+    title: "<#00B0FF>{name} <gray>▷ Reactions ▷ Timing"
     state:
       - "<sprite:items:item/sugar> <white>Delay <#00B0FF>{delay-millis|0} <white>ms"
     fields:

@@ -13,7 +13,6 @@ Every object is one file in `objects/<name>.yml`. The file name is the object na
 | `collision.*` | See [Collision](collision.md) |
 | `seats`, `seat` | See [Seats](seats.md) |
 | `bedrock.*` | See [Bedrock](bedrock.md) |
-| `hint.enabled`, `hint.text` | Click hint above the hotbar, see [Click hint](#click-hint) |
 
 ## Hologram
 
@@ -74,7 +73,6 @@ hologram (columns, leaderboards).
 | `glow.enabled`, `glow.color` | Glow outline, one of the 16 chat colours |
 | `look.enabled`, `look.radius`, `look.mode` | Turn towards players (`HEAD` or `BODY`), radius 0.5 to 128 |
 | `equipment.main-hand`, `.off-hand`, `.helmet`, `.chestplate`, `.leggings`, `.boots` | Items. A rig NPC shows hands, helmet and chestplate as item displays (placement under `npc.rig.equipment`), no leggings or boots |
-| `actions.left`, `actions.right`, `actions.cooldown-millis` | Click actions, see below |
 | `path.points`, `path.speed`, `path.mode` | Walk path, waypoints as `x y z pause-ms`, mode `LOOP` or `BOUNCE` |
 | `emote.idle`, `emote.idle-seconds` | Emote played every few seconds, or `NONE` |
 | `emote.idle-pool.emotes`, `emote.idle-pool.gap-seconds` | Calm emotes picked at random by weight, see [Emotes](emotes.md#idle-pool) |
@@ -104,47 +102,23 @@ reactions:
   - { trigger: CLICK, effect: COMMAND, value: kit, cooldown-millis: 3000, range: 6 }
 ```
 
-### Click actions
+### Clicks
 
-`actions.left` and `actions.right` are lists of lines of the form `command:`, `console:`, `message:`, `sound:`, `dialog:`,
-`server:`, `teleport:` or `give:` followed by the value (`server: lobby` sends the player to another server, `teleport: world 0 64 0`
-teleports, `give: diamond 3 <aqua>Shiny | <gray>From the NPC` hands out an item, see [Effects](reactions.md#effects)). `%player%` is replaced with the player name. `console:` runs with console rights.
-`dialog:` takes an id from `npc.dialogs` in `config.yml` or the key of a registered dialog.
-A line without a prefix is a player command (`shop`). A leading `/` is dropped, here and in `COMMAND` and `CONSOLE`
-reactions, so `/shop` works too.
-
-```yaml
-actions:
-  cooldown-millis: 1000
-  right:
-    - "command:warp shop"
-    - "sound:minecraft:entity.experience_orb.pickup 0.8 1.2"
-  left:
-    - "message:<white>Hello %player%"
-```
-
-For anything more than a single click action, [reactions](reactions.md) are more flexible (range, cooldown, several
-effects at once). `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay
+What a click does is set with [reactions](reactions.md) (`CLICK`, `LEFT_CLICK`, `RIGHT_CLICK`), the same as for every
+other object. `wave` and `swing` need an entity with arms (`npc.emotes.arm-entities`). Hostile entity types stay
 invisible while the world is on Peaceful (`npc.hidden-in-peaceful`).
+
+Older files with `actions.left`, `actions.right` and `actions.cooldown-millis` are turned into click reactions once when
+they are loaded: the same command on both buttons becomes one `CLICK` reaction, otherwise `RIGHT_CLICK` and `LEFT_CLICK`,
+the cooldown goes to each reaction. The old file is kept in `backups/migrate-<time>/` first.
 
 ### Click hint
 
-While a player looks at a clickable object and is close enough to click it, a short text shows above the hotbar
-(the action bar). It goes away as soon as they look somewhere else. The ray and the reach are the same as for the click
-itself: the player's own reach (widened by `life.click.client-reach`), or the range of a left click reaction if that
-is larger, and never through blocks. Clickable means click actions, click reactions or clickable pages.
-
-```yaml
-hint:
-  enabled: true
-  text: "<white>Right click: open the shop"
-```
-
-`text` takes MiniMessage and placeholders. Without a text the standard from `messages.yml` (`look-hint.standard`) is
-shown. `enabled: false` turns it off for this object, `look-hint.enabled` in `config.yml` for all objects. A hologram that
-follows a clickable NPC or model uses the hint of that NPC or model unless it has its own `hint`. In the editor: Click
-actions or Reactions, then Click hint. The text is only sent again when it changes or every `look-hint.refresh-millis`,
-so the action bar does not flicker.
+While a player looks at a clickable object and is close enough to click it, a short standard text shows above the
+hotbar (the action bar, `look-hint.standard` in `messages.yml`). The ray and the reach are the same as for the click
+itself, never through blocks. Clickable means click reactions or clickable pages. `look-hint.enabled` in `config.yml`
+turns it off for all objects. An object with an `ACTIONBAR` reaction shows that text instead (empty text = no hint), see
+[Effects](reactions.md#effects). An old `hint:` block is turned into such a reaction when the file is loaded.
 
 ## Model
 
@@ -185,7 +159,7 @@ same curve. The label's own reactions join the group: a `TEXT` reaction still ch
 `EMOTE` plays on the carrier. Set `attach.link: false` to let the hologram react on its own. Editing stays per object.
 
 A linked label is part of the carrier's hitbox: its interaction box reaches down to the top of the carrier, and a left
-or right click on it runs the carrier's `actions` (NPC) or click animation (model), the same as a click on the
+or right click on it runs the carrier's click reactions or click animation (model), the same as a click on the
 carrier. `attach` is read from YAML and JSON object files alike. On Bedrock, where labels cannot grow, a label takes
 the pop tint (`bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
 
@@ -201,7 +175,7 @@ No typing needed:
   with a label **Edit <label>**. An existing hologram is attached or let go on the hologram itself.
 - **Hologram ▷ Position ▷ Follows:** pick the NPC or model from a list (nearest first) or *Nothing*, and set
   **Height above the head** with a slider (counted from the NPC name when it has one, so the label never covers it). Side offsets and the exact height are under **Advanced: side and exact height**.
-- Pages say what they change: *Counts for npc_guide too* (position, reactions, click actions, walk path) or *Only this
+- Pages say what they change: *Counts for npc_guide too* (position, reactions, walk path) or *Only this
   hologram* (text, style, animation, Bedrock, collision).
 - Shared settings are edited in one place: an attached hologram without own reactions shows **Reactions at <npc>**
   instead of its own Reactions page.

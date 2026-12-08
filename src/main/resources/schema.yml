@@ -79,7 +79,6 @@ types:
     - reactions.*.cooldown-millis
     - reactions.*.every-millis
     - reactions.*.period-millis
-    - actions.cooldown-millis
     - emote.idle-seconds
     - style.line-width
     - style.opacity
@@ -107,7 +106,6 @@ types:
     - image.dither
     - menu.back.auto
     - reactions.*.cancel-on-end
-    - hint.enabled
     - countdowns.*.zeros
     - countdowns.*.days.*
     - glow.enabled
@@ -148,7 +146,6 @@ types:
     - path.points
     - path.points.*
   text:
-    - hint.text
     - countdowns.*.date
     - countdowns.*.time
     - countdowns.*.placeholder
@@ -172,6 +169,7 @@ types:
     - menu.pages.*.buttons.*.also
     - menu.pages.*.buttons.*.also.*
     - reactions.*.value
+    - reactions.*.subtitle
     - reactions.*.value.*
     - pages.*
     - pages.*.*
@@ -182,10 +180,6 @@ types:
     - reactions.*.text.*
     - name
     - name.*
-    - actions.left
-    - actions.left.*
-    - actions.right
-    - actions.right.*
     - position.world
     - rig.idle
     - animation.text-effect.charset
@@ -251,7 +245,7 @@ options:
   - keys: [reactions.*.trigger]
     values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, ANY_CLICK, IDLE]
   - keys: [reactions.*.effect]
-    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE]
+    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, ACTIONBAR, BOSSBAR, TITLE, POPUP]
   - keys: [reactions.*.when]
     values: [ALWAYS, ALONE]
   - keys: [collision.mode]

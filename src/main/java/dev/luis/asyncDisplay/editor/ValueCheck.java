@@ -101,7 +101,7 @@ public final class ValueCheck {
                     ? null : new Problem("invalid.target", path, text, "");
             case "waypoint" -> WalkPath.parse(text) != null ? null : new Problem("invalid.waypoint", path, text, "");
             case "skin" -> skin(path, text);
-            case "glow" -> GlowColors.valid(text) ? null : new Problem("invalid.glow", path, text, "");
+            case "glow" -> GlowColors.valid(text) || GlowColors.bar(text) ? null : new Problem("invalid.glow", path, text, "");
             default -> null;
         };
     }

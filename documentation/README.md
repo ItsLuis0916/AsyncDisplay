@@ -28,7 +28,7 @@ This documentation describes the current release. The short overview with pictur
 
 | Page | What you find there |
 |---|---|
-| [Menus in the world](menus.md) | Panels of buttons with pages per player, hover, click actions, in front of NPCs |
+| [Menus in the world](menus.md) | Panels of buttons with pages per player, hover, click, in front of NPCs |
 | [Seats](seats.md) | Sit on models, stairs and slabs, NPCs that sit |
 | [Collision](collision.md) | Solid objects without placing blocks |
 | [View distance and performance](performance.md) | Render ranges, level of detail, entity budget, measuring |

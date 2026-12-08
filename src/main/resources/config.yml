@@ -242,6 +242,21 @@ life:
       duration-millis: 1350
 
   command-cooldown-millis: 1000
+  hud:
+    show-millis: 3000
+    refresh-millis: 2000
+    bossbar-color: white
+    title:
+      fade-in-millis: 250
+      stay-millis: 2500
+      fade-out-millis: 500
+    popup:
+      icon: bell
+      frame: TASK
+      namespace: asyncdisplay
+      id-prefix: popup_
+      background: textures/gui/advancements/backgrounds/stone.png
+      remove-ticks: 40
   click:
     range: 12.0
     client-reach: 6.0
@@ -331,7 +346,6 @@ npc:
     max-head-yaw: 60
     body-turn-per-tick: 10
   path-speed: 2.0
-  click-cooldown-millis: 500
   skin:
     cache-hours: 24
     retry-minutes: 10
@@ -471,8 +485,6 @@ limits:
     height: [0.05, 32]
   look:
     radius: [0.5, 128]
-  actions:
-    cooldown-millis: [0, 600000]
   path:
     speed: [0.05, 40]
   emote:

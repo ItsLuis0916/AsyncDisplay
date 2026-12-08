@@ -44,9 +44,9 @@ What a click does (`action`, with `value`):
 | `SERVER` | Send to server | Server name behind the proxy |
 | `TELEPORT` | Teleport | `world x y z [yaw pitch]` |
 | `GIVE` | Give item | `item [amount] [name] \| lore \| lore` |
-| `DIALOG` | Dialog window | Dialog id, as for NPC click actions |
+| `DIALOG` | Dialog window | Dialog id, as for the `DIALOG` reaction |
 
-The actions work exactly like the [NPC click actions](objects.md#click-actions) and [reactions](reactions.md#effects).
+The actions work exactly like the [reaction effects](reactions.md#effects).
 
 More keys of a button:
 
@@ -54,7 +54,7 @@ More keys of a button:
 |---|---|
 | `if` | Only players who pass this condition see the button, for example `perm:shop.vip` or `%vault_eco_balance% >= 100`. The other buttons close the gap. Same conditions as for [reactions](reactions.md#conditions) |
 | `hover-label` | Text while the button is looked at. Empty: the same text in the hover colour |
-| `also` | More actions in one click, one line each, written like NPC click actions (`sound: entity.player.levelup 1 1.5`, `console: give %player% bread`) |
+| `also` | More actions in one click, one line each, written as `type: value` (`sound: entity.player.levelup 1 1.5`, `console: give %player% bread`) |
 
 ## A menu file
 

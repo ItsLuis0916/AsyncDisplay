@@ -57,7 +57,7 @@ class IngameFindingsTest {
 
     @Test
     void sitEmoteUsesTheSittingNameHeight() {
-        NpcSpec spec = NpcSpec.read(new YamlConfiguration(), 48.0F, 2.0D, 500L);
+        NpcSpec spec = NpcSpec.read(new YamlConfiguration(), 48.0F, 2.0D);
         double standing = spec.bodyHeight(1.8D, 1.0D);
         double sitting = spec.bodyHeight(1.8D, 0.7D);
         assertEquals(sitting * 2, standing * 2 + NpcSpec.nameLift(standing, sitting, 2, true), 1.0E-9D);
@@ -65,6 +65,6 @@ class IngameFindingsTest {
         assertEquals(0.0D, NpcSpec.nameLift(sitting, sitting, 2, true));
         YamlConfiguration fixed = new YamlConfiguration();
         fixed.set("hitbox.height", 3.0D);
-        assertEquals(3.0D, NpcSpec.read(fixed, 48.0F, 2.0D, 500L).bodyHeight(1.8D, 0.7D));
+        assertEquals(3.0D, NpcSpec.read(fixed, 48.0F, 2.0D).bodyHeight(1.8D, 0.7D));
     }
 }

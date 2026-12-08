@@ -65,14 +65,14 @@ An object's page has at most six big areas:
 | **Reactions** | yes | yes | yes | - |
 | **Emotes** | - | Idle emote, emote when near | - | - |
 | **Position** | Grab, Move here, Teleport, Center, **Exact position**, **Follows** | the same plus *Sits on* | the same | the same |
-| **More** | Animation, Bedrock, Collision, Click hint, Duplicate, Copy to, Versions, Undo, Delete | Looking at players, Rig, Walk path, Click actions, Click hint, Bedrock, Collision and the same actions | Animation, Click hint, Bedrock, Collision and the same actions | Sounds, In front of an NPC, Duplicate, Versions, Undo, Delete |
+| **More** | Animation, Bedrock, Collision, Duplicate, Copy to, Versions, Undo, Delete | Looking at players, Rig, Walk path, Bedrock, Collision and the same actions | Animation, Bedrock, Collision and the same actions | Sounds, In front of an NPC, Duplicate, Versions, Undo, Delete |
 
 A hologram that follows an NPC or model opens **Follows** from **Position**. Every button has
 a hover tooltip with what it does and the current value. The **Text** page of a text hologram links to its **Pages**,
 **Countdowns** and **Text effect** (typewriter, rainbow and the others). **Play effect** there saves, hides the menu for
 `dialog.effect-preview-ticks` (80) so you see the effect from its start, then opens the page again; **Play sound** only
-plays the typed sound. **Click hint** (the text above the hotbar while a player looks at a clickable object) is under
-**More**. The **Style** page of an item or block hides the fields that
+plays the typed sound. Everything that happens on look, near or click is on **Reactions**, sorted by when it happens
+(see [Reactions](reactions.md#in-the-editor)). The **Style** page of an item or block hides the fields that
 only change text (alignment, wrapping, text opacity and shadow, background).
 
 New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
@@ -127,7 +127,7 @@ reactions, its style or both to one or more other objects. Which keys each part 
 
 ### Lines editor
 
-Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text, click actions,
+Every multi-line field (hologram text, frames, NPC name, Bedrock text, chat messages, replacement text,
 waypoints) has an **Edit line by line** button (**Line by line: <field>** when a page has more than one). It opens the lines one at a time: the list on top is numbered and shows each line
 rendered like in game (colours, bold, heads, placeholders filled in for you), the chosen line is marked. Type into the
 line, pick another line with the slider and use **Add**, **Remove**, **Move up**, **Move down** or **Go to line**;

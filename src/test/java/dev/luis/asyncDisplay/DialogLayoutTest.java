@@ -113,11 +113,20 @@ class DialogLayoutTest {
         assertTrue(max > 0);
         ConfigurationSection screens = load("gui/hologram.yml").getConfigurationSection("screens");
         for (String name : screens.getKeys(false)) {
-            int inputs = 0;
-            for (Map<?, ?> field : screens.getConfigurationSection(name).getMapList("fields")) {
-                inputs += "color".equals(field.get("type")) ? 2 : 1;
+            List<Map<?, ?>> fields = screens.getConfigurationSection(name).getMapList("fields");
+            Set<Object> effects = new HashSet<>();
+            fields.forEach(field -> {
+                if (field.get("effects") instanceof List<?> list) effects.addAll(list);
+            });
+            if (effects.isEmpty()) effects.add("");
+            for (Object effect : effects) {
+                int inputs = 0;
+                for (Map<?, ?> field : fields) {
+                    if (field.get("effects") instanceof List<?> list && !list.contains(effect)) continue;
+                    inputs += "color".equals(field.get("type")) ? 2 : 1;
+                }
+                assertTrue(inputs <= max, name + " " + effect + " has " + inputs);
             }
-            assertTrue(inputs <= max, name + " has " + inputs);
         }
     }
 

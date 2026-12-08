@@ -609,6 +609,8 @@ dialog:
       aqua: "Aqua"
       red: "Red"
       light-purple: "Light purple"
+      pink: "Pink"
+      purple: "Purple"
       yellow: "Yellow"
       white: "White"
     pose:
@@ -773,6 +775,10 @@ dialog:
       teleport: "Teleport"
       give: "Give item"
       dialog: "Dialog window"
+      actionbar: "Actionbar text"
+      title: "Title + subtitle"
+      bossbar: "Bossbar"
+      popup: "Popup top right"
     when:
       always: "Always"
       alone: "When alone"
@@ -854,9 +860,6 @@ npc-set-keys:
   - equipment.chestplate
   - equipment.leggings
   - equipment.boots
-  - actions.left
-  - actions.right
-  - actions.cooldown-millis
   - path.points
   - path.speed
   - path.mode
