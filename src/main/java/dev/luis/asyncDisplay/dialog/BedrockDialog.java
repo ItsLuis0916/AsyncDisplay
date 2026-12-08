@@ -17,7 +17,7 @@ import java.util.List;
 
 final class BedrockDialog {
 
-    private static final double LIGHT = 180.0D;
+    private static final double LIGHT = 150.0D;
 
     private BedrockDialog() {}
 

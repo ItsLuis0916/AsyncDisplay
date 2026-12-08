@@ -2710,7 +2710,7 @@ public final class Dialogs implements Listener {
         boolean bedrock = Bedrock.detect(settings.get().bedrockEnabled()).is(player.getUniqueId());
         ActionButton exit = bedrock ? BedrockDialog.button(back) : back;
         List<ActionButton> actions = bedrock ? BedrockDialog.buttons(buttons) : buttons;
-        DialogBase base = DialogBase.builder(bedrock ? BedrockDialog.text(title) : title).canCloseWithEscape(true)
+        DialogBase base = DialogBase.builder(bedrock ? BedrockDialog.readable(BedrockDialog.text(title)) : title).canCloseWithEscape(true)
                 .pause(false).afterAction(AFTER_CLICK).body(bedrock ? BedrockDialog.body(body) : body)
                 .inputs(bedrock ? BedrockDialog.inputs(inputs) : inputs).build();
         DialogType type = actions.isEmpty() ? DialogType.notice(exit)
