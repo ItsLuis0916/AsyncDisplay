@@ -150,11 +150,12 @@ that the skin does not exist. Press it again if the lookup is still running.
 
 ### Emotes page
 
-An NPC has one **Emotes** page with four fixed moments: **Standing**, **When someone comes near**, **When looked at** and
-**On click**. Each shows its emote (*On click: Nod*); a click opens the emote picker for exactly that moment, and **Use**
-saves it at once. **No emote** clears the moment. Standing is the rig loop (`rig.idle`) on a rigged NPC and the emote
-played every few seconds (`emote.idle`, how often: on the page) on one without a rig. The other three are `EMOTE`
-reactions with that trigger; they are not listed again on the Reactions page.
+An NPC has one **Emotes** page with fixed moments: **Standing**, **Every few seconds**, **When someone comes near**,
+**When looked at** and **On click**. Each shows its emote (*On click: Nod*); a click opens the emote picker for exactly
+that moment, and **Use** saves it at once. **No emote** clears the moment. **Standing** is the endless loop of a rigged
+NPC (`rig.idle`) and only shows when the NPC has smooth moves. **Every few seconds** is for every NPC (`emote.idle`);
+how often is the slider on the same page (`emote.idle-seconds`). The last three are `EMOTE` reactions with that
+trigger; on the Reactions page they show as a hint like *Wave (Emotes)* that opens this page.
 
 ### Emote picker
 
@@ -162,8 +163,9 @@ The picker opens from the Emotes page (and from an `EMOTE` reaction that is not 
 Own emotes for clips a server added to `rig/emotes.yml`. Each emote has an icon, and its tooltip says in one sentence
 what it does and how it plays without a rig.
 
-- A click plays the emote on that NPC, only for you. Nothing is saved yet.
-- **Use** keeps the emote and goes back.
+- The first page shows the kinds as big buttons (Greet, Dance, Sit, Tools, Pose, Own), only kinds this NPC can play.
+- A kind opens its emotes (path like *npc ▷ Emotes ▷ Standing ▷ Dance*), the current one marked (▶). A click sets that
+  emote right away and goes back to the Emotes page; **No emote** clears the moment.
 - Only emotes the NPC can play are listed. Without smooth moves (the rig) the ones that need it are left out; **Smooth moves: turn on** right
   there switches the rig on (needs the MineSkin key) and shows them.
 

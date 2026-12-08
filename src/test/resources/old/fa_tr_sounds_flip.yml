@@ -1,0 +1,57 @@
+{
+ "type": "HOLOGRAM",
+ "content": "TEXT",
+ "position": {
+  "world": "world",
+  "x": 330.2,
+  "y": -58.896,
+  "z": -134.9,
+  "yaw": 90.0,
+  "pitch": 0.0
+ },
+ "text": [
+  "<#00C8E0><b>PAGE ONE</b>",
+  "<dark_gray>[Server Hologram]",
+  "<white>A page turn sound",
+  "<white>on every FLIP"
+ ],
+ "style": {
+  "billboard": "FIXED",
+  "scale": 0.6,
+  "view-distance": 128,
+  "background": "transparent",
+  "shadow": true,
+  "see-through": false,
+  "alignment": "CENTER",
+  "line-width": 600
+ },
+ "animation": {
+  "enabled": true,
+  "loop": true,
+  "frames": [
+   {
+    "text": [
+     "<#00C8E0><b>PAGE ONE</b>",
+     "<dark_gray>[Server Hologram]",
+     "<white>A page turn sound",
+     "<white>on every FLIP"
+    ],
+    "duration-millis": 3500
+   },
+   {
+    "text": [
+     "<#00C8E0><b>PAGE TWO</b>",
+     "<dark_gray>[Server Hologram]",
+     "<white>Each type has its",
+     "<white>own default sound"
+    ],
+    "duration-millis": 3500
+   }
+  ],
+  "transition": {
+   "type": "FLIP",
+   "duration-millis": 600,
+   "easing": "EASE_OUT"
+  }
+ }
+}

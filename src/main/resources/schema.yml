@@ -1,5 +1,6 @@
 types:
   number:
+    - pages.*.seconds
     - menu.spacing
     - menu.row-spacing
     - menu.list-width
@@ -102,6 +103,7 @@ types:
     - menu.click-cooldown-millis
     - menu.hover.millis
   bool:
+    - page-click
     - image.dither
     - menu.back.auto
     - reactions.*.cancel-on-end

@@ -10,6 +10,7 @@ import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.sound.SoundCue;
+import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.config.Messages;
@@ -36,6 +37,7 @@ import dev.luis.asyncDisplay.render.Bedrock;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
+import dev.luis.asyncDisplay.util.Countdown;
 import dev.luis.asyncDisplay.util.Countdowns;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.dialog.Dialog;
@@ -147,6 +149,7 @@ public final class Dialogs implements Listener {
     private final Map<UUID, ItemStack> skinHeads = new ConcurrentHashMap<>();
     private final Map<UUID, EmotePick> emotePicks = new ConcurrentHashMap<>();
     private final Map<UUID, Fresh> fresh = new ConcurrentHashMap<>();
+    private final Map<UUID, CountdownInsert.Values> countdownDrafts = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
     private static final String TEXTURES = "textures";
     private static final Object DRAFT = new Object();
@@ -279,9 +282,11 @@ public final class Dialogs implements Listener {
             case Page.LINES -> showLines(player, page, status);
             case Page.VERSIONS -> showVersions(player, page, status);
             case Page.COPY -> showCopy(player, page, status);
-            case Page.EMOTES -> showEmotes(player, page, status);
+            case Page.EMOTES, Page.EMOTE_GROUP -> showEmotes(player, page, status);
             case Page.REACTION_ADD -> showReactionAdd(player, page, status);
             case Page.COUNTDOWN -> showCountdownInsert(player, page, status);
+            case Page.AUTO_HINT -> showAutoHint(player, page, status);
+            case Page.COUNTDOWN_EDIT -> showCountdownEdit(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -611,6 +616,7 @@ public final class Dialogs implements Listener {
         emotePicks.remove(event.getPlayer().getUniqueId());
         skinHeads.remove(event.getPlayer().getUniqueId());
         fresh.remove(event.getPlayer().getUniqueId());
+        countdownDrafts.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -850,7 +856,6 @@ public final class Dialogs implements Listener {
             if (!FieldFilter.fits(spec, trigger, effect, target, kind, clickAction)) continue;
             if (!FieldFilter.shows(spec, kind(object).toUpperCase(Locale.ROOT))) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
-            if (Boolean.TRUE.equals(spec.get("unrigged")) && rigged(object)) continue;
             int before = fields.size();
             input(object, config, page, standard(spec, trigger), "f" + fields.size(), fields, inputs, draft);
             if (EMOTE_PREVIEW.equals(spec.get("preview")) && fields.size() > before) {
@@ -883,7 +888,11 @@ public final class Dialogs implements Listener {
         if (form.getBoolean("carrier-buttons")) hologramButtons(player, page, object, fields, buttons);
         entries(player, page, form, config, fields, buttons);
         for (String key : List.of("actions", "object-actions")) {
-            for (String action : form.getStringList(key)) buttons.add(action(player, page, action, fields));
+            for (String action : form.getStringList(key)) {
+                List<String> only = form.getStringList("action-effects." + action);
+                if (!only.isEmpty() && !only.contains(effect)) continue;
+                buttons.add(action(player, page, action, fields));
+            }
         }
         if (page.item() && made == null) itemButtons(player, page, fields, buttons);
 
@@ -953,6 +962,7 @@ public final class Dialogs implements Listener {
                         tip("reactionitem", "name", item.name()), view -> show(player, next, null)));
             }
             if (object.type() == ObjectType.NPC) emoteHints(player, page, object, sections, section, width, buttons);
+            if (section.triggers().contains(Trigger.LOOK.name())) autoHint(player, page, object, layout, width, buttons);
         });
         for (String action : form.getStringList("actions")) buttons.add(action(player, page, action, List.of()));
         send(player, page, pathTitle(page), body(object, page, form, status), List.of(), buttons,
@@ -968,15 +978,59 @@ public final class Dialogs implements Listener {
         return plugin.getConfig().getString("npc.rig.idle", "breathe");
     }
 
+    private String autoHintText(DisplayObject object) {
+        String kind = LookHint.kind(List.of(object));
+        return messages.get().yaml().getString("look-hint." + kind, messages.get().raw("look-hint.standard"));
+    }
+
+    private void autoHint(Player player, Page page, DisplayObject object, ConfigurationSection layout, int width,
+                          List<ActionButton> buttons) {
+        if (!settings.get().lookHint() || !ReactionsPage.automatic(object.config().getMapList(Reaction.KEY),
+                object.yaml().contains(Pages.KEY + ":"))) return;
+        String text = TextFormat.plain(autoHintText(object));
+        Page next = Page.push(page, new Page(page.object(), Page.AUTO_HINT, "", false, 0, null));
+        buttons.add(button(player, TextFormat.parse(Messages.fill(layout.getString("automatic", "{text}"),
+                        "text", StateLine.escape(text))), width, tip("autohint", "text", text),
+                view -> render(player, next)));
+    }
+
+    private void showAutoHint(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        Page back = page.parent() == null ? Page.home() : page.parent();
+        if (object == null) {
+            render(player, back, status);
+            return;
+        }
+        String text = autoHintText(object);
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(player, label("hinttext"), tip("button.hinttext", "text", TextFormat.plain(text)), view -> {
+            String path = YamlPaths.join(Reaction.KEY, String.valueOf(object.config().getMapList(Reaction.KEY).size()));
+            fresh.put(player.getUniqueId(), new Fresh(page.object(), path, ReactionsPage.actionbar(text)));
+            show(player, Page.push(back, new Page(page.object(), REACTION_FORM, path, true, 0, null)), null);
+        }));
+        buttons.add(button(player, label("hintoff"), tip("button.hintoff"), view -> change(player, page, config -> {
+            List<Object> reactions = new ArrayList<>(config.getMapList(Reaction.KEY));
+            reactions.add(ReactionsPage.actionbar(""));
+            config.set(Reaction.KEY, reactions);
+        }, (result, outcome) -> render(player, back, result == ObjectStore.Result.OK
+                ? messages.get().text("dialog.status.saved") : outcome))));
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        body.add(DialogBody.plainMessage(messages.get().text("dialog.autohint", "text", StateLine.escape(TextFormat.plain(text))),
+                settings.get().dialogWidth()));
+        send(player, page, pathTitle(page), body, List.of(), buttons);
+    }
+
     private void emoteHints(Player player, Page page, DisplayObject object, List<ReactionsPage.Section> sections,
                             ReactionsPage.Section section, int width, List<ActionButton> buttons) {
         ConfigurationSection layout = emoteLayout();
         boolean rig = rigged(object);
         Page emotes = Page.push(page, new Page(page.object(), EMOTES_FORM, "", false, 0, null));
         for (EmotesPage.Slot slot : EmotesPage.slots(layout)) {
-            String at = slot.standing() ? Trigger.IDLE.name() : slot.add();
+            if (!slot.shows(rig)) continue;
+            String at = slot.keyed() ? Trigger.IDLE.name() : slot.add();
             if (ReactionsPage.of(sections, at) != section) continue;
-            String current = EmotesPage.current(object.config(), slot, rig, rigIdle(), layout.getString("none", "none"));
+            String current = EmotesPage.current(object.config(), slot, rigIdle(), layout.getString("none", "none"));
             if (current.isEmpty()) continue;
             Emote emote = Emote.parse(current);
             String shown = emote == null ? current : labels().emote(emote);
@@ -993,19 +1047,23 @@ public final class Dialogs implements Listener {
         String none = layout.getString("none", "none");
         int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
         for (EmotesPage.Slot slot : EmotesPage.slots(layout)) {
-            String current = EmotesPage.current(config, slot, rig, rigIdle(), none);
+            if (!slot.shows(rig)) continue;
+            String current = EmotesPage.current(config, slot, rigIdle(), none);
             Emote emote = Emote.parse(current);
             String shown = current.isEmpty() ? TextFormat.plain(layout.getString("empty", ""))
                     : emote == null ? current : labels().emote(emote);
             Component label = TextFormat.parse(Messages.fill(layout.getString("slot", "{slot}: {emote}"),
                     "slot", StateLine.escape(slot.label()), "emote", current.isEmpty()
                             ? layout.getString("empty", "") : StateLine.escape(shown)));
-            EmotePicker.Mode mode = !slot.standing() ? EmotePicker.Mode.REACTION
-                    : rig ? EmotePicker.Mode.CLIP : EmotePicker.Mode.IDLE;
-            buttons.add(button(player, iconed("trigger." + (slot.standing() ? Trigger.IDLE.name() : slot.add()), label),
+            EmotePicker.Mode mode = EmotePicker.Mode.REACTION;
+            for (EmotePicker.Mode each : EmotePicker.Mode.values()) {
+                if (each.name().equalsIgnoreCase(slot.mode())) mode = each;
+            }
+            EmotePicker.Mode picked = mode;
+            buttons.add(button(player, iconed("trigger." + (slot.keyed() ? Trigger.IDLE.name() : slot.add()), label),
                     width, tip("emoteslot", "slot", slot.label(), "emote", shown),
                     view -> edit(player, page, fields, view, null,
-                            saved -> openEmotes(player, page, EmotesPage.path(slot), mode, current))));
+                            saved -> openEmotes(player, page, EmotesPage.path(slot), picked, current))));
         }
     }
 
@@ -1022,7 +1080,8 @@ public final class Dialogs implements Listener {
             List<String> only = layout.getStringList("only." + effect);
             if (!only.isEmpty() && !only.contains(object.type().name())) continue;
             String shown = labels().option("effect", effect);
-            buttons.add(button(player, Component.text(shown), width, tip("reactionadd", "effect", shown), view -> {
+            buttons.add(button(player, iconed("effect." + effect, Component.text(shown)), width,
+                    tip("reactionadd", "effect", shown), view -> {
                 DisplayObject now = service.store().get(page.object());
                 if (now == null || page.parent() == null) {
                     render(player, page);
@@ -1043,47 +1102,148 @@ public final class Dialogs implements Listener {
                 Math.max(1, layout.getInt("add-columns", 3)));
     }
 
+    private ConfigurationSection countdownLayout() {
+        ConfigurationSection layout = forms.get().yaml().getConfigurationSection("countdown-insert");
+        return layout == null ? new YamlConfiguration() : layout;
+    }
+
     private void showCountdownInsert(Player player, Page page, Component status) {
         DisplayObject object = service.store().get(page.object());
         if (object == null) {
             render(player, page.parent() == null ? Page.home() : page.parent());
             return;
         }
-        ConfigurationSection layout = forms.get().yaml().getConfigurationSection("countdown-insert");
-        if (layout == null) layout = new YamlConfiguration();
-        ConfigurationSection shape = layout;
+        countdownDrafts.remove(player.getUniqueId());
+        ConfigurationSection layout = countdownLayout();
+        int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
         List<String> lines = textLines(YamlPaths.get(object.config(), page.path()));
-        List<SingleOptionDialogInput.OptionEntry> places = new ArrayList<>();
-        places.add(SingleOptionDialogInput.OptionEntry.create("-1", TextFormat.parse(layout.getString("line-end", "")), true));
-        for (int i = 0; i < lines.size(); i++) {
-            places.add(SingleOptionDialogInput.OptionEntry.create(String.valueOf(i), Component.text(Messages.fill(
-                    layout.getString("line-at", "{number}"), "number", String.valueOf(i + 1), "text",
-                    ObjectList.shorten(TextFormat.plain(lines.get(i)), layout.getInt("line-length", 22)))), false));
+        List<ActionButton> buttons = new ArrayList<>();
+        ConfigurationSection known = object.config().getConfigurationSection(Countdowns.KEY);
+        for (String key : CountdownInsert.keys(lines, Countdowns.token(object.name(), CountdownInsert.KEY_MARK))) {
+            ConfigurationSection one = known == null ? null : known.getConfigurationSection(key);
+            if (one == null) continue;
+            String shown = CountdownInsert.describe(one.getValues(false), key, layout);
+            Page next = Page.push(page, new Page(object.name(), Page.COUNTDOWN_EDIT,
+                    YamlPaths.join(Countdowns.KEY, key), false, CountdownInsert.kind(one.getValues(false)), null));
+            buttons.add(button(player, iconed("button.insertcountdown", Component.text(shown)), width,
+                    tip("countdownedit", "when", shown, "end", TextFormat.plain(one.getString("end", ""))),
+                    view -> render(player, next)));
         }
+        Page fresh = Page.push(page, new Page(object.name(), Page.COUNTDOWN_EDIT, Countdowns.KEY, false,
+                Math.max(0, Math.min(CountdownInsert.KINDS.size() - 1, layout.getInt("kind-default", 1))), null));
+        buttons.add(button(player, label("newcountdown"), width, tip("button.newcountdown"), view -> render(player, fresh)));
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        send(player, page, pathTitle(page), body, List.of(), buttons, Math.max(1, layout.getInt("columns", 1)));
+    }
+
+    private void showCountdownEdit(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        Page list = page.parent() == null ? Page.home() : page.parent();
+        boolean fresh = page.path().equals(Countdowns.KEY);
+        ConfigurationSection one = object == null || fresh ? null : object.config().getConfigurationSection(page.path());
+        if (object == null || !fresh && one == null || !list.form().equals(Page.COUNTDOWN)) {
+            render(player, list, status);
+            return;
+        }
+        ConfigurationSection layout = countdownLayout();
+        Map<String, Object> old = one == null ? Map.of() : one.getValues(false);
+        float standard = (float) layout.getDouble("stay-default", 1.0D);
+        CountdownInsert.Values stored = countdownDrafts.getOrDefault(player.getUniqueId(),
+                CountdownInsert.values(old, standard));
+        boolean fileOnly = !fresh && CountdownInsert.kind(old) >= CountdownInsert.KINDS.size();
+        int kind = Math.floorMod(page.index(), CountdownInsert.KINDS.size() + (fileOnly ? 1 : 0));
+        boolean other = kind >= CountdownInsert.KINDS.size();
+        boolean repeats = other ? CountdownInsert.target(old) != Countdown.Target.DATE
+                : CountdownInsert.KINDS.get(kind) != Countdown.Target.DATE;
         int width = settings.get().dialogWidth();
-        List<DialogInput> inputs = List.of(
-                DialogInput.text("when", TextFormat.parse(layout.getString("when", ""))).width(width).build(),
-                DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width).build(),
-                DialogInput.singleOption("line", TextFormat.parse(layout.getString("line", "")), places).width(width).build());
-        List<ActionButton> buttons = List.of(button(player, label("insertcountdown"), tip("button.insertcountdown"), view -> {
-            Map<String, Object> countdown = CountdownInsert.parse(text(view, "when"), text(view, "end"), shape);
+        List<DialogInput> inputs = new ArrayList<>();
+        if (!other && CountdownInsert.KINDS.get(kind) == Countdown.Target.DATE) {
+            inputs.add(DialogInput.text("date", TextFormat.parse(layout.getString("date", ""))).width(width)
+                    .initial(stored.date()).build());
+        }
+        if (!other && CountdownInsert.KINDS.get(kind) == Countdown.Target.WEEKLY) {
+            List<SingleOptionDialogInput.OptionEntry> days = new ArrayList<>();
+            for (java.time.DayOfWeek day : java.time.DayOfWeek.values()) {
+                String id = CountdownInsert.name(day);
+                days.add(SingleOptionDialogInput.OptionEntry.create(id,
+                        Component.text(layout.getString("day-labels." + id, id)),
+                        stored.day().isEmpty() ? day == java.time.DayOfWeek.FRIDAY : id.equals(stored.day())));
+            }
+            inputs.add(DialogInput.singleOption("day", TextFormat.parse(layout.getString("day", "")), days)
+                    .width(width).build());
+        }
+        if (!other) {
+            inputs.add(DialogInput.text("time", TextFormat.parse(layout.getString("time", ""))).width(width)
+                    .initial(stored.time().isEmpty() ? layout.getString("time-default", "") : stored.time()).build());
+        }
+        inputs.add(DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width)
+                .initial(stored.end()).build());
+        if (repeats) {
+            float max = (float) layout.getDouble("stay-max", 60.0D);
+            inputs.add(DialogInput.numberRange("stay", TextFormat.parse(layout.getString("stay", "")), 0.0F, max)
+                    .step(1.0F).initial(Math.min(max, Math.max(0.0F, Math.round(stored.minutes())))).width(width)
+                    .labelFormat(layout.getString("stay-format", "%s: %s")).build());
+        }
+        List<ActionButton> buttons = new ArrayList<>();
+        String often = other ? layout.getString("kinds.OTHER", "") : layout.getString("kinds." + CountdownInsert.KINDS.get(kind).name(), "");
+        buttons.add(button(player, TextFormat.parse(Messages.fill(layout.getString("how-often", "{kind}"), "kind", often)),
+                tip("button.howoften", "kind", TextFormat.plain(often)), view -> {
+                    countdownDrafts.put(player.getUniqueId(), typed(view, stored));
+                    render(player, page.at(kind + 1));
+                }));
+        buttons.add(button(player, label("save"), tip("button.save", "count", String.valueOf(inputs.size())), view -> {
+            CountdownInsert.Values typed = typed(view, stored);
+            Map<String, Object> countdown = CountdownInsert.build(old, kind, typed, layout);
             if (countdown == null) {
-                render(player, page, TextFormat.parse(shape.getString("bad", "")));
+                countdownDrafts.put(player.getUniqueId(), typed);
+                render(player, page, TextFormat.parse(layout.getString("bad", "")));
                 return;
             }
-            Double line = number(text(view, "line"));
+            boolean single = list.parent() != null && REACTION_FORM.equals(list.parent().form());
             change(player, page, config -> {
-                String key = CountdownInsert.key(config.getConfigurationSection(Countdowns.KEY), shape.getString("prefix", "timer"));
+                String key = fresh ? CountdownInsert.key(config.getConfigurationSection(Countdowns.KEY),
+                        layout.getString("prefix", "timer")) : YamlPaths.last(page.path());
                 config.set(Countdowns.KEY + "." + key, countdown);
-                YamlPaths.set(config, page.path(), CountdownInsert.insert(textLines(YamlPaths.get(config, page.path())),
-                        line == null ? -1 : line.intValue(), Countdowns.token(page.object(), key)));
-            }, (result, outcome) -> render(player, page.parent() == null ? page : page.parent(),
-                    result == ObjectStore.Result.OK ? TextFormat.parse(shape.getString("done", "")) : outcome));
+                if (!fresh) return;
+                String token = Countdowns.token(page.object(), key);
+                List<String> now = textLines(YamlPaths.get(config, list.path()));
+                YamlPaths.set(config, list.path(), single
+                        ? (now.isEmpty() ? token : CountdownInsert.insert(now, 0, token).getFirst())
+                        : CountdownInsert.insert(now, -1, token));
+            }, (result, outcome) -> {
+                if (result == ObjectStore.Result.OK) countdownDrafts.remove(player.getUniqueId());
+                render(player, list, result == ObjectStore.Result.OK
+                        ? TextFormat.parse(layout.getString(fresh ? "done" : "changed", "")) : outcome);
+            });
         }));
+        if (!fresh) {
+            String token = Countdowns.token(object.name(), YamlPaths.last(page.path()));
+            buttons.add(button(player, label("removecountdown"), tip("button.removecountdown"), view -> change(player, page,
+                    config -> {
+                        config.set(page.path(), null);
+                        Object text = YamlPaths.get(config, list.path());
+                        List<String> left = CountdownInsert.strip(textLines(text), token);
+                        YamlPaths.set(config, list.path(), text instanceof List<?> || left.size() != 1 ? left : left.getFirst());
+                    }, (result, outcome) -> {
+                        countdownDrafts.remove(player.getUniqueId());
+                        render(player, list, result == ObjectStore.Result.OK
+                                ? TextFormat.parse(layout.getString("removed", "")) : outcome);
+                    })));
+        }
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, width));
-        body.add(DialogBody.plainMessage(TextFormat.parse(layout.getString("intro", "")), width));
-        send(player, page, pathTitle(page), body, inputs, buttons);
+        if (other) body.add(DialogBody.plainMessage(TextFormat.parse(layout.getString("other", "")), width));
+        send(player, page, pathTitle(page), body, inputs, buttons, Math.max(1, layout.getInt("form-columns", 2)));
+    }
+
+    private static CountdownInsert.Values typed(DialogResponseView view, CountdownInsert.Values stored) {
+        Float minutes = view.getFloat("stay");
+        return new CountdownInsert.Values(view.getText("date") == null ? stored.date() : text(view, "date"),
+                view.getText("time") == null ? stored.time() : text(view, "time"),
+                view.getText("day") == null ? stored.day() : text(view, "day"),
+                view.getText("end") == null ? stored.end() : text(view, "end"),
+                minutes == null ? stored.minutes() : minutes);
     }
 
     private static List<String> textLines(Object raw) {
@@ -1665,7 +1825,8 @@ public final class Dialogs implements Listener {
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
             case "insertcountdown" -> save(player, page, label, tooltip, fields, saved -> render(player,
-                    Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), "text"), false, 0, null))));
+                    Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), forms.get().yaml()
+                            .getString("screens." + page.form() + ".countdown-key", "text")), false, 0, null))));
             default -> button(player, label, tooltip, view -> show(player, page, null));
         };
     }
@@ -1976,9 +2137,7 @@ public final class Dialogs implements Listener {
 
     private void openEmotes(Player player, Page page, String path, EmotePicker.Mode mode, String current) {
         emotePicks.put(player.getUniqueId(), new EmotePick(path, mode, current));
-        DisplayObject object = page.object() == null ? null : service.store().get(page.object());
-        int group = EmotePicker.index(emoteGroups(object, mode), Emote.parse(current));
-        render(player, Page.push(page, new Page(page.object(), Page.EMOTES, path, false, group, null)));
+        render(player, Page.push(page, new Page(page.object(), Page.EMOTES, path, false, 0, null)));
     }
 
     private List<EmotePicker.Group> emoteGroups(DisplayObject object, EmotePicker.Mode mode) {
@@ -2003,74 +2162,79 @@ public final class Dialogs implements Listener {
         DisplayObject object = page.object() == null ? null : service.store().get(page.object());
         List<EmotePicker.Group> groups = pick == null || object == null ? List.of()
                 : emoteGroups(object, pick.mode());
+        Page origin = emoteOrigin(page);
         if (groups.isEmpty()) {
-            render(player, page.parent() == null ? Page.home() : page.parent(), status);
+            render(player, origin, status);
             return;
         }
-        int index = Math.floorMod(page.index(), groups.size());
-        EmotePicker.Group open = groups.get(index);
-        boolean rigged = rigged(object);
-        int width = width("dialog.emotes.button-width", 100);
-
+        boolean showGroup = page.form().equals(Page.EMOTE_GROUP);
+        EmotePicker.Group open = null;
+        for (EmotePicker.Group group : groups) {
+            if (showGroup && group.key().equals(page.path())) open = group;
+        }
+        if (showGroup && open == null) {
+            render(player, page.parent() == null ? origin : page.parent(), status);
+            return;
+        }
         List<ActionButton> buttons = new ArrayList<>();
         Emote picked = Emote.parse(pick.picked());
-        String pickedName = picked == null ? messages.get().raw("dialog.option.common.none") : labels().emote(picked);
-        buttons.add(button(player, iconed("button.useemote", messages.get().text("dialog.button.useemote",
-                "emote", StateLine.escape(pickedName))), width, tip("button.useemote", "emote", pickedName),
-                view -> useEmote(player, page)));
-        for (int i = 0; i < groups.size(); i++) {
-            EmotePicker.Group group = groups.get(i);
-            String label = i == index
-                    ? Messages.fill(messages.get().raw("dialog.emotes.open-tab"), "group", group.label())
-                    : group.label();
-            int target = i;
-            buttons.add(button(player, iconed("emotegroup." + group.key(), Component.text(label)), width,
-                    tip("emotegroup", "about", group.about(), "count", String.valueOf(group.emotes().size())),
-                    view -> render(player, page.at(target))));
+        int width = width(showGroup ? "dialog.emotes.button-width" : "dialog.emotes.group-width", showGroup ? 100 : 200);
+        if (showGroup) {
+            for (Emote emote : open.emotes()) buttons.add(emotePickButton(player, page, emote, emote.equals(picked), width));
+        } else {
+            for (EmotePicker.Group group : groups) {
+                Page next = Page.push(page, new Page(page.object(), Page.EMOTE_GROUP, group.key(), false, 0, null));
+                buttons.add(button(player, iconed("emotegroup." + group.key(), Component.text(group.label())), width,
+                        tip("emotegroup", "about", group.about(), "count", String.valueOf(group.emotes().size())),
+                        view -> render(player, next)));
+            }
         }
         EmotesPage.Slot slot = EmotesPage.slot(EmotesPage.slots(emoteLayout()), pick.path());
         if (slot != null) {
-            Page back = page.parent() == null ? Page.home() : page.parent();
             buttons.add(button(player, label("noemote"), width, tip("button.noemote", "slot", slot.label()), view -> {
                 emotePicks.remove(player.getUniqueId());
-                setSlot(player, back, object, slot, null, messages.get().text("dialog.status.saved"));
+                setSlot(player, origin, object, slot, null, messages.get().text("dialog.status.saved"));
             }));
         }
-        for (Emote emote : open.emotes()) buttons.add(emotePickButton(player, page, emote, false, width));
-        boolean marks = !rigged && human(object) && !object.config().getBoolean("rig.enabled", false)
+        boolean marks = !showGroup && !rigged(object) && human(object) && !object.config().getBoolean("rig.enabled", false)
                 && !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank();
         if (marks) {
             buttons.add(button(player, label("rigon"), width, tip("button.rigon", "name", page.object()),
                     view -> turnRigOn(player, page)));
         }
-
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
         List<Component> lines = new ArrayList<>();
-        lines.add(messages.get().text("dialog.emotes.group", "group", open.label(), "about", open.about()));
-        lines.add(messages.get().text("dialog.emotes.help"));
-        if (marks) {
-            lines.add(messages.get().text("dialog.emotes.rig-hint", "mark", messages.get().raw("dialog.emotes.mark")));
+        if (showGroup) {
+            lines.add(messages.get().text("dialog.emotes.group", "group", open.label(), "about", open.about()));
+            lines.add(messages.get().text("dialog.emotes.help"));
+        } else {
+            lines.add(messages.get().text("dialog.emotes.pick-kind"));
         }
+        if (marks) lines.add(messages.get().text("dialog.emotes.rig-hint"));
         body.add(DialogBody.plainMessage(joined(lines), settings.get().dialogWidth()));
-        Component title = messages.get().text("dialog.emotes.title", "name", page.object());
-        send(player, page, iconed("button.emotes", title), body, List.of(), buttons,
-                columns("dialog.emotes.columns"));
+        send(player, page, pathTitle(page), body, List.of(), buttons,
+                columns(showGroup ? "dialog.emotes.columns" : "dialog.emotes.group-columns"));
     }
 
-    private ActionButton emotePickButton(Player player, Page page, Emote emote, boolean fallback, int width) {
+    private static Page emoteOrigin(Page page) {
+        Page at = page;
+        while (at != null && (at.form().equals(Page.EMOTES) || at.form().equals(Page.EMOTE_GROUP))) at = at.parent();
+        return at == null ? Page.home() : at;
+    }
+
+    private ActionButton emotePickButton(Player player, Page page, Emote emote, boolean chosen, int width) {
         String key = emote.key();
         String icon = forms.get().yaml().isString("symbols.emote." + key) ? "emote." + key : "emote.other";
         String name = labels().emote(emote);
-        String shownName = fallback ? Messages.fill(messages.get().raw("dialog.emotes.marked"), "emote", name) : name;
+        Component shownName = chosen ? messages.get().text("dialog.emotes.marked", "emote", StateLine.escape(name))
+                : Component.text(name);
         String about = messages.get().yaml().getString("dialog.emote-about." + key,
                 messages.get().raw("dialog.emote-about.own"));
-        String rig = fallback
-                ? Messages.fill(messages.get().raw("dialog.emotes.plays-as"), "fallback", fallback(emote))
-                : messages.get().raw(emote.loop() ? "dialog.emotes.loops"
+        String rig = messages.get().raw(emote.loop() ? "dialog.emotes.loops"
                 : emote.rigOnly() ? "dialog.emotes.plays-rig" : "dialog.emotes.plays-same");
         String click = messages.get().raw("dialog.emotes.click-preview");
-        return button(player, iconed(icon, Component.text(shownName)), width,
+        return button(player, iconed(icon, shownName), width,
                 tip("emotepick", "about", about, "rig", rig, "click", click), view -> {
                     EmotePick pick = emotePicks.get(player.getUniqueId());
                     if (pick == null) {
@@ -2078,17 +2242,7 @@ public final class Dialogs implements Listener {
                         return;
                     }
                     emotePicks.put(player.getUniqueId(), new EmotePick(pick.path(), pick.mode(), key));
-                    String shown = StateLine.escape(name);
-                    Component status;
-                    if (!engine.get().emote(page.object(), player.getUniqueId(), List.of(emote))) {
-                        status = messages.get().text("dialog.preview.none");
-                    } else if (fallback) {
-                        status = messages.get().text("dialog.preview.fallback", "emote", shown,
-                                "fallback", StateLine.escape(fallback(emote)));
-                    } else {
-                        status = messages.get().text("dialog.preview.playing", "emote", shown);
-                    }
-                    render(player, page, status);
+                    useEmote(player, page);
                 });
     }
 
@@ -2099,7 +2253,7 @@ public final class Dialogs implements Listener {
 
     private void useEmote(Player player, Page page) {
         EmotePick pick = emotePicks.remove(player.getUniqueId());
-        Page back = page.parent() == null ? Page.home() : page.parent();
+        Page back = emoteOrigin(page);
         Emote emote = pick == null ? null : Emote.parse(pick.picked());
         if (emote == null) {
             render(player, back);
@@ -2132,9 +2286,7 @@ public final class Dialogs implements Listener {
 
     private void setSlot(Player player, Page back, DisplayObject object, EmotesPage.Slot slot, String emote,
                          Component done) {
-        boolean rig = rigged(object);
-        String none = emoteLayout().getString("none", "none");
-        change(player, back, config -> EmotesPage.apply(config, slot, rig, emote, none),
+        change(player, back, config -> EmotesPage.apply(config, slot, emote),
                 (result, status) -> render(player, back, result == ObjectStore.Result.OK ? done : status));
     }
 
@@ -2335,12 +2487,6 @@ public final class Dialogs implements Listener {
             }
             show(player, page, status);
         });
-    }
-
-    private String fallback(Emote emote) {
-        if (!emote.rigOnly()) return labels().emote(emote);
-        Emote base = Emote.parse(emote.baseKey());
-        return base == null ? messages.get().raw("dialog.preview.nothing") : labels().emote(base);
     }
 
     private static Map<String, Object> draft(DialogResponseView view, List<Field> fields) {
@@ -2655,6 +2801,17 @@ public final class Dialogs implements Listener {
             return Messages.fill(forms.get().yaml().getString("paths.pages.reactionadd.label", ""),
                     "section", section == null ? page.path() : section.label());
         }
+        if (page.form().equals(Page.COUNTDOWN_EDIT)) {
+            DisplayObject object = service.store().get(page.object());
+            ConfigurationSection one = object == null ? null : object.config().getConfigurationSection(page.path());
+            return one == null || page.path().equals(Countdowns.KEY) ? countdownLayout().getString("new-label", "")
+                    : CountdownInsert.describe(one.getValues(false), YamlPaths.last(page.path()), countdownLayout());
+        }
+        if (page.form().equals(Page.EMOTE_GROUP)) {
+            for (Map<?, ?> group : forms.get().yaml().getMapList("emote-groups")) {
+                if (page.path().equals(String.valueOf(group.get("key")))) return String.valueOf(group.get("label"));
+            }
+        }
         EmotesPage.Slot slot = page.form().equals(Page.EMOTES)
                 ? EmotesPage.slot(EmotesPage.slots(emoteLayout()), page.path()) : null;
         if (slot != null) return slot.label();
@@ -2685,8 +2842,13 @@ public final class Dialogs implements Listener {
         return icon.isEmpty() ? "" : "button." + icon;
     }
 
+    static String symbol(ConfigurationSection forms, String id) {
+        String path = "symbols." + id;
+        return id == null || id.isBlank() || !forms.isString(path) ? "" : forms.getString(path, "");
+    }
+
     private Component iconed(String id, Component text) {
-        String icon = forms.get().yaml().getString("symbols." + id, "");
+        String icon = symbol(forms.get().yaml(), id);
         if (icon.isEmpty()) return text;
         return Component.empty().append(TextFormat.parse(icon)).append(Component.space()).append(text);
     }

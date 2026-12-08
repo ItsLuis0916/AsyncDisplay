@@ -105,9 +105,10 @@ class CountdownTest {
         Map<String, Countdown> known = Map.of("spawn_timer1", of("target", "HOURLY", "format", "SHORT"));
         String filled = Countdowns.fill("<white>Next: %countdown_spawn_timer1% %countdown_gone%", known,
                 at("2026-12-07 15:45:55"), ZONE, UNITS, null);
-        assertEquals("<white>Next: 14m 5s %countdown_gone%", filled);
+        assertEquals("<white>Next: 14m 5s ", filled);
         assertEquals("%countdown_spawn_timer1%", Countdowns.token("spawn", "timer1"));
-        assertTrue(Countdowns.marked(filled));
+        assertTrue(Countdowns.marked("%countdown_gone%"));
+        assertFalse(Countdowns.marked(filled));
         assertFalse(Countdowns.marked("plain"));
     }
 }
