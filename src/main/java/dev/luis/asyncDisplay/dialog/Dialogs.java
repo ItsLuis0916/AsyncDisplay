@@ -21,6 +21,7 @@ import dev.luis.asyncDisplay.editor.Snap;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Templates;
+import dev.luis.asyncDisplay.life.Trigger;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.npc.WalkPath;
 import dev.luis.asyncDisplay.life.Target;
@@ -148,6 +149,8 @@ public final class Dialogs implements Listener {
     private static final String REACTIONS_FORM = "reactions";
     private static final String REACTION_FORM = "reaction";
     private static final String REACTION_PAGE = "reaction-page";
+    private static final String EMOTE_PAGE = "emote-page";
+    private static final String EMOTES_FORM = "emotes";
     private static final String NO_TARGET = "-";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
@@ -820,6 +823,7 @@ public final class Dialogs implements Listener {
             if (!FieldFilter.fits(spec, trigger, effect, target, kind, clickAction)) continue;
             if (!FieldFilter.shows(spec, kind(object).toUpperCase(Locale.ROOT))) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
+            if (Boolean.TRUE.equals(spec.get("unrigged")) && rigged(object)) continue;
             int before = fields.size();
             input(object, config, page, standard(spec, trigger), "f" + fields.size(), fields, inputs, draft);
             if (EMOTE_PREVIEW.equals(spec.get("preview")) && fields.size() > before) {
@@ -848,6 +852,7 @@ public final class Dialogs implements Listener {
         if (!skinFields.isEmpty()) buttons.add(skinButton(player, page, fields, skinFields.get(0)));
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet, sheets.size() == 1));
         links(player, object, page, form, config, fields, buttons);
+        if (EMOTES_FORM.equals(page.form())) emoteSlots(player, page, object, config, fields, buttons);
         boolean root = page.path().isEmpty() && page.form().equals(rootForm(object));
         if (root && (object.type() == ObjectType.NPC || object.type() == ObjectType.MODEL)) {
             hologramButtons(player, page, object, fields, buttons);
@@ -869,7 +874,7 @@ public final class Dialogs implements Listener {
         ItemStack head = skinHeads.remove(player.getUniqueId());
         if (head != null) body.add(0, DialogBody.item(head).showDecorations(false).build());
         send(player, page, iconed(root ? "type." + kind(object) : "form." + page.form(), title),
-                body, inputs, buttons);
+                body, inputs, buttons, Math.max(1, form.getInt("columns", settings.get().dialogColumns())));
     }
 
     private String reactionName(YamlConfiguration config, Page page) {
@@ -891,7 +896,10 @@ public final class Dialogs implements Listener {
         int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
         List<ReactionsPage.Section> sections = ReactionsPage.sections(layout);
         List<ActionButton> buttons = new ArrayList<>();
-        ReactionsPage.group(sections, object.config().getMapList(Reaction.KEY), layout, labels()).forEach((section, items) -> {
+        List<Map<?, ?>> reactions = object.config().getMapList(Reaction.KEY);
+        Set<Integer> emotes = object.type() == ObjectType.NPC
+                ? EmotesPage.owned(reactions, EmotesPage.slots(emoteLayout())) : Set.of();
+        ReactionsPage.group(sections, reactions, emotes, layout, labels()).forEach((section, items) -> {
             Page add = Page.push(page, new Page(page.object(), Page.REACTION_ADD, section.add(), false, 0, null));
             buttons.add(button(player, iconed("trigger." + section.add(), TextFormat.parse(Messages.fill(
                             layout.getString("header", "{section}"), "section", StateLine.escape(section.label())))),
@@ -908,6 +916,38 @@ public final class Dialogs implements Listener {
         Component title = TextFormat.parse(Messages.fill(form.getString("title", page.form()), "name", object.name()));
         send(player, page, iconed("form." + REACTIONS_FORM, title), body(object, page, form, status), List.of(), buttons,
                 Math.max(1, layout.getInt("columns", 1)));
+    }
+
+    private ConfigurationSection emoteLayout() {
+        ConfigurationSection layout = forms.get().yaml().getConfigurationSection(EMOTE_PAGE);
+        return layout == null ? new YamlConfiguration() : layout;
+    }
+
+    private String rigIdle() {
+        return plugin.getConfig().getString("npc.rig.idle", "breathe");
+    }
+
+    private void emoteSlots(Player player, Page page, DisplayObject object, YamlConfiguration config, List<Field> fields,
+                            List<ActionButton> buttons) {
+        ConfigurationSection layout = emoteLayout();
+        boolean rig = rigged(object);
+        String none = layout.getString("none", "none");
+        int width = layout.getInt("button-width", settings.get().dialogButtonWidth());
+        for (EmotesPage.Slot slot : EmotesPage.slots(layout)) {
+            String current = EmotesPage.current(config, slot, rig, rigIdle(), none);
+            Emote emote = Emote.parse(current);
+            String shown = current.isEmpty() ? TextFormat.plain(layout.getString("empty", ""))
+                    : emote == null ? current : labels().emote(emote);
+            Component label = TextFormat.parse(Messages.fill(layout.getString("slot", "{slot}: {emote}"),
+                    "slot", StateLine.escape(slot.label()), "emote", current.isEmpty()
+                            ? layout.getString("empty", "") : StateLine.escape(shown)));
+            EmotePicker.Mode mode = !slot.standing() ? EmotePicker.Mode.REACTION
+                    : rig ? EmotePicker.Mode.CLIP : EmotePicker.Mode.IDLE;
+            buttons.add(button(player, iconed("trigger." + (slot.standing() ? Trigger.IDLE.name() : slot.add()), label),
+                    width, tip("emoteslot", "slot", slot.label(), "emote", shown),
+                    view -> edit(player, page, fields, view, null,
+                            saved -> openEmotes(player, page, EmotesPage.path(slot), mode, current))));
+        }
     }
 
     private void showReactionAdd(Player player, Page page, Component status) {
@@ -1507,7 +1547,6 @@ public final class Dialogs implements Listener {
         Component tooltip = tip("button." + action, facts(player, name));
         return switch (action) {
             case "grab" -> save(player, page, label, tooltip, fields, saved -> editor.grab(player, name));
-            case "emotenear" -> save(player, page, label, tooltip, fields, saved -> emoteNear(player, page));
             case "movehere" -> button(player, label, tooltip, view -> {
                 DisplayObject found = service.store().get(name);
                 if (found == null) {
@@ -1945,7 +1984,7 @@ public final class Dialogs implements Listener {
             }
             default -> {
                 supported = object == null ? List.of() : emotes(object);
-                capable = object != null && human(object);
+                capable = object != null && rigged(object);
             }
         }
         return EmotePicker.groups(forms.get().yaml().getMapList("emote-groups"),
@@ -1982,14 +2021,18 @@ public final class Dialogs implements Listener {
                     tip("emotegroup", "about", group.about(), "count", String.valueOf(group.emotes().size())),
                     view -> render(player, page.at(target))));
         }
-        boolean marks = false;
-        for (Emote emote : open.emotes()) {
-            boolean fallback = emote.rigOnly() && !rigged;
-            marks |= fallback;
-            buttons.add(emotePickButton(player, page, emote, fallback, width));
+        EmotesPage.Slot slot = EmotesPage.slot(EmotesPage.slots(emoteLayout()), pick.path());
+        if (slot != null) {
+            Page back = page.parent() == null ? Page.home() : page.parent();
+            buttons.add(button(player, label("noemote"), width, tip("button.noemote", "slot", slot.label()), view -> {
+                emotePicks.remove(player.getUniqueId());
+                setSlot(player, back, object, slot, null, messages.get().text("dialog.status.saved"));
+            }));
         }
-        if (marks && human(object) && !object.config().getBoolean("rig.enabled", false)
-                && !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank()) {
+        for (Emote emote : open.emotes()) buttons.add(emotePickButton(player, page, emote, false, width));
+        boolean marks = !rigged && human(object) && !object.config().getBoolean("rig.enabled", false)
+                && !plugin.getConfig().getString("npc.rig.mineskin-key", "").isBlank();
+        if (marks) {
             buttons.add(button(player, label("rigon"), width, tip("button.rigon", "name", page.object()),
                     view -> turnRigOn(player, page)));
         }
@@ -2003,7 +2046,8 @@ public final class Dialogs implements Listener {
             lines.add(messages.get().text("dialog.emotes.rig-hint", "mark", messages.get().raw("dialog.emotes.mark")));
         }
         body.add(DialogBody.plainMessage(joined(lines), settings.get().dialogWidth()));
-        Component title = messages.get().text("dialog.emotes.title", "name", page.object());
+        Component title = slot == null ? messages.get().text("dialog.emotes.title", "name", page.object())
+                : messages.get().text("dialog.emotes.slot-title", "name", page.object(), "slot", StateLine.escape(slot.label()));
         send(player, page, iconed("button.emotes", title), body, List.of(), buttons,
                 columns("dialog.emotes.columns"));
     }
@@ -2042,35 +2086,6 @@ public final class Dialogs implements Listener {
                 });
     }
 
-    private void emoteNear(Player player, Page page) {
-        String name = page.object();
-        DisplayObject object = service.store().get(name);
-        if (object == null) {
-            show(player, page, null);
-            return;
-        }
-        int index = object.config().getMapList(Reaction.KEY).size();
-        String first = plugin.getConfig().getString("dialog.emote-near", "wave");
-        change(player, page, config -> {
-            List<Map<?, ?>> reactions = new ArrayList<>(config.getMapList(Reaction.KEY));
-            Map<String, Object> near = new LinkedHashMap<>();
-            near.put("trigger", "NEAR");
-            near.put("effect", "EMOTE");
-            near.put("value", first);
-            reactions.add(near);
-            config.set(Reaction.KEY, reactions);
-        }, (result, status) -> {
-            if (result != ObjectStore.Result.OK) {
-                show(player, page, status);
-                return;
-            }
-            String path = YamlPaths.join(Reaction.KEY, String.valueOf(index));
-            Page list = Page.push(page, new Page(name, REACTIONS_FORM, "", false, 0, null));
-            Page item = Page.push(list, new Page(name, REACTION_FORM, path, true, 0, null));
-            openEmotes(player, item, YamlPaths.join(path, "value"), EmotePicker.Mode.REACTION, first);
-        });
-    }
-
     private void turnRigOn(Player player, Page page) {
         change(player, page, config -> config.set("rig.enabled", true), (result, status) -> render(player, page,
                 result == ObjectStore.Result.OK ? messages.get().text("dialog.emotes.rig-on") : status));
@@ -2086,6 +2101,11 @@ public final class Dialogs implements Listener {
         }
         String shown = StateLine.escape(labels().emote(emote));
         DisplayObject object = service.store().get(page.object());
+        EmotesPage.Slot slot = EmotesPage.slot(EmotesPage.slots(emoteLayout()), pick.path());
+        if (slot != null && object != null) {
+            setSlot(player, back, object, slot, emote.key(), messages.get().text("dialog.preview.saved", "emote", shown));
+            return;
+        }
         Object stored = object == null ? null : YamlPaths.get(object.config(), pick.path());
         if (stored != null && emote.equals(Emote.parse(String.valueOf(stored)))) {
             render(player, back, messages.get().text("dialog.preview.kept", "emote", shown));
@@ -2102,6 +2122,14 @@ public final class Dialogs implements Listener {
         }
         drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), emote.key());
         render(player, back, messages.get().text("dialog.preview.used", "emote", shown));
+    }
+
+    private void setSlot(Player player, Page back, DisplayObject object, EmotesPage.Slot slot, String emote,
+                         Component done) {
+        boolean rig = rigged(object);
+        String none = emoteLayout().getString("none", "none");
+        change(player, back, config -> EmotesPage.apply(config, slot, rig, emote, none),
+                (result, status) -> render(player, back, result == ObjectStore.Result.OK ? done : status));
     }
 
     private ActionButton linesButton(Player player, Page page, List<Field> fields, LineSpec sheet, boolean single) {

@@ -133,16 +133,24 @@ sound you typed, with its volume and pitch, only for you, and reopens the page w
 **Preview skin** next to the `skin` field of an NPC looks the typed player name up before you save, shows its head, or says
 that the skin does not exist. Press it again if the lookup is still running.
 
+### Emotes page
+
+An NPC has one **Emotes** page with four fixed moments: **Standing**, **When someone comes near**, **When looked at** and
+**On click**. Each shows its emote (*On click: Nod*); a click opens the emote picker for exactly that moment, and **Use**
+saves it at once. **No emote** clears the moment. Standing is the rig loop (`rig.idle`) on a rigged NPC and the emote
+played every few seconds (`emote.idle`, how often: on the page) on one without a rig. The other three are `EMOTE`
+reactions with that trigger; they are not listed again on the Reactions page.
+
 ### Emote picker
 
-**Choose emote** appears on every page that picks an emote (idle emote, **Rig: animation while standing**, an `EMOTE` reaction). It opens a page with all emotes sorted by kind: Gestures, Dances, Sitting, With tools and Posture, plus
+The picker opens from the Emotes page (and from an `EMOTE` reaction that is not one of the four moments). It shows the emotes sorted by kind: Gestures, Dances, Sitting, With tools and Posture, plus
 Own emotes for clips a server added to `rig/emotes.yml`. Each emote has an icon, and its tooltip says in one sentence
 what it does and how it plays without a rig.
 
 - A click plays the emote on that NPC, only for you. Nothing is saved yet.
-- **Use** puts the emote into the form and goes back. Everything else you typed there stays, press Save to keep it.
-- On an NPC without a rig, emotes marked ◇ only play as a simpler move (for example a swing). **Rig: turn on** right
-  there switches the rig on (needs the MineSkin key); the NPC changes after a few seconds.
+- **Use** keeps the emote and goes back.
+- Only emotes the NPC can play are listed. Without a rig the ones that need it are left out; **Rig: turn on** right
+  there switches the rig on (needs the MineSkin key) and shows them.
 
 To just watch an emote once, use `/display emote <npc> <emote>`.
 

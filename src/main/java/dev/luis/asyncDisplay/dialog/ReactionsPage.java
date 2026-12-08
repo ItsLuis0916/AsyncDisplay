@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public final class ReactionsPage {
 
@@ -39,12 +40,13 @@ public final class ReactionsPage {
         return sections;
     }
 
-    public static Map<Section, List<Item>> group(List<Section> sections, List<Map<?, ?>> reactions,
+    public static Map<Section, List<Item>> group(List<Section> sections, List<Map<?, ?>> reactions, Set<Integer> skip,
                                                  ConfigurationSection layout, Labels labels) {
         Map<Section, List<Item>> grouped = new LinkedHashMap<>();
         for (Section section : sections) grouped.put(section, new ArrayList<>());
         if (sections.isEmpty()) return grouped;
         for (int index = 0; index < reactions.size(); index++) {
+            if (skip.contains(index)) continue;
             Map<?, ?> reaction = reactions.get(index);
             String trigger = upper(reaction.get("trigger"));
             Section home = sections.getLast();

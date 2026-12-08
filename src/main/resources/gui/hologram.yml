@@ -1,6 +1,7 @@
 symbols:
   form:
     main: "<sprite:items:item/name_tag>"
+    emotes: "<sprite:items:item/ender_pearl>"
     textpages: "<sprite:items:item/globe_banner_pattern>"
     textpage: "<sprite:items:item/flow_banner_pattern>"
     attach: "<sprite:items:item/lead>"
@@ -127,7 +128,7 @@ symbols:
     attachsave: "<sprite:items:item/emerald>"
     partner: "<sprite:items:item/lead>"
     reactionsat: "<sprite:items:item/heart_of_the_sea>"
-    emotenear: "<sprite:items:item/heart_of_the_sea>"
+    noemote: "<sprite:items:item/structure_void>"
     rigon: "<sprite:items:item/bone>"
     lines: "<sprite:items:item/flower_banner_pattern>"
     versions: "<sprite:items:item/clock_32>"
@@ -242,6 +243,9 @@ intros:
 
 tooltips:
   summary-values: 2
+  emoteslot:
+    - "<gray>Pick the emote for this moment"
+    - "<white>{slot}: {emote}"
   reactionsection:
     - "<gray>Adds a reaction"
     - "<white>{section}"
@@ -383,8 +387,8 @@ tooltips:
       - "<gray>All emotes by kind, with a preview"
       - "<gray>Your changes stay in the form"
     useemote:
-      - "<gray>Puts {emote} into the form"
-      - "<gray>Save there to keep it"
+      - "<gray>Uses {emote} here"
+      - "<gray>On the Emotes page it is saved right away"
     attachnew:
       - "<gray>New hologram that follows {name}"
       - "<gray>Sits above the head, edit its text next"
@@ -397,9 +401,9 @@ tooltips:
     partner:
       - "<gray>Opens {partner}"
       - "<gray>Shared settings are edited there"
-    emotenear:
-      - "<gray>Adds the reaction Comes near ▷ Emote"
-      - "<gray>Then pick the emote and save"
+    noemote:
+      - "<gray>No emote here any more"
+      - "<white>{slot}"
     rigon:
       - "<gray>Turns on the rig for {name}"
       - "<gray>All emotes then play fully"
@@ -503,6 +507,7 @@ tooltips:
     collision: "Solid for players"
     modelcollision: "Solid for players"
     reactions: "Effects on look, near or click"
+    emotes: "Standing, near, look and click emotes"
     npclook: "Skin, pose, glow, size"
     npcequipment: "Items in hands and armor"
     npcbehaviour: "Looking and idle emote"
@@ -630,6 +635,17 @@ colors:
     - { value: "#80FFFFFF", label: "White see-through" }
     - { value: "custom", label: "Own value" }
 
+emote-page:
+  none: none
+  button-width: 260
+  slot: "<white>{slot}: <#00B0FF>{emote}"
+  empty: "<gray>no emote"
+  slots:
+    standing: { label: "Standing" }
+    near: { label: "When someone comes near", triggers: [ NEAR ], add: NEAR }
+    look: { label: "When looked at", triggers: [ LOOK ], add: LOOK }
+    click: { label: "On click", triggers: [ CLICK, RIGHT_CLICK, LEFT_CLICK ], add: CLICK }
+
 reaction-page:
   columns: 1
   button-width: 260
@@ -647,9 +663,8 @@ reaction-page:
     always: { label: "Always", triggers: [ IDLE ], add: IDLE }
   add-title: "<#00B0FF>{name} <gray>▷ Reactions ▷ {section} ▷ Add"
   add-intro: "<gray>Pick what happens. You set the details next"
-  effects: [ GLOW, POP, PULSE, TEXT, BOB, SPIN, SWAY, FLOAT, SHAKE, BOUNCE, SOUND, PARTICLE, MESSAGE, ACTIONBAR, TITLE, BOSSBAR, POPUP, COMMAND, CONSOLE, SERVER, TELEPORT, GIVE, DIALOG, EMOTE, ANIMATION ]
+  effects: [ GLOW, POP, PULSE, TEXT, BOB, SPIN, SWAY, FLOAT, SHAKE, BOUNCE, SOUND, PARTICLE, MESSAGE, ACTIONBAR, TITLE, BOSSBAR, POPUP, COMMAND, CONSOLE, SERVER, TELEPORT, GIVE, DIALOG, ANIMATION ]
   only:
-    EMOTE: [ NPC ]
     ANIMATION: [ MODEL ]
   names:
     GLOW: "Glow {color}"
@@ -742,6 +757,7 @@ screens:
       - { label: "Collision", form: collision }
     life-links:
       - { label: "Reactions", form: reactions }
+      - { label: "Emotes", form: emotes }
     actions: [ grab, movehere, teleport, duplicate, copystyle, copyequipment, versions, undo, delete ]
     object-actions: [ center, editor ]
 
@@ -771,7 +787,6 @@ screens:
     fields:
       - { key: rig.enabled, type: bool, label: "Rig: on", default: false }
       - { key: rig.model, type: option, label: "Rig: arm width", default: AUTO, options: [ AUTO, WIDE, SLIM ] }
-      - { key: rig.idle, type: option, label: "Rig: animation while standing", default: "breathe", clips: true, preview: emote }
 
   npcequipment:
     title: "<#00B0FF>{name} <gray>▷ Equipment"
@@ -790,15 +805,21 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Behaviour"
     scope: own
     state:
-      - "<gray>Looking at players, then idle emote"
-      - "<gray>An emote when someone comes near: Reactions"
-    actions: [ emotenear ]
+      - "<gray>Looking at players. Emotes: Emotes page"
     fields:
       - { key: look.enabled, type: bool, label: "Looks at players", default: false }
       - { key: look.radius, type: number, label: "Looks at players within", default: 6, range: [ 1, 64, 1 ], unit: blocks }
       - { key: look.mode, type: option, label: "When looking, turns", default: HEAD, options: [ HEAD, BODY ] }
-      - { key: emote.idle, type: option, label: "Idle emote", default: NONE, emotes: true, preview: emote }
       - { key: emote.idle-seconds, type: int, label: "Idle emote every", default: 10, range: [ 1, 120, 1 ], unit: seconds }
+
+  emotes:
+    title: "<#00B0FF>{name} <gray>▷ Emotes"
+    columns: 1
+    scope: own
+    state:
+      - "<gray>Click a moment to pick its emote. Click an emote there to see it, only you see it"
+    fields:
+      - { key: emote.idle-seconds, type: int, label: "Standing emote every", default: 10, range: [ 1, 120, 1 ], unit: seconds, unrigged: true }
 
   npcpath:
     title: "<#00B0FF>{name} <gray>▷ Walk path"

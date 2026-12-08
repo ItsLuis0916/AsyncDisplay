@@ -35,7 +35,7 @@ class ReactionsPageTest {
         assertEquals(List.of("look", "near", "leave", "click", "always"),
                 sections.stream().map(ReactionsPage.Section::key).toList());
         Map<ReactionsPage.Section, List<ReactionsPage.Item>> grouped =
-                ReactionsPage.group(sections, reactions, LAYOUT, LABELS);
+                ReactionsPage.group(sections, reactions, java.util.Set.of(), LAYOUT, LABELS);
         List<ReactionsPage.Item> look = grouped.get(sections.get(0));
         assertEquals(List.of(0, 2, 5), look.stream().map(ReactionsPage.Item::index).toList());
         assertEquals("Glow blue", look.get(0).name());

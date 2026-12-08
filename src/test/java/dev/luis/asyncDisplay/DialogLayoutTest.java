@@ -57,7 +57,7 @@ class DialogLayoutTest {
             Set.of("button.play", "button.trigger"), Set.of("button.fromhand", "button.copyequipment"),
             Set.of("form.templates", "button.templates", "button.template"),
             Set.of("form.savetemplate", "button.savetemplate"), Set.of("button.save", "button.useemote", "button.attachsave"),
-            Set.of("form.attach", "button.partner", "form.menuattach"), Set.of("form.reactions", "button.reactionsat", "button.emotenear"),
+            Set.of("form.attach", "button.partner", "form.menuattach"), Set.of("form.reactions", "button.reactionsat"), Set.of("button.emotes", "form.emotes"),
             Set.of("form.npcrig", "button.rigon"), Set.of("button.exportpack", "button.exportgroup"));
     private static final List<String> UNBOUNDED = List.of("position.x", "position.y", "position.z");
     private static final Pattern SPRITE = Pattern.compile("<sprite:(items|blocks):((?:item|block)/[a-z0-9_]+)>");

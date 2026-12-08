@@ -84,13 +84,15 @@ class EmotePickerTest {
     }
 
     @Test
-    void emoteWhenNearStartsFromAnEmoteEveryNpcCanPlay() throws Exception {
-        String first = load("config.yml").getString("dialog.emote-near");
-        Emote emote = Emote.parse(first);
-        assertTrue(emote != null && !emote.rigOnly() && !emote.loop(), first);
+    void emotesLiveOnOnePage() throws Exception {
         YamlConfiguration gui = load("gui/hologram.yml");
-        assertTrue(gui.getStringList("screens.npcbehaviour.actions").contains("emotenear"));
-        assertTrue(gui.getMapList("screens.npcbehaviour.links").isEmpty());
+        for (String screen : List.of("npcbehaviour", "npcrig")) {
+            for (Map<?, ?> field : gui.getMapList("screens." + screen + ".fields")) {
+                assertFalse(String.valueOf(field.get("key")).matches("emote[.]idle|rig[.]idle"), screen);
+            }
+        }
+        assertFalse(gui.getStringList("reaction-page.effects").contains("EMOTE"));
+        assertTrue(gui.getMapList("screens.npc.life-links").stream().anyMatch(link -> "emotes".equals(link.get("form"))));
         assertTrue(gui.isString("symbols.button.rigon"));
     }
 }
