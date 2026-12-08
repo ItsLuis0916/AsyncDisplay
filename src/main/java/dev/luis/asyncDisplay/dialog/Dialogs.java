@@ -105,6 +105,13 @@ public final class Dialogs implements Listener {
     private record LineSpec(String path, String label, boolean mini, String split) {
     }
 
+    private record Fresh(String object, String path, Map<String, Object> reaction) {
+
+        boolean covers(Page page) {
+            return object.equals(page.object()) && (page.path().equals(path) || page.path().startsWith(path + "."));
+        }
+    }
+
     private interface LineOp {
         int apply(List<String> lines, int selected);
     }
@@ -139,6 +146,7 @@ public final class Dialogs implements Listener {
     private final Supplier<SkinService> skins;
     private final Map<UUID, ItemStack> skinHeads = new ConcurrentHashMap<>();
     private final Map<UUID, EmotePick> emotePicks = new ConcurrentHashMap<>();
+    private final Map<UUID, Fresh> fresh = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
     private static final String TEXTURES = "textures";
     private static final Object DRAFT = new Object();
@@ -602,6 +610,7 @@ public final class Dialogs implements Listener {
         lineSpecs.remove(event.getPlayer().getUniqueId());
         emotePicks.remove(event.getPlayer().getUniqueId());
         skinHeads.remove(event.getPlayer().getUniqueId());
+        fresh.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -814,6 +823,11 @@ public final class Dialogs implements Listener {
             return;
         }
         YamlConfiguration config = object.config();
+        Fresh made = fresh(player, page);
+        if (made != null && !adds(config, made)) {
+            fresh.remove(player.getUniqueId());
+            made = null;
+        }
         if (!page.path().isEmpty() && page.item() && YamlPaths.get(config, page.path()) == null) {
             render(player, page.parent());
             return;
@@ -871,7 +885,7 @@ public final class Dialogs implements Listener {
         for (String key : List.of("actions", "object-actions")) {
             for (String action : form.getStringList(key)) buttons.add(action(player, page, action, fields));
         }
-        if (page.item()) itemButtons(player, page, fields, buttons);
+        if (page.item() && made == null) itemButtons(player, page, fields, buttons);
 
         if (buttons.isEmpty()) {
             buttons.add(button(player, label("refresh"), tip("button.refresh"), view -> show(player, page, null)));
@@ -890,7 +904,26 @@ public final class Dialogs implements Listener {
         Object entry = YamlPaths.get(config, page.path());
         Map<?, ?> values = entry instanceof ConfigurationSection section ? section.getValues(false)
                 : entry instanceof Map<?, ?> map ? map : null;
+        for (Fresh made : fresh.values()) {
+            if (values == null && made.object().equals(page.object()) && made.path().equals(page.path())) {
+                values = made.reaction();
+            }
+        }
         return values == null ? "" : ReactionsPage.name(values, reactionLayout(), labels());
+    }
+
+    private Fresh fresh(Player player, Page page) {
+        Fresh made = fresh.get(player.getUniqueId());
+        return made != null && made.covers(page) ? made : null;
+    }
+
+    private static boolean adds(YamlConfiguration config, Fresh made) {
+        List<Map<?, ?>> reactions = config.getMapList(Reaction.KEY);
+        if (!made.path().equals(YamlPaths.join(Reaction.KEY, String.valueOf(reactions.size())))) return false;
+        List<Object> next = new ArrayList<>(reactions);
+        next.add(new LinkedHashMap<>(made.reaction()));
+        config.set(Reaction.KEY, next);
+        return true;
     }
 
     private ConfigurationSection reactionLayout() {
@@ -919,6 +952,7 @@ public final class Dialogs implements Listener {
                                 "name", StateLine.escape(item.name()))), width,
                         tip("reactionitem", "name", item.name()), view -> show(player, next, null)));
             }
+            if (object.type() == ObjectType.NPC) emoteHints(player, page, object, sections, section, width, buttons);
         });
         for (String action : form.getStringList("actions")) buttons.add(action(player, page, action, List.of()));
         send(player, page, pathTitle(page), body(object, page, form, status), List.of(), buttons,
@@ -932,6 +966,24 @@ public final class Dialogs implements Listener {
 
     private String rigIdle() {
         return plugin.getConfig().getString("npc.rig.idle", "breathe");
+    }
+
+    private void emoteHints(Player player, Page page, DisplayObject object, List<ReactionsPage.Section> sections,
+                            ReactionsPage.Section section, int width, List<ActionButton> buttons) {
+        ConfigurationSection layout = emoteLayout();
+        boolean rig = rigged(object);
+        Page emotes = Page.push(page, new Page(page.object(), EMOTES_FORM, "", false, 0, null));
+        for (EmotesPage.Slot slot : EmotesPage.slots(layout)) {
+            String at = slot.standing() ? Trigger.IDLE.name() : slot.add();
+            if (ReactionsPage.of(sections, at) != section) continue;
+            String current = EmotesPage.current(object.config(), slot, rig, rigIdle(), layout.getString("none", "none"));
+            if (current.isEmpty()) continue;
+            Emote emote = Emote.parse(current);
+            String shown = emote == null ? current : labels().emote(emote);
+            buttons.add(button(player, TextFormat.parse(Messages.fill(layout.getString("hint", "{emote}"),
+                            "emote", StateLine.escape(shown))), width,
+                    tip("emotehint", "slot", slot.label(), "emote", shown), view -> show(player, emotes, null)));
+        }
     }
 
     private void emoteSlots(Player player, Page page, DisplayObject object, YamlConfiguration config, List<Field> fields,
@@ -971,22 +1023,17 @@ public final class Dialogs implements Listener {
             if (!only.isEmpty() && !only.contains(object.type().name())) continue;
             String shown = labels().option("effect", effect);
             buttons.add(button(player, Component.text(shown), width, tip("reactionadd", "effect", shown), view -> {
-                int index = object.config().getMapList(Reaction.KEY).size();
-                change(player, page, config -> {
-                    List<Map<?, ?>> reactions = new ArrayList<>(config.getMapList(Reaction.KEY));
-                    Map<String, Object> fresh = new LinkedHashMap<>();
-                    fresh.put("trigger", page.path());
-                    fresh.put("effect", effect);
-                    reactions.add(fresh);
-                    config.set(Reaction.KEY, reactions);
-                }, (result, outcome) -> {
-                    if (result != ObjectStore.Result.OK || page.parent() == null) {
-                        render(player, page, outcome);
-                        return;
-                    }
-                    show(player, Page.push(page.parent(), new Page(page.object(), REACTION_FORM,
-                            YamlPaths.join(Reaction.KEY, String.valueOf(index)), true, 0, null)), outcome);
-                });
+                DisplayObject now = service.store().get(page.object());
+                if (now == null || page.parent() == null) {
+                    render(player, page);
+                    return;
+                }
+                String path = YamlPaths.join(Reaction.KEY, String.valueOf(now.config().getMapList(Reaction.KEY).size()));
+                Map<String, Object> made = new LinkedHashMap<>();
+                made.put("trigger", page.path());
+                made.put("effect", effect);
+                fresh.put(player.getUniqueId(), new Fresh(page.object(), path, made));
+                show(player, Page.push(page.parent(), new Page(page.object(), REACTION_FORM, path, true, 0, null)), null);
             }));
         }
         List<DialogBody> body = new ArrayList<>();
@@ -2439,6 +2486,8 @@ public final class Dialogs implements Listener {
     private void edit(Player player, Page page, List<Field> fields, DialogResponseView view,
                       Consumer<YamlConfiguration> extra, Consumer<Component> then) {
         List<Consumer<YamlConfiguration>> changes = new ArrayList<>();
+        Fresh made = fresh(player, page);
+        if (made != null) changes.add(config -> adds(config, made));
         for (Field field : fields) {
             Consumer<YamlConfiguration> change = changed(field, view);
             if (change != null) changes.add(change);
@@ -2449,8 +2498,12 @@ public final class Dialogs implements Listener {
             return;
         }
         change(player, page, config -> changes.forEach(change -> change.accept(config)), (result, status) -> {
-            if (result == ObjectStore.Result.OK) then.accept(status);
-            else show(player, page, status);
+            if (result == ObjectStore.Result.OK) {
+                if (made != null) fresh.remove(player.getUniqueId(), made);
+                then.accept(status);
+            } else {
+                show(player, page, status);
+            }
         });
     }
 

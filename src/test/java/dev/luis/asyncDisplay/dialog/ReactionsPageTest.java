@@ -40,7 +40,7 @@ class ReactionsPageTest {
         assertEquals(List.of(0, 2, 5), look.stream().map(ReactionsPage.Item::index).toList());
         assertEquals("Glow blue", look.get(0).name());
         assertEquals("Sound: bell", look.get(1).name());
-        assertEquals("Looks away: No click hint", look.get(2).name());
+        assertEquals("Looks away: Actionbar", look.get(2).name());
         assertTrue(grouped.get(sections.get(1)).isEmpty());
         List<ReactionsPage.Item> click = grouped.get(sections.get(3));
         assertEquals("Command: /shop", click.get(0).name());
