@@ -268,7 +268,6 @@ public final class Dialogs implements Listener {
             case Page.VERSIONS -> showVersions(player, page, status);
             case Page.COPY -> showCopy(player, page, status);
             case Page.EMOTES -> showEmotes(player, page, status);
-            case Page.ATTACH_PICK -> showAttachPick(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -1560,19 +1559,10 @@ public final class Dialogs implements Listener {
         String name = object.name();
         if (!followers.isEmpty()) {
             for (String follower : followers) buttons.add(partnerButton(player, page, fields, follower, null));
-            if (followers.size() == 1) {
-                String hologram = followers.getFirst();
-                Component text = messages.get().text("dialog.button.attachdrop", "hologram", StateLine.escape(hologram));
-                buttons.add(save(player, page, iconed("button.attachdrop", text),
-                        tip("button.attachdrop", "hologram", hologram, "name", name), fields,
-                        saved -> detach(player, page, hologram)));
-            }
             return;
         }
         buttons.add(save(player, page, label("attachnew"), tip("button.attachnew", "name", name), fields,
                 saved -> newHologramAbove(player, page, object)));
-        buttons.add(save(player, page, label("attachpick"), tip("button.attachpick", "name", name), fields,
-                saved -> render(player, Page.push(page, new Page(name, Page.ATTACH_PICK, "", false, 0, null)), saved)));
     }
 
     private double head(String target) {
@@ -1611,18 +1601,6 @@ public final class Dialogs implements Listener {
                 }, null));
     }
 
-    private void attachTo(Player player, Page page, String hologram, String target, Page back) {
-        double up = head(target) + gap();
-        run(player, (sender, done) -> service.edit(sender, hologram, config -> {
-            config.set("attach.to", target);
-            config.set("attach.offset.x", 0.0D);
-            config.set("attach.offset.y", rounded(up));
-            config.set("attach.offset.z", 0.0D);
-        }, done), (result, status) -> render(player, result == ObjectStore.Result.OK ? back : page,
-                result == ObjectStore.Result.OK ? messages.get().text("dialog.attach.saved",
-                        "name", hologram, "target", target) : status));
-    }
-
     private void detach(Player player, Page page, String hologram) {
         Position now = engine.get().position(hologram);
         run(player, (sender, done) -> service.edit(sender, hologram, config -> {
@@ -1630,34 +1608,6 @@ public final class Dialogs implements Listener {
             config.set(Attach.KEY, null);
         }, done), (result, status) -> render(player, page, result == ObjectStore.Result.OK
                 ? messages.get().text("dialog.attach.freed", "name", hologram) : status));
-    }
-
-    private void showAttachPick(Player player, Page page, Component status) {
-        DisplayObject owner = service.store().get(page.object());
-        if (owner == null) {
-            render(player, page.parent() == null ? Page.home() : page.parent(), status);
-            return;
-        }
-        Position from = Position.of(player.getLocation());
-        List<ActionButton> buttons = new ArrayList<>();
-        for (DisplayObject hologram : AttachChoice.free(service.store().all(), from,
-                plugin.getConfig().getInt("dialog.attach.targets", 12))) {
-            String distance = Slider.shown(Math.round(AttachChoice.distance(from, hologram.position())));
-            String about = hologram.config().getStringList("text").stream().findFirst().map(TextFormat::plain).orElse(hologram.name());
-            buttons.add(button(player, iconed("type.text", Component.text(hologram.name())),
-                    tip("attachtarget", "about", StateLine.escape(about), "distance", distance),
-                    view -> attachTo(player, page, hologram.name(), owner.name(), page.parent())));
-        }
-        List<DialogBody> body = intro(status, "attachpick", "name", owner.name());
-        List<Component> lines = new ArrayList<>();
-        lines.add(messages.get().text("dialog.attach.pick-help", "name", owner.name()));
-        if (buttons.isEmpty()) lines.add(messages.get().text("dialog.attach.pick-none"));
-        body.add(DialogBody.plainMessage(joined(lines), settings.get().dialogWidth()));
-        if (buttons.isEmpty()) {
-            buttons.add(button(player, label("refresh"), tip("button.refresh"), view -> render(player, page)));
-        }
-        send(player, page, iconed("button.attachpick", messages.get().text("dialog.attach.pick-title",
-                "name", owner.name())), body, List.of(), buttons);
     }
 
     private void showAttach(Player player, Page page, DisplayObject object, Component status) {
@@ -1761,14 +1711,11 @@ public final class Dialogs implements Listener {
         double ahead = attach == null || followed == null ? limits.getDouble("ahead", 1.3D)
                 : Math.hypot(attach.x(), attach.z());
         double height = attach == null || followed == null ? limits.getDouble("height", 1.2D) : attach.y();
-        double within = config.getDouble("menu.show-within",
-                plugin.getConfig().getDouble("menus.show-within", 0.0D));
         List<DialogInput> inputs = List.of(
                 DialogInput.singleOption("to", messages.get().text("dialog.menu-attach.target"), entries)
                         .width(width).build(),
                 range("ahead", "dialog.menu-attach.ahead", limits, "ahead-range", ahead * 100.0D, width),
-                range("height", "dialog.menu-attach.height", limits, "height-range", height * 100.0D, width),
-                range("within", "dialog.menu-attach.within", limits, "within-range", within, width));
+                range("height", "dialog.menu-attach.height", limits, "height-range", height * 100.0D, width));
 
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button(player, label("attachsave"), tip("button.menuattach"), view -> {
@@ -1786,7 +1733,6 @@ public final class Dialogs implements Listener {
             }
             double distance = value(view, "ahead", ahead * 100.0D) / 100.0D;
             double up = value(view, "height", height * 100.0D) / 100.0D;
-            double near = value(view, "within", within);
             MenuPlace place = MenuPlace.facing(at.x(), at.z(), player.getLocation().getX(),
                     player.getLocation().getZ(), distance);
             run(player, (sender, done) -> service.edit(sender, object.name(), edit -> {
@@ -1795,8 +1741,6 @@ public final class Dialogs implements Listener {
                 edit.set("attach.offset.y", rounded(up));
                 edit.set("attach.offset.z", rounded(place.z()));
                 edit.set("position.yaw", (double) place.yaw());
-                edit.set("menu.show-within", rounded(near));
-                if (target.config().isSet("group")) edit.set("group", target.config().getString("group"));
             }, done), (result, done) -> show(player, page, result == ObjectStore.Result.OK
                     ? messages.get().text("dialog.menu-attach.saved", "name", object.name(), "target", to) : done));
         }));

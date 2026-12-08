@@ -133,8 +133,6 @@ symbols:
     emotes: "<sprite:items:item/ender_pearl>"
     useemote: "<sprite:items:item/emerald>"
     attachnew: "<sprite:items:item/oak_hanging_sign>"
-    attachpick: "<sprite:items:item/flower_pot>"
-    attachdrop: "<sprite:items:item/flint_and_steel>"
     attachsave: "<sprite:items:item/emerald>"
     partner: "<sprite:items:item/lead>"
     reactionsat: "<sprite:items:item/heart_of_the_sea>"
@@ -232,7 +230,6 @@ paths:
     templates: { label: "Templates", icon: templates }
     savetemplate: { label: "Save as template", icon: savetemplate }
     delete: { label: "Delete", icon: delete }
-    attachpick: { label: "Choose hologram", icon: attachpick }
 
 intros:
   search:
@@ -403,12 +400,6 @@ tooltips:
     attachnew:
       - "<gray>New hologram that follows {name}"
       - "<gray>Sits above the head, edit its text next"
-    attachpick:
-      - "<gray>An existing hologram follows {name}"
-      - "<gray>Lists free holograms, nearest first"
-    attachdrop:
-      - "<gray>{hologram} stops following {name}"
-      - "<gray>It stays where it is now"
     partner:
       - "<gray>Opens {partner}"
       - "<gray>Shared settings are edited there"
@@ -892,7 +883,6 @@ screens:
       - "<sprite:blocks:block/amethyst_block> <white>{bedrock.mode^|SIMPLIFIED}"
     fields:
       - { key: bedrock.mode, type: option, label: "Bedrock players see", default: SIMPLIFIED, options: [ SIMPLIFIED, "OFF", HOLOGRAM ] }
-      - { key: bedrock.visible, type: bool, label: "Bedrock players see this model", default: true }
       - { key: bedrock.text, type: lines, mini: true, label: "Replacement hologram", height: 70 }
 
   bedrockview:
@@ -1036,7 +1026,6 @@ screens:
       - { label: "Rows", form: rows }
       - { label: "Frames", form: frames }
       - { label: "Transition", form: transition }
-      - { label: "Text effect", form: texteffect }
       - { label: "Progress bar", form: bar, path: bar }
       - { label: "Sound", form: sound, path: sound }
       - { label: "Interaction", form: interactive, path: interactive }
@@ -1088,8 +1077,6 @@ screens:
       seed: text
       item: textpage
       new: [ "<white>New page", "<gray>Page {page} of {pages}" ]
-    links:
-      - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
 
   textpage:
     title: "<#00B0FF>{name} <gray>▷ Page"

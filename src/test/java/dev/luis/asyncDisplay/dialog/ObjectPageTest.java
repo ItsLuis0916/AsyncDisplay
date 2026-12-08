@@ -57,8 +57,7 @@ class ObjectPageTest {
             if (List.of("main", "npc", "model", "menu").contains(name)) continue;
             assertFalse(Dialogs.lastStep(screens.getString(name + ".title", "")).isEmpty(), name);
         }
-        for (String page : List.of("emotes", "lines", "versions", "copy", "templates", "savetemplate", "delete",
-                "attachpick")) {
+        for (String page : List.of("emotes", "lines", "versions", "copy", "templates", "savetemplate", "delete")) {
             assertFalse(gui.getString("paths.pages." + page + ".label", "").isEmpty(), page);
         }
     }

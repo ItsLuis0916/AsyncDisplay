@@ -101,9 +101,9 @@ and take you back to the game, **Back: ...** stays as a button next to Save. Res
 
 ### Label above an NPC
 
-On the **Look** page of an NPC or model, **New hologram above** makes a label that follows it and **Choose hologram** attaches one of
-the free holograms nearby. On the hologram, **Follows** picks the carrier and sets **Height above the head** with a
-slider; **Detach** on the same page lets the label go again. Each page says whether it counts for the NPC and its label
+On the **Look** page of an NPC or model, **New hologram above** makes a label that follows it; with a label the page
+shows **Edit <label>** instead. Which NPC or model a hologram follows is set in one place, on the hologram: **Position ▷
+Follows** picks the carrier (or *Nothing* to let it go) and sets **Height above the head** with a slider. Each page says whether it counts for the NPC and its label
 together or only for the hologram. Details: [Attach in the editor](objects.md#in-the-editor).
 
 ### `/npc` and `/hologram`

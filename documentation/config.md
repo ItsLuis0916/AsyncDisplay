@@ -393,12 +393,12 @@ See [Editor](editor.md).
 | `versions.changes-length` | `34` | Letters of the changed parts shown on a **Versions** entry, the rest is cut |
 | `back-length` | `22` | Letters of the page name on the **Back** button, the rest is cut |
 | `emotes.columns`, `emotes.button-width` | `3`, `100` | Layout of the emote picker |
-| `attach.targets` | `12` | NPCs and models offered on **Follows**, and holograms on **Choose hologram**, nearest first |
+| `attach.targets` | `12` | NPCs and models offered on **Follows**, nearest first |
 | `attach.gap` | `0.25` | Blocks between the head and a new or newly attached label |
 | `attach.head-fallback` | `1.8` | Head height (times the size) when the NPC is not loaded |
 | `attach.above-min`, `attach.above-max`, `attach.above-step` | `-100`, `300`, `5` | Range of the **Height above the head** slider, in cm |
 | `menu-attach.ahead`, `menu-attach.height` | `1.3`, `1.2` | Start values in blocks of **In front of an NPC** on a [menu](menus.md#in-front-of-an-npc) |
-| `menu-attach.ahead-range`, `.height-range`, `.within-range` | `[0, 400, 10]`, `[-100, 400, 10]`, `[0, 32, 1]` | Slider ranges there: min, max, step (cm, cm, blocks) |
+| `menu-attach.ahead-range`, `.height-range` | `[0, 400, 10]`, `[-100, 400, 10]` | Slider ranges there: min, max, step (cm) |
 | `close-delay-ticks` | `4` | Delay before a dialog is reopened or closed |
 | `effect-preview-ticks` | `80` | Play effect hides the menu this long so the text effect can be seen, then reopens it |
 | `input-width`, `button-width` | `300`, `150` | Widths in the dialogs |

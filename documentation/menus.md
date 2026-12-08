@@ -129,11 +129,10 @@ the title.
 A menu can stand in front of an NPC or model and walk with it. On the menu page click **In front of an NPC**:
 
 1. Stand on the side where players come from.
-2. Pick the NPC (nearest first), set **Distance in front**, **Height above the feet** and **Opens when a player is
-   within**, then **Save**.
+2. Pick the NPC (nearest first), set **Distance in front** and **Height above the feet**, then **Save**.
 
-The menu moves to that side of the NPC and turns to face you. With *Opens when a player is
-within* at 5, the menu unfolds in front of the shop NPC as soon as a player walks up and folds away when they leave.
+The menu moves to that side of the NPC and turns to face you. With **Style ▷ Opens when a player is
+within** at 5, the menu unfolds in front of the shop NPC as soon as a player walks up and folds away when they leave.
 **Advanced: exact offset** changes the offset in centimetres. In the file this is the normal `attach` section:
 
 ```yaml
