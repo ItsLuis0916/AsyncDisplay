@@ -163,6 +163,8 @@ Every change is one undo step (`/display undo`) and goes into the version histor
 - If a page is removed while players look at it, they land on the first page.
 - Placeholders in titles and labels are resolved per player and refreshed every `render.placeholder-refresh-millis`.
 - Menus have no [reactions](reactions.md); their buttons are the interaction.
+- Old clickable hologram pages (`animation.interactive`) become a menu like this when they load, see
+  [Animations](animations.md#clickable-pages-old-format).
 - An invisible click box covers the menu, so clicks work with an empty hand too. It is as wide as the widest page,
   up to `interact.max-hitbox-width`.
 - Bedrock players see the same menu through Geyser. How item and block buttons look there depends on Geyser.

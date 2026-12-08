@@ -28,7 +28,7 @@ animation:
 The `text` of the hologram is what shows without frames. Hologram frames play without a trigger
 (`animation.trigger` only applies to models). `animation.enabled` counts as `true` when it is missing.
 
-You get a hint when saved frames cannot play: `animation.enabled: false`, clickable pages switched on, an object that is
+You get a hint when saved frames cannot play: `animation.enabled: false`, an object that is
 not a text hologram, or `animation.frames` not being a list.
 
 Looping hologram frames run on the shared server clock: objects with the same frame durations and transition length
@@ -151,58 +151,13 @@ override the sound of the transition and of the text effect, see [Sounds](sounds
 | `pitch-min`, `pitch-max` | `1.6`, `2.0` | Pitch is picked in this range |
 | `radius` | `16` | Players within this many blocks hear it |
 
-## Clickable pages
+## Clickable pages (old format)
 
-Set `animation.interactive.enabled: true` and describe pages with lines players can hover and click.
-
-```yaml
-animation:
-  interactive:
-    enabled: true
-    pages:
-      main:
-        lines:
-          - "<white>Choose a mode"
-          - { text: "<green>▶ Play", click: "command:warp games", hover-text: "<yellow>▶ Play" }
-          - { text: "<gray>Next page ▶", click: page-next }
-      second:
-        lines:
-          - "<white>Second page"
-          - { text: "<gray>◀ Back", click: page-prev }
-```
-
-Click values: `page-next`, `page-prev`, `page:<name>`, `command:<command>` and `message:<text>`.
-
-| Key (under `animation.interactive`) | Default | Meaning |
-|---|---|---|
-| `enabled` | `false` | Switch pages on |
-| `hover.scale` | `1.3` | Scale of a hovered line |
-| `hover.duration-millis` | `120` | Time of the hover change |
-| `hover.half-width`, `hover.half-height` | `0.9`, `0.5` | Size of the hover zone |
-| `hover.max-distance` | `8.0` | Farthest distance a hover registers |
-| `hover.only-clickable` | `true` | Only lines with a `click` react |
-| `hover.sound.*` | off | `enabled`, `key`, `volume`, `pitch` of the hover sound |
-| `switch.millis` | `150` | Time of a page switch |
-| `switch.distance` | `0.8` | How far lines move while switching |
-| `switch.easing`, `switch.out-easing`, `switch.in-easing` | `EASE_IN_OUT_CUBIC`, `EASE_IN_CUBIC`, `EASE_OUT_CUBIC` | Easings of the switch |
-| `switch.out-direction`, `switch.in-direction` | `RIGHT`, `LEFT` | Where the old page leaves and the new one comes from |
-| `switch.row-delay-millis` | `0` | Delay between rows while switching |
-| `click.button` | `ANY` | `ANY`, `LEFT`, `RIGHT` |
-| `click.cooldown-millis` | `300` | Cooldown of a click |
-| `click.cancel-event` | `true` | Cancel the underlying interaction |
-| `click.sound.*` | on | `enabled`, `key`, `volume`, `pitch` of the click sound |
-
-Keys of a page line (a plain string is a line with only `text`):
-
-| Key | Meaning |
-|---|---|
-| `text`, `hover-text` | Row text and the text while hovered |
-| `line` | Row number the line sits on (defaults to the position after the previous line) |
-| `click` | `page-next`, `page-prev`, `page:<x>`, `command:<command>`, `message:<text>` |
-| `hoverable`, `static` | Force or forbid hover; keep a line fixed |
-| `hover-group` | Lines with the same group hover together |
-| `offset-x`, `offset-y`, `offset-z`, `scale`, `hover-scale` | Placement and size of a line |
-| `half-width`, `hit-offset-y`, `hit-half-height` | Shape of the click zone |
+`animation.interactive` (pages of rows players hover and click) is turned into a [3D menu](menus.md) once when the object
+loads: the hologram becomes a menu in `LIST` layout at the same place with the same style, every row a button with its text,
+hover text and click (`page:`, `page-next` and `page-prev` open the matching menu page, `message:`, `console:`, `command:`
+and the others keep their action). Hover size, cooldown and sounds move to the menu settings. The old file is kept in
+`backups/migrate-<time>/`. New clickable boards are built as menus, see [Menus](menus.md).
 
 ## Text effects
 

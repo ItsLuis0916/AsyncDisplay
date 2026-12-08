@@ -19,7 +19,7 @@ This documentation describes the current release. The short overview with pictur
 
 | Page | What you find there |
 |---|---|
-| [Animations and text effects](animations.md) | Frames, transitions, progress bar, clickable pages, text effects |
+| [Animations and text effects](animations.md) | Pages with transitions, progress bar, text effects |
 | [Reactions and templates](reactions.md) | Triggers, effects, timing, click range, built-in templates |
 | [NPC emotes and rig](emotes.md) | Every emote, chains, idle pool, writing your own in `rig/emotes.yml` |
 | [Sounds](sounds.md) | Sound budget, emote, transition, text effect and reaction sounds |

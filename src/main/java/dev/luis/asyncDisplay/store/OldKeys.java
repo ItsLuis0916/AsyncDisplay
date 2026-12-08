@@ -37,7 +37,7 @@ public final class OldKeys {
 
     public static String migrate(String yaml) {
         if (yaml == null || !OLD.matcher(yaml).find() && !MODEL_TRIGGER.matcher(yaml).find()
-                && !FRAMES.matcher(yaml).find()) return yaml;
+                && !FRAMES.matcher(yaml).find() && !PagedMenu.FOUND.matcher(yaml).find()) return yaml;
         YamlConfiguration config = new YamlConfiguration();
         try {
             config.loadFromString(yaml);
@@ -46,7 +46,8 @@ public final class OldKeys {
         }
         if (config.contains(Reaction.KEY) && !config.isList(Reaction.KEY)) return yaml;
         List<Map<String, Object>> added = new ArrayList<>();
-        boolean changed = actions(config, added) | hint(config, added) | model(config, added) | frames(config);
+        boolean changed = actions(config, added) | hint(config, added) | model(config, added)
+                | PagedMenu.convert(config) | frames(config);
         if (!changed) return yaml;
         List<Object> reactions = new ArrayList<>(config.getList(Reaction.KEY, List.of()));
         reactions.addAll(added);
