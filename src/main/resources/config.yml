@@ -293,6 +293,10 @@ life:
 
 create:
   distance: 3.0
+  free-radius: 0.8
+  free-height: 1.5
+  free-step: 1.2
+  free-tries: 8
   wall-gap: 0.6
   ground-range: 64
   ground-tolerance: 0.1

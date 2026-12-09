@@ -78,7 +78,8 @@ plays the typed sound. Everything that happens on look, near or click is on **Re
 only change text (alignment, wrapping, text opacity and shadow, background).
 
 New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
-`create.wall-gap` blocks in front of it instead of inside it.
+`create.wall-gap` blocks in front of it instead of inside it. When another object already stands there, the new one is
+placed beside it (`create.free-*`), so objects created in a row do not pile up on one point.
 
 **Versions** on an object's page lists its earlier states, newest first. Each button names what it undoes (*Before 10:51
 · undoes Style, Pages*): bringing back a state also takes back every change made after it.

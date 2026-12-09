@@ -219,6 +219,10 @@ Reactions. See [Reactions](reactions.md).
 | Key | Default | Meaning |
 |---|---|---|
 | `distance` | `3.0` | How far in front of you a new object appears |
+| `free-radius` | `0.8` | A spot counts as taken when another object is closer than this many blocks |
+| `free-height` | `1.5` | ...and at most this far above or below |
+| `free-step` | `1.2` | A taken spot moves sideways in steps of this many blocks, alternating left and right |
+| `free-tries` | `8` | Steps per side before giving up and using the taken spot |
 | `wall-gap` | `0.6` | A new object stops this many blocks in front of a closer wall, tree or fence |
 | `ground-range` | `64` | Range for finding the ground |
 | `ground-tolerance` | `0.1` | Tolerance when standing a model on the ground |
