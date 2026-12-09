@@ -13,12 +13,13 @@ import java.util.regex.Pattern;
 
 public record StateLine(String on, String off, String none, int length) {
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z0-9._-]+)([#*^]?)(?:\\|([^}]*))?}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z0-9._-]+)([#*^~]?)(?:\\|([^}]*))?}");
     private static final String NAMESPACE = "minecraft:";
     private static final Pattern IDENTIFIER = Pattern.compile("[a-z0-9_./-]*[./][a-z0-9_./-]*");
     private static final String RENDERED = "*";
     private static final String COUNTED = "#";
     private static final String NAMED = "^";
+    private static final String PLURAL = "~";
 
     public String fill(String raw, Function<String, Object> lookup) {
         return fill(raw, lookup, (key, value) -> value);
@@ -33,6 +34,7 @@ public record StateLine(String on, String off, String none, int length) {
                 case COUNTED -> String.valueOf(count(value));
                 case RENDERED -> rendered(value, matcher.group(3));
                 case NAMED -> named(matcher.group(1), value, matcher.group(3), namer);
+                case PLURAL -> plural(value, matcher.group(3));
                 default -> show(value, matcher.group(3));
             };
             matcher.appendReplacement(result, Matcher.quoteReplacement(shown));
@@ -50,6 +52,14 @@ public record StateLine(String on, String off, String none, int length) {
         if (picked == null || picked.toString().isEmpty()) return none;
         String text = namer.apply(key, Dialogs.option(picked));
         return escape(text.length() > length ? text.substring(0, length) + "\u2026" : text);
+    }
+
+    private static String plural(Object value, String words) {
+        String[] forms = words == null ? new String[0] : words.split("\\|", 2);
+        if (forms.length < 2) return "";
+        String text = value == null ? "1" : value.toString();
+        boolean one = text.isEmpty() || value instanceof Number number && number.doubleValue() == 1.0D || text.equals("1");
+        return one ? forms[0] : forms[1];
     }
 
     private static int count(Object value) {

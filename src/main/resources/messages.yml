@@ -649,9 +649,9 @@ dialog:
       firstperson-righthand: "Right hand, own view"
       firstperson-lefthand: "Left hand, own view"
     image-source:
-      file: "File from the images folder"
-      url: "Link (https)"
-      qr: "QR code from text"
+      file: "File"
+      url: "Link"
+      qr: "QR code"
     kind:
       text: "Text"
       item: "Item"

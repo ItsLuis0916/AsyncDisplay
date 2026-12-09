@@ -402,6 +402,9 @@ class DialogLayoutTest {
                 "d", "<red>hi", "e", "minecraft:stone");
         assertEquals("1.23 on 2 \\<red>hi stone - 48",
                 state.fill("{a} {b} {c#} {d} {e} {f} {g|48}", values::get));
+        assertEquals("1 block wide, 3 blocks high, 1 block, 2 blocks", state.fill(
+                "{w|1} {w~|block|blocks} wide, {h} {h~|block|blocks} high, {z} {z~|block|blocks}, {y} {y~|block|blocks}",
+                Map.of("h", 3, "z", 1.0D, "y", 2)::get));
         assertEquals("abcdefghij…", state.fill("{a}", key -> "abcdefghijklmnop"));
         assertEquals("…_block.hat", state.fill("{a}", key -> "minecraft:block.note_block.hat"));
         assertEquals("<red>hi<reset> <st>x<reset>", state.fill("{d*} {g*|<st>x}", values::get));
