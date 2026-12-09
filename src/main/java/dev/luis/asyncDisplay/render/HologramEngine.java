@@ -23,6 +23,7 @@ import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.life.PlayerEffects;
 import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Reaction;
+import dev.luis.asyncDisplay.life.PageBar;
 import dev.luis.asyncDisplay.life.Stage;
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.seat.SeatManager;
@@ -164,6 +165,7 @@ public final class HologramEngine implements Stage {
         this.menus = new MenuEngine(plugin, settings, actions, targets, wire);
         this.lifeSettings = LifeSettings.read(settings.file());
         TextEffect.configure(settings.file());
+        PageBar.configure(settings.file());
         ViewCone.configure(settings.file());
         this.renderer.cacheFolds(settings.foldCache());
         this.budget = new EntityBudget(settings.budgetRules());

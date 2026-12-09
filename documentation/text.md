@@ -55,6 +55,10 @@ themselves, or both:
 | `page-every-seconds` | `0` | Turns the pages by itself (0 = never). With `page-click: false` all players see the same page and the transition under `animation.transition` plays (FLIP, SLIDE and the others, see [Animations](animations.md#transitions)) |
 | `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
 | `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
+| `icon` (on one page) | `●` | One symbol for this page in the [page bar](#page-bar) |
+| `color` (on one page) | `#FFFFFF` | Hex colour of that symbol while the page shows |
+| `page-bar` | on if a row has `{page-bar}` | `true` adds the bar as the last row of every page, `false` removes it |
+| `page-bar-symbols` | `5` | How many symbols the bar shows (1 to 15) |
 
 After the last page it starts again. `{page}` and `{pages}` show the numbers. A text effect (`animation.text-effect` or
 `<fx:...>` at the start of a row) plays again each time a page shows.
@@ -70,6 +74,28 @@ animation:
   transition:
     type: FLIP
 ```
+
+### Page bar
+
+`{page-bar}` in a row of a page (or `page-bar: true`, which adds the row at the end) draws one line that shows where
+the player is: `◀  ⚡ 🗡 ☠ ❤ ◆  ▶` with five symbols (`page-bar-symbols`): two before the current page, the current page
+in the middle in its `color`, two after, the rest gray. The ring wraps around, so page 1 is preceded by the last
+page. With fewer pages than symbols the bar shows the pages that exist, the current one in the middle.
+
+```yaml
+page-bar: true
+pages:
+  - text: [ "<gold>PvP Points", "%asyncleaderboard_pvp_name_1%" ]
+    icon: "⚡"
+    color: "#ff9f1a"
+  - text: [ "<gold>Kills", "%asyncleaderboard_kills_name_1%" ]
+    icon: "🗡"
+    color: "#fc0000"
+```
+
+Arrows, default icon and colours, the default symbol count and the Bedrock arrows are under `life.page-bar` in
+`config.yml`. Bedrock players see page numbers and `<` `>` in the bar instead of the icons, because most icons
+are not in the Bedrock font.
 
 Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
 durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.

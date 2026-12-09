@@ -255,6 +255,18 @@ life:
       id-prefix: popup_
       background: textures/gui/advancements/backgrounds/stone.png
       remove-ticks: 40
+  page-bar:
+    symbols: 5
+    previous: "◀"
+    next: "▶"
+    icon: "●"
+    color: "#FFFFFF"
+    idle-color: "#808080"
+    arrow-color: "#C8C8C8"
+    dead-zone: 0.25
+    bedrock:
+      previous: "<"
+      next: ">"
   click:
     range: 12.0
     client-reach: 6.0
