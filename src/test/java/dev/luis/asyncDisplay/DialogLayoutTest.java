@@ -212,7 +212,7 @@ class DialogLayoutTest {
     void oneIconAlwaysMeansTheSameThing() throws Exception {
         ConfigurationSection symbols = load("gui/hologram.yml").getConfigurationSection("symbols");
         Map<String, Set<String>> uses = new LinkedHashMap<>();
-        for (String group : List.of("form", "trigger", "button", "emote", "emotegroup", "type")) {
+        for (String group : List.of("form", "trigger", "button", "emote", "emotegroup", "soundgroup", "type")) {
             ConfigurationSection section = symbols.getConfigurationSection(group);
             for (String key : section.getKeys(false)) {
                 uses.computeIfAbsent(section.getString(key), icon -> new HashSet<>()).add(group + "." + key);
