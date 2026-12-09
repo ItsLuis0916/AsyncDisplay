@@ -54,6 +54,7 @@ types:
     - image.width
     - image.height
     - page-every-seconds
+    - page-bar-symbols
     - countdowns.*.every-minutes
     - countdowns.*.end-seconds
     - reactions.*.count
@@ -80,6 +81,7 @@ types:
     - menu.hover.millis
   bool:
     - page-click
+    - page-bar
     - image.dither
     - menu.back.auto
     - reactions.*.cancel-on-end

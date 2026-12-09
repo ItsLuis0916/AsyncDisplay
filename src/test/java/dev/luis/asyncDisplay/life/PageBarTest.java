@@ -84,7 +84,8 @@ class PageBarTest {
         assertEquals("🗡", PageBar.symbol("🗡abc", "x"));
         assertEquals("x", PageBar.symbol("  ", "x"));
         assertEquals("#FFE23B", PageBar.color("#ffe23b", "#FFFFFF"));
-        assertEquals("#FFFFFF", PageBar.color("red", "#FFFFFF"));
+        assertEquals("#FF5555", PageBar.color("red", "#FFFFFF"));
+        assertEquals("#FFFFFF", PageBar.color("nonsense", "#FFFFFF"));
     }
 
     @Test

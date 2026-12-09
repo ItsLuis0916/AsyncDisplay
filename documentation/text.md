@@ -109,8 +109,8 @@ are not in the Bedrock font.
 Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
 durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.
 
-In the editor, **Look ▷ Pages** on a text hologram has **A click turns the page**, **Turns by itself every** and a link to
-the **Transition**, and lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor. The first **Add** on a
+In the editor, **Look ▷ Pages** on a text hologram has **A click turns the page**, **Page bar**, **Icons in the page bar**,
+**Turns by itself every** and a link to the **Transition**, and lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field, an **Icon in the page bar**, a **Colour** and the **Lines** editor. The first **Add** on a
 hologram that has text keeps that text as page 1 and adds the new page as page 2, so nothing disappears.
 
 ## Conditions

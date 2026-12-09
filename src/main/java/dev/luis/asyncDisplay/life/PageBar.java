@@ -1,8 +1,10 @@
 package dev.luis.asyncDisplay.life;
 
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class PageBar {
@@ -72,7 +74,11 @@ public final class PageBar {
     }
 
     public static String color(String raw, String fallback) {
-        return raw != null && HEX.matcher(raw.trim()).matches() ? raw.trim().toUpperCase(java.util.Locale.ROOT) : fallback;
+        if (raw == null) return fallback;
+        String trimmed = raw.trim();
+        if (HEX.matcher(trimmed).matches()) return trimmed.toUpperCase(Locale.ROOT);
+        NamedTextColor named = NamedTextColor.NAMES.value(trimmed.toLowerCase(Locale.ROOT));
+        return named == null ? fallback : named.asHexString().toUpperCase(Locale.ROOT);
     }
 
     public static String symbol(String raw, String fallback) {
