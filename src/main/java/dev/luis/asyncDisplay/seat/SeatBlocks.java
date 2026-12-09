@@ -32,14 +32,18 @@ public final class SeatBlocks {
     }
 
     public synchronized void load() {
-        blocks.clear();
-        if (!Files.isRegularFile(file)) return;
-        for (Map<?, ?> map : YamlConfiguration.loadConfiguration(file.toFile()).getMapList(ROOT)) {
-            if (!(map.get("world") instanceof String world) || !(map.get("x") instanceof Number x)
-                    || !(map.get("y") instanceof Number y) || !(map.get("z") instanceof Number z)) continue;
-            float yaw = map.get("yaw") instanceof Number number ? number.floatValue() : Float.NaN;
-            put(new Entry(world, x.intValue(), y.intValue(), z.intValue(), yaw));
+        Map<String, Entry> next = new LinkedHashMap<>();
+        if (Files.isRegularFile(file)) {
+            for (Map<?, ?> map : YamlConfiguration.loadConfiguration(file.toFile()).getMapList(ROOT)) {
+                if (!(map.get("world") instanceof String world) || !(map.get("x") instanceof Number x)
+                        || !(map.get("y") instanceof Number y) || !(map.get("z") instanceof Number z)) continue;
+                float yaw = map.get("yaw") instanceof Number number ? number.floatValue() : Float.NaN;
+                Entry entry = new Entry(world, x.intValue(), y.intValue(), z.intValue(), yaw);
+                next.put(entry.key(), entry);
+            }
         }
+        blocks.keySet().retainAll(next.keySet());
+        blocks.putAll(next);
     }
 
     public synchronized void save() throws IOException {
