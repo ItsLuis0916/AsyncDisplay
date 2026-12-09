@@ -1094,15 +1094,16 @@ screens:
     scope: own
     state:
       - "<sprite:items:item/filled_map> <white>{image.source^|QR}  <white>{image.width|1} x {image.height|1} <white>blocks"
-      - "<gray>For a file: put a picture (png, jpg, gif or bmp) into the images folder in plugins/AsyncDisplay. It shows up in the list without a reload."
+      - "<gray>Pick File, Link or QR and press Save: the field for it appears. Pictures (png, jpg, gif, bmp) go into plugins/AsyncDisplay/images."
     fields:
       - { key: image.source, type: option, label: "Shows", default: QR, options: [ FILE, URL, QR ] }
-      - { key: image.file, type: option, label: "Picture from the images folder", images: true }
-      - { key: image.url, type: text, label: "Link to a picture (https)" }
-      - { key: image.qr, type: text, label: "QR code: link or text" }
+      - { key: image.file, type: option, label: "Picture from the images folder", images: true, kinds: [ FILE ] }
+      - { key: image.url, type: text, label: "Link to a picture (https)", kinds: [ URL ] }
+      - { key: image.qr, type: text, label: "QR code: link or text", kinds: [ QR ] }
       - { key: image.width, type: int, label: "Width", default: 1, range: [ 1, 8, 1 ], unit: blocks }
       - { key: image.height, type: int, label: "Height", default: 1, range: [ 1, 8, 1 ], unit: blocks }
-      - { key: image.dither, type: bool, label: "Smooth colours (photos)", default: true }
+      - { key: image.dither, type: bool, label: "Smooth colours (photos)", default: true, kinds: [ FILE, URL ] }
+    actions: [ shows ]
 
   imageview:
     title: "<#00B0FF>{name} <gray>▷ Facing and range"

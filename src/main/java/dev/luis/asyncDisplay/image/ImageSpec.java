@@ -26,6 +26,16 @@ public record ImageSpec(Source source, String file, String url, String qr, int w
                 Math.max(1, image.getInt("height", 1)), image.getBoolean("dither", true));
     }
 
+    public static Source chosen(ConfigurationSection root) {
+        ConfigurationSection image = root.getConfigurationSection(KEY);
+        String raw = image == null ? "" : image.getString("source", "").trim().toUpperCase(Locale.ROOT);
+        for (Source source : new Source[]{Source.FILE, Source.URL, Source.QR}) {
+            if (source.name().equals(raw)) return source;
+        }
+        Source derived = read(root).source();
+        return derived == Source.NONE ? Source.QR : derived;
+    }
+
     static Source source(String raw, String file, String url, String qr) {
         Source chosen;
         try {

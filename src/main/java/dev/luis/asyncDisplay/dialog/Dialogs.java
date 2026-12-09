@@ -15,6 +15,7 @@ import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ObjectService;
@@ -1273,6 +1274,7 @@ public final class Dialogs implements Listener {
     }
 
     private static String buttonKind(YamlConfiguration config, Page page) {
+        if (page.form().equals("image")) return ImageSpec.chosen(config).name();
         String kind = reaction(config, page, "kind");
         return kind.isEmpty() ? MenuSpec.Kind.TEXT.name() : kind;
     }
