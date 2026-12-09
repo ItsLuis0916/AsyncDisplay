@@ -293,6 +293,10 @@ life:
 
 create:
   distance: 3.0
+  free-radius: 0.8
+  free-height: 1.5
+  free-step: 1.2
+  free-tries: 8
   wall-gap: 0.6
   ground-range: 64
   ground-tolerance: 0.1
@@ -582,6 +586,11 @@ dialog:
   emotes:
     columns: 3
     button-width: 100
+    group-columns: 2
+    group-width: 200
+  sounds:
+    columns: 2
+    button-width: 150
     group-columns: 2
     group-width: 200
   attach:

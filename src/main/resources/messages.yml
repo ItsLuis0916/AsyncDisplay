@@ -365,6 +365,13 @@ dialog:
   state-on: "on"
   state-off: "off"
   state-none: "-"
+  shows:
+    TEXT: "Text"
+    ITEM: "Item"
+    BLOCK: "Block"
+    IMAGE: "Image"
+    now: "<white>{label} <gray>(now)"
+    other: "<white>{label}"
   copy:
     title: "<#00B0FF>{name} <gray>▷ Copy to"
     targets: "Target names, separated by spaces"
@@ -377,6 +384,13 @@ dialog:
     viewer: "<white>Every player sees their own skin, there is nothing to look up."
     none: "<white>No skin: the NPC uses the default look."
     invalid: "<white>{skin} is not a player name, viewer or none."
+  sounds:
+    group: "<white>{group}<gray>: {about}"
+    help: "<gray>Click a sound to use it and hear it once. Volume and pitch you typed stay."
+    pick-kind: "<gray>Pick a kind of sound"
+    field: "Choose sound: {label}"
+    marked: "<#00B0FF>▶ {sound}"
+    used: "<white>Sound set to {sound}. Not saved yet."
   sound:
     playing: "<white>Playing {sound}. Not saved yet."
     none: "<white>Type a sound with volume and pitch first, then press Play."
@@ -635,9 +649,9 @@ dialog:
       firstperson-righthand: "Right hand, own view"
       firstperson-lefthand: "Left hand, own view"
     image-source:
-      file: "File from the images folder"
-      url: "Link (https)"
-      qr: "QR code from text"
+      file: "File"
+      url: "Link"
+      qr: "QR code"
     kind:
       text: "Text"
       item: "Item"
@@ -829,8 +843,10 @@ dialog:
     versions: "Versions"
     restore: "Restore"
     copystyle: "Copy to..."
+    shows: "Shows: {type}"
     copyrun: "Copy"
     playsound: "Play sound"
+    sounds: "Choose sound"
     skinpreview: "Preview skin"
     selectline: "Go to line"
     templates: "Add from template"

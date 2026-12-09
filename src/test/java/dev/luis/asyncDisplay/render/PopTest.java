@@ -162,4 +162,21 @@ class PopTest {
         assertEquals(0.0D, HologramEngine.anchor(HologramSpec.read("s", still, 48.0F),
                 new HologramEngine.Bounds(0.0D, 0.75D)), EPS);
     }
+
+    @Test
+    void oneBlockBoardSitsWhereTheSameBoardOfRowsSits() throws Exception {
+        String rows = "text: [a]\nanimation:\n  enabled: true\n  transition: {type: FLIP}\n  lines: {per-line: %s}\n"
+                + "  frames:\n  - [a, b, c, d, e, f, g, h, i, j]\n";
+        HologramSpec rowsSpec = spec(rows.formatted("true").replace("FLIP", "SLIDE"));
+        HologramSpec blockSpec = spec(rows.formatted("false"));
+        assertTrue(blockSpec.singleDisplay());
+        assertEquals(HologramEngine.anchor(rowsSpec, new HologramEngine.Bounds(-9 * 0.28D, 0.25D)),
+                HologramEngine.anchor(blockSpec, new HologramEngine.Bounds(-9 * 0.25D, 0.25D)), EPS);
+    }
+
+    private static HologramSpec spec(String yaml) throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString(dev.luis.asyncDisplay.store.OldKeys.migrate("content: TEXT\n" + yaml));
+        return HologramSpec.read("a", config, 48.0F);
+    }
 }

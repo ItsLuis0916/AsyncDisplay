@@ -217,12 +217,11 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     public Map<String, YamlMerge.Broken> reload() {
-        seats.standAll();
         stop();
         grabber.clear();
         Map<String, YamlMerge.Broken> broken = load();
-        seats.blocks().load();
         service.poll();
+        seats.reload();
         templates.reload();
         library.clear();
         skins.forgetFailures();

@@ -15,9 +15,11 @@ import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ObjectService;
+import dev.luis.asyncDisplay.editor.Retype;
 import dev.luis.asyncDisplay.editor.Snap;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.LifeSettings;
@@ -102,6 +104,9 @@ public final class Dialogs implements Listener {
     private record Field(String id, String path, String base, String type, Object initial) {
     }
 
+    private record SoundPick(String path, String typed) {
+    }
+
     private record EmotePick(String path, EmotePicker.Mode mode, String picked) {
     }
 
@@ -149,6 +154,7 @@ public final class Dialogs implements Listener {
     private final Supplier<SkinService> skins;
     private final Map<UUID, ItemStack> skinHeads = new ConcurrentHashMap<>();
     private final Map<UUID, EmotePick> emotePicks = new ConcurrentHashMap<>();
+    private final Map<UUID, SoundPick> soundPicks = new ConcurrentHashMap<>();
     private final Map<UUID, Fresh> fresh = new ConcurrentHashMap<>();
     private final Map<UUID, CountdownInsert.Values> countdownDrafts = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
@@ -288,6 +294,8 @@ public final class Dialogs implements Listener {
             case Page.COUNTDOWN -> showCountdownInsert(player, page, status);
             case Page.AUTO_HINT -> showAutoHint(player, page, status);
             case Page.COUNTDOWN_EDIT -> showCountdownEdit(player, page, status);
+            case Page.SHOWS -> showShows(player, page, status);
+            case Page.SOUNDS, Page.SOUND_GROUP -> showSounds(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -615,6 +623,7 @@ public final class Dialogs implements Listener {
         drafts.remove(event.getPlayer().getUniqueId());
         lineSpecs.remove(event.getPlayer().getUniqueId());
         emotePicks.remove(event.getPlayer().getUniqueId());
+        soundPicks.remove(event.getPlayer().getUniqueId());
         skinHeads.remove(event.getPlayer().getUniqueId());
         fresh.remove(event.getPlayer().getUniqueId());
         countdownDrafts.remove(event.getPlayer().getUniqueId());
@@ -851,6 +860,7 @@ public final class Dialogs implements Listener {
         List<Field> previews = new ArrayList<>();
         EmotePicker.Mode pickMode = EmotePicker.Mode.REACTION;
         List<Field> sounds = new ArrayList<>();
+        Map<String, String> soundLabels = new HashMap<>();
         List<Field> skinFields = new ArrayList<>();
         List<LineSpec> sheets = new ArrayList<>();
         for (Map<?, ?> spec : form.getMapList("fields")) {
@@ -863,7 +873,10 @@ public final class Dialogs implements Listener {
                 previews.add(fields.get(before));
                 pickMode = EmotePicker.mode(spec);
             }
-            if (SOUND_PREVIEW.equals(spec.get("preview")) && fields.size() > before) sounds.add(fields.get(before));
+            if (SOUND_PREVIEW.equals(spec.get("preview")) && fields.size() > before) {
+                sounds.add(fields.get(before));
+                soundLabels.put(fields.get(before).id(), String.valueOf(spec.get("label")));
+            }
             if (SKIN_PREVIEW.equals(spec.get("preview")) && fields.size() > before) skinFields.add(fields.get(before));
             if ("lines".equals(spec.get("type")) && fields.size() > before) {
                 sheets.add(new LineSpec(fields.get(before).path(), String.valueOf(spec.get("label")),
@@ -881,6 +894,11 @@ public final class Dialogs implements Listener {
         }
         if (!previews.isEmpty()) buttons.add(emotesButton(player, page, fields, previews.get(0), pickMode));
         if (!sounds.isEmpty()) buttons.add(soundButton(player, page, fields, sounds.get(0)));
+        for (Field sound : sounds) {
+            buttons.add(soundsButton(player, page, fields, sound, sounds.size() == 1 ? label("sounds")
+                    : iconed("button.sounds", messages.get().text("dialog.sounds.field",
+                    "label", StateLine.escape(soundLabels.get(sound.id()))))));
+        }
         if (!skinFields.isEmpty()) buttons.add(skinButton(player, page, fields, skinFields.get(0)));
         for (LineSpec sheet : sheets) buttons.add(linesButton(player, page, fields, sheet, sheets.size() == 1));
         links(player, object, page, form, config, fields, buttons);
@@ -1271,6 +1289,7 @@ public final class Dialogs implements Listener {
     }
 
     private static String buttonKind(YamlConfiguration config, Page page) {
+        if (page.form().equals("image")) return ImageSpec.chosen(config).name();
         String kind = reaction(config, page, "kind");
         return kind.isEmpty() ? MenuSpec.Kind.TEXT.name() : kind;
     }
@@ -1817,6 +1836,8 @@ public final class Dialogs implements Listener {
                 player.getScheduler().runDelayed(plugin, task -> show(player, page, saved), null,
                         Math.max(1L, plugin.getConfig().getLong("dialog.effect-preview-ticks", 80L)));
             });
+            case "shows" -> save(player, page, showsLabel(name), tooltip, fields,
+                    saved -> render(player, Page.push(page, Page.of(name, Page.SHOWS))));
             case "fromhand" -> button(player, label, tooltip, view -> fromHand(player, page));
             case "versions" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.VERSIONS))));
@@ -2297,6 +2318,42 @@ public final class Dialogs implements Listener {
         });
     }
 
+    private Component showsLabel(String name) {
+        DisplayObject object = service.store().get(name);
+        String content = object == null ? "TEXT" : object.config().getString("content", "TEXT").toUpperCase(Locale.ROOT);
+        return iconed("button.shows", messages.get().text("dialog.button.shows",
+                "type", messages.get().raw("dialog.shows." + content)));
+    }
+
+    private void showShows(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null) {
+            render(player, Page.home());
+            return;
+        }
+        String now = object.config().getString("content", "TEXT").toUpperCase(Locale.ROOT);
+        Page look = page.parent();
+        Page base = look == null ? null : look.parent();
+        ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults");
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String content : Retype.CONTENTS) {
+            String name = messages.get().raw("dialog.shows." + content);
+            Component text = content.equals(now) ? messages.get().text("dialog.shows.now", "label", name)
+                    : messages.get().text("dialog.shows.other", "label", name);
+            buttons.add(button(player, iconed("type." + content.toLowerCase(Locale.ROOT), text),
+                    tip("button.showsas", "label", name), view -> {
+                if (content.equals(now)) {
+                    render(player, look == null ? page : look);
+                    return;
+                }
+                change(player, page, config -> Retype.apply(config, defaults, content),
+                        (result, done) -> render(player, result == ObjectStore.Result.OK
+                                ? Page.push(base, Page.of(page.object(), content.toLowerCase(Locale.ROOT))) : page, done));
+            }));
+        }
+        send(player, page, showsLabel(page.object()), intro(status, "shows", "name", page.object()), List.of(), buttons, 1);
+    }
+
     private void showCopy(Player player, Page page, Component status) {
         int width = settings.get().dialogWidth();
         List<SingleOptionDialogInput.OptionEntry> parts = new ArrayList<>();
@@ -2469,6 +2526,82 @@ public final class Dialogs implements Listener {
             meta.setPlayerProfile(profile);
         });
         return head;
+    }
+
+    private ActionButton soundsButton(Player player, Page page, List<Field> fields, Field soundField, Component label) {
+        return button(player, label, tip("button.sounds"), view -> {
+            drafts.put(player.getUniqueId(), draft(view, fields));
+            soundPicks.put(player.getUniqueId(), new SoundPick(soundField.path(), text(view, soundField.id()).trim()));
+            render(player, Page.push(page, new Page(page.object(), Page.SOUNDS, soundField.path(), false, 0, null)));
+        });
+    }
+
+    private void showSounds(Player player, Page page, Component status) {
+        SoundPick pick = soundPicks.get(player.getUniqueId());
+        Page origin = soundOrigin(page);
+        List<SoundPicker.Group> groups = SoundPicker.groups(forms.get().yaml().getMapList("sound-groups"));
+        if (pick == null || groups.isEmpty()) {
+            render(player, origin, status);
+            return;
+        }
+        boolean showGroup = page.form().equals(Page.SOUND_GROUP);
+        SoundPicker.Group open = null;
+        for (SoundPicker.Group group : groups) {
+            if (showGroup && group.key().equals(page.path())) open = group;
+        }
+        if (showGroup && open == null) {
+            render(player, page.parent() == null ? origin : page.parent(), status);
+            return;
+        }
+        int width = width(showGroup ? "dialog.sounds.button-width" : "dialog.sounds.group-width", showGroup ? 150 : 200);
+        String current = SoundPicker.key(pick.typed());
+        List<ActionButton> buttons = new ArrayList<>();
+        if (showGroup) {
+            for (String key : open.sounds()) buttons.add(soundPickButton(player, page, key, key.equals(current), width));
+        } else {
+            for (SoundPicker.Group group : groups) {
+                Page next = Page.push(page, new Page(page.object(), Page.SOUND_GROUP, group.key(), false, 0, null));
+                buttons.add(button(player, iconed("soundgroup." + group.key(), Component.text(group.label())), width,
+                        tip("soundgroup", "about", group.about(), "count", String.valueOf(group.sounds().size())),
+                        view -> render(player, next)));
+            }
+        }
+        List<DialogBody> body = new ArrayList<>();
+        if (status != null) body.add(DialogBody.plainMessage(status, settings.get().dialogWidth()));
+        body.add(DialogBody.plainMessage(showGroup
+                ? joined(List.of(messages.get().text("dialog.sounds.group", "group", open.label(), "about", open.about()),
+                messages.get().text("dialog.sounds.help")))
+                : messages.get().text("dialog.sounds.pick-kind"), settings.get().dialogWidth()));
+        send(player, page, pathTitle(page), body, List.of(), buttons,
+                columns(showGroup ? "dialog.sounds.columns" : "dialog.sounds.group-columns"));
+    }
+
+    private ActionButton soundPickButton(Player player, Page page, String key, boolean chosen, int width) {
+        String name = SoundPicker.name(key);
+        Component shown = chosen ? messages.get().text("dialog.sounds.marked", "sound", StateLine.escape(name))
+                : Component.text(name);
+        return button(player, iconed("form.sound", shown), width, tip("soundpick", "key", key),
+                view -> useSound(player, page, key));
+    }
+
+    private void useSound(Player player, Page page, String key) {
+        SoundPick pick = soundPicks.remove(player.getUniqueId());
+        Page back = soundOrigin(page);
+        if (pick == null) {
+            render(player, back);
+            return;
+        }
+        String value = SoundPicker.with(pick.typed(), key);
+        SoundCue cue = SoundCue.parse(value);
+        if (cue != null) player.playSound(player.getLocation(), cue.key(), cue.volume(), cue.pitch());
+        drafts.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>()).put(pick.path(), value);
+        render(player, back, messages.get().text("dialog.sounds.used", "sound", StateLine.escape(key)));
+    }
+
+    private static Page soundOrigin(Page page) {
+        Page at = page;
+        while (at != null && (at.form().equals(Page.SOUNDS) || at.form().equals(Page.SOUND_GROUP))) at = at.parent();
+        return at == null ? Page.home() : at;
     }
 
     private ActionButton soundButton(Player player, Page page, List<Field> fields, Field soundField) {
@@ -2804,6 +2937,11 @@ public final class Dialogs implements Listener {
             ConfigurationSection one = object == null ? null : object.config().getConfigurationSection(page.path());
             return one == null || page.path().equals(Countdowns.KEY) ? countdownLayout().getString("new-label", "")
                     : CountdownInsert.describe(one.getValues(false), YamlPaths.last(page.path()), countdownLayout());
+        }
+        if (page.form().equals(Page.SOUND_GROUP)) {
+            for (SoundPicker.Group group : SoundPicker.groups(forms.get().yaml().getMapList("sound-groups"))) {
+                if (page.path().equals(group.key())) return group.label();
+            }
         }
         if (page.form().equals(Page.EMOTE_GROUP)) {
             for (Map<?, ?> group : forms.get().yaml().getMapList("emote-groups")) {

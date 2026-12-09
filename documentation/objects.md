@@ -49,7 +49,8 @@ With `animation.lines.per-line: false` every frame or page is a single text disp
 `style.background`, `style.line-width`, `style.opacity`, `style.shadow` and `style.billboard` work like on a static
 hologram (columns, leaderboards).
 
-- The first row stays where it would be with `per-line: true`. A row is twice `interact.text-center` high (0.25),
+- The first row stays where it would be with `per-line: true`, so the same board sits at the same height with or
+  without a one-display transition such as `FLIP`. A row is twice `interact.text-center` high (0.25),
   `row-spacing` and `row-delay-millis` do not move text rows.
 - Slide, fade and page switches move and fade the whole display. The progress bar sits below the block, with
   `bar.row: 0` above it.

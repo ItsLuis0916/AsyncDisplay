@@ -133,6 +133,8 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
+    shows: "<sprite:items:item/repeater>"
+    sounds: "<sprite:items:item/music_disc_11>"
     removecountdown: "<sprite:items:item/clock_08>"
     newcountdown: "<sprite:items:item/clock_24>"
     copyplaceholder: "<sprite:items:item/quartz>"
@@ -221,6 +223,16 @@ symbols:
     griddy: "<sprite:items:item/music_disc_stal>"
     shuffle: "<sprite:items:item/music_disc_strad>"
     other: "<sprite:items:item/music_disc_13>"
+  soundgroup:
+    menu: "<sprite:items:item/music_disc_blocks>"
+    notes: "<sprite:items:item/music_disc_mellohi>"
+    reward: "<sprite:items:item/firework_star>"
+    alert: "<sprite:blocks:block/lightning_rod>"
+    doors: "<sprite:items:item/iron_door>"
+    magic: "<sprite:items:item/music_disc_relic>"
+    animals: "<sprite:items:item/music_disc_wait>"
+    mobs: "<sprite:items:item/rotten_flesh>"
+    nature: "<sprite:items:item/music_disc_ward>"
   type:
     text: "<sprite:items:item/name_tag>"
     item: "<sprite:items:item/diamond>"
@@ -246,6 +258,9 @@ paths:
     delete: { label: "Delete", icon: delete }
     reactionadd: { label: "Add: {section}", icon: add }
     autohint: { label: "Actionbar (automatic)", icon: hinttext }
+    shows: { label: "Shows", icon: shows }
+    sounds: { label: "Choose sound", icon: sounds }
+    soundgroup: { label: "Sounds", icon: sounds }
 
 intros:
   search:
@@ -256,6 +271,9 @@ intros:
     - "<gray>That is saved as a change too, so /display undo works."
   versions-empty:
     - "<gray>No earlier states of <white>{name} <gray>in the history yet."
+  shows:
+    - "<gray>What <white>{name} <gray>shows. Text, item, block or image."
+    - "<gray>Switching keeps the old fields, so you can switch back. Fields it does not have yet get their defaults."
   copy:
     - "<gray>Copies from <white>{name} <gray>to the objects you name."
     - "<gray>All targets change in one step, /display undo takes it back."
@@ -335,6 +353,12 @@ tooltips:
   emotegroup:
     - "<gray>{about}"
     - "<white>Emotes: <#00B0FF>{count}"
+  soundgroup:
+    - "<gray>{about}"
+    - "<white>Sounds: <#00B0FF>{count}"
+  soundpick:
+    - "<gray>{key}"
+    - "<white>Click: use this sound and hear it once"
   button:
     filterholograms:
       - "<gray>Lists all holograms"
@@ -402,6 +426,12 @@ tooltips:
     copystyle:
       - "<gray>Copies reactions or style of this object"
       - "<gray>to one or more other objects"
+    shows:
+      - "<gray>Change what this hologram shows"
+      - "<gray>Unsaved fields on this page are saved first"
+    showsas:
+      - "<gray>Makes this hologram show <white>{label}"
+      - "<gray>Fields of the old kind stay saved"
     copyrun:
       - "<gray>Copies from <white>{name}"
       - "<gray>One undo step for all targets"
@@ -433,6 +463,9 @@ tooltips:
       - "<gray>Moves the chosen line down"
     line-selectline:
       - "<gray>Opens the chosen line for typing"
+    sounds:
+      - "<gray>All sounds by kind, click one to hear it"
+      - "<gray>Your changes stay in the form"
     emotes:
       - "<gray>All emotes by kind, with a preview"
       - "<gray>Your changes stay in the form"
@@ -630,6 +663,17 @@ emote-groups:
   - { key: tools, label: "Tools", about: "Work with a tool in the hand", emotes: [ swing, hammer, gavel, weigh, sweep ] }
   - { key: posture, label: "Pose", about: "Standing, looking and moving", emotes: [ breathe, look-around, scout, sneak, jump, stretch, arms-crossed, lean ] }
   - { key: other, label: "Own", about: "Emotes this server added itself" }
+
+sound-groups:
+  - { key: menu, label: "Menu", about: "Clicks and short signals", sounds: [ ui.button.click, ui.toast.in, ui.toast.out, ui.toast.challenge_complete, ui.loom.select_pattern, ui.stonecutter.select_recipe, ui.cartography_table.take_result, block.lever.click, block.stone_button.click_on, block.wooden_button.click_on ] }
+  - { key: notes, label: "Notes", about: "Note block instruments, one note each", sounds: [ block.note_block.harp, block.note_block.bass, block.note_block.bell, block.note_block.chime, block.note_block.flute, block.note_block.guitar, block.note_block.xylophone, block.note_block.iron_xylophone, block.note_block.cow_bell, block.note_block.didgeridoo, block.note_block.bit, block.note_block.banjo, block.note_block.pling, block.note_block.basedrum, block.note_block.snare, block.note_block.hat ] }
+  - { key: reward, label: "Reward", about: "Level ups, pick-ups and fireworks", sounds: [ entity.player.levelup, entity.experience_orb.pickup, entity.item.pickup, block.amethyst_block.chime, block.beacon.activate, block.beacon.power_select, entity.firework_rocket.blast, entity.firework_rocket.twinkle, entity.firework_rocket.launch, item.totem.use, entity.villager.yes, entity.allay.item_given ] }
+  - { key: alert, label: "Warning", about: "Errors, danger and big bangs", sounds: [ entity.villager.no, block.anvil.land, block.bell.use, entity.lightning_bolt.thunder, entity.generic.explode, entity.warden.heartbeat, entity.wither.spawn, entity.ender_dragon.growl, block.respawn_anchor.charge, entity.enderman.scream ] }
+  - { key: doors, label: "Doors and blocks", about: "Doors, chests, redstone and machines", sounds: [ block.wooden_door.open, block.wooden_door.close, block.iron_door.open, block.iron_door.close, block.iron_trapdoor.open, block.fence_gate.open, block.chest.open, block.chest.close, block.barrel.open, block.ender_chest.open, block.piston.extend, block.dispenser.dispense, block.tripwire.click_on ] }
+  - { key: magic, label: "Magic", about: "Spells, portals and potions", sounds: [ block.enchantment_table.use, entity.evoker.cast_spell, entity.illusioner.cast_spell, block.portal.trigger, block.portal.ambient, item.chorus_fruit.teleport, entity.enderman.teleport, block.end_portal_frame.fill, entity.zombie_villager.cure, block.brewing_stand.brew, entity.splash_potion.break, block.beacon.ambient ] }
+  - { key: animals, label: "Animals", about: "Calls of animals", sounds: [ entity.cat.ambient, entity.cat.purr, entity.wolf.ambient, entity.fox.screech, entity.parrot.ambient, entity.cow.ambient, entity.pig.ambient, entity.sheep.ambient, entity.chicken.ambient, entity.horse.ambient, entity.bat.ambient, entity.dolphin.play, entity.frog.ambient ] }
+  - { key: mobs, label: "Monsters", about: "Monsters and villagers", sounds: [ entity.zombie.ambient, entity.skeleton.ambient, entity.creeper.primed, entity.ghast.scream, entity.blaze.ambient, entity.witch.ambient, entity.villager.ambient, entity.wither.ambient, entity.piglin.ambient, entity.warden.roar, entity.ender_dragon.ambient ] }
+  - { key: nature, label: "Nature", about: "Weather, water and fire", sounds: [ weather.rain, ambient.cave, block.water.ambient, block.lava.pop, block.lava.ambient, block.fire.ambient, block.campfire.crackle, block.sculk_sensor.clicking, block.bubble_column.upwards_ambient, entity.generic.splash ] }
 
 preview:
   menu: "minecraft:item_frame"
@@ -1053,7 +1097,7 @@ screens:
     fields:
       - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
       - { key: style.double-sided, type: bool, label: "Readable from behind", default: false }
-    actions: [ insertcountdown ]
+    actions: [ shows, insertcountdown ]
     links:
       - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
       - { label: "Pages", form: textpages }
@@ -1067,7 +1111,7 @@ screens:
     fields:
       - { key: item, type: text, label: "Item, like diamond_sword", format: id }
       - { key: item-transform, type: option, label: "Pose", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
-    actions: [ fromhand ]
+    actions: [ shows, fromhand ]
 
   block:
     title: "<#00B0FF>{name} <gray>▷ Block"
@@ -1076,22 +1120,23 @@ screens:
       - "<sprite:blocks:block/bricks> <white>{block^}"
     fields:
       - { key: block, type: text, label: "Block, like stone or oak_stairs[facing=east]", format: id }
-    actions: [ fromhand ]
+    actions: [ shows, fromhand ]
 
   image:
     title: "<#00B0FF>{name} <gray>▷ Image"
     scope: own
     state:
-      - "<sprite:items:item/filled_map> <white>{image.source^|QR}  <white>{image.width|1} x {image.height|1} <white>blocks"
-      - "<gray>For a file: put a picture (png, jpg, gif or bmp) into the images folder in plugins/AsyncDisplay. It shows up in the list without a reload."
+      - "<sprite:items:item/filled_map> <white>{image.source^|QR}  <white>{image.width|1} {image.width~|block|blocks} wide, {image.height|1} {image.height~|block|blocks} high"
+      - "<gray>Pick File, Link or QR and press Save: the field for it appears. Pictures (png, jpg, gif, bmp) go into plugins/AsyncDisplay/images."
     fields:
-      - { key: image.source, type: option, label: "Shows", default: QR, options: [ FILE, URL, QR ] }
-      - { key: image.file, type: option, label: "Picture from the images folder", images: true }
-      - { key: image.url, type: text, label: "Link to a picture (https)" }
-      - { key: image.qr, type: text, label: "QR code: link or text" }
+      - { key: image.source, type: option, label: "Source", default: QR, options: [ FILE, URL, QR ] }
+      - { key: image.file, type: option, label: "Picture from the images folder", images: true, kinds: [ FILE ] }
+      - { key: image.url, type: text, label: "Link to a picture (https)", kinds: [ URL ] }
+      - { key: image.qr, type: text, label: "QR code: link or text", kinds: [ QR ] }
       - { key: image.width, type: int, label: "Width", default: 1, range: [ 1, 8, 1 ], unit: blocks }
       - { key: image.height, type: int, label: "Height", default: 1, range: [ 1, 8, 1 ], unit: blocks }
-      - { key: image.dither, type: bool, label: "Smooth colours (photos)", default: true }
+      - { key: image.dither, type: bool, label: "Smooth colours (photos)", default: true, kinds: [ FILE, URL ] }
+    actions: [ shows ]
 
   imageview:
     title: "<#00B0FF>{name} <gray>▷ Facing and range"

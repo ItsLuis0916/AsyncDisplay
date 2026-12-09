@@ -57,7 +57,9 @@ the block grid and face north, south, east or west, so:
 
 ## In the editor
 
-The object page of an image has **Image** (source, file, link, QR text, width, height, smooth colours) and **Facing
+The object page of an image has **Image** (**Shows** first: File, Link or QR. Pick one and press Save, then only the field for it
+appears: the file list, the link or the QR text. Then width, height and, for File and Link, smooth colours; a **Shows: Image**
+button changes the object into text, item or block) and **Facing
 and range**. Put new files into `images/` and open the page again, the list is read each time.
 
 ## Reactions and clicks
