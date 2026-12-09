@@ -136,7 +136,7 @@ npc:
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
   skin-unknown: "{prefix}<#FF0000>There is no Minecraft account named {name}."
   skin-busy: "{prefix}<#FF0000>Mojang is rate limiting, the skin {name} is retried later."
-  rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs a MineSkin key in the file from npc.rig.mineskin-key-file. It stays a player NPC."
+  rig-no-key: "{prefix}<#FF0000>{name}: this skin is not cached yet and needs a MineSkin key in the file from npc.rig.mineskin-key-file. It stays a player NPC."
   rig-upload-failed: "{prefix}<#FF0000>Rig skin upload failed ({name}). Retrying later, the NPC stays a player NPC."
 
 model:

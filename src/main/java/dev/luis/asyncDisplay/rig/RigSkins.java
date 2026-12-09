@@ -44,6 +44,7 @@ public final class RigSkins implements AutoCloseable {
         private boolean slim;
         private volatile Parts ready;
         private volatile long retryAt;
+        private volatile String name = "";
 
         private Job(Texture source) {
             this.source = source;
@@ -78,20 +79,18 @@ public final class RigSkins implements AutoCloseable {
 
     public Parts parts(Texture source, RigSpec.Model model, String name) {
         if (source == null) return null;
-        if (!settings.get().uploads()) {
-            if (warned.add("key:" + name)) warn.accept("npc.rig-no-key", name);
-            return null;
-        }
         String key = model.name() + ':' + source.value();
         Job job = jobs.get(key);
         if (job != null && (job.ready != null || clock.getAsLong() < job.retryAt)) return job.ready;
         Job created = new Job(source);
         created.retryAt = Long.MAX_VALUE;
+        created.name = name;
         if (job != null && !jobs.replace(key, job, created)) return null;
         if (job == null && jobs.putIfAbsent(key, created) != null) return null;
         submit(() -> load(created, model, name));
         return null;
     }
+
 
     private void load(Job job, RigSpec.Model model, String name) {
         URI uri = LegacySkin.source(job.source.value(), settings.get().textureHost());
@@ -119,9 +118,19 @@ public final class RigSkins implements AutoCloseable {
 
     private void prepare(Job job, BufferedImage image, boolean slim) {
         job.slim = slim;
-        for (Map.Entry<Piece, BufferedImage> part : SkinCutter.cut(image, slim).entrySet()) {
+        Map<Piece, BufferedImage> parts = SkinCutter.cut(image, slim);
+        boolean uploads = settings.get().uploads();
+        for (Map.Entry<Piece, BufferedImage> part : parts.entrySet()) {
             String hash = SkinCutter.hash(part.getValue());
             job.hashes.put(part.getKey(), hash);
+            if (!uploads && cached(hash) == null) {
+                job.retryAt = clock.getAsLong() + settings.get().retryMillis();
+                if (warned.add("key:" + job.source.value())) warn.accept("npc.rig-no-key", job.name);
+                return;
+            }
+        }
+        for (Map.Entry<Piece, BufferedImage> part : parts.entrySet()) {
+            String hash = job.hashes.get(part.getKey());
             if (cached(hash) == null && queued.add(hash)) {
                 queue.add(new Upload(hash, SkinCutter.png(part.getValue())));
             }
