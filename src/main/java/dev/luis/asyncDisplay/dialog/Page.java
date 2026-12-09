@@ -23,6 +23,8 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String AUTO_HINT = "@autohint";
     public static final String COUNTDOWN_EDIT = "@countdownedit";
     public static final String SHOWS = "@shows";
+    public static final String SOUNDS = "@sounds";
+    public static final String SOUND_GROUP = "@soundgroup";
 
     public static boolean pinsSave(int inputs, int buttons) {
         return inputs > 0 && buttons == 1;

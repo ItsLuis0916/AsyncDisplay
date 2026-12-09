@@ -397,6 +397,7 @@ See [Editor](editor.md).
 | `versions.changes-length` | `34` | Letters of the changed parts shown on a **Versions** entry, the rest is cut |
 | `back-length` | `22` | Letters of the page name on the **Back** button, the rest is cut |
 | `emotes.columns`, `emotes.button-width` | `3`, `100` | Layout of the emote picker |
+| `sounds.columns`, `.button-width`, `.group-columns`, `.group-width` | `2`, `150`, `2`, `200` | Layout of the sound picker (sound buttons, kind buttons) |
 | `attach.targets` | `12` | NPCs and models offered on **Follows**, nearest first |
 | `attach.gap` | `0.25` | Blocks between the head and a new or newly attached label |
 | `attach.head-fallback` | `1.8` | Head height (times the size) when the NPC is not loaded |
