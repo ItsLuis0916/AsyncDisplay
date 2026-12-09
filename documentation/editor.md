@@ -77,8 +77,15 @@ plays the typed sound. Everything that happens on look, near or click is on **Re
 (see [Reactions](reactions.md#in-the-editor)). The **Style** page of an item or block hides the fields that
 only change text (alignment, wrapping, text opacity and shadow, background).
 
+A hologram can change what it shows: the **Look** page of a text, item, block or image has a **Shows: ...** button. It opens a
+list with **Text**, **Item**, **Block** and **Image** under each other; one click switches and opens the new Look page.
+The fields of the old kind stay saved (switch back and your text is still there), fields the new kind lacks get the
+values from `defaults.<kind>` in config.yml. Style (size, facing, view distance) is kept. It is one undo step, and it
+is a plain button list, so it works the same in a Bedrock form.
+
 New objects appear `create.distance` blocks in front of you. When a wall, a tree or a fence is closer, they stop
-`create.wall-gap` blocks in front of it instead of inside it.
+`create.wall-gap` blocks in front of it instead of inside it. When another object already stands there, the new one is
+placed beside it (`create.free-*`), so objects created in a row do not pile up on one point.
 
 **Versions** on an object's page lists its earlier states, newest first. Each button names what it undoes (*Before 10:51
 · undoes Style, Pages*): bringing back a state also takes back every change made after it.
@@ -142,6 +149,15 @@ a small palette (names plus Discord blue and Store green) or typed as a name or 
 
 **Play** sits next to every sound field (a `SOUND` reaction, the transition sound, the text effect sound). It plays the
 sound you typed, with its volume and pitch, only for you, and reopens the page with your unsaved entries.
+
+### Choose sound
+
+**Choose sound** next to a sound field opens a list like the emote picker: first a kind (**Menu**, **Notes**, **Reward**,
+**Warning**, **Doors and blocks**, **Magic**, **Animals**, **Monsters**, **Nature**), then the sounds of it. One click on a sound
+puts it into the field, plays it once for you and goes back to the page with your unsaved entries; **Save** keeps it. A volume
+and pitch you typed stay, only the sound changes. The kinds and sounds are the `sound-groups` list in `gui/hologram.yml`;
+you can still type any other sound key into the field. It is only buttons, so it works the same in a Bedrock form. A page
+with several sound fields (menu sounds) has one **Choose sound: ...** button per field.
 
 ### Skin preview
 

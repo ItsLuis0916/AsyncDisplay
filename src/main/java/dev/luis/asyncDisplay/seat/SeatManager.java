@@ -330,7 +330,8 @@ public final class SeatManager implements Listener {
             double height = config.get().getDouble("seats.blocks.height", 0.5D);
             Block seat = stand.getWorld().getBlockAt((int) Math.floor(spot.x()), (int) Math.round(spot.y() - height),
                     (int) Math.floor(spot.z()));
-            return blockSpot(seat, spot.yaw()) != null;
+            Seats.Spot now = blockSpot(seat, spot.yaw());
+            return now != null && now.yaw() == spot.yaw();
         }
         Seats.Spot now = spot(spot.key());
         double drift = config.get().getDouble("seats.max-drift", 0.05D);
@@ -392,10 +393,16 @@ public final class SeatManager implements Listener {
         else later(mount.stand());
     }
 
-    public void standAll() {
-        Set<UUID> everyone = new HashSet<>(mounts.keySet());
-        everyone.addAll(book.sitters());
-        everyone.forEach(this::end);
+    public void reload() {
+        blocks.load();
+        cache.clear();
+        Set<UUID> pending = new HashSet<>(book.sitters());
+        pending.removeAll(mounts.keySet());
+        pending.forEach(this::end);
+        mounts.forEach((uuid, mount) -> mount.stand().getScheduler().run(plugin, task -> {
+            Mount current = mounts.get(uuid);
+            if (current == mount && (!enabled() || !valid(mount.spot(), mount.stand()))) end(uuid);
+        }, null));
     }
 
     public void shutdown() {

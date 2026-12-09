@@ -165,8 +165,16 @@ public final class ObjectService {
                 "allowed", EmoteSupport.keys(EmoteSupport.supported(entity, plugin.getConfig())));
     }
 
-    public void create(CommandSender sender, String name, String content, Position position,
+    private Position free(Position wanted) {
+        ConfigurationSection file = plugin.getConfig();
+        return Placement.free(wanted, store().all().stream().map(DisplayObject::position).toList(),
+                file.getDouble("create.free-radius", 0.8D), file.getDouble("create.free-height", 1.5D),
+                file.getDouble("create.free-step", 1.2D), file.getInt("create.free-tries", 8));
+    }
+
+    public void create(CommandSender sender, String name, String content, Position wanted,
                        Consumer<ObjectStore.Result> then) {
+        Position position = free(wanted);
         YamlConfiguration config = new YamlConfiguration();
         config.set("id", UUID.randomUUID().toString());
         config.set("type", ObjectType.HOLOGRAM.name());
@@ -192,7 +200,8 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
-    public void createMenu(CommandSender sender, String name, Position position, Consumer<ObjectStore.Result> then) {
+    public void createMenu(CommandSender sender, String name, Position wanted, Consumer<ObjectStore.Result> then) {
+        Position position = free(wanted);
         YamlConfiguration config = new YamlConfiguration();
         config.set("id", UUID.randomUUID().toString());
         config.set("type", ObjectType.MENU.name());
@@ -201,8 +210,9 @@ public final class ObjectService {
         insert(sender, name, config.saveToString(), then);
     }
 
-    public void createNpc(CommandSender sender, String name, String entity, Position position,
+    public void createNpc(CommandSender sender, String name, String entity, Position wanted,
                           Consumer<ObjectStore.Result> then) {
+        Position position = free(wanted);
         YamlConfiguration config = new YamlConfiguration();
         config.set("id", UUID.randomUUID().toString());
         config.set("type", ObjectType.NPC.name());

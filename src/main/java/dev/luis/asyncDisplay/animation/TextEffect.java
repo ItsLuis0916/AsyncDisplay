@@ -39,6 +39,7 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
     private static final Pattern NUMBER = Pattern.compile("\\d[\\d.,]*\\d|\\d");
     private static final Pattern DIGIT = Pattern.compile("\\d");
     private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+    private static final Pattern TOKEN = Pattern.compile("%[^%\\s<>]+%");
 
     private static final float RAINBOW_SATURATION = 0.75F;
     private static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
@@ -310,6 +311,15 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
                     continue;
                 }
             }
+            if (c == '%') {
+                Matcher token = TOKEN.matcher(body).region(i, body.length());
+                if (token.lookingAt()) {
+                    glyphs.add(new Glyph(token.group(), tags.toString()));
+                    tags.setLength(0);
+                    i = token.end();
+                    continue;
+                }
+            }
             int next = c == '\\' && i + 1 < body.length() ? i + 1 + Character.charCount(body.codePointAt(i + 1))
                     : i + Character.charCount(body.codePointAt(i));
             glyphs.add(new Glyph(body.substring(i, next), tags.toString()));
@@ -484,6 +494,13 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
                 int close = flat.indexOf('>', i);
                 if (close > i) {
                     i = close + 1;
+                    continue;
+                }
+            }
+            if (flat.charAt(i) == '%') {
+                Matcher token = TOKEN.matcher(flat).region(i, flat.length());
+                if (token.lookingAt()) {
+                    i = token.end();
                     continue;
                 }
             }

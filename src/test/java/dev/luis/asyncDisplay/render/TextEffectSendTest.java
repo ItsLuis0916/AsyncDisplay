@@ -343,6 +343,48 @@ class TextEffectSendTest {
         typesOnlyTheMarkedRow(typedRows(TransitionType.FLIP, false, "<gray>%player% row"));
     }
 
+    @SuppressWarnings("unchecked")
+    private List<String> flipTyped(boolean perLine) throws Exception {
+        AnimationSettings settings = new AnimationSettings("fx");
+        settings.setTransition(TransitionType.FLIP);
+        settings.setTransitionMillis(400L);
+        settings.setPerLine(perLine);
+        settings.setTextEffect(TextEffect.defaults(TextEffect.Type.TYPEWRITER));
+        settings.bar().setMode(BarMode.NONE);
+        settings.frames().add(new Frame(List.of("<white>first page", "<gray>second row"), 60_000L));
+        PacketBoard board = board();
+        UUID uuid = UUID.randomUUID();
+        Drive drive = new Drive(board, settings, online(viewer(named(uuid), -5.0D, 0.0F)));
+        Field rowsField = PacketBoard.class.getDeclaredField("rows");
+        rowsField.setAccessible(true);
+        Field sentField = PacketBoard.class.getDeclaredField("sentText");
+        sentField.setAccessible(true);
+        List<String> seen = new ArrayList<>();
+        for (long until = TICK; until <= 1_500L; until += TICK) {
+            drive.run(until);
+            Map<Integer, String> sent = ((Map<UUID, Map<Integer, String>>) sentField.get(board)).get(uuid);
+            List<PacketDisplay> rows = (List<PacketDisplay>) rowsField.get(board);
+            StringBuilder out = new StringBuilder();
+            for (int row = 0; row < rows.size(); row++) {
+                String own = sent == null ? null : sent.get(row);
+                if (row > 0) out.append('|');
+                out.append(own != null ? plain(TextFormat.parse(own)) : plain(rows.get(row).text()));
+            }
+            seen.add(out.toString());
+        }
+        return seen;
+    }
+
+    @Test
+    void textEffectsTypeOnFlipBoards() throws Exception {
+        for (boolean perLine : new boolean[]{false, true}) {
+            List<String> seen = flipTyped(perLine);
+            assertTrue(seen.stream().anyMatch(text -> !text.contains("first page")), perLine + " " + seen);
+            assertTrue(seen.getLast().contains("first page") && seen.getLast().contains("second row"),
+                    perLine + " " + seen.getLast());
+        }
+    }
+
     private static String plain(Component component) {
         return PlainTextComponentSerializer.plainText().serialize(component);
     }

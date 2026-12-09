@@ -224,10 +224,25 @@ class SeatTest {
     }
 
     @Test
-    void reloadStandsEveryoneUpIncludingPendingClaims() {
+    void reloadKeepsValidSeatsAndStandsUpTheRest() {
         sit();
-        seats.standAll();
+        seats.reload();
+        drain();
+        assertEquals("sofa#0", seats.seatOf(uuid));
+        assertTrue(calls.isEmpty());
+        store.put("sofa", SOFA.replace("x: 10,", "x: 20,"));
+        seats.reload();
+        drain();
         assertStood();
+    }
+
+    @Test
+    void reloadReadsHandEditedSeatBlocks() throws Exception {
+        seats.blocks().put(new SeatBlocks.Entry("w", 1, 2, 3, Float.NaN));
+        java.nio.file.Files.writeString(root.resolve("seats.yml"), "blocks:\n- world: w\n  x: 4\n  y: 5\n  z: 6\n");
+        seats.reload();
+        assertNull(seats.blocks().get(Seats.blockKey("w", 1, 2, 3)));
+        assertNotNull(seats.blocks().get(Seats.blockKey("w", 4, 5, 6)));
     }
 
     @Test

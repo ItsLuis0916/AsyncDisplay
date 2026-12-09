@@ -4,6 +4,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Vector3f;
+import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.AnimationState;
 import dev.luis.asyncDisplay.animation.BoardRenderer;
 import dev.luis.asyncDisplay.config.Settings;
@@ -558,7 +559,11 @@ public final class HologramEngine implements Stage {
     }
 
     static double anchor(HologramSpec spec, Bounds drawn) {
-        return spec.animated() ? -drawn.bottom() : 0.0D;
+        if (!spec.animated()) return 0.0D;
+        if (!spec.singleDisplay()) return -drawn.bottom();
+        AnimationSettings animation = spec.animation();
+        int rows = animation.frames().stream().mapToInt(frame -> frame.lines().size()).max().orElse(1);
+        return Math.max(0, rows - 1) * animation.rowSpacing() * spec.style().scale() * animation.scale();
     }
 
     private Bounds drawn(HologramSpec spec) {

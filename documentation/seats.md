@@ -11,8 +11,8 @@ seats:
 By command: `/display set sofa seats [{offset: [0, 0.5, 0], yaw: 0}]`.
 
 Right-click the object (empty hand, `seats.require-empty-hand`) to sit on the free place you aim at, else the nearest
-free one; sneak to stand up. One player per seat. Teleport, death, world change, quit, `/display reload` and a moved or
-deleted seat stand the player up.
+free one; sneak to stand up. One player per seat. Teleport, death, world change, quit and a moved or deleted seat stand the player up.
+`/display reload` rereads `seats.yml` and the objects and stands up only those whose seat is gone or changed.
 
 ## Stairs and slabs
 
