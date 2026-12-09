@@ -262,8 +262,22 @@ life:
     icon: "●"
     color: "#FFFFFF"
     idle-color: "#808080"
-    arrow-color: "#C8C8C8"
-    dead-zone: 0.25
+    button:
+      size: 2.4
+      gap: 0.3
+      lift: -0.05
+      color: "#C8C8C8"
+      hover-color: "#FFDF25"
+      hover-scale: 1.15
+      hover-millis: 120
+      press-scale: 0.8
+      press-millis: 100
+      cooldown-millis: 250
+      hit-padding: 1.4
+      reach: 8.0
+      sounds:
+        hover: "minecraft:block.note_block.hat 0.3 1.8"
+        click: "minecraft:ui.button.click 0.4 1.0"
     bedrock:
       previous: "<"
       next: ">"

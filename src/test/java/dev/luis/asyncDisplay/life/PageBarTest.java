@@ -1,7 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -64,8 +63,9 @@ class PageBarTest {
         List<String> icons = List.of("a", "b", "c", "d", "e", "f");
         List<String> colors = List.of("#111111", "#222222", "#333333", "#444444", "#555555", "#666666");
         String bar = PageBar.render(0, icons, colors, 5, false);
-        assertEquals("<#C8C8C8>◀</#C8C8C8>  <#808080>e</#808080> <#808080>f</#808080> <#111111>a</#111111> "
-                + "<#808080>b</#808080> <#808080>c</#808080>  <#C8C8C8>▶</#C8C8C8>", bar);
+        assertEquals("<#808080>e</#808080> <#808080>f</#808080> <#111111>a</#111111> "
+                + "<#808080>b</#808080> <#808080>c</#808080>", bar);
+        assertFalse(bar.contains("◀") || bar.contains("▶"));
         assertTrue(PageBar.render(3, icons, colors, 5, false).contains("<#444444>d</#444444>"));
     }
 
@@ -121,50 +121,51 @@ class PageBarTest {
         assertEquals(3, bar.split("</#808080>|</#FF9F1A>", -1).length - 1);
     }
 
-    private static double[] aim(Target target, double eyeX, double eyeY, double eyeZ, double atX, double atY,
-                                double atZ) {
-        double dx = atX - eyeX;
-        double dy = atY - eyeY;
-        double dz = atZ - eyeZ;
-        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float pitch = (float) Math.toDegrees(-Math.asin(dy / Math.sqrt(dx * dx + dy * dy + dz * dz)));
-        return Sight.spot(eyeX, eyeY, eyeZ, yaw, pitch, target, 20.0D);
+    @Test
+    void leaderboardKeepsAllRowsAndEndsWithTheBar() throws Exception {
+        StringBuilder yaml = new StringBuilder("page-bar: true\npages:\n");
+        for (String icon : List.of("⚡", "🗡")) {
+            yaml.append("  - text:\n      - '&#ff9f1a").append(icon).append(" &lTOP&r'\n      - '&7sub'\n      - '&f'\n");
+            for (int place = 1; place <= 10; place++) {
+                yaml.append("      - '&#ff9f1a").append(place).append(" &fName").append(place).append(" &8∙ &#ff9f1a")
+                        .append(place * 10).append("'\n");
+            }
+            yaml.append("    icon: ").append(icon).append("\n");
+        }
+        Pages pages = Pages.read(load(yaml.toString()));
+        for (int page = 0; page < 2; page++) {
+            List<String> rows = pages.page(page);
+            assertEquals(14, rows.size());
+            assertEquals(13, pages.barRow());
+            assertEquals(0, pages.below(page));
+            assertTrue(rows.get(12).contains("Name10"), rows.get(12));
+            assertEquals(pages.bar(page), rows.get(13));
+            assertEquals(14, pages.page(page, true).size());
+            assertTrue(pages.page(page, true).get(13).contains("\\<"));
+        }
     }
 
     @Test
-    void clickPointIsReadFromTheViewersSide() {
-        Target board = new Target(null, new BoundingBox(-1, 0, -0.05, 1, 2, 0.05), 48.0F);
-        double[] right = aim(board, 0, 1, 5, 0.8, 0.2, 0.05);
-        assertEquals(0.8, right[1], 0.02);
-        assertEquals(0.9, right[2], 0.02);
-        double[] left = aim(board, 0, 1, 5, -0.7, 1.9, 0.05);
-        assertEquals(-0.7, left[1], 0.02);
-        assertEquals(0.05, left[2], 0.02);
-        double[] behind = aim(board, 0, 1, -5, 0.8, 0.2, -0.05);
-        assertEquals(-0.8, behind[1], 0.02);
-        assertNull(Sight.spot(0, 1, 5, 0.0F, 0.0F, board, 20.0D));
+    void barInTheMiddleCountsTheRowsBelowIt() throws Exception {
+        Pages pages = Pages.read(load("pages:\n  - [ \"a\", \"{page-bar}\", \"b\", \"c\" ]\n  - [ \"{page-bar}\", \"d\" ]\n"));
+        assertEquals(2, pages.below(0));
+        assertEquals(1, pages.below(1));
+        assertEquals(-1, Pages.read(load("pages:\n  - [ \"a\" ]\n")).below(0));
     }
 
     @Test
-    void zonesNeedTheBarRowAndLeaveTheMiddleDead() {
-        double dead = 0.25D;
-        assertEquals(PageBar.Zone.PREVIOUS, PageBar.zone(-0.8, 0.9, 1, 2, dead));
-        assertEquals(PageBar.Zone.NEXT, PageBar.zone(0.8, 0.9, 1, 2, dead));
-        assertEquals(PageBar.Zone.NONE, PageBar.zone(0.1, 0.9, 1, 2, dead));
-        assertEquals(PageBar.Zone.NONE, PageBar.zone(0.8, 0.2, 1, 2, dead));
-        assertEquals(PageBar.Zone.NONE, PageBar.zone(Double.NaN, 0.9, 1, 2, dead));
-        assertEquals(PageBar.Zone.NONE, PageBar.zone(0.8, 0.9, -1, 2, dead));
-        assertEquals(PageBar.Zone.NEXT, PageBar.zone(0.5, 0.1, 0, 1, dead));
-    }
-
-    @Test
-    void barBoardClickTurnsOnlyOnTheArrowsAndPreviousWraps() throws Exception {
-        Pages pages = Pages.read(load(SIX));
-        assertEquals(PageBar.Zone.PREVIOUS, LifeEngine.zone(pages, -0.9, 0.9));
-        assertEquals(PageBar.Zone.NEXT, LifeEngine.zone(pages, 0.9, 0.9));
-        assertEquals(PageBar.Zone.NONE, LifeEngine.zone(pages, 0.9, 0.2));
-        assertEquals(5, pages.previous(0));
-        assertEquals(0, pages.next(5));
+    void titleFallsBackToTheFirstRowWithoutFormattingOrIcon() throws Exception {
+        Pages pages = Pages.read(load("""
+                page-bar: true
+                pages:
+                  - text: [ '&#fc0000🗡 &lTOP KILLS&r &#fc0000🗡', 'x' ]
+                    icon: 🗡
+                  - text: [ '<gold>Deaths' ]
+                    title: '<red>Most deaths'
+                """));
+        assertEquals("TOP KILLS", pages.title(0));
+        assertEquals("<red>Most deaths", pages.title(1));
+        assertEquals("🗡", pages.icon(0));
     }
 
     @Test

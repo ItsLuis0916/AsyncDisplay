@@ -1234,10 +1234,10 @@ screens:
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
       - "<gray>Page 1 is what everyone sees first. The first Add keeps your text as page 1."
-      - "<gray>On click: each player turns their own page. With the page bar the arrows turn it, with the flip transition for that player. Only by itself: all see the same page, with the transition."
+      - "<gray>On click: each player turns their own page. With the page bar the ◀ ▶ buttons next to the bar turn it, with the flip transition for that player. Only by itself: all see the same page, with the transition."
     fields:
       - { key: page-click, type: bool, label: "A click turns the page", default: true }
-      - { key: page-bar, type: bool, label: "Page bar: icons of the pages with arrows to click", default: false }
+      - { key: page-bar, type: bool, label: "Page bar: icons of the pages, ◀ ▶ buttons to click", default: false }
       - { key: page-bar-symbols, type: int, label: "Icons in the page bar", default: 5, range: [ 1, 15, 1 ], unit: plain }
       - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = never", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
     links:
@@ -1253,7 +1253,8 @@ screens:
     state:
       - "<sprite:items:item/flow_banner_pattern> <white>Rows <#00B0FF>{text#}"
     fields:
-      - { key: text, type: lines, mini: true, label: "One line per row, {page} and {pages} show the numbers", height: 80 }
+      - { key: text, type: lines, mini: true, label: "One line per row, {page} and {pages} show the numbers", height: 38 }
+      - { key: title, type: text, label: "Title in the hint on the buttons (empty = first row)" }
       - { key: icon, type: text, label: "Icon in the page bar (one symbol)", default: "●" }
       - { key: color, type: color, presets: glow, label: "Colour of the icon while this page shows" }
     actions: [ insertcountdown ]

@@ -98,7 +98,7 @@ class LookHintTest {
         messages.loadFromString(new String(LookHintTest.class.getResourceAsStream("/messages.yml").readAllBytes(),
                 java.nio.charset.StandardCharsets.UTF_8));
         String text = messages.getString("look-hint.page-bar");
-        assertEquals("<white>Click ◀ or ▶ to turn the page", text);
+        assertEquals("<#FFDF25>◀ <white>Previous <dark_gray>∙ <white>Next <#FFDF25>▶", text);
         String library = new String(LookHintTest.class.getResourceAsStream("/gui/symbols.yml").readAllBytes(),
                 java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(library.contains("symbol: \"◀\"") && library.contains("symbol: \"▶\""));

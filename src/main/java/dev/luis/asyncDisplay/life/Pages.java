@@ -29,9 +29,15 @@ public final class Pages {
     private final long everyMillis;
     private final boolean click;
     private final int barRow;
+    private final List<String> icons;
+    private final List<String> colors;
+    private final List<String> titles;
+    private final List<String> bars;
+    private final List<Integer> rowsBelow;
 
     private Pages(List<List<String>> pages, List<List<String>> bedrockPages, List<Long> shownMillis,
-                  List<String> commands, long everyMillis, boolean click, int barRow) {
+                  List<String> commands, long everyMillis, boolean click, int barRow, List<String> icons,
+                  List<String> colors, List<String> titles, List<String> bars, List<Integer> rowsBelow) {
         this.pages = pages;
         this.bedrockPages = bedrockPages;
         this.shownMillis = shownMillis;
@@ -39,6 +45,11 @@ public final class Pages {
         this.everyMillis = everyMillis;
         this.click = click || barRow >= 0;
         this.barRow = barRow;
+        this.icons = icons;
+        this.colors = colors;
+        this.titles = titles;
+        this.bars = bars;
+        this.rowsBelow = rowsBelow;
     }
 
     public static Pages read(ConfigurationSection root) {
@@ -48,6 +59,7 @@ public final class Pages {
         List<String> commands = new ArrayList<>();
         List<String> icons = new ArrayList<>();
         List<String> colors = new ArrayList<>();
+        List<String> titles = new ArrayList<>();
         PageBar.Style style = PageBar.style();
         for (Object block : raw) {
             List<String> lines = new ArrayList<>();
@@ -55,7 +67,9 @@ public final class Pages {
             String command = null;
             String icon = style.icon();
             String color = style.color();
+            String title = null;
             if (block instanceof Map<?, ?> map) {
+                if (map.get(PageBar.TITLE) != null) title = String.valueOf(map.get(PageBar.TITLE)).trim();
                 icon = PageBar.symbol(map.get(PageBar.ICON) == null ? null : String.valueOf(map.get(PageBar.ICON)), icon);
                 color = PageBar.color(map.get(PageBar.COLOR) == null ? null : String.valueOf(map.get(PageBar.COLOR)),
                         color);
@@ -73,6 +87,7 @@ public final class Pages {
             commands.add(command);
             icons.add(icon);
             colors.add(color);
+            titles.add(title == null || title.isEmpty() ? title(lines, icon) : title);
         }
         int total = blocks.size();
         boolean mentioned = blocks.stream().anyMatch(lines -> PageBar.row(lines) >= 0);
@@ -81,11 +96,17 @@ public final class Pages {
         int barRow = -1;
         List<List<String>> filled = new ArrayList<>(total);
         List<List<String>> bedrock = new ArrayList<>(total);
+        List<String> bars = new ArrayList<>(total);
+        List<Integer> below = new ArrayList<>(total);
         for (int i = 0; i < total; i++) {
+            String line = bar ? PageBar.render(i, icons, colors, symbols, false) : "";
+            bars.add(line);
             List<String> lines = new ArrayList<>(blocks.get(i));
             if (bar && !mentioned) lines.add(PageBar.TOKEN);
-            if (bar) barRow = Math.max(barRow, PageBar.row(lines));
-            filled.add(fill(lines, i, total, bar ? PageBar.render(i, icons, colors, symbols, false) : "",
+            int row = bar ? PageBar.row(lines) : -1;
+            if (bar) barRow = Math.max(barRow, row);
+            below.add(row < 0 ? 0 : lines.size() - 1 - row);
+            filled.add(fill(lines, i, total, line,
                     root.isBoolean(PageBar.KEY) && !bar));
             bedrock.add(fill(lines, i, total, bar ? PageBar.render(i, icons, colors, symbols, true) : "",
                     root.isBoolean(PageBar.KEY) && !bar));
@@ -93,7 +114,15 @@ public final class Pages {
         return new Pages(List.copyOf(filled), List.copyOf(bedrock), List.copyOf(shown),
                 Collections.unmodifiableList(commands),
                 (long) (Math.max(0.0D, root.getDouble(EVERY, 0.0D)) * MILLIS), root.getBoolean(CLICK, true),
-                bar ? barRow : -1);
+                bar ? barRow : -1, List.copyOf(icons), List.copyOf(colors), List.copyOf(titles), List.copyOf(bars),
+                List.copyOf(below));
+    }
+
+    static String title(List<String> lines, String icon) {
+        if (lines.isEmpty()) return "";
+        String plain = TextFormat.plain(TextFormat.mini(lines.getFirst())).trim();
+        String bare = plain.replace(icon, "").trim();
+        return (bare.isEmpty() ? plain : bare).replace("<", "\\<");
     }
 
     private static List<String> fill(List<String> lines, int index, int total, String bar, boolean drop) {
@@ -138,6 +167,26 @@ public final class Pages {
 
     public int barRow() {
         return barRow;
+    }
+
+    public int below(int index) {
+        return barRow < 0 ? -1 : rowsBelow.get(Math.floorMod(index, rowsBelow.size()));
+    }
+
+    public String icon(int index) {
+        return icons.get(Math.floorMod(index, icons.size()));
+    }
+
+    public String color(int index) {
+        return colors.get(Math.floorMod(index, colors.size()));
+    }
+
+    public String title(int index) {
+        return titles.get(Math.floorMod(index, titles.size()));
+    }
+
+    public String bar(int index) {
+        return bars.get(Math.floorMod(index, bars.size()));
     }
 
     public long everyMillis() {

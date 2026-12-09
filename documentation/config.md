@@ -198,6 +198,14 @@ Reactions. See [Reactions](reactions.md).
 | `click.client-reach` | `6.0` | Client interaction range while looking at a clickable object (0 = off) |
 | `click.client-reach-cone` | `30` | Degrees around the look within which a clickable object in click reach already lifts the range, so a click right after turning to it counts (0 = only the exact look) |
 | `click.entity-guard-slack` | `0.0` | Extra blocks allowed before real entity interactions are cancelled |
+| `page-bar.symbols`, `icon`, `color`, `idle-color` | `5`, `●`, `#FFFFFF`, `#808080` | Symbols of the [page bar](text.md#page-bar) |
+| `page-bar.previous`, `next`, `bedrock.previous`, `bedrock.next` | `◀`, `▶`, `<`, `>` | Button symbols, on Bedrock inside the bar |
+| `page-bar.button.size`, `gap`, `lift` | `2.4`, `0.3`, `-0.05` | Button size against the text, space to the bar and height offset in blocks (times `style.scale`) |
+| `page-bar.button.color`, `hover-color` | `#C8C8C8`, `#FFDF25` | Button colour, and while looked at |
+| `page-bar.button.hover-scale`, `hover-millis` | `1.15`, `120` | Growth while looked at, like `menus.hover` |
+| `page-bar.button.press-scale`, `press-millis`, `cooldown-millis` | `0.8`, `100`, `250` | Press-in on click and least time between two clicks |
+| `page-bar.button.hit-padding`, `reach` | `1.4`, `8.0` | Hit area around a button and how far it can be clicked |
+| `page-bar.button.sounds.hover`, `sounds.click` | note block, button click | Sounds, `none` turns one off |
 | `glow-text.background-alpha` | `48` | Background alpha of glowing text (0 to 255) |
 | `glow-text.tint-text` | `false` | Tint the text itself when glowing |
 | `look.range` | `4.5` | `LOOK` range around the object's box |

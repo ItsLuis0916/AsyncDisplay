@@ -24,9 +24,8 @@ class PageFlipTest {
 
     private static final BoundingBox BOX = new BoundingBox(-0.5D, 0.0D, 4.5D, 0.5D, 2.0D, 5.5D);
     private static final LifeSettings SETTINGS = LifeSettings.read(new YamlConfiguration());
-    private static final double RIGHT = 0.9D;
-    private static final double LEFT = -0.9D;
-    private static final double BAR = 0.9D;
+    private static final int RIGHT = 1;
+    private static final int LEFT = -1;
 
     private static <T> T fake(Class<T> type, Map<String, Object> answers) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) ->
@@ -91,8 +90,8 @@ class PageFlipTest {
             engine.tick(objects, online, List.of(), now, 1);
         }
 
-        void click(double across) {
-            engine.click("board", player, true, 5.0D, across, BAR);
+        void click(int sign) {
+            engine.turn("board", player, sign);
         }
     }
 
@@ -164,11 +163,11 @@ class PageFlipTest {
     }
 
     @Test
-    void clickOutsideTheBarAndInTheDeadZoneDoesNothing() throws Exception {
+    void clickOnTheBoardItselfDoesNothingWithABar() throws Exception {
         Setup setup = setup(FLIP, false);
-        setup.engine().click("board", setup.player(), true, 5.0D, RIGHT, 0.2D);
-        setup.click(0.0D);
-        setup.click(Double.NaN);
+        setup.engine().click("board", setup.player(), true, 5.0D);
+        setup.engine().click("board", setup.player(), false, 5.0D);
+        setup.click(0);
         setup.tick(100L);
         setup.tick(500L);
         assertTrue(setup.stage().shown.isEmpty());

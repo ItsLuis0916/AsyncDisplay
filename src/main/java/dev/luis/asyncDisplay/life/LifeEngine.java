@@ -36,7 +36,7 @@ public final class LifeEngine {
     public record Stats(int objects, int watching, int running, int checks, int changes, long micros) {
     }
 
-    private record Click(String name, UUID viewer, boolean left, double distance, double across, double fromTop) {
+    private record Click(String name, UUID viewer, boolean left, double distance, int sign) {
     }
 
     public record Aim(String name, double distance) {
@@ -191,39 +191,33 @@ public final class LifeEngine {
     }
 
     public boolean click(String name, UUID viewer, boolean left, double distance) {
-        return click(name, viewer, left, distance, Double.NaN, Double.NaN);
-    }
-
-    public double[] spot(String name, World world, double x, double y, double z, float yaw, float pitch) {
-        String root = roots.getOrDefault(name, name);
-        double[] best = null;
-        List<Aimable> current = aims;
-        for (int i = 0; i < current.size(); i++) {
-            Aimable aimable = current.get(i);
-            if (!aimable.name().equals(root)) continue;
-            for (Target part : aimable.parts()) {
-                if (part == null || part.world() != world) continue;
-                double[] found = Sight.spot(x, y, z, yaw, pitch, part, settings.clickRange());
-                if (found != null && (best == null || found[0] < best[0])) best = found;
-            }
-        }
-        return best;
-    }
-
-    public boolean click(String name, UUID viewer, boolean left, double distance, double across, double fromTop) {
         String root = roots.getOrDefault(name, name);
         Subject subject = subjects.get(root);
         if (subject == null) return false;
         if (subject.pages != null && distance <= settings.clickRange()) {
-            clicks.add(new Click(root, viewer, left, distance, across, fromTop));
+            clicks.add(new Click(root, viewer, left, distance, 0));
             return true;
         }
         for (Reaction reaction : subject.reactions) {
             if (!reaction.trigger().clicks(left) || distance > reaction.range()) continue;
-            clicks.add(new Click(root, viewer, left, distance, across, fromTop));
+            clicks.add(new Click(root, viewer, left, distance, 0));
             return true;
         }
         return false;
+    }
+
+    public boolean turn(String name, UUID viewer, int sign) {
+        String root = roots.getOrDefault(name, name);
+        Subject subject = subjects.get(root);
+        if (subject == null || subject.pages == null || sign == 0) return false;
+        clicks.add(new Click(root, viewer, true, 0.0D, sign));
+        return true;
+    }
+
+    public int page(String name, UUID viewer) {
+        Subject subject = subjects.get(roots.getOrDefault(name, name));
+        Presence presence = subject == null ? null : subject.presences.get(viewer);
+        return presence == null ? 0 : presence.page;
     }
 
     public double reach(boolean left) {
@@ -672,25 +666,23 @@ public final class LifeEngine {
             Presence presence = subject.presences.get(click.viewer());
             if (presence == null) presence = present(subject, click.viewer(), viewer.player());
             if (presence == null) continue;
+            if (click.sign() != 0) {
+                if (subject.pages != null) turn(subject, presence, click.sign(), now);
+                continue;
+            }
             for (int slot = 0; slot < subject.reactions.size(); slot++) {
                 Reaction reaction = subject.reactions.get(slot);
                 if (reaction.trigger().clicks(click.left()) && click.distance() <= reaction.range()) {
                     start(subject, presence, slot, now);
                 }
             }
-            if (subject.pages != null && click.distance() <= settings.clickRange()) {
-                turn(subject, presence, click, now);
+            if (subject.pages != null && subject.pages.barRow() < 0 && click.distance() <= settings.clickRange()) {
+                turn(subject, presence, 1, now);
             }
         }
     }
 
-    private void turn(Subject subject, Presence presence, Click click, long now) {
-        int sign = 1;
-        if (subject.pages.barRow() >= 0) {
-            PageBar.Zone zone = zone(subject.pages, click.across(), click.fromTop());
-            if (zone == PageBar.Zone.NONE) return;
-            sign = zone == PageBar.Zone.NEXT ? 1 : -1;
-        }
+    private void turn(Subject subject, Presence presence, int sign, long now) {
         int to = sign > 0 ? subject.pages.next(presence.page) : subject.pages.previous(presence.page);
         if (to == presence.page) return;
         if (subject.flipMillis > 0L && stage.turns(presence.handle)) {
@@ -701,10 +693,6 @@ public final class LifeEngine {
         }
         presence.page = to;
         presence.pageAt = now;
-    }
-
-    static PageBar.Zone zone(Pages pages, double across, double fromTop) {
-        return PageBar.zone(across, fromTop, pages.barRow(), pages.page(0).size(), PageBar.style().dead());
     }
 
     private void sense(Subject subject, Presence presence, Viewer viewer, long now, boolean look, boolean near) {

@@ -56,8 +56,9 @@ themselves, or both:
 | `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
 | `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
 | `icon` (on one page) | `●` | One symbol for this page in the [page bar](#page-bar) |
+| `title` (on one page) | first row without formatting | Name of the page in the hint on the ◀ ▶ buttons |
 | `color` (on one page) | `#FFFFFF` | Hex colour of that symbol while the page shows |
-| `page-bar` | on if a row has `{page-bar}` | `true` adds the bar as the last row of every page, `false` removes it |
+| `page-bar` | on if a row has `{page-bar}` | `true` adds the bar as the last row of every page with ◀ ▶ buttons next to it, `false` removes it |
 | `page-bar-symbols` | `5` | How many symbols the bar shows (1 to 15) |
 
 After the last page it starts again. `{page}` and `{pages}` show the numbers. A text effect (`animation.text-effect` or
@@ -78,7 +79,7 @@ animation:
 ### Page bar
 
 `{page-bar}` in a row of a page (or `page-bar: true`, which adds the row at the end) draws one line that shows where
-the player is: `◀  ⚡ 🗡 ☠ ❤ ◆  ▶` with five symbols (`page-bar-symbols`): two before the current page, the current page
+the player is: `⚡ 🗡 ☠ ❤ ◆` with five symbols (`page-bar-symbols`): two before the current page, the current page
 in the middle in its `color`, two after, the rest gray. The ring wraps around, so page 1 is preceded by the last
 page. With fewer pages than symbols the bar shows the pages that exist, the current one in the middle.
 
@@ -88,23 +89,31 @@ pages:
   - text: [ "<gold>PvP Points", "%asyncleaderboard_pvp_name_1%" ]
     icon: "⚡"
     color: "#ff9f1a"
+    title: "PvP Points"
   - text: [ "<gold>Kills", "%asyncleaderboard_kills_name_1%" ]
     icon: "🗡"
     color: "#fc0000"
 ```
 
-A click on the left part of the bar row turns that player to the previous page, a click on the right part to the next
-one (the middle of the row, `life.page-bar.dead-zone`, does nothing). Only that player sees the change. With a bar on the
-board, a click anywhere else on the board does nothing; without a bar `page-click` works as before.
+Left and right of the bar sit two buttons, ◀ and ▶. They are their own displays, larger than the text, grow with
+`style.scale` and turn with the board. They work like the buttons of a [menu](menus.md): looking at one makes it
+grow and turn gold with a soft sound, a left or right click (also with an empty hand) presses it in and turns that
+player to the previous or next page. Only that player sees the change. A click anywhere else on the board does
+nothing; without a bar `page-click` works as before.
+
+While the player looks at the bar row the action bar shows `◀ Previous ∙ Next ▶`, on a button it shows the page that
+button leads to, for example `▶ Next: 🗡 Kills` in that page's colour, icon and `title`. Looking at the rows above
+shows no hint, so the action bar never covers a row of the board.
 
 With `animation.transition.type: FLIP` the turn plays for that player only: the old page turns away from the button
 (▶ folds it to the left, ◀ to the right) and the new page turns in from the other side, in
 `animation.transition.duration-millis`. Other transition types are not played per player. Bedrock players get no turn,
 the page changes at once.
 
-Arrows, default icon and colours, the default symbol count and the Bedrock arrows are under `life.page-bar` in
-`config.yml`. Bedrock players see page numbers and `<` `>` in the bar instead of the icons, because most icons
-are not in the Bedrock font.
+Symbols, default icon and colours, the default symbol count and the buttons (size, gap to the bar, colours, hover and
+press scale, sounds, reach) are under `life.page-bar` in `config.yml`. Bedrock players see page numbers and `<` `>` in
+the bar instead of the icons and buttons, because most icons are not in the Bedrock font; looking at `<` or `>` and
+clicking turns the page there too, without the animation.
 
 Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
 durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.

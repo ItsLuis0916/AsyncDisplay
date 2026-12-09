@@ -387,10 +387,20 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     private void hint(Player player, Viewer seen) {
-        LookHint.Spot spot = !settings.lookHint() || editor.active(player.getUniqueId()) ? null
-                : engine.hinted(seen.eye(), playerReach(player), seen.sight());
-        String kind = spot == null ? LookHint.STANDARD_KIND : spot.kind();
-        String standard = messages.yaml().getString("look-hint." + kind, messages.raw("look-hint.standard"));
+        boolean off = !settings.lookHint() || editor.active(player.getUniqueId());
+        HologramEngine.PageHint page = off ? null : engine.pageHint(player.getUniqueId());
+        LookHint.Spot spot = off || page != null ? null : engine.hinted(seen.eye(), playerReach(player), seen.sight());
+        if (spot != null && LookHint.BAR_KIND.equals(spot.kind())) spot = null;
+        String kind = page != null ? LookHint.BAR_KIND : spot == null ? LookHint.STANDARD_KIND : spot.kind();
+        String own = "look-hint." + kind + (seen.bedrock() ? LookHint.BEDROCK_SUFFIX : "");
+        String standard = messages.yaml().isString(own) ? messages.yaml().getString(own)
+                : messages.yaml().getString("look-hint." + kind, messages.raw("look-hint.standard"));
+        if (page != null && page.sign() != 0) {
+            String key = LookHint.pageKey(page.sign(), seen.bedrock());
+            standard = LookHint.page(messages.yaml().getString(key, messages.raw(LookHint.pageKey(page.sign(), false))),
+                    page.color(), page.icon(), page.title(), page.page());
+        }
+        if (page != null) spot = new LookHint.Spot("", standard, 0.0D, kind);
         lookHint.show(player, spot, standard, settings.lookHintRefreshMillis());
     }
 

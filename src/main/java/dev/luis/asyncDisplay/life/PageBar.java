@@ -14,17 +14,48 @@ public final class PageBar {
     public static final String SYMBOLS = "page-bar-symbols";
     public static final String ICON = "icon";
     public static final String COLOR = "color";
+    public static final String TITLE = "title";
 
-    public enum Zone {
-        NONE,
-        PREVIOUS,
-        NEXT
+    public record Buttons(double size, double gap, double lift, String color, String hover, double hoverScale,
+                          long hoverMillis, double pressScale, long pressMillis, long cooldownMillis, double padding,
+                          double reach, String hoverSound, String clickSound) {
+
+        static final Buttons DEFAULT = new Buttons(2.4D, 0.3D, -0.05D, "#C8C8C8", "#FFDF25", 1.15D, 120L, 0.8D, 100L,
+                250L, 1.4D, 8.0D, "minecraft:block.note_block.hat 0.3 1.8", "minecraft:ui.button.click 0.4 1.0");
+
+        static Buttons read(ConfigurationSection file, String root) {
+            return new Buttons(
+                    range(file, root + "size", DEFAULT.size, 0.2D, 6.0D),
+                    range(file, root + "gap", DEFAULT.gap, 0.0D, 4.0D),
+                    range(file, root + "lift", DEFAULT.lift, -4.0D, 4.0D),
+                    PageBar.color(file.getString(root + "color"), DEFAULT.color),
+                    PageBar.color(file.getString(root + "hover-color"), DEFAULT.hover),
+                    range(file, root + "hover-scale", DEFAULT.hoverScale, 0.5D, 3.0D),
+                    (long) range(file, root + "hover-millis", DEFAULT.hoverMillis, 0.0D, 2000.0D),
+                    range(file, root + "press-scale", DEFAULT.pressScale, 0.3D, 1.0D),
+                    (long) range(file, root + "press-millis", DEFAULT.pressMillis, 0.0D, 2000.0D),
+                    (long) range(file, root + "cooldown-millis", DEFAULT.cooldownMillis, 0.0D, 10000.0D),
+                    range(file, root + "hit-padding", DEFAULT.padding, 1.0D, 4.0D),
+                    range(file, root + "reach", DEFAULT.reach, 1.0D, 32.0D),
+                    sound(file.getString(root + "sounds.hover", DEFAULT.hoverSound)),
+                    sound(file.getString(root + "sounds.click", DEFAULT.clickSound)));
+        }
+
+        private static double range(ConfigurationSection file, String path, double fallback, double min, double max) {
+            double value = file.getDouble(path, fallback);
+            return Double.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+        }
+
+        private static String sound(String raw) {
+            String value = raw == null ? "" : raw.trim();
+            return value.equalsIgnoreCase("none") || value.equalsIgnoreCase("off") ? "" : value;
+        }
     }
 
-    public record Style(String previous, String next, String icon, String idle, String color, String arrows,
-                        int symbols, double dead, String bedrockPrevious, String bedrockNext) {
+    public record Style(String previous, String next, String icon, String idle, String color, int symbols,
+                        String bedrockPrevious, String bedrockNext, Buttons buttons) {
 
-        static final Style DEFAULT = new Style("◀", "▶", "●", "#808080", "#FFFFFF", "#C8C8C8", 5, 0.25D, "<", ">");
+        static final Style DEFAULT = new Style("◀", "▶", "●", "#808080", "#FFFFFF", 5, "<", ">", Buttons.DEFAULT);
 
         static Style read(ConfigurationSection file) {
             String root = "life.page-bar.";
@@ -34,11 +65,10 @@ public final class PageBar {
                     text(file, root + "icon", DEFAULT.icon),
                     PageBar.color(file.getString(root + "idle-color"), DEFAULT.idle),
                     PageBar.color(file.getString(root + "color"), DEFAULT.color),
-                    PageBar.color(file.getString(root + "arrow-color"), DEFAULT.arrows),
                     Math.max(1, Math.min(MAX_SYMBOLS, file.getInt(root + "symbols", DEFAULT.symbols))),
-                    Math.max(0.0D, Math.min(0.9D, file.getDouble(root + "dead-zone", DEFAULT.dead))),
                     text(file, root + "bedrock.previous", DEFAULT.bedrockPrevious),
-                    text(file, root + "bedrock.next", DEFAULT.bedrockNext));
+                    text(file, root + "bedrock.next", DEFAULT.bedrockNext),
+                    Buttons.read(file, root + "button."));
         }
 
         private static String text(ConfigurationSection file, String path, String fallback) {
@@ -106,9 +136,7 @@ public final class PageBar {
         if (total == 0) return "";
         Style s = style;
         StringBuilder out = new StringBuilder();
-        String previous = bedrock ? s.bedrockPrevious() : s.previous();
-        String next = bedrock ? s.bedrockNext() : s.next();
-        out.append(paint(s.arrows(), escape(previous))).append("  ");
+        if (bedrock) out.append(paint(s.buttons().color(), escape(s.bedrockPrevious()))).append("  ");
         int[] shown = window(current, total, symbols);
         for (int i = 0; i < shown.length; i++) {
             if (i > 0) out.append(' ');
@@ -117,16 +145,12 @@ public final class PageBar {
             String glyph = bedrock ? String.valueOf(page + 1) : escape(icons.get(page));
             out.append(paint(here ? colors.get(page) : s.idle(), glyph));
         }
-        out.append("  ").append(paint(s.arrows(), escape(next)));
+        if (bedrock) out.append("  ").append(paint(s.buttons().color(), escape(s.bedrockNext())));
         return out.toString();
     }
 
-    public static Zone zone(double across, double fromTop, int barRow, int rows, double dead) {
-        if (Double.isNaN(across) || Double.isNaN(fromTop) || barRow < 0 || rows <= 0 || barRow >= rows) return Zone.NONE;
-        double height = 1.0D / rows;
-        if (fromTop < barRow * height || fromTop > (barRow + 1) * height) return Zone.NONE;
-        if (Math.abs(across) <= dead) return Zone.NONE;
-        return across < 0.0D ? Zone.PREVIOUS : Zone.NEXT;
+    public static String button(String symbol, String color) {
+        return paint(color, escape(symbol));
     }
 
     public static float flipSpin(int sign, boolean entering) {
