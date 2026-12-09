@@ -114,6 +114,25 @@ press scale, sounds, reach) are under `life.page-bar` in `config.yml`. Bedrock p
 the bar instead of the icons and buttons, because most icons are not in the Bedrock font; looking at `<` or `>` and
 clicking turns the page there too, without the animation.
 
+One board can change its buttons with a `page-bar-button` block, in the editor under Look ▷ Pages ▷ Buttons (only
+while the page bar is on). Every key left out takes the value from `config.yml`, and a save rebuilds the buttons at once:
+
+| Key | Editor | Meaning |
+|---|---|---|
+| `size` | Size | Button size against the text |
+| `below` | Space under the bar | Rows between the bar and the buttons |
+| `gap` | Space to the separator | Blocks between each button and the separator |
+| `color`, `hover-color` | Colour, Hover colour | A name or `#RRGGBB`, `default` = from `config.yml` |
+| `hover-scale` | Hover size | Growth while looked at |
+| `separator`, `separator-color` | Separator, Separator colour | Sign between the two buttons |
+| `cooldown-millis` | Wait between clicks | Least time between two clicks of one player |
+
+```yaml
+page-bar-button:
+  size: 2.5
+  hover-color: "#00FF00"
+```
+
 Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
 durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.
 

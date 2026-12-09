@@ -39,6 +39,21 @@ class PageButtonsTest {
     }
 
     @Test
+    void geometryFollowsTheBoardsOwnButtons() throws Exception {
+        YamlConfiguration file = new YamlConfiguration();
+        file.loadFromString("page-bar: true\npage-bar-button:\n  size: 3.0\n  gap: 0.5\n  below: 1.0\n"
+                + "pages:\n  - [ \"a\" ]\n  - [ \"b\" ]\n");
+        PageBar.Buttons own = Pages.read(file).buttons();
+        PageButtons.Geometry mine = PageButtons.Geometry.of(40.0D, 60.0D, 6.0D, 1.25D, own, PIXEL, LINE);
+        PageButtons.Geometry global = at(1.25D);
+        assertEquals(3.0D * 1.25D, mine.size(), 1.0E-9);
+        assertEquals(0.5D * 1.25D, mine.x() - 6.0D * PIXEL * mine.size() / 2.0D, 1.0E-9);
+        assertEquals(-1.0D * LINE * 1.25D, mine.center(0) + mine.halfHeight(), 1.0E-9);
+        assertFalse(mine.equals(global));
+        assertTrue(mine.outer() > global.outer());
+    }
+
+    @Test
     void translationCentersTheGlyphOnTheBarRowAndMirrors() {
         PageButtons.Geometry geometry = at(1.25D);
         Vector3f next = geometry.translation(1, 0, 1.0D);

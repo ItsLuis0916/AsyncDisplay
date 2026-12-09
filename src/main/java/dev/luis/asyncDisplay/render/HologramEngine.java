@@ -1176,7 +1176,7 @@ public final class HologramEngine implements Stage {
             if (row >= 0 && row < rows.size()) flat = Math.max(flat, pixels(rows.get(row), glyphs));
         }
         double arrow = Math.max(pixels(bar.next(), glyphs), pixels(bar.previous(), glyphs));
-        return PageButtons.Geometry.of(widest, flat, arrow, style.scale(), bar.buttons(),
+        return PageButtons.Geometry.of(widest, flat, arrow, style.scale(), pages.buttons(),
                 lifeSettings.charWidth() / TextWidth.GLYPH, lineHeight());
     }
 

@@ -29,6 +29,7 @@ symbols:
     main: "<sprite:items:item/name_tag>"
     textpages: "<sprite:items:item/globe_banner_pattern>"
     textpage: "<sprite:items:item/flow_banner_pattern>"
+    pagebutton: "<sprite:items:item/armadillo_scute>"
     attach: "<sprite:items:item/lead>"
     attachoffset: "<sprite:items:item/prismarine_shard>"
     npc: "<head:entity/player/wide/steve>"
@@ -592,6 +593,7 @@ tooltips:
     image: "Picture, link or QR code and its size"
     imageview: "Which way it faces and how far it is seen"
     textpages: "Text pages a click turns, per player"
+    pagebutton: "Size, colours and spacing of ◀ ▶"
     texteffect: "Typewriter, marquee, wave, counter and more"
     text: "Rows of the hologram"
     item: "Shown item and transform"
@@ -655,6 +657,11 @@ tooltips:
     random-order: "shuffle frames"
     transition-fade-portion: "of the slide"
     when: "who is around"
+    page-bar-button-size: "of the text"
+    page-bar-button-below: "in rows"
+    page-bar-button-gap: "from the middle"
+    page-bar-button-hover-scale: "while looked at"
+    page-bar-button-cooldown-millis: "per player"
 
 emote-groups:
   - { key: gestures, label: "Greet", about: "Hello, yes, no and other reactions", emotes: [ wave, wave-both, nod, shake, point, point-at, glance, clap, cheer, cheer-jump, celebrate, bow, bow-deep, laugh, think, facepalm, shrug, flex, present, yawn ] }
@@ -705,10 +712,12 @@ units:
   ms: { format: "%s: %s ms" }
   seconds: { format: "%s: %s s" }
   degrees: { format: "%s: %s°" }
+  rows: { format: "%s: %s rows" }
 
 colors:
   own: "<white>Own colour #AARRGGBB, used when Own value is picked above"
   own-glow: "<white>Own colour: a name or a hex code like #00BFFC"
+  own-button: "<white>Own colour: a name or a hex code like #FFDF25"
   swatch: "<color:{color}>█</color> "
   presets-glow:
     - { value: "black", label: "Black" }
@@ -727,6 +736,16 @@ colors:
     - { value: "light_purple", label: "Light purple" }
     - { value: "yellow", label: "Yellow" }
     - { value: "white", label: "White" }
+    - { value: "custom", label: "Own value" }
+  presets-button:
+    - { value: "default", label: "Standard" }
+    - { value: "white", label: "White" }
+    - { value: "gray", label: "Gray" }
+    - { value: "dark_gray", label: "Dark gray" }
+    - { value: "yellow", label: "Yellow" }
+    - { value: "gold", label: "Gold" }
+    - { value: "green", label: "Green" }
+    - { value: "aqua", label: "Aqua" }
     - { value: "custom", label: "Own value" }
   presets:
     - { value: "transparent", label: "Transparent" }
@@ -1242,6 +1261,7 @@ screens:
       - { key: page-every-seconds, type: int, label: "Turns by itself every (seconds), 0 = never", default: 0, empty: 0, range: [ 0, 120, 1 ], unit: seconds }
     links:
       - { label: "Transition", form: transition, path: animation }
+      - { label: "Buttons", form: pagebutton, bar: true }
     list:
       path: pages
       seed: text
@@ -1258,6 +1278,21 @@ screens:
       - { key: icon, type: text, label: "Icon in the page bar (one symbol)", default: "●" }
       - { key: color, type: color, presets: glow, label: "Colour of the icon while this page shows" }
     actions: [ insertcountdown ]
+
+  pagebutton:
+    title: "<#00B0FF>{name} <gray>▷ Buttons"
+    state:
+      - "<sprite:items:item/armadillo_scute> <white>Only this board. Untouched = the server standard."
+    fields:
+      - { key: page-bar-button.size, type: number, label: "Size", default: 2, standard-from: life.page-bar.button.size, range: [ 20, 600, 5 ], unit: percent }
+      - { key: page-bar-button.below, type: number, label: "Space under the bar", default: 0.5, standard-from: life.page-bar.button.below, range: [ 0, 4, 0.1 ], unit: rows }
+      - { key: page-bar-button.gap, type: number, label: "Space to the separator", default: 0.25, standard-from: life.page-bar.button.gap, range: [ 0, 400, 5 ], unit: cm }
+      - { key: page-bar-button.color, type: color, presets: button, label: "Colour", default: default }
+      - { key: page-bar-button.hover-color, type: color, presets: button, label: "Hover colour", default: default }
+      - { key: page-bar-button.hover-scale, type: number, label: "Hover size", default: 1.15, standard-from: life.page-bar.button.hover-scale, range: [ 50, 300, 5 ], unit: percent }
+      - { key: page-bar-button.separator, type: text, label: "Separator (empty = standard)" }
+      - { key: page-bar-button.separator-color, type: color, presets: button, label: "Separator colour", default: default }
+      - { key: page-bar-button.cooldown-millis, type: int, label: "Wait between clicks", default: 900, standard-from: life.page-bar.button.cooldown-millis, range: [ 0, 5000, 50 ], unit: ms }
 
 
   transition:

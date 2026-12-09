@@ -207,6 +207,7 @@ Reactions. See [Reactions](reactions.md).
 | `page-bar.button.press-scale`, `press-millis`, `cooldown-millis` | `0.8`, `100`, `900` | Press-in on click and least time between two clicks (keep it above the transition) |
 | `page-bar.button.hit-padding`, `reach` | `1.4`, `8.0` | Hit area around a button and how far it can be clicked |
 | `page-bar.button.sounds.hover`, `sounds.click` | note block, button click | Sounds, `none` turns one off |
+| per board | - | One board can override `size`, `gap`, `below`, `color`, `hover-color`, `hover-scale`, `separator`, `separator-color` and `cooldown-millis` in its own `page-bar-button` block ([text](text.md#page-bar)) |
 | `glow-text.background-alpha` | `48` | Background alpha of glowing text (0 to 255) |
 | `glow-text.tint-text` | `false` | Tint the text itself when glowing |
 | `look.range` | `4.5` | `LOOK` range around the object's box |

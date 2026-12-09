@@ -12,6 +12,10 @@ types:
     - menu.show-within
     - menu.reach
     - menu.hover.scale
+    - page-bar-button.size
+    - page-bar-button.gap
+    - page-bar-button.below
+    - page-bar-button.hover-scale
     - position.x
     - position.y
     - position.z
@@ -55,6 +59,7 @@ types:
     - image.height
     - page-every-seconds
     - page-bar-symbols
+    - page-bar-button.cooldown-millis
     - countdowns.*.every-minutes
     - countdowns.*.end-seconds
     - reactions.*.count
@@ -129,6 +134,10 @@ types:
     - menu.back.text
     - menu.hover.glow
     - menu.hover.color
+    - page-bar-button.color
+    - page-bar-button.hover-color
+    - page-bar-button.separator
+    - page-bar-button.separator-color
     - menu.sounds.hover
     - menu.sounds.click
     - menu.sounds.page

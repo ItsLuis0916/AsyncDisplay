@@ -1269,7 +1269,18 @@ public final class Dialogs implements Listener {
         return lines;
     }
 
+    private static boolean bar(YamlConfiguration config) {
+        Pages pages = Pages.read(config);
+        return pages != null && pages.barRow() >= 0;
+    }
+
     private Map<?, ?> standard(Map<?, ?> spec, String trigger) {
+        if (spec.get("standard-from") instanceof String from && plugin.getConfig().get(from) instanceof Number value) {
+            Map<Object, Object> filled = new LinkedHashMap<>(spec);
+            filled.put("default", value);
+            filled.put("empty", value);
+            return filled;
+        }
         if (!(spec.get("label") instanceof String label) || !label.contains("{standard}")) return spec;
         LifeSettings life = LifeSettings.read(plugin.getConfig());
         double range = switch (trigger) {
@@ -1653,6 +1664,7 @@ public final class Dialogs implements Listener {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
             if (following && Boolean.TRUE.equals(link.get("free"))) continue;
             if (!following && Boolean.TRUE.equals(link.get("attached"))) continue;
+            if (Boolean.TRUE.equals(link.get("bar")) && !bar(config)) continue;
             if (leader != null && REACTIONS_FORM.equals(link.get("form")) && config.getMapList(Reaction.KEY).isEmpty()) {
                 buttons.add(partnerButton(player, page, fields, leader, REACTIONS_FORM));
                 continue;

@@ -115,6 +115,49 @@ class PageBarTest {
     }
 
     @Test
+    void buttonsWithoutOwnBlockTakeTheConfig() throws Exception {
+        PageBar.configure(load("life:\n  page-bar:\n    button:\n      size: 3.0\n      hover-color: \"#123456\"\n"));
+        try {
+            Pages pages = Pages.read(load("page-bar: true\npages:\n  - [ \"a\" ]\n  - [ \"b\" ]\n"));
+            assertEquals(PageBar.style().buttons(), pages.buttons());
+            assertEquals(3.0D, pages.buttons().size());
+            assertEquals("#123456", pages.buttons().hover());
+        } finally {
+            PageBar.configure(null);
+        }
+    }
+
+    @Test
+    void ownBlockOverridesOnlyItsKeys() throws Exception {
+        PageBar.configure(load("life:\n  page-bar:\n    button:\n      size: 3.0\n      color: \"#111111\"\n"));
+        try {
+            Pages pages = Pages.read(load("""
+                    page-bar: true
+                    page-bar-button:
+                      hover-color: "#00ff00"
+                      separator-color: default
+                      cooldown-millis: 200
+                      gap: 9
+                    pages:
+                      - [ "a" ]
+                      - [ "b", "{page-bar}" ]
+                    """));
+            PageBar.Buttons own = pages.buttons();
+            PageBar.Buttons global = PageBar.style().buttons();
+            assertEquals("#00FF00", own.hover());
+            assertEquals(200L, own.cooldownMillis());
+            assertEquals(4.0D, own.gap());
+            assertEquals(3.0D, own.size());
+            assertEquals("#111111", own.color());
+            assertEquals(global.separatorColor(), own.separatorColor());
+            assertEquals(global.separator(), own.separator());
+            assertTrue(pages.page(1, true).getLast().contains("<#111111>\\<</#111111>"));
+        } finally {
+            PageBar.configure(null);
+        }
+    }
+
+    @Test
     void symbolCountIsConfigurable() throws Exception {
         Pages three = Pages.read(load(SIX.replace("pages:", "page-bar-symbols: 3\npages:")));
         String bar = three.page(0).get(1);

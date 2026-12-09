@@ -145,7 +145,7 @@ final class PageButtons {
                 wire.add(view.player, board.separator.teleportPacket());
             }
         }
-        PageBar.Buttons settings = PageBar.style().buttons();
+        PageBar.Buttons settings = board.pages.buttons();
         for (Iterator<Map.Entry<UUID, View>> iterator = board.views.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<UUID, View> entry = iterator.next();
             Viewer viewer = snapshot.get(entry.getKey());
@@ -240,7 +240,7 @@ final class PageButtons {
         Board board = hint == null ? null : boards.get(hint.name());
         View view = board == null ? null : board.views.get(uuid);
         if (view == null || view.hovered == 0) return false;
-        PageBar.Buttons settings = PageBar.style().buttons();
+        PageBar.Buttons settings = board.pages.buttons();
         long now = System.currentTimeMillis();
         if (now - view.clickedAt < settings.cooldownMillis()) return true;
         view.clickedAt = now;
@@ -286,7 +286,7 @@ final class PageButtons {
     }
 
     private PacketDisplay display(Board board, int sign) {
-        PageBar.Style style = PageBar.style();
+        PageBar.Buttons buttons = board.pages.buttons();
         PacketDisplay display = new PacketDisplay(board.origin);
         board.style.applyTo(display);
         display.twin(false);
@@ -299,14 +299,14 @@ final class PageButtons {
         display.translation(sign == 0 ? board.geometry.separator(0) : board.geometry.translation(sign, 0, 1.0D));
         display.scale(new Vector3f(size, size, size));
         display.text(TextFormat.parse(sign == 0
-                ? PageBar.button(style.buttons().separator(), style.buttons().separatorColor())
-                : label(style, sign, false)));
+                ? PageBar.button(buttons.separator(), buttons.separatorColor())
+                : label(buttons, sign, false)));
         return display;
     }
 
-    private static String label(PageBar.Style style, int sign, boolean lit) {
-        return PageBar.button(sign > 0 ? style.next() : style.previous(),
-                lit ? style.buttons().hover() : style.buttons().color());
+    private static String label(PageBar.Buttons buttons, int sign, boolean lit) {
+        PageBar.Style style = PageBar.style();
+        return PageBar.button(sign > 0 ? style.next() : style.previous(), lit ? buttons.hover() : buttons.color());
     }
 
     private void spawn(Board board, View view, int below) {
@@ -346,12 +346,12 @@ final class PageButtons {
     private void highlight(Board board, View view, int sign, int ticks) {
         pose(board, view, sign, ticks);
         PacketDisplay display = sign > 0 ? board.next : board.previous;
-        display.sendTextTo(view.player, TextFormat.parse(label(PageBar.style(), sign, view.hovered == sign)));
+        display.sendTextTo(view.player, TextFormat.parse(label(board.pages.buttons(), sign, view.hovered == sign)));
     }
 
     private void pose(Board board, View view, int sign, int ticks) {
         if (!view.spawned) return;
-        PageBar.Buttons settings = PageBar.style().buttons();
+        PageBar.Buttons settings = board.pages.buttons();
         double factor = view.pressed == sign ? settings.pressScale()
                 : view.hovered == sign ? settings.hoverScale() : 1.0D;
         float size = (float) (board.geometry.size() * factor);

@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class DialogLayoutTest {
 
     private static final List<String> ROOTS = List.of("main", "npc", "model", "menu");
-    private static final List<String> SCROLLING = List.of("style", "npcequipment");
+    private static final List<String> SCROLLING = List.of("style", "npcequipment", "pagebutton");
     private static final int VISIBLE = 720 / 2 - 33 - 33;
     private static final int GAP = 10;
     private static final int WIDGET = 20;
@@ -98,6 +98,38 @@ class DialogLayoutTest {
     private static String join(String base, String key) {
         if (base == null || base.isEmpty()) return key;
         return key.isEmpty() ? base : base + "." + key;
+    }
+
+    @Test
+    void pageButtonsHaveOneScreenUnderPagesOnlyWithTheBar() throws Exception {
+        YamlConfiguration gui = load("gui/hologram.yml");
+        YamlConfiguration config = load("config.yml");
+        ConfigurationSection screens = gui.getConfigurationSection("screens");
+        List<String> owners = new ArrayList<>();
+        for (String name : screens.getKeys(false)) {
+            for (Map<?, ?> link : screens.getMapList(name + ".links")) {
+                if (!"pagebutton".equals(link.get("form"))) continue;
+                owners.add(name);
+                assertEquals(Boolean.TRUE, link.get("bar"));
+            }
+        }
+        assertEquals(List.of("textpages"), owners);
+        List<String> keys = new ArrayList<>();
+        for (Map<?, ?> field : screens.getMapList("pagebutton.fields")) {
+            String key = String.valueOf(field.get("key"));
+            keys.add(key.substring(key.indexOf('.') + 1));
+            assertTrue(key.startsWith("page-bar-button."), key);
+            if (field.get("standard-from") instanceof String from) {
+                assertTrue(config.get(from) instanceof Number, from);
+                assertEquals(((Number) field.get("default")).doubleValue(), config.getDouble(from), 1.0E-9D, from);
+            }
+            if ("color".equals(field.get("type"))) {
+                assertTrue(gui.getMapList("colors.presets-" + field.get("presets")).stream()
+                        .anyMatch(preset -> "default".equals(preset.get("value"))), key);
+            }
+        }
+        assertEquals(List.of("size", "below", "gap", "color", "hover-color", "hover-scale", "separator",
+                "separator-color", "cooldown-millis"), keys);
     }
 
     @Test

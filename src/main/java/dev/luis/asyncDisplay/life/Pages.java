@@ -34,10 +34,12 @@ public final class Pages {
     private final List<String> titles;
     private final List<String> bars;
     private final List<Integer> rowsBelow;
+    private final PageBar.Buttons buttons;
 
     private Pages(List<List<String>> pages, List<List<String>> bedrockPages, List<Long> shownMillis,
                   List<String> commands, long everyMillis, boolean click, int barRow, List<String> icons,
-                  List<String> colors, List<String> titles, List<String> bars, List<Integer> rowsBelow) {
+                  List<String> colors, List<String> titles, List<String> bars, List<Integer> rowsBelow,
+                  PageBar.Buttons buttons) {
         this.pages = pages;
         this.bedrockPages = bedrockPages;
         this.shownMillis = shownMillis;
@@ -50,6 +52,7 @@ public final class Pages {
         this.titles = titles;
         this.bars = bars;
         this.rowsBelow = rowsBelow;
+        this.buttons = buttons;
     }
 
     public static Pages read(ConfigurationSection root) {
@@ -93,6 +96,7 @@ public final class Pages {
         boolean mentioned = blocks.stream().anyMatch(lines -> PageBar.row(lines) >= 0);
         boolean bar = root.isBoolean(PageBar.KEY) ? root.getBoolean(PageBar.KEY) : mentioned;
         int symbols = PageBar.symbols(root.get(PageBar.SYMBOLS));
+        PageBar.Buttons buttons = PageBar.Buttons.read(root, PageBar.BUTTON + ".", style.buttons());
         int barRow = -1;
         List<List<String>> filled = new ArrayList<>(total);
         List<List<String>> bedrock = new ArrayList<>(total);
@@ -108,14 +112,14 @@ public final class Pages {
             below.add(row < 0 ? 0 : lines.size() - 1 - row);
             filled.add(fill(lines, i, total, line,
                     root.isBoolean(PageBar.KEY) && !bar));
-            bedrock.add(fill(lines, i, total, bar ? PageBar.render(i, icons, colors, symbols, true) : "",
-                    root.isBoolean(PageBar.KEY) && !bar));
+            String flat = bar ? PageBar.render(i, icons, colors, symbols, true, buttons.color()) : "";
+            bedrock.add(fill(lines, i, total, flat, root.isBoolean(PageBar.KEY) && !bar));
         }
         return new Pages(List.copyOf(filled), List.copyOf(bedrock), List.copyOf(shown),
                 Collections.unmodifiableList(commands),
                 (long) (Math.max(0.0D, root.getDouble(EVERY, 0.0D)) * MILLIS), root.getBoolean(CLICK, true),
                 bar ? barRow : -1, List.copyOf(icons), List.copyOf(colors), List.copyOf(titles), List.copyOf(bars),
-                List.copyOf(below));
+                List.copyOf(below), buttons);
     }
 
     static String title(List<String> lines, String icon) {
@@ -187,6 +191,10 @@ public final class Pages {
 
     public String bar(int index) {
         return bars.get(Math.floorMod(index, bars.size()));
+    }
+
+    public PageBar.Buttons buttons() {
+        return buttons;
     }
 
     public long everyMillis() {

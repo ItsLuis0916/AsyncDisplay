@@ -15,6 +15,7 @@ public final class PageBar {
     public static final String ICON = "icon";
     public static final String COLOR = "color";
     public static final String TITLE = "title";
+    public static final String BUTTON = "page-bar-button";
 
     public record Buttons(double size, double gap, double below, String color, String hover, double hoverScale,
                           long hoverMillis, double pressScale, long pressMillis, long cooldownMillis, double padding,
@@ -26,23 +27,27 @@ public final class PageBar {
                 "|", "#555555");
 
         static Buttons read(ConfigurationSection file, String root) {
+            return read(file, root, DEFAULT);
+        }
+
+        public static Buttons read(ConfigurationSection file, String root, Buttons fallback) {
             return new Buttons(
-                    range(file, root + "size", DEFAULT.size, 0.2D, 6.0D),
-                    range(file, root + "gap", DEFAULT.gap, 0.0D, 4.0D),
-                    range(file, root + "below", DEFAULT.below, 0.0D, 4.0D),
-                    PageBar.color(file.getString(root + "color"), DEFAULT.color),
-                    PageBar.color(file.getString(root + "hover-color"), DEFAULT.hover),
-                    range(file, root + "hover-scale", DEFAULT.hoverScale, 0.5D, 3.0D),
-                    (long) range(file, root + "hover-millis", DEFAULT.hoverMillis, 0.0D, 2000.0D),
-                    range(file, root + "press-scale", DEFAULT.pressScale, 0.3D, 1.0D),
-                    (long) range(file, root + "press-millis", DEFAULT.pressMillis, 0.0D, 2000.0D),
-                    (long) range(file, root + "cooldown-millis", DEFAULT.cooldownMillis, 0.0D, 10000.0D),
-                    range(file, root + "hit-padding", DEFAULT.padding, 1.0D, 4.0D),
-                    range(file, root + "reach", DEFAULT.reach, 1.0D, 32.0D),
-                    sound(file.getString(root + "sounds.hover", DEFAULT.hoverSound)),
-                    sound(file.getString(root + "sounds.click", DEFAULT.clickSound)),
-                    file.getString(root + "separator", DEFAULT.separator),
-                    PageBar.color(file.getString(root + "separator-color"), DEFAULT.separatorColor));
+                    range(file, root + "size", fallback.size, 0.2D, 6.0D),
+                    range(file, root + "gap", fallback.gap, 0.0D, 4.0D),
+                    range(file, root + "below", fallback.below, 0.0D, 4.0D),
+                    PageBar.color(file.getString(root + "color"), fallback.color),
+                    PageBar.color(file.getString(root + "hover-color"), fallback.hover),
+                    range(file, root + "hover-scale", fallback.hoverScale, 0.5D, 3.0D),
+                    (long) range(file, root + "hover-millis", fallback.hoverMillis, 0.0D, 2000.0D),
+                    range(file, root + "press-scale", fallback.pressScale, 0.3D, 1.0D),
+                    (long) range(file, root + "press-millis", fallback.pressMillis, 0.0D, 2000.0D),
+                    (long) range(file, root + "cooldown-millis", fallback.cooldownMillis, 0.0D, 10000.0D),
+                    range(file, root + "hit-padding", fallback.padding, 1.0D, 4.0D),
+                    range(file, root + "reach", fallback.reach, 1.0D, 32.0D),
+                    sound(file.getString(root + "sounds.hover", fallback.hoverSound)),
+                    sound(file.getString(root + "sounds.click", fallback.clickSound)),
+                    file.getString(root + "separator", fallback.separator),
+                    PageBar.color(file.getString(root + "separator-color"), fallback.separatorColor));
         }
 
         private static double range(ConfigurationSection file, String path, double fallback, double min, double max) {
@@ -136,11 +141,16 @@ public final class PageBar {
     }
 
     public static String render(int current, List<String> icons, List<String> colors, int symbols, boolean bedrock) {
+        return render(current, icons, colors, symbols, bedrock, style.buttons().color());
+    }
+
+    public static String render(int current, List<String> icons, List<String> colors, int symbols, boolean bedrock,
+                                String arrows) {
         int total = icons.size();
         if (total == 0) return "";
         Style s = style;
         StringBuilder out = new StringBuilder();
-        if (bedrock) out.append(paint(s.buttons().color(), escape(s.bedrockPrevious()))).append("  ");
+        if (bedrock) out.append(paint(arrows, escape(s.bedrockPrevious()))).append("  ");
         int[] shown = window(current, total, symbols);
         for (int i = 0; i < shown.length; i++) {
             if (i > 0) out.append(' ');
@@ -149,7 +159,7 @@ public final class PageBar {
             String glyph = bedrock ? String.valueOf(page + 1) : escape(icons.get(page));
             out.append(paint(here ? colors.get(page) : s.idle(), glyph));
         }
-        if (bedrock) out.append("  ").append(paint(s.buttons().color(), escape(s.bedrockNext())));
+        if (bedrock) out.append("  ").append(paint(arrows, escape(s.bedrockNext())));
         return out.toString();
     }
 
