@@ -51,6 +51,10 @@ public final class PageBar {
     private static final int VARIATION_LAST = 0xFE0F;
     private static volatile Style style = Style.DEFAULT;
 
+    public static final long MIN_FLIP_MILLIS = 100L;
+    private static final float QUARTER = 90.0F;
+    private static final long TICK_MILLIS = 50L;
+
     private PageBar() {
     }
 
@@ -117,6 +121,14 @@ public final class PageBar {
         if (fromTop < barRow * height || fromTop > (barRow + 1) * height) return Zone.NONE;
         if (Math.abs(across) <= dead) return Zone.NONE;
         return across < 0.0D ? Zone.PREVIOUS : Zone.NEXT;
+    }
+
+    public static float flipSpin(int sign, boolean entering) {
+        return (entering ? sign : -sign) * QUARTER;
+    }
+
+    public static int legTicks(long totalMillis) {
+        return (int) Math.max(1L, Math.round(totalMillis / 2.0D / TICK_MILLIS));
     }
 
     public static int row(List<String> lines) {

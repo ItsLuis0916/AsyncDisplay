@@ -51,7 +51,7 @@ themselves, or both:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. No transition |
+| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. With `animation.transition.type: FLIP` that player sees the [turn](#page-bar), otherwise no transition |
 | `page-every-seconds` | `0` | Turns the pages by itself (0 = never). With `page-click: false` all players see the same page and the transition under `animation.transition` plays (FLIP, SLIDE and the others, see [Animations](animations.md#transitions)) |
 | `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
 | `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
@@ -96,6 +96,11 @@ pages:
 A click on the left part of the bar row turns that player to the previous page, a click on the right part to the next
 one (the middle of the row, `life.page-bar.dead-zone`, does nothing). Only that player sees the change. With a bar on the
 board, a click anywhere else on the board does nothing; without a bar `page-click` works as before.
+
+With `animation.transition.type: FLIP` the turn plays for that player only: the old page turns away from the button
+(▶ folds it to the left, ◀ to the right) and the new page turns in from the other side, in
+`animation.transition.duration-millis`. Other transition types are not played per player. Bedrock players get no turn,
+the page changes at once.
 
 Arrows, default icon and colours, the default symbol count and the Bedrock arrows are under `life.page-bar` in
 `config.yml`. Bedrock players see page numbers and `<` `>` in the bar instead of the icons, because most icons

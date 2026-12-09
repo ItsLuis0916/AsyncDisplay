@@ -446,6 +446,16 @@ public final class HologramEngine implements Stage {
     }
 
     @Override
+    public boolean turns(Object handle) {
+        return handle instanceof PacketBoard board && !board.flat();
+    }
+
+    @Override
+    public boolean flat(Object handle) {
+        return handle instanceof PacketBoard board && board.flat();
+    }
+
+    @Override
     public void show(String name, UUID viewer, Overlay overlay) {
         long before = queued();
         apply(name, viewer, overlay);

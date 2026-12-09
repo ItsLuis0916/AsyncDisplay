@@ -165,4 +165,14 @@ class PageBarTest {
         assertEquals(5, pages.previous(0));
         assertEquals(0, pages.next(5));
     }
+
+    @Test
+    void flipTurnsAwayFromTheButtonAndComesInFromTheOtherSide() {
+        assertEquals(-90.0F, PageBar.flipSpin(1, false));
+        assertEquals(90.0F, PageBar.flipSpin(1, true));
+        assertEquals(90.0F, PageBar.flipSpin(-1, false));
+        assertEquals(-90.0F, PageBar.flipSpin(-1, true));
+        assertEquals(4, PageBar.legTicks(400L));
+        assertEquals(1, PageBar.legTicks(20L));
+    }
 }
