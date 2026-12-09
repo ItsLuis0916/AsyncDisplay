@@ -26,4 +26,22 @@ class PageEffectTest {
         assertEquals("Title\ntyped row", plain(TextEffect.animate(PAGE, null, 0L, false)));
         assertEquals("<gold>Title", TextEffect.animate("<gold>Title", null, 0L, true));
     }
+
+    @Test
+    void placeholdersStayWholeWhileTyping() {
+        String page = "<fx:typewriter:60>Hi %stats_kills_100% ok";
+        for (long elapsed = 0L; elapsed < 1_200L; elapsed += 60L) {
+            String shown = plain(TextEffect.animate(page, null, elapsed, true));
+            int first = shown.indexOf('%');
+            assertTrue(first < 0 || shown.indexOf('%', first + 1) > first, shown);
+        }
+        assertEquals("Hi %stats_kills_100% ok", plain(TextEffect.animate(page, null, 5_000L, true)));
+        assertEquals(5, TextEffect.glyphs("ab%x_1% c").size());
+    }
+
+    @Test
+    void counterSkipsPlaceholderDigits() {
+        String shown = plain(TextEffect.animate("<fx:counter>%stats_100% kills 40", null, 100L, true));
+        assertTrue(shown.startsWith("%stats_100% kills "), shown);
+    }
 }

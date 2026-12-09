@@ -150,7 +150,8 @@ menus, see [Menus](menus.md).
 gets its own effect (the number is the step in ms, the marquee width or the counter time). Row effects also work on
 boards that show all rows in one display (`per-line: false`, fold transitions such as `FLIP`, merged rows) and on
 hologram pages (from the moment a page shows): only the
-marked row animates, the other rows stay as they are.
+marked row animates, the other rows stay as they are. A placeholder such as `%player%` counts as one letter: it
+appears whole, never cut in half, and the counter leaves its digits alone.
 
 ![Text effects](../assets/text-effects.gif)
 
