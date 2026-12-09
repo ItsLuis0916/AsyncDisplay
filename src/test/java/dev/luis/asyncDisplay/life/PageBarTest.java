@@ -176,4 +176,19 @@ class PageBarTest {
         assertEquals(4, PageBar.legTicks(400L));
         assertEquals(1, PageBar.legTicks(20L));
     }
+
+    @Test
+    void legacyLinesBecomeMiniMessageNextToTheBar() throws Exception {
+        Pages pages = Pages.read(load("""
+                page-bar: true
+                pages:
+                  - text: ['&#fc0000&lTOP KILLS', '&7most']
+                    icon: 'x'
+                  - text: ['&fTwo']
+                """));
+        String title = pages.page(0).get(0);
+        assertFalse(title.contains("&"));
+        assertTrue(title.toLowerCase().contains("#fc0000"), title);
+        assertFalse(pages.page(0).get(1).contains("&"));
+    }
 }

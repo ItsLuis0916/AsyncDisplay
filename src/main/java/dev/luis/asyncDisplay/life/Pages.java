@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.life;
 
 import dev.luis.asyncDisplay.animation.Frame;
 import dev.luis.asyncDisplay.animation.TextEffect;
+import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -99,7 +100,8 @@ public final class Pages {
         List<String> page = new ArrayList<>(lines.size());
         for (String line : lines) {
             if (drop && line.trim().equals(PageBar.TOKEN)) continue;
-            page.add(line.replace(PAGE, String.valueOf(index + 1)).replace(COUNT, String.valueOf(total))
+            String text = bar.isEmpty() ? line : TextFormat.mini(line);
+            page.add(text.replace(PAGE, String.valueOf(index + 1)).replace(COUNT, String.valueOf(total))
                     .replace(PageBar.TOKEN, bar));
         }
         return List.copyOf(page);
