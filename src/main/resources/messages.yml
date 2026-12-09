@@ -954,12 +954,12 @@ import:
 look-hint:
   standard: "<white>Right click to open"
   page: "<white>Right click: next page"
-  page-bar: "<#FFDF25>◀ <white>Previous <dark_gray>∙ <white>Next <#FFDF25>▶"
-  page-bar-bedrock: "<#FFDF25>< <white>Previous <dark_gray>∙ <white>Next <#FFDF25>>"
-  page-next: "<#FFDF25>▶ <white>Next: {color}{icon} {title}"
-  page-previous: "<#FFDF25>◀ <white>Previous: {color}{icon} {title}"
-  page-next-bedrock: "<#FFDF25>> <white>Next: {color}{page} {title}"
-  page-previous-bedrock: "<#FFDF25>< <white>Previous: {color}{page} {title}"
+  page-bar: "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages"
+  page-bar-bedrock: "<white>Use the <#FFF874>< ><white> arrows to switch pages"
+  page-next: "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages"
+  page-previous: "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages"
+  page-next-bedrock: "<white>Use the <#FFF874>< ><white> arrows to switch pages"
+  page-previous-bedrock: "<white>Use the <#FFF874>< ><white> arrows to switch pages"
   talk: "<white>Right click to talk"
 
 countdown:

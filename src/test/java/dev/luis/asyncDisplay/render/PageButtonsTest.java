@@ -24,18 +24,18 @@ class PageButtonsTest {
     }
 
     @Test
-    void buttonsSitBesideTheBarAndGrowWithTheScale() {
+    void buttonsSitHalfARowBelowTheBarAroundTheSeparator() {
         PageButtons.Geometry one = at(1.0D);
         PageButtons.Geometry big = at(1.25D);
-        double barHalf = 40.0D * PIXEL / 2.0D;
-        assertEquals(barHalf + BUTTONS.gap(), one.x() - 6.0D * PIXEL * one.size() / 2.0D, 1.0E-9);
+        assertEquals(BUTTONS.gap(), one.x() - 6.0D * PIXEL * one.size() / 2.0D, 1.0E-9);
         assertEquals(one.x() * 1.25D, big.x(), 1.0E-9);
         assertEquals(one.y() * 1.25D, big.y(), 1.0E-9);
         assertEquals(BUTTONS.size() * 1.25D, big.size(), 1.0E-9);
-        double lift = BUTTONS.lift() * 1.25D;
-        assertEquals(LINE * 1.25D / 2.0D + lift, big.center(0), 1.0E-9);
-        assertEquals(LINE * 1.25D * 2.5D + lift, big.center(2), 1.0E-9);
-        assertTrue(big.size() > 1.25D);
+        double top = big.center(0) + big.halfHeight();
+        assertEquals(-BUTTONS.below() * LINE * 1.25D, top, 1.0E-9);
+        assertEquals(big.center(0) + 2 * LINE * 1.25D, big.center(2), 1.0E-9);
+        assertEquals(0.0F, big.separator(0).x, 1.0E-6);
+        assertEquals(big.center(0) - big.halfHeight(), big.separator(0).y, 1.0E-6);
     }
 
     @Test
@@ -58,12 +58,14 @@ class PageButtonsTest {
         assertEquals(-1, geometry.hit(-geometry.x(), y, 0, false, BUTTONS.padding()));
         assertEquals(0, geometry.hit(0.0D, y, 0, false, BUTTONS.padding()));
         assertEquals(0, geometry.hit(geometry.x(), y + 1.0D, 0, false, BUTTONS.padding()));
-        assertEquals(1, geometry.hit(geometry.bedrockX(), y, 0, true, BUTTONS.padding()));
+        assertEquals(1, geometry.hit(geometry.bedrockX(), LINE * 1.25D / 2.0D, 0, true, BUTTONS.padding()));
+        assertEquals(0, geometry.hit(-geometry.x() * 0.1D, y, 0, false, 1.0D) == 1 ? 1 : 0);
         assertEquals(0, geometry.hit(geometry.x(), geometry.center(3), 0, false, BUTTONS.padding()));
         assertEquals(1, geometry.hit(geometry.x(), geometry.center(3), 3, false, BUTTONS.padding()));
         assertTrue(geometry.near(0.0D, y, 0, BUTTONS.padding()));
         assertTrue(geometry.near(-geometry.x(), y, 0, BUTTONS.padding()));
-        assertFalse(geometry.near(0.0D, y + 1.0D, 0, BUTTONS.padding()));
+        assertTrue(geometry.near(0.0D, LINE * 1.25D / 2.0D, 0, BUTTONS.padding()));
+        assertFalse(geometry.near(0.0D, LINE * 1.25D * 3.0D, 0, BUTTONS.padding()));
         assertFalse(geometry.near(geometry.outer() * 2.0D, y, 0, BUTTONS.padding()));
     }
 
@@ -86,14 +88,11 @@ class PageButtonsTest {
         YamlConfiguration messages = new YamlConfiguration();
         messages.loadFromString(new String(PageButtonsTest.class.getResourceAsStream("/messages.yml").readAllBytes(),
                 StandardCharsets.UTF_8));
-        assertEquals("<#FFDF25>▶ <white>Next: <#FC0000>🗡 Kills", LookHint.page(
-                messages.getString(LookHint.pageKey(1, false)), next.color(), next.icon(), next.title(), next.page() + 1));
-        assertEquals("<#FFDF25>◀ <white>Previous: <#FC7100>☠ Deaths", LookHint.page(
-                messages.getString(LookHint.pageKey(-1, false)), previous.color(), previous.icon(), previous.title(),
-                previous.page() + 1));
-        assertEquals("<#FFDF25>> <white>Next: <#FC0000>2 Kills", LookHint.page(
-                messages.getString(LookHint.pageKey(1, true)), next.color(), next.icon(), next.title(), next.page() + 1));
-        assertEquals("<#FFDF25>◀ <white>Previous <dark_gray>∙ <white>Next <#FFDF25>▶",
-                messages.getString("look-hint." + LookHint.BAR_KIND));
+        String hint = "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages";
+        assertEquals(hint, messages.getString("look-hint." + LookHint.BAR_KIND));
+        assertEquals(hint, LookHint.page(messages.getString(LookHint.pageKey(1, false)), next.color(), next.icon(),
+                next.title(), next.page() + 1));
+        assertEquals(hint, LookHint.page(messages.getString(LookHint.pageKey(-1, false)), previous.color(),
+                previous.icon(), previous.title(), previous.page() + 1));
     }
 }

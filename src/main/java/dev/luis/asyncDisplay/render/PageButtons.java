@@ -36,9 +36,9 @@ final class PageButtons {
             double size = buttons.size() * scale;
             double arrow = arrowPixels * pixel * size / 2.0D;
             double halfHeight = line * size / 2.0D;
-            double x = barPixels * pixel * scale / 2.0D + buttons.gap() * scale + arrow;
+            double x = buttons.gap() * scale + arrow;
             double bedrockX = Math.max(arrow, (bedrockPixels - arrowPixels) * pixel * scale / 2.0D);
-            double y = line * scale / 2.0D + buttons.lift() * scale;
+            double y = -buttons.below() * line * scale - halfHeight;
             return new Geometry(x, bedrockX, y, line * scale, size, Math.max(arrow, halfHeight), halfHeight);
         }
 
@@ -55,16 +55,23 @@ final class PageButtons {
         }
 
         int hit(double across, double up, int below, boolean bedrock, double padding) {
-            if (Math.abs(up - center(below)) > halfHeight * padding) return 0;
+            double middle = bedrock ? below * step + step / 2.0D : center(below);
+            if (Math.abs(up - middle) > halfHeight * padding) return 0;
             double side = bedrock ? bedrockX : x;
             double reach = halfWidth * padding;
-            if (Math.abs(across - side) <= reach) return 1;
-            if (Math.abs(across + side) <= reach) return -1;
+            if (across > 0.0D && Math.abs(across - side) <= reach) return 1;
+            if (across < 0.0D && Math.abs(across + side) <= reach) return -1;
             return 0;
         }
 
+        Vector3f separator(int below) {
+            return new Vector3f(0.0F, (float) (center(below) - halfHeight), 0.0F);
+        }
+
         boolean near(double across, double up, int below, double padding) {
-            return Math.abs(up - center(below)) <= halfHeight * padding && Math.abs(across) <= outer() * padding;
+            double top = below * step + step;
+            double bottom = center(below) - halfHeight * padding;
+            return up <= top && up >= bottom && Math.abs(across) <= outer() * padding;
         }
     }
 
@@ -94,6 +101,7 @@ final class PageButtons {
         private Location origin;
         private PacketDisplay previous;
         private PacketDisplay next;
+        private PacketDisplay separator;
         private final Map<UUID, View> views = new HashMap<>();
     }
 
@@ -124,14 +132,17 @@ final class PageButtons {
             board.origin = origin.clone();
             board.previous = display(board, -1);
             board.next = display(board, 1);
+            board.separator = display(board, 0);
         } else if (!same(board.origin, origin)) {
             board.origin = origin.clone();
             board.previous.location(origin);
             board.next.location(origin);
+            board.separator.location(origin);
             for (View view : board.views.values()) {
                 if (!view.spawned) continue;
                 wire.add(view.player, board.previous.teleportPacket());
                 wire.add(view.player, board.next.teleportPacket());
+                wire.add(view.player, board.separator.teleportPacket());
             }
         }
         PageBar.Buttons settings = PageBar.style().buttons();
@@ -167,6 +178,7 @@ final class PageButtons {
                 view.below = below;
                 pose(board, view, -1, 0);
                 pose(board, view, 1, 0);
+                moveSeparator(board, view);
             }
             Plane plane = plane(board, viewer, settings);
             int hit = plane == null ? 0 : board.geometry.hit(plane.x(), plane.y(), below, bedrock, settings.padding());
@@ -284,9 +296,11 @@ final class PageButtons {
         display.backgroundArgb(0);
         display.textFlags((byte) (display.textFlags() & ~PacketDisplay.FLAG_DEFAULT_BACKGROUND));
         float size = (float) board.geometry.size();
-        display.translation(board.geometry.translation(sign, 0, 1.0D));
+        display.translation(sign == 0 ? board.geometry.separator(0) : board.geometry.translation(sign, 0, 1.0D));
         display.scale(new Vector3f(size, size, size));
-        display.text(TextFormat.parse(label(style, sign, false)));
+        display.text(TextFormat.parse(sign == 0
+                ? PageBar.button(style.buttons().separator(), style.buttons().separatorColor())
+                : label(style, sign, false)));
         return display;
     }
 
@@ -296,7 +310,7 @@ final class PageButtons {
     }
 
     private void spawn(Board board, View view, int below) {
-        for (PacketDisplay display : new PacketDisplay[]{board.previous, board.next}) {
+        for (PacketDisplay display : new PacketDisplay[]{board.previous, board.next, board.separator}) {
             wire.add(view.player, display.spawnPacket());
             wire.add(view.player, display.metadataPacket());
         }
@@ -308,12 +322,21 @@ final class PageButtons {
         if (below != 0) {
             pose(board, view, -1, 0);
             pose(board, view, 1, 0);
+            moveSeparator(board, view);
         }
+    }
+
+    private void moveSeparator(Board board, View view) {
+        if (!view.spawned) return;
+        float size = (float) board.geometry.size();
+        wire.add(view.player, board.separator.placedPacket(board.geometry.separator(Math.max(0, view.below)),
+                new Vector3f(size, size, size), MenuFold.IDENTITY, 0, 0, null));
     }
 
     private void despawn(Board board, View view) {
         if (!view.spawned) return;
-        wire.add(view.player, new WrapperPlayServerDestroyEntities(board.previous.entityId(), board.next.entityId()));
+        wire.add(view.player, new WrapperPlayServerDestroyEntities(board.previous.entityId(), board.next.entityId(),
+                board.separator.entityId()));
         view.spawned = false;
         view.ready = false;
         view.hovered = 0;

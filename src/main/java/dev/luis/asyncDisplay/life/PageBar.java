@@ -16,18 +16,20 @@ public final class PageBar {
     public static final String COLOR = "color";
     public static final String TITLE = "title";
 
-    public record Buttons(double size, double gap, double lift, String color, String hover, double hoverScale,
+    public record Buttons(double size, double gap, double below, String color, String hover, double hoverScale,
                           long hoverMillis, double pressScale, long pressMillis, long cooldownMillis, double padding,
-                          double reach, String hoverSound, String clickSound) {
+                          double reach, String hoverSound, String clickSound, String separator,
+                          String separatorColor) {
 
-        static final Buttons DEFAULT = new Buttons(2.4D, 0.3D, -0.05D, "#C8C8C8", "#FFDF25", 1.15D, 120L, 0.8D, 100L,
-                250L, 1.4D, 8.0D, "minecraft:block.note_block.hat 0.3 1.8", "minecraft:ui.button.click 0.4 1.0");
+        static final Buttons DEFAULT = new Buttons(2.0D, 0.25D, 0.5D, "#C8C8C8", "#FFF874", 1.15D, 120L, 0.8D, 100L,
+                900L, 1.4D, 8.0D, "minecraft:block.note_block.hat 0.3 1.8", "minecraft:ui.button.click 0.4 1.0",
+                "|", "#555555");
 
         static Buttons read(ConfigurationSection file, String root) {
             return new Buttons(
                     range(file, root + "size", DEFAULT.size, 0.2D, 6.0D),
                     range(file, root + "gap", DEFAULT.gap, 0.0D, 4.0D),
-                    range(file, root + "lift", DEFAULT.lift, -4.0D, 4.0D),
+                    range(file, root + "below", DEFAULT.below, 0.0D, 4.0D),
                     PageBar.color(file.getString(root + "color"), DEFAULT.color),
                     PageBar.color(file.getString(root + "hover-color"), DEFAULT.hover),
                     range(file, root + "hover-scale", DEFAULT.hoverScale, 0.5D, 3.0D),
@@ -38,7 +40,9 @@ public final class PageBar {
                     range(file, root + "hit-padding", DEFAULT.padding, 1.0D, 4.0D),
                     range(file, root + "reach", DEFAULT.reach, 1.0D, 32.0D),
                     sound(file.getString(root + "sounds.hover", DEFAULT.hoverSound)),
-                    sound(file.getString(root + "sounds.click", DEFAULT.clickSound)));
+                    sound(file.getString(root + "sounds.click", DEFAULT.clickSound)),
+                    file.getString(root + "separator", DEFAULT.separator),
+                    PageBar.color(file.getString(root + "separator-color"), DEFAULT.separatorColor));
         }
 
         private static double range(ConfigurationSection file, String path, double fallback, double min, double max) {

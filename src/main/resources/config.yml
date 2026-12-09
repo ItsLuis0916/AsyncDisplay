@@ -263,16 +263,18 @@ life:
     color: "#FFFFFF"
     idle-color: "#808080"
     button:
-      size: 2.4
-      gap: 0.3
-      lift: -0.05
+      size: 2.0
+      gap: 0.25
+      below: 0.5
       color: "#C8C8C8"
-      hover-color: "#FFDF25"
+      hover-color: "#FFF874"
+      separator: "|"
+      separator-color: "#555555"
       hover-scale: 1.15
       hover-millis: 120
       press-scale: 0.8
       press-millis: 100
-      cooldown-millis: 250
+      cooldown-millis: 900
       hit-padding: 1.4
       reach: 8.0
       sounds:

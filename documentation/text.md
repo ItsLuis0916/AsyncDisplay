@@ -95,15 +95,14 @@ pages:
     color: "#fc0000"
 ```
 
-Left and right of the bar sit two buttons, ◀ and ▶. They are their own displays, larger than the text, grow with
+Half a row below the bar sit two buttons, `◀ | ▶`. They are their own displays, larger than the text, grow with
 `style.scale` and turn with the board. They work like the buttons of a [menu](menus.md): looking at one makes it
-grow and turn gold with a soft sound, a left or right click (also with an empty hand) presses it in and turns that
-player to the previous or next page. Only that player sees the change. A click anywhere else on the board does
-nothing; without a bar `page-click` works as before.
+grow and turn yellow with a soft sound, a left or right click (also with an empty hand) presses it in and turns that
+player to the previous or next page. Clicks while a page is still turning are ignored (`cooldown-millis`). Only that
+player sees the change. A click anywhere else on the board does nothing; without a bar `page-click` works as before.
 
-While the player looks at the bar row the action bar shows `◀ Previous ∙ Next ▶`, on a button it shows the page that
-button leads to, for example `▶ Next: 🗡 Kills` in that page's colour, icon and `title`. Looking at the rows above
-shows no hint, so the action bar never covers a row of the board.
+While the player looks at the bar or the buttons the action bar shows `Use the ◀ ▶ arrows to switch pages`. Looking at
+the rows above shows no hint, so the action bar never covers a row of the board.
 
 With `animation.transition.type: FLIP` the turn plays for that player only: the old page turns away from the button
 (▶ folds it to the left, ◀ to the right) and the new page turns in from the other side, in
