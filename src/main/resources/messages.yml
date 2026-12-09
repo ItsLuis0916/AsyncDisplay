@@ -954,6 +954,7 @@ import:
 look-hint:
   standard: "<white>Right click to open"
   page: "<white>Right click: next page"
+  page-bar: "<white>Click ◀ or ▶ to turn the page"
   talk: "<white>Right click to talk"
 
 countdown:

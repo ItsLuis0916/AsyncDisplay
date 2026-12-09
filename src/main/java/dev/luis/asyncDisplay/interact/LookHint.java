@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.life.Effect;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Sight;
 import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -50,10 +51,15 @@ public final class LookHint {
 
     public static String kind(List<DisplayObject> clicked) {
         boolean pages = false;
+        boolean bar = false;
         boolean talks = false;
         for (DisplayObject object : clicked) {
             if (object == null) continue;
-            if (object.yaml().contains("pages:")) pages = true;
+            if (object.yaml().contains("pages:")) {
+                pages = true;
+                Pages read = Pages.read(object.config());
+                if (read != null && read.barRow() >= 0) bar = true;
+            }
             for (Map<?, ?> reaction : object.config().getMapList("reactions")) {
                 String trigger = String.valueOf(reaction.get("trigger")).toUpperCase(java.util.Locale.ROOT);
                 if (!trigger.contains("CLICK")) continue;
@@ -64,7 +70,7 @@ public final class LookHint {
                 if (effect.equals("MESSAGE")) talks = true;
             }
         }
-        return talks ? "talk" : pages ? "page" : STANDARD_KIND;
+        return talks ? "talk" : bar ? "page-bar" : pages ? "page" : STANDARD_KIND;
     }
 
     record Shown(String key, long at) {
