@@ -365,6 +365,13 @@ dialog:
   state-on: "on"
   state-off: "off"
   state-none: "-"
+  shows:
+    TEXT: "Text"
+    ITEM: "Item"
+    BLOCK: "Block"
+    IMAGE: "Image"
+    now: "<white>{label} <gray>(now)"
+    other: "<white>{label}"
   copy:
     title: "<#00B0FF>{name} <gray>▷ Copy to"
     targets: "Target names, separated by spaces"
@@ -829,6 +836,7 @@ dialog:
     versions: "Versions"
     restore: "Restore"
     copystyle: "Copy to..."
+    shows: "Shows: {type}"
     copyrun: "Copy"
     playsound: "Play sound"
     skinpreview: "Preview skin"

@@ -18,6 +18,7 @@ import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ObjectService;
+import dev.luis.asyncDisplay.editor.Retype;
 import dev.luis.asyncDisplay.editor.Snap;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.LifeSettings;
@@ -288,6 +289,7 @@ public final class Dialogs implements Listener {
             case Page.COUNTDOWN -> showCountdownInsert(player, page, status);
             case Page.AUTO_HINT -> showAutoHint(player, page, status);
             case Page.COUNTDOWN_EDIT -> showCountdownEdit(player, page, status);
+            case Page.SHOWS -> showShows(player, page, status);
             default -> show(player, page, status);
         }
     }
@@ -1817,6 +1819,8 @@ public final class Dialogs implements Listener {
                 player.getScheduler().runDelayed(plugin, task -> show(player, page, saved), null,
                         Math.max(1L, plugin.getConfig().getLong("dialog.effect-preview-ticks", 80L)));
             });
+            case "shows" -> save(player, page, showsLabel(name), tooltip, fields,
+                    saved -> render(player, Page.push(page, Page.of(name, Page.SHOWS))));
             case "fromhand" -> button(player, label, tooltip, view -> fromHand(player, page));
             case "versions" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.VERSIONS))));
@@ -2295,6 +2299,42 @@ public final class Dialogs implements Listener {
             lineSpecs.put(player.getUniqueId(), sheet);
             render(player, Page.push(page, new Page(page.object(), Page.LINES, sheet.path(), false, 0, null)), saved);
         });
+    }
+
+    private Component showsLabel(String name) {
+        DisplayObject object = service.store().get(name);
+        String content = object == null ? "TEXT" : object.config().getString("content", "TEXT").toUpperCase(Locale.ROOT);
+        return iconed("button.shows", messages.get().text("dialog.button.shows",
+                "type", messages.get().raw("dialog.shows." + content)));
+    }
+
+    private void showShows(Player player, Page page, Component status) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null) {
+            render(player, Page.home());
+            return;
+        }
+        String now = object.config().getString("content", "TEXT").toUpperCase(Locale.ROOT);
+        Page look = page.parent();
+        Page base = look == null ? null : look.parent();
+        ConfigurationSection defaults = plugin.getConfig().getConfigurationSection("defaults");
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String content : Retype.CONTENTS) {
+            String name = messages.get().raw("dialog.shows." + content);
+            Component text = content.equals(now) ? messages.get().text("dialog.shows.now", "label", name)
+                    : messages.get().text("dialog.shows.other", "label", name);
+            buttons.add(button(player, iconed("type." + content.toLowerCase(Locale.ROOT), text),
+                    tip("button.showsas", "label", name), view -> {
+                if (content.equals(now)) {
+                    render(player, look == null ? page : look);
+                    return;
+                }
+                change(player, page, config -> Retype.apply(config, defaults, content),
+                        (result, done) -> render(player, result == ObjectStore.Result.OK
+                                ? Page.push(base, Page.of(page.object(), content.toLowerCase(Locale.ROOT))) : page, done));
+            }));
+        }
+        send(player, page, showsLabel(page.object()), intro(status, "shows", "name", page.object()), List.of(), buttons, 1);
     }
 
     private void showCopy(Player player, Page page, Component status) {

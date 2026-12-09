@@ -133,6 +133,7 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
+    shows: "<sprite:items:item/repeater>"
     removecountdown: "<sprite:items:item/clock_08>"
     newcountdown: "<sprite:items:item/clock_24>"
     copyplaceholder: "<sprite:items:item/quartz>"
@@ -246,6 +247,7 @@ paths:
     delete: { label: "Delete", icon: delete }
     reactionadd: { label: "Add: {section}", icon: add }
     autohint: { label: "Actionbar (automatic)", icon: hinttext }
+    shows: { label: "Shows", icon: shows }
 
 intros:
   search:
@@ -256,6 +258,9 @@ intros:
     - "<gray>That is saved as a change too, so /display undo works."
   versions-empty:
     - "<gray>No earlier states of <white>{name} <gray>in the history yet."
+  shows:
+    - "<gray>What <white>{name} <gray>shows. Text, item, block or image."
+    - "<gray>Switching keeps the old fields, so you can switch back. Fields it does not have yet get their defaults."
   copy:
     - "<gray>Copies from <white>{name} <gray>to the objects you name."
     - "<gray>All targets change in one step, /display undo takes it back."
@@ -402,6 +407,12 @@ tooltips:
     copystyle:
       - "<gray>Copies reactions or style of this object"
       - "<gray>to one or more other objects"
+    shows:
+      - "<gray>Change what this hologram shows"
+      - "<gray>Unsaved fields on this page are saved first"
+    showsas:
+      - "<gray>Makes this hologram show <white>{label}"
+      - "<gray>Fields of the old kind stay saved"
     copyrun:
       - "<gray>Copies from <white>{name}"
       - "<gray>One undo step for all targets"
@@ -1053,7 +1064,7 @@ screens:
     fields:
       - { key: text, type: lines, mini: true, label: 'One line per row. Colours \<#00BFFC>, \<b> bold, %player_name% work' }
       - { key: style.double-sided, type: bool, label: "Readable from behind", default: false }
-    actions: [ insertcountdown ]
+    actions: [ shows, insertcountdown ]
     links:
       - { label: "Text effect: typewriter, rainbow ...", form: texteffect, path: animation }
       - { label: "Pages", form: textpages }
@@ -1067,7 +1078,7 @@ screens:
     fields:
       - { key: item, type: text, label: "Item, like diamond_sword", format: id }
       - { key: item-transform, type: option, label: "Pose", default: NONE, options: [ NONE, GROUND, FIXED, GUI, HEAD, THIRDPERSON_RIGHTHAND, THIRDPERSON_LEFTHAND, FIRSTPERSON_RIGHTHAND, FIRSTPERSON_LEFTHAND ] }
-    actions: [ fromhand ]
+    actions: [ shows, fromhand ]
 
   block:
     title: "<#00B0FF>{name} <gray>▷ Block"
@@ -1076,7 +1087,7 @@ screens:
       - "<sprite:blocks:block/bricks> <white>{block^}"
     fields:
       - { key: block, type: text, label: "Block, like stone or oak_stairs[facing=east]", format: id }
-    actions: [ fromhand ]
+    actions: [ shows, fromhand ]
 
   image:
     title: "<#00B0FF>{name} <gray>▷ Image"
