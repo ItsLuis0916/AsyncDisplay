@@ -93,6 +93,10 @@ pages:
     color: "#fc0000"
 ```
 
+A click on the left part of the bar row turns that player to the previous page, a click on the right part to the next
+one (the middle of the row, `life.page-bar.dead-zone`, does nothing). Only that player sees the change. With a bar on the
+board, a click anywhere else on the board does nothing; without a bar `page-click` works as before.
+
 Arrows, default icon and colours, the default symbol count and the Bedrock arrows are under `life.page-bar` in
 `config.yml`. Bedrock players see page numbers and `<` `>` in the bar instead of the icons, because most icons
 are not in the Bedrock font.

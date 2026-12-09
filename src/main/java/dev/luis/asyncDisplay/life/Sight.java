@@ -73,6 +73,36 @@ public final class Sight {
                 ? plane.distance() : Double.NaN;
     }
 
+    public static double[] spot(double x, double y, double z, float yaw, float pitch, Target part, double reach) {
+        if (part.panel() != null) {
+            Panel panel = part.panel();
+            double turn = Math.toRadians(yaw);
+            double tilt = Math.toRadians(pitch);
+            double flat = Math.cos(tilt);
+            Plane plane = Plane.hit(new Vector(-Math.sin(turn) * flat, -Math.sin(tilt), Math.cos(turn) * flat),
+                    new Vector(panel.x() - x, panel.y() - y, panel.z() - z), panel.billboard(), panel.yaw());
+            double span = panel.top() - panel.bottom();
+            if (plane == null || plane.distance() <= 0.0D || plane.distance() > reach || panel.halfWidth() <= 0.0D
+                    || span <= 0.0D) return null;
+            return new double[]{plane.distance(), plane.x() / panel.halfWidth(), (panel.top() - plane.y()) / span};
+        }
+        BoundingBox box = part.box();
+        double distance = hit(x, y, z, yaw, pitch, box, 0.0D, reach);
+        if (Double.isNaN(distance) || box.getHeight() <= 0.0D) return null;
+        double turn = Math.toRadians(yaw);
+        double tilt = Math.toRadians(pitch);
+        double flat = Math.cos(tilt);
+        double px = x + -Math.sin(turn) * flat * distance;
+        double py = y + -Math.sin(tilt) * distance;
+        double pz = z + Math.cos(turn) * flat * distance;
+        double rightX = -Math.cos(turn);
+        double rightZ = -Math.sin(turn);
+        double half = (Math.abs(rightX) * box.getWidthX() + Math.abs(rightZ) * box.getWidthZ()) / 2.0D;
+        if (half <= 0.0D) return null;
+        double across = ((px - box.getCenterX()) * rightX + (pz - box.getCenterZ()) * rightZ) / half;
+        return new double[]{distance, across, (box.getMaxY() - py) / box.getHeight()};
+    }
+
     public static double distanceSquared(double x, double y, double z, BoundingBox box) {
         double dx = Math.max(0.0D, Math.max(box.getMinX() - x, x - box.getMaxX()));
         double dy = Math.max(0.0D, Math.max(box.getMinY() - y, y - box.getMaxY()));

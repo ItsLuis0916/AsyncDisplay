@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.life;
 
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -117,5 +118,51 @@ class PageBarTest {
         Pages three = Pages.read(load(SIX.replace("pages:", "page-bar-symbols: 3\npages:")));
         String bar = three.page(0).get(1);
         assertEquals(3, bar.split("</#808080>|</#FF9F1A>", -1).length - 1);
+    }
+
+    private static double[] aim(Target target, double eyeX, double eyeY, double eyeZ, double atX, double atY,
+                                double atZ) {
+        double dx = atX - eyeX;
+        double dy = atY - eyeY;
+        double dz = atZ - eyeZ;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) Math.toDegrees(-Math.asin(dy / Math.sqrt(dx * dx + dy * dy + dz * dz)));
+        return Sight.spot(eyeX, eyeY, eyeZ, yaw, pitch, target, 20.0D);
+    }
+
+    @Test
+    void clickPointIsReadFromTheViewersSide() {
+        Target board = new Target(null, new BoundingBox(-1, 0, -0.05, 1, 2, 0.05), 48.0F);
+        double[] right = aim(board, 0, 1, 5, 0.8, 0.2, 0.05);
+        assertEquals(0.8, right[1], 0.02);
+        assertEquals(0.9, right[2], 0.02);
+        double[] left = aim(board, 0, 1, 5, -0.7, 1.9, 0.05);
+        assertEquals(-0.7, left[1], 0.02);
+        assertEquals(0.05, left[2], 0.02);
+        double[] behind = aim(board, 0, 1, -5, 0.8, 0.2, -0.05);
+        assertEquals(-0.8, behind[1], 0.02);
+        assertNull(Sight.spot(0, 1, 5, 0.0F, 0.0F, board, 20.0D));
+    }
+
+    @Test
+    void zonesNeedTheBarRowAndLeaveTheMiddleDead() {
+        double dead = 0.25D;
+        assertEquals(PageBar.Zone.PREVIOUS, PageBar.zone(-0.8, 0.9, 1, 2, dead));
+        assertEquals(PageBar.Zone.NEXT, PageBar.zone(0.8, 0.9, 1, 2, dead));
+        assertEquals(PageBar.Zone.NONE, PageBar.zone(0.1, 0.9, 1, 2, dead));
+        assertEquals(PageBar.Zone.NONE, PageBar.zone(0.8, 0.2, 1, 2, dead));
+        assertEquals(PageBar.Zone.NONE, PageBar.zone(Double.NaN, 0.9, 1, 2, dead));
+        assertEquals(PageBar.Zone.NONE, PageBar.zone(0.8, 0.9, -1, 2, dead));
+        assertEquals(PageBar.Zone.NEXT, PageBar.zone(0.5, 0.1, 0, 1, dead));
+    }
+
+    @Test
+    void barBoardClickTurnsOnlyOnTheArrowsAndPreviousWraps() throws Exception {
+        Pages pages = Pages.read(load(SIX));
+        assertEquals(PageBar.Zone.PREVIOUS, LifeEngine.zone(pages, -0.9, 0.9));
+        assertEquals(PageBar.Zone.NEXT, LifeEngine.zone(pages, 0.9, 0.9));
+        assertEquals(PageBar.Zone.NONE, LifeEngine.zone(pages, 0.9, 0.2));
+        assertEquals(5, pages.previous(0));
+        assertEquals(0, pages.next(5));
     }
 }

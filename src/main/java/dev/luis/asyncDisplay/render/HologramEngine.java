@@ -378,8 +378,10 @@ public final class HologramEngine implements Stage {
                 eye.getPitch(), leftClick, limit);
         if (aim == null) return false;
         if (ApiHooks.clicked(player, aim.name(), leftClick)) return true;
-        if (!life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance())) return false;
-        return true;
+        double[] spot = life.spot(aim.name(), eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
+                eye.getPitch());
+        return spot == null ? life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance())
+                : life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance(), spot[1], spot[2]);
     }
 
     public String target(int entityId) {
@@ -398,8 +400,11 @@ public final class HologramEngine implements Stage {
             case MENU -> menus.click(name, player, leftClick);
         };
         Location eye = player.getEyeLocation();
-        return life.click(name, player.getUniqueId(), leftClick,
-                life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ())) || handled;
+        double distance = life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ());
+        double[] spot = life.spot(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
+                eye.getPitch());
+        return (spot == null ? life.click(name, player.getUniqueId(), leftClick, distance)
+                : life.click(name, player.getUniqueId(), leftClick, distance, spot[1], spot[2])) || handled;
     }
 
     String carrier(String name) {
