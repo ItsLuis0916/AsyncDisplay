@@ -57,9 +57,7 @@ symbols:
     playback: "<sprite:items:item/music_disc_cat>"
     rows: "<sprite:blocks:block/ladder>"
     transition: "<sprite:items:item/feather>"
-    slide: "<sprite:items:item/phantom_membrane>"
-    timing: "<sprite:items:item/sugar>"
-    fade: "<sprite:items:item/ghast_tear>"
+    transitionmore: "<sprite:items:item/phantom_membrane>"
     texteffect: "<sprite:items:item/written_book>"
     bar: "<sprite:items:item/experience_bottle>"
     barshape: "<sprite:items:item/gold_ingot>"
@@ -618,10 +616,8 @@ tooltips:
     modelbedrock: "What Bedrock players see"
     playback: "On, loop, order, size"
     rows: "Rows and their spacing"
-    transition: "How frames change"
-    slide: "Direction of the slide"
-    timing: "Duration, distance, speed curve"
-    fade: "Fade between frames"
+    transition: "How a page turns"
+    transitionmore: "Speed curve"
     bar: "Progress bar below the text"
     barshape: "Mode, row and size"
     barplace: "Where the bar sits"
@@ -655,7 +651,6 @@ tooltips:
     collision-padding: "grows the box"
     animation-clip: "from the model"
     random-order: "shuffle frames"
-    transition-fade-portion: "of the slide"
     when: "who is around"
     page-bar-button-size: "of the text"
     page-bar-button-below: "in rows"
@@ -1253,7 +1248,7 @@ screens:
     state:
       - "<sprite:items:item/globe_banner_pattern> <white>Pages <#00B0FF>{pages#}"
       - "<gray>Page 1 is what everyone sees first. The first Add keeps your text as page 1."
-      - "<gray>On click: each player turns their own page. With the page bar the ◀ ▶ buttons next to the bar turn it, with the flip transition for that player. Only by itself: all see the same page, with the transition."
+      - "<gray>On click: each player turns their own page. With the page bar the ◀ ▶ buttons next to the bar turn it, with the transition for that player. Only by itself: all see the same page, with the transition."
     fields:
       - { key: page-click, type: bool, label: "A click turns the page", default: true }
       - { key: page-bar, type: bool, label: "Page bar: icons of the pages, ◀ ▶ buttons to click", default: false }
@@ -1298,44 +1293,41 @@ screens:
   transition:
     title: "<#00B0FF>{name} <gray>▷ Transition"
     state:
-      - "<sprite:items:item/feather> <white>{transition.type^|NONE}  <white>{transition.direction^|UP}"
-      - "<sprite:items:item/sugar> <white>{transition.duration-millis|400} ms  <sprite:items:item/ghast_tear> <white>Fade {transition.fade|true}"
-    links:
-      - { label: "Slide", form: slide }
-      - { label: "Timing", form: timing }
-      - { label: "Fade", form: fade }
-
-  slide:
-    title: "<#00B0FF>{name} <gray>▷ Slide"
-    state:
-      - "<sprite:items:item/phantom_membrane> <white>{transition.type^|NONE}  <white>{transition.direction^|UP}"
+      - "<sprite:items:item/feather> <white>{transition.type^|NONE}  <white>{transition.duration-millis|400} ms"
+    notes:
+      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN ] }
     fields:
-      - { key: preset, type: preset, label: "Slide preset" }
-      - { key: transition.type, type: option, label: "Type", default: NONE, options: [ NONE, SLIDE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN ] }
-      - { key: transition.direction, type: option, label: "Exit direction", default: UP, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
-      - { key: transition.enter-direction, type: option, label: "Enter from", default: DOWN, options: [ UP, DOWN, LEFT, RIGHT, FORWARD, BACKWARD ] }
-
-  timing:
-    title: "<#00B0FF>{name} <gray>▷ Timing"
-    state:
-      - "<sprite:items:item/sugar> <white>{transition.duration-millis|400} ms  <white>{transition.easing^|EASE_IN_OUT}"
-      - "<gray>Enter distance at -5 cm = the same as the exit distance"
-    fields:
+      - key: transition.type
+        type: option
+        label: "Type"
+        default: NONE
+        keep: true
+        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN ]
+        labels:
+          NONE: "None: the new page shows at once"
+          FLIP: "Flip: turns over like a card"
+          ZOOM: "Zoom: shrinks to a point, grows back"
+          ROLL: "Roll: rolls up, the new page unrolls"
+          BLINDS: "Blinds: every row folds on its own"
+          CUBE: "Cube: turns away like a cube side"
+          SWING: "Swing: opens on one edge like a door"
+          DROP: "Drop: tips over and falls, the new page drops in"
+          PUSH: "Push: squeezed to one side, the new page grows in"
+          BOUNCE_IN: "Bounce in: shrinks away, the new page pops up"
+          SPIN_IN: "Spin in: spins half a turn while it shrinks"
       - { key: transition.duration-millis, type: int, label: "Duration", default: 400, range: [ 0, 5000, 50 ], unit: ms }
-      - { key: transition.distance, type: number, label: "Exit distance", default: 0.6, range: [ 0, 500, 5 ], unit: cm }
-      - { key: transition.enter-distance, type: number, label: "Enter distance", empty: -0.05, range: [ -5, 500, 5 ], unit: cm }
-      - { key: transition.easing, type: option, label: "Speed curve", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
+      - { key: transition.direction, type: option, label: "Direction", default: UP, options: [ UP, DOWN ], transitions: [ ROLL ], personal: false }
+      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN ], personal: false }
       - { key: transition.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
+    links:
+      - { label: "More", form: transitionmore }
 
-  fade:
-    title: "<#00B0FF>{name} <gray>▷ Fade"
+  transitionmore:
+    title: "<#00B0FF>{name} <gray>▷ More"
     state:
-      - "<sprite:items:item/ghast_tear> <white>Fade {transition.fade|true}  <white>{transition.fade-easing^|LINEAR}"
+      - "<sprite:items:item/phantom_membrane> <white>{transition.easing^|EASE_IN_OUT}"
     fields:
-      - { key: transition.fade, type: bool, label: "Fade", default: true }
-      - { key: transition.fade-millis, type: int, label: "Fade time, 0 = auto", default: 0, range: [ 0, 5000, 50 ], unit: ms }
-      - { key: transition.fade-portion, type: number, label: "Fades during", default: 1, range: [ 0, 100, 5 ], unit: percent }
-      - { key: transition.fade-easing, type: option, label: "Fade speed curve", default: LINEAR, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC ] }
+      - { key: transition.easing, type: option, label: "Speed curve", default: EASE_IN_OUT, options: [ LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, EASE_IN_CUBIC, EASE_OUT_CUBIC, EASE_IN_OUT_CUBIC, EASE_OUT_BACK, EASE_OUT_ELASTIC, EASE_OUT_BOUNCE ] }
 
   texteffect:
     title: "<#00B0FF>{name} <gray>▷ Text effect"

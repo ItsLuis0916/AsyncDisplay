@@ -46,6 +46,10 @@ is kept in `backups/migrate-<time>/`.
 `animation.transition.type`: `NONE` (default), `SLIDE`, `FLIP`, `ZOOM`, `ROLL`, `BLINDS`, `CUBE`, `SWING`, `DROP`, `PUSH`,
 `BOUNCE_IN`, `SPIN_IN`.
 
+The editor (**Look ▷ Pages ▷ Transition**) offers `NONE` and the [fold transitions](#fold-transitions) with type,
+duration, direction and sound, the speed curve under **More**. `SLIDE`, `enter-*`, `distance` and the fade keys still
+work in the file but are not in the editor any more.
+
 | Key (under `animation.transition`) | Default | Meaning |
 |---|---|---|
 | `type` | `NONE` | See the list above and the table below |

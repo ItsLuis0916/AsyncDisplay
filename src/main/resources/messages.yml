@@ -715,18 +715,6 @@ dialog:
       push: "Push"
       bounce-in: "Bounce in"
       spin-in: "Spin in"
-    preset:
-      keep: "Keep current"
-      up: "Up"
-      down: "Down"
-      left: "Left"
-      right: "Right"
-      back: "Back"
-      front: "Front"
-      bounce-up: "Out and back, up"
-      bounce-left: "Out and back, left"
-      bounce-right: "Out and back, right"
-      bounce-down: "Out and back, down"
     mode:
       none: "Off"
       bar: "Bar"
