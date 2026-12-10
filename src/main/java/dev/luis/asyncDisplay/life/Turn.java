@@ -33,6 +33,8 @@ public record Turn(TransitionType type, int sign, boolean exit, float factor, do
         boolean up = direction() != Direction.DOWN;
         float out = type == TransitionType.ROLL ? (up ? top : bottom) : middle;
         float in = type == TransitionType.ROLL ? (up ? bottom : top) : middle;
+        if (type.fromTop()) out = in = top;
+        if (type.fromBottom()) out = in = bottom;
         Fold.Part part = new Fold.Part(0, rest, size, new Vector3f(0.0F, out, 0.0F), new Vector3f(0.0F, in, 0.0F), 0L);
         return Fold.pose(type, direction(), distance, part, exit, factor, width);
     }

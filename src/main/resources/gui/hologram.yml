@@ -1309,14 +1309,14 @@ screens:
     state:
       - "<sprite:items:item/feather> <white>{transition.type^|NONE}  <white>{transition.duration-millis|400} ms"
     notes:
-      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN ] }
+      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL ] }
     fields:
       - key: transition.type
         type: option
         label: "Type"
         default: NONE
         keep: true
-        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN ]
+        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN, STRETCH, UNFOLD, TILT, TWIST, POP, FLAP, CALENDAR, LIFT, SQUISH, WHIRL, WOBBLE, DIAGONAL ]
         labels:
           NONE: "None: the new page shows at once"
           FLIP: "Flip: turns over like a card"
@@ -1329,9 +1329,21 @@ screens:
           PUSH: "Push: squeezed to one side, the new page grows in"
           BOUNCE_IN: "Bounce in: shrinks away, the new page pops up"
           SPIN_IN: "Spin in: spins half a turn while it shrinks"
+          STRETCH: "Stretch: squeezes to a line in the middle, sideways"
+          UNFOLD: "Unfold: folds up into the top edge, the new page unfolds down"
+          TILT: "Tilt: tips back onto its bottom edge, the new page stands up"
+          TWIST: "Twist: turns in place while it shrinks"
+          POP: "Pop: snaps away, the new page springs in"
+          FLAP: "Flap: turns over its middle line like a flap board"
+          CALENDAR: "Calendar: flips back over its top edge"
+          LIFT: "Lift: floats up and shrinks, the new page rises from below"
+          SQUISH: "Squish: squashes flat and wide, the new page springs up"
+          WHIRL: "Whirl: one full turn in place while it shrinks"
+          WOBBLE: "Wobble: shakes while it shrinks, the new page shakes in"
+          DIAGONAL: "Diagonal: turns over a slanted axis"
       - { key: transition.duration-millis, type: int, label: "Duration", default: 400, range: [ 0, 5000, 50 ], unit: ms }
       - { key: transition.direction, type: option, label: "Direction", default: UP, options: [ UP, DOWN ], transitions: [ ROLL ], personal: false }
-      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN ], personal: false }
+      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL ], personal: false }
       - { key: transition.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     links:
       - { label: "More", form: transitionmore }

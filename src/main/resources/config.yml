@@ -172,6 +172,18 @@ sounds:
       PUSH: "minecraft:block.piston.extend 0.12 1.7"
       BOUNCE_IN: "minecraft:entity.slime.jump_small 0.3 1.4"
       SPIN_IN: "minecraft:entity.player.attack.sweep 0.15 1.9"
+      STRETCH: "minecraft:item.book.page_turn 0.45 1.3"
+      UNFOLD: "minecraft:item.bundle.drop_contents 0.4 1.2"
+      TILT: "minecraft:block.wooden_trapdoor.close 0.3 1.3"
+      TWIST: "minecraft:entity.player.attack.sweep 0.15 2.0"
+      POP: "minecraft:block.amethyst_block.chime 0.6 1.5"
+      FLAP: "minecraft:block.wooden_trapdoor.open 0.3 1.6"
+      CALENDAR: "minecraft:item.book.page_turn 0.5 0.9"
+      LIFT: "minecraft:entity.breeze.jump 0.25 1.6"
+      SQUISH: "minecraft:entity.slime.squish_small 0.4 1.3"
+      WHIRL: "minecraft:entity.breeze.wind_burst 0.15 1.8"
+      WOBBLE: "minecraft:block.note_block.bit 0.3 1.6"
+      DIAGONAL: "minecraft:block.copper_bulb.turn_off 0.3 1.3"
   text-effects:
     enabled: true
     typewriter:
