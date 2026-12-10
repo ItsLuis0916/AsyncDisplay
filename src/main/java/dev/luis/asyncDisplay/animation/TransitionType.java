@@ -26,14 +26,39 @@ public enum TransitionType {
 
     BOUNCE_IN,
 
-    SPIN_IN;
+    SPIN_IN,
+
+    STRETCH,
+
+    UNFOLD,
+
+    TILT,
+
+    TWIST,
+
+    POP,
+
+    FLAP,
+
+    CALENDAR,
+
+    LIFT,
+
+    SQUISH,
+
+    WHIRL,
+
+    WOBBLE,
+
+    DIAGONAL;
 
     public boolean folds() {
         return this != NONE && this != SLIDE;
     }
 
     public boolean turns() {
-        return this == CUBE || this == SWING || this == DROP || this == SPIN_IN;
+        return this == CUBE || this == SWING || this == DROP || this == SPIN_IN || this == TILT || this == TWIST
+                || this == FLAP || this == CALENDAR || this == WHIRL || this == DIAGONAL;
     }
 
     public boolean wide() {
@@ -42,6 +67,14 @@ public enum TransitionType {
 
     public boolean staggers() {
         return this == SLIDE || this == BLINDS;
+    }
+
+    public boolean fromTop() {
+        return this == UNFOLD || this == CALENDAR;
+    }
+
+    public boolean fromBottom() {
+        return this == TILT;
     }
 
     public static TransitionType parse(String raw, TransitionType fallback) {
