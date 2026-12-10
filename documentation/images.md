@@ -80,6 +80,10 @@ Click reactions work on the picture itself.
 A picture that can not be loaded stays empty, and players with the editor permission get a message, for example
 when the file is not in `images/`, the download failed or the picture is larger than the limits below.
 
+The picture is tried again by itself: after 30 seconds, then 1, 2, 4 and 8 minutes, from then on every 10 minutes
+(`images.retry-seconds` and `images.retry-max-seconds`). As soon as it loads, players in range see it, without a
+reload and without joining again. The message and the console warning appear once, not on every try.
+
 ## Settings in `config.yml`
 
 | Key | Default | Meaning |
@@ -89,6 +93,8 @@ when the file is not in `images/`, the download failed or the picture is larger 
 | `images.max-source-pixels` | `4096` | Largest width or height of the source picture |
 | `images.max-download-kb` | `4096` | Largest file or download |
 | `images.download-timeout-seconds` | `10` | Time limit of a download |
+| `images.retry-seconds` | `30` | First wait before a failed picture is tried again, doubled each time; `0` waits for the next save or reload |
+| `images.retry-max-seconds` | `600` | Longest wait between two tries |
 | `images.allow-urls` | `true` | `false` turns off pictures from links |
 | `images.map-id-start` | `1000000000` | First map id used for the packets, far above the ids of real maps |
 

@@ -172,17 +172,49 @@ class ImageTest {
                 () -> now[0]);
         try {
             ImageSpec missing = spec("later.png", 1, 1);
-            assertThrows(CompletionException.class, () -> maps.load("a", missing).join());
-            assertFalse(maps.due(missing));
-            now[0] += 60_000L;
-            assertTrue(maps.due(missing));
-            assertThrows(CompletionException.class, () -> maps.load("a", missing).join());
-            now[0] += 60_000L;
-            assertFalse(maps.due(missing));
-            now[0] += 60_000L;
-            assertTrue(maps.due(missing));
+            for (long seconds : new long[]{30L, 60L, 120L, 240L, 480L, 600L, 600L}) {
+                assertThrows(CompletionException.class, () -> maps.load("a", missing).join());
+                now[0] += seconds * 1000L - 1L;
+                assertFalse(maps.due(missing), "before " + seconds);
+                now[0] += 1L;
+                assertTrue(maps.due(missing), "after " + seconds);
+            }
             assertEquals(List.of("a"), warned);
-            assertEquals(60_000L << 5, ImageMaps.wait(40, 60_000L));
+        } finally {
+            maps.shutdown();
+        }
+    }
+
+    @Test
+    void everyPictureOfTheSameSourcePicksUpALaterLoad() throws Exception {
+        long[] now = {1_000L};
+        ImageMaps maps = new ImageMaps(folder, new YamlConfiguration(), (name, failure) -> {
+        }, () -> now[0]);
+        try {
+            ImageSpec later = spec("shared.png", 1, 1);
+            assertThrows(CompletionException.class, () -> maps.load("a", later).join());
+            ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png",
+                    folder.resolve("shared.png").toFile());
+            now[0] += 30_000L;
+            maps.load("a", later).join();
+            assertTrue(maps.due(later));
+        } finally {
+            maps.shutdown();
+        }
+    }
+
+    @Test
+    void noRetryWithoutAWaitTime() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("images.retry-seconds", 0);
+        long[] now = {1_000L};
+        ImageMaps maps = new ImageMaps(folder, config, (name, failure) -> {
+        }, () -> now[0]);
+        try {
+            ImageSpec missing = spec("never.png", 1, 1);
+            assertThrows(CompletionException.class, () -> maps.load("a", missing).join());
+            now[0] += 86_400_000L;
+            assertFalse(maps.due(missing));
         } finally {
             maps.shutdown();
         }
