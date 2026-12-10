@@ -372,6 +372,8 @@ public final class BoardRenderer {
         float center = (float) ((top + bottom) / 2.0D);
         float out = type == TransitionType.ROLL ? (float) (down ? bottom : top) : center;
         float in = type == TransitionType.ROLL ? (float) (down ? top : bottom) : center;
+        if (type.fromTop()) out = in = (float) top;
+        if (type.fromBottom()) out = in = (float) bottom;
         Vector3f[] pivotsOut = new Vector3f[total];
         Vector3f[] pivotsIn = new Vector3f[total];
         boolean own = type == TransitionType.BLINDS;

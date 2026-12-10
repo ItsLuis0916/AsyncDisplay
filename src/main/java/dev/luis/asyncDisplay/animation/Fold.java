@@ -169,6 +169,7 @@ public final class Fold {
 
     public static Easing easing(TransitionType type, Easing chosen, boolean exit) {
         if (type == TransitionType.BOUNCE_IN) return exit ? Easing.EASE_IN : Easing.EASE_OUT_BACK;
+        if (type == TransitionType.POP) return exit ? Easing.EASE_IN_CUBIC : Easing.EASE_OUT_ELASTIC;
         return chosen;
     }
 
@@ -218,6 +219,57 @@ public final class Fold {
                 yield new Pose(turnY(zoomed, new Vector3f(0.0F, zoomed.y, 0.0F), angle), quaternionY(angle),
                         new Vector3f(size.x * k, size.y * k, size.z));
             }
+            case STRETCH -> new Pose(new Vector3f(rest.x * k, rest.y, rest.z), null,
+                    new Vector3f(size.x * k, size.y * hide, size.z));
+            case TILT -> {
+                double angle = -away * QUARTER;
+                yield new Pose(turnX(rest, pivot, angle), quaternionX(angle), scaled(size, hide, hide));
+            }
+            case TWIST -> {
+                double angle = (exit ? 1.0D : -1.0D) * side * away * HALF;
+                Vector3f zoomed = at(TransitionType.ZOOM, part, pivot, factor);
+                yield new Pose(turnZ(zoomed, new Vector3f(0.0F, pivot.y, 0.0F), angle), quaternionZ(angle),
+                        new Vector3f(size.x * k, size.y * k, size.z));
+            }
+            case POP -> new Pose(at(TransitionType.ZOOM, part, pivot, factor), null,
+                    new Vector3f(size.x * k, size.y * k, size.z * Math.max(0.0F, k)));
+            case FLAP -> {
+                double angle = (exit ? 1.0D : -1.0D) * away * QUARTER;
+                yield new Pose(turnX(rest, pivot, angle), quaternionX(angle), scaled(size, hide, hide));
+            }
+            case CALENDAR -> {
+                double angle = -away * QUARTER;
+                yield new Pose(turnX(rest, pivot, angle), quaternionX(angle), scaled(size, hide, hide));
+            }
+            case LIFT -> {
+                float shift = (float) ((exit ? 1.0D : -1.0D) * distance * away);
+                Vector3f zoomed = at(TransitionType.ZOOM, part, pivot, factor);
+                yield new Pose(new Vector3f(zoomed.x, zoomed.y + shift, zoomed.z), null,
+                        new Vector3f(size.x * k, size.y * k, size.z));
+            }
+            case SQUISH -> {
+                float wide = 1.0F + away;
+                Vector3f squashed = at(TransitionType.FLIP, part, pivot, factor);
+                yield new Pose(new Vector3f(rest.x * wide, squashed.y, rest.z), null,
+                        new Vector3f(size.x * wide, size.y * k, size.z));
+            }
+            case WHIRL -> {
+                double angle = (exit ? 1.0D : -1.0D) * side * away * 2.0D * HALF;
+                Vector3f zoomed = at(TransitionType.ZOOM, part, pivot, factor);
+                yield new Pose(turnZ(zoomed, new Vector3f(0.0F, pivot.y, 0.0F), angle), quaternionZ(angle),
+                        new Vector3f(size.x * k, size.y * k, size.z));
+            }
+            case WOBBLE -> {
+                Vector3f zoomed = at(TransitionType.ZOOM, part, pivot, factor);
+                float shake = (float) (Math.sin(away * 4.0D * HALF) * 0.12D * half * away);
+                yield new Pose(new Vector3f(zoomed.x + shake, zoomed.y, zoomed.z), null,
+                        new Vector3f(size.x * k, size.y * k, size.z));
+            }
+            case DIAGONAL -> {
+                double angle = (exit ? 1.0D : -1.0D) * side * away * QUARTER;
+                yield new Pose(turnDiagonal(rest, pivot, side, angle), quaternionDiagonal(side, angle),
+                        scaled(size, hide, hide));
+            }
             default -> new Pose(at(type, part, pivot, factor), null, size(type, part, factor));
         };
     }
@@ -240,6 +292,37 @@ public final class Fold {
         float dy = point.y - center.y;
         float dz = point.z - center.z;
         return new Vector3f(point.x, center.y + dy * cos - dz * sin, center.z + dy * sin + dz * cos);
+    }
+
+    static Vector3f turnZ(Vector3f point, Vector3f center, double angle) {
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+        float dx = point.x - center.x;
+        float dy = point.y - center.y;
+        return new Vector3f(center.x + dx * cos - dy * sin, center.y + dx * sin + dy * cos, point.z);
+    }
+
+    static Vector3f turnDiagonal(Vector3f point, Vector3f center, float side, double angle) {
+        float cos = (float) Math.cos(angle);
+        float sin = (float) Math.sin(angle);
+        float a = (float) Math.sqrt(0.5D);
+        float kx = side * a;
+        float dx = point.x - center.x;
+        float dy = point.y - center.y;
+        float dz = point.z - center.z;
+        float dot = (kx * dx + a * dy) * (1.0F - cos);
+        return new Vector3f(center.x + dx * cos + a * dz * sin + kx * dot,
+                center.y + dy * cos - kx * dz * sin + a * dot,
+                center.z + dz * cos + (kx * dy - a * dx) * sin);
+    }
+
+    static Quaternion4f quaternionDiagonal(float side, double angle) {
+        float s = (float) (Math.sin(angle / 2.0D) * Math.sqrt(0.5D));
+        return new Quaternion4f(side * s, s, 0.0F, (float) Math.cos(angle / 2.0D));
+    }
+
+    static Quaternion4f quaternionZ(double angle) {
+        return new Quaternion4f(0.0F, 0.0F, (float) Math.sin(angle / 2.0D), (float) Math.cos(angle / 2.0D));
     }
 
     public static Quaternion4f quaternionY(double angle) {

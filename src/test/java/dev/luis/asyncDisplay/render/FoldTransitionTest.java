@@ -216,7 +216,10 @@ class FoldTransitionTest {
     void neverTwoPagesAndTheBarFoldsWithTheBoard() throws Exception {
         for (TransitionType type : List.of(TransitionType.FLIP, TransitionType.ZOOM, TransitionType.ROLL,
                 TransitionType.BLINDS, TransitionType.CUBE, TransitionType.SWING, TransitionType.DROP,
-                TransitionType.PUSH, TransitionType.BOUNCE_IN, TransitionType.SPIN_IN)) {
+                TransitionType.PUSH, TransitionType.BOUNCE_IN, TransitionType.SPIN_IN, TransitionType.STRETCH,
+                TransitionType.UNFOLD, TransitionType.TILT, TransitionType.TWIST, TransitionType.POP,
+                TransitionType.FLAP, TransitionType.CALENDAR, TransitionType.LIFT, TransitionType.SQUISH,
+                TransitionType.WHIRL, TransitionType.WOBBLE, TransitionType.DIAGONAL)) {
             for (long[] jitter : new long[][]{{}, {0L, 14L, -9L, 6L, -12L}}) {
                 Run run = drive(type, Easing.EASE_IN_OUT, jitter);
                 assertTrue(run.cycles().size() >= 4, type + " " + run.cycles());
@@ -325,7 +328,8 @@ class FoldTransitionTest {
     @Test
     void turningTransitionsRotateMidwayAndLandSquare() {
         for (TransitionType type : List.of(TransitionType.CUBE, TransitionType.SWING, TransitionType.DROP,
-                TransitionType.SPIN_IN)) {
+                TransitionType.SPIN_IN, TransitionType.TILT, TransitionType.TWIST, TransitionType.FLAP,
+                TransitionType.CALENDAR, TransitionType.WHIRL, TransitionType.DIAGONAL)) {
             AnimationSettings settings = tips(type, Easing.EASE_IN_OUT);
             long base = COLORS.length * (HOLD + MOVE + 50L) * 40L;
             AnimationState state = new AnimationState(settings, base);
@@ -359,7 +363,7 @@ class FoldTransitionTest {
                 Vector3f scale = (Vector3f) packet[1];
                 if (Math.abs(rotation.getW()) < 0.99F && scale.getY() > 0.3F) turned = true;
                 if ((boolean) packet[2]) assertEquals(1.0F, rotation.getW(), EPSILON, type + " rests turned");
-                if (type != TransitionType.SPIN_IN && scale.getY() > EPSILON) {
+                if (type != TransitionType.SPIN_IN && type != TransitionType.TWIST && type != TransitionType.WHIRL && scale.getY() > EPSILON) {
                     assertTrue(Math.abs(rotation.getW()) > 0.5F, type + " edge-on but visible");
                 }
             }
