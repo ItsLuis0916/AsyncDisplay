@@ -93,8 +93,6 @@ public final class PageBar {
     private static volatile Style style = Style.DEFAULT;
 
     public static final long MIN_FLIP_MILLIS = 100L;
-    private static final float QUARTER = 90.0F;
-    private static final long TICK_MILLIS = 50L;
 
     private PageBar() {
     }
@@ -165,14 +163,6 @@ public final class PageBar {
 
     public static String button(String symbol, String color) {
         return paint(color, escape(symbol));
-    }
-
-    public static float flipSpin(int sign, boolean entering) {
-        return (entering ? sign : -sign) * QUARTER;
-    }
-
-    public static int legTicks(long totalMillis) {
-        return (int) Math.max(1L, Math.round(totalMillis / 2.0D / TICK_MILLIS));
     }
 
     public static int row(List<String> lines) {

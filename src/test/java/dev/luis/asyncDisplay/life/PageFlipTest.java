@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.animation.TransitionType;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.render.Viewer;
 import org.bukkit.Location;
@@ -18,6 +19,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PageFlipTest {
@@ -121,45 +123,87 @@ class PageFlipTest {
 
     private static final String FLIP = "animation:\n  transition: { type: FLIP, duration-millis: 400 }\n";
 
+    private static String transition(String type) {
+        return "animation:\n  transition: { type: " + type + ", duration-millis: 400 }\n";
+    }
+
+    private static List<Overlay> run(Setup setup, long from, long to) {
+        int before = setup.stage().shown.size();
+        for (long now = from; now <= to; now += 50L) setup.tick(now);
+        return new ArrayList<>(setup.stage().shown.subList(before, setup.stage().shown.size()));
+    }
+
     @Test
     void nextButtonFoldsTheOldPageLeftAndBringsTheNewOneFromTheRight() throws Exception {
         Setup setup = setup(FLIP, false);
         setup.click(RIGHT);
-        setup.tick(100L);
-        assertEquals(1, setup.stage().shown.size());
-        Overlay out = setup.stage().shown.get(0);
-        assertEquals(-90.0F, out.spin());
-        assertEquals(4, out.ticks());
-        assertTrue(out.text().get(0).equals("one"));
-
-        setup.tick(150L);
-        assertEquals(1, setup.stage().shown.size());
-
-        setup.tick(350L);
-        Overlay in = setup.stage().shown.get(1);
-        assertEquals(90.0F, in.spin());
-        assertEquals(0, in.ticks());
-        assertEquals("two", in.text().get(0));
-
-        setup.tick(400L);
-        Overlay settle = setup.stage().shown.get(2);
-        assertEquals(0.0F, settle.spin());
-        assertEquals(4, settle.ticks());
+        List<Overlay> shown = run(setup, 50L, 1000L);
+        Overlay out = shown.get(0);
+        assertEquals(TransitionType.FLIP, out.turn().type());
+        assertEquals(RIGHT, out.turn().sign());
+        assertTrue(out.turn().exit());
+        assertEquals("one", out.text().get(0));
+        Overlay swap = shown.stream().filter(overlay -> overlay.turn() != null && !overlay.turn().exit())
+                .findFirst().orElseThrow();
+        assertEquals(0.0F, swap.turn().factor());
+        assertEquals(0, swap.ticks());
+        assertEquals("two", swap.text().get(0));
+        Overlay settle = shown.get(shown.size() - 1);
+        assertNull(settle.turn());
         assertEquals("two", settle.text().get(0));
-        setup.tick(900L);
-        assertEquals(3, setup.stage().shown.size());
+        assertTrue(shown.stream().filter(overlay -> overlay.turn() != null && overlay.turn().exit())
+                .allMatch(overlay -> overlay.text().get(0).equals("one")));
+        assertTrue(run(setup, 1050L, 1500L).isEmpty());
     }
 
     @Test
     void previousButtonTurnsTheOtherWayAndWrapsToTheLastPage() throws Exception {
         Setup setup = setup(FLIP, false);
         setup.click(LEFT);
-        setup.tick(100L);
-        assertEquals(90.0F, setup.stage().shown.get(0).spin());
-        setup.tick(350L);
-        Overlay in = setup.stage().shown.get(1);
-        assertEquals(-90.0F, in.spin());
-        assertEquals("three", in.text().get(0));
+        List<Overlay> shown = run(setup, 50L, 1000L);
+        assertEquals(LEFT, shown.get(0).turn().sign());
+        assertEquals("three", shown.get(shown.size() - 1).text().get(0));
+    }
+
+    @Test
+    void everyFoldTypePlaysPerPlayerAndOtherTypesPlayAsFlip() throws Exception {
+        for (TransitionType type : TransitionType.values()) {
+            if (type == TransitionType.NONE) continue;
+            Setup setup = setup(transition(type.name()), false);
+            setup.click(RIGHT);
+            List<Overlay> shown = run(setup, 50L, 1000L);
+            TransitionType played = type.folds() ? type : TransitionType.FLIP;
+            assertEquals(played, shown.get(0).turn().type(), type.name());
+            assertEquals("two", shown.get(shown.size() - 1).text().get(0), type.name());
+            assertNull(shown.get(shown.size() - 1).turn(), type.name());
+        }
+    }
+
+    @Test
+    void turningBackBeforeTheBoardIsClosedReopensTheSamePageWithoutShowingTheOther() throws Exception {
+        Setup setup = setup(transition("ROLL"), false);
+        setup.click(RIGHT);
+        run(setup, 50L, 100L);
+        setup.click(LEFT);
+        List<Overlay> shown = run(setup, 150L, 1500L);
+        assertTrue(shown.stream().noneMatch(overlay -> overlay.text() != null && overlay.text().get(0).equals("two")));
+        assertNull(shown.get(shown.size() - 1).text());
+        assertNull(shown.get(shown.size() - 1).turn());
+        assertTrue(shown.stream().anyMatch(overlay -> overlay.turn() != null && !overlay.turn().exit()
+                && overlay.text().get(0).equals("one")));
+    }
+
+    @Test
+    void aTurnAskedWhileOpeningPlaysAfterTheFirstOneEnds() throws Exception {
+        Setup setup = setup(transition("ZOOM"), false);
+        setup.click(RIGHT);
+        run(setup, 50L, 350L);
+        setup.click(RIGHT);
+        List<Overlay> shown = run(setup, 400L, 2000L);
+        assertTrue(shown.stream().anyMatch(overlay -> overlay.turn() != null && overlay.turn().exit()
+                && overlay.text().get(0).equals("two")));
+        assertEquals("three", shown.get(shown.size() - 1).text().get(0));
+        assertNull(shown.get(shown.size() - 1).turn());
     }
 
     @Test
@@ -179,7 +223,7 @@ class PageFlipTest {
         setup.click(RIGHT);
         setup.tick(100L);
         assertEquals(1, setup.stage().shown.size());
-        assertEquals(0.0F, setup.stage().shown.get(0).spin());
+        assertNull(setup.stage().shown.get(0).turn());
         assertEquals("two", setup.stage().shown.get(0).text().get(0));
     }
 
@@ -194,7 +238,7 @@ class PageFlipTest {
         setup.click(RIGHT);
         setup.tick(500L);
         Overlay next = setup.stage().shown.get(setup.stage().shown.size() - 1);
-        assertEquals(0.0F, next.spin());
+        assertNull(next.turn());
         assertEquals("two", next.text().get(0));
     }
 }

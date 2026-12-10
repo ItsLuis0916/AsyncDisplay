@@ -212,16 +212,6 @@ class PageBarTest {
     }
 
     @Test
-    void flipTurnsAwayFromTheButtonAndComesInFromTheOtherSide() {
-        assertEquals(-90.0F, PageBar.flipSpin(1, false));
-        assertEquals(90.0F, PageBar.flipSpin(1, true));
-        assertEquals(90.0F, PageBar.flipSpin(-1, false));
-        assertEquals(-90.0F, PageBar.flipSpin(-1, true));
-        assertEquals(4, PageBar.legTicks(400L));
-        assertEquals(1, PageBar.legTicks(20L));
-    }
-
-    @Test
     void legacyLinesBecomeMiniMessageNextToTheBar() throws Exception {
         Pages pages = Pages.read(load("""
                 page-bar: true

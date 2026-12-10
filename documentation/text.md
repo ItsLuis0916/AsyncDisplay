@@ -51,7 +51,7 @@ themselves, or both:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. With `animation.transition.type: FLIP` that player sees the [turn](#page-bar), otherwise no transition |
+| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. With a transition under `animation.transition` that player sees it on their own, see [Page bar](#page-bar) |
 | `page-every-seconds` | `0` | Turns the pages by itself (0 = never). With `page-click: false` all players see the same page and the transition under `animation.transition` plays (FLIP, SLIDE and the others, see [Animations](animations.md#transitions)) |
 | `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
 | `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
@@ -104,10 +104,13 @@ player sees the change. A click anywhere else on the board does nothing; without
 While the player looks at the bar or the buttons the action bar shows `Use the ◀ ▶ arrows to switch pages`. Looking at
 the rows above shows no hint, so the action bar never covers a row of the board.
 
-With `animation.transition.type: FLIP` the turn plays for that player only: the old page turns away from the button
-(▶ folds it to the left, ◀ to the right) and the new page turns in from the other side, in
-`animation.transition.duration-millis`. Other transition types are not played per player. Bedrock players get no turn,
-the page changes at once.
+The transition under `animation.transition` plays for that player only and looks the same as when all players see the
+pages turn (see [Fold transitions](animations.md#fold-transitions)), in `animation.transition.duration-millis` with
+its `easing`. Types with a side follow the button: ▶ moves the old page out to the left and brings the new one in from
+the right, ◀ the other way (`PUSH`, `CUBE`, `SWING`); `FLIP` turns the card away from the button and `ROLL` rolls up
+for ▶ and down for ◀. `transition.direction` does not count here. `SLIDE` and fades play as `FLIP`. A click while a
+page is still turning waits: the board closes, then opens with the page asked last. Bedrock players get no turn, the
+page changes at once.
 
 Symbols, default icon and colours, the default symbol count and the buttons (size, gap to the bar, colours, hover and
 press scale, sounds, reach) are under `life.page-bar` in `config.yml`. Bedrock players see page numbers and `<` `>` in

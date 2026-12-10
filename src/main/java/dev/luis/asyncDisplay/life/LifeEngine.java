@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.life;
 
 import dev.luis.asyncDisplay.animation.AnimationSettings;
+import dev.luis.asyncDisplay.animation.Easing;
 import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.animation.TransitionType;
 import dev.luis.asyncDisplay.hologram.AnimationReader;
@@ -64,10 +65,10 @@ public final class LifeEngine {
         private int boss = -1;
         private long barAt;
         private long bossAt;
-        private int flipFrom;
-        private int flipSign;
-        private int flipStage;
-        private long flipAt;
+        private int turnFrom;
+        private int turnTo = -1;
+        private int turnSign;
+        private long turnAt;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -99,7 +100,10 @@ public final class LifeEngine {
         private String pagesOwner;
         private TextEffect pageEffect;
         private boolean typedPages;
-        private long flipMillis;
+        private long turnMillis;
+        private TransitionType turnType = TransitionType.NONE;
+        private Easing turnEasing = Easing.LINEAR;
+        private double turnDistance;
 
         private Subject(DisplayObject[] sources, List<Reaction> reactions, String[] owners, long now) {
             this.sources = sources;
@@ -113,8 +117,11 @@ public final class LifeEngine {
                 typedPages = pages.moves(pageEffect);
                 ConfigurationSection animation = source.config().getConfigurationSection("animation");
                 AnimationSettings settings = animation == null ? null : AnimationReader.read(pagesOwner, animation);
-                flipMillis = settings != null && settings.isEnabled() && settings.transition() == TransitionType.FLIP
-                        ? Math.max(PageBar.MIN_FLIP_MILLIS, settings.transitionMillis()) : 0L;
+                if (settings == null || !settings.isEnabled() || settings.transition() == TransitionType.NONE) continue;
+                turnMillis = Math.max(PageBar.MIN_FLIP_MILLIS, settings.transitionMillis());
+                turnType = Turn.played(settings.transition());
+                turnEasing = settings.transitionEasing();
+                turnDistance = settings.transitionDistance();
             }
             this.names = new String[sources.length];
             for (int i = 0; i < sources.length; i++) names[i] = sources[i].name();
@@ -683,13 +690,17 @@ public final class LifeEngine {
     }
 
     private void turn(Subject subject, Presence presence, int sign, long now) {
-        int to = sign > 0 ? subject.pages.next(presence.page) : subject.pages.previous(presence.page);
+        go(subject, presence, sign > 0 ? subject.pages.next(presence.page) : subject.pages.previous(presence.page),
+                sign, now);
+    }
+
+    private void go(Subject subject, Presence presence, int to, int sign, long now) {
         if (to == presence.page) return;
-        if (subject.flipMillis > 0L && stage.turns(presence.handle)) {
-            presence.flipFrom = presence.flipSign != 0 && presence.flipStage < 2 ? presence.flipFrom : presence.page;
-            presence.flipSign = sign;
-            presence.flipStage = 0;
-            presence.flipAt = now;
+        if (presence.turnAt == 0L && subject.turnMillis > 0L && stage.turns(presence.handle)) {
+            presence.turnFrom = presence.page;
+            presence.turnTo = -1;
+            presence.turnSign = sign;
+            presence.turnAt = now;
         }
         presence.page = to;
         presence.pageAt = now;
@@ -818,7 +829,7 @@ public final class LifeEngine {
             }
         }
         if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0 && presence.bar < 0
-                && presence.boss < 0 && presence.flipSign == 0
+                && presence.boss < 0 && presence.turnAt == 0L
                 && !(subject.pages != null && subject.pages.barRow() >= 0 && stage.flat(presence.handle))) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
@@ -892,31 +903,30 @@ public final class LifeEngine {
         boolean flat = stage.flat(presence.handle);
         boolean barred = subject.pages != null && subject.pages.barRow() >= 0;
         int ticksOverride = -1;
+        Turn folding = null;
         if (lines == null && subject.pages != null
-                && (presence.page != 0 || subject.typedPages || flat && barred || presence.flipSign != 0)) {
+                && (presence.page != 0 || subject.typedPages || flat && barred || presence.turnAt != 0L)) {
             int shown = presence.page;
-            if (presence.flipSign != 0) {
-                long leg = subject.flipMillis / 2L;
-                long elapsed = now - presence.flipAt;
-                int legTicks = PageBar.legTicks(subject.flipMillis);
-                if (presence.flipStage == 0) {
-                    shown = presence.flipFrom;
-                    turn = PageBar.flipSpin(presence.flipSign, false);
-                    ticksOverride = legTicks;
-                    presence.flipStage = 1;
-                } else if (presence.flipStage == 1 && elapsed < leg) {
-                    shown = presence.flipFrom;
-                    turn = PageBar.flipSpin(presence.flipSign, false);
-                    ticksOverride = legTicks;
-                } else if (presence.flipStage == 1) {
-                    turn = PageBar.flipSpin(presence.flipSign, true);
-                    ticksOverride = 0;
-                    presence.flipStage = 2;
+            if (presence.turnAt != 0L) {
+                PageTurn.Step paging = PageTurn.at(subject.turnType, subject.turnEasing, subject.turnMillis,
+                        now - presence.turnAt);
+                if (paging.swapped() && presence.turnTo < 0) presence.turnTo = presence.page;
+                shown = paging.swapped() ? presence.turnTo : presence.turnFrom;
+                ticksOverride = paging.ticks();
+                if (!paging.done()) {
+                    folding = new Turn(subject.turnType, presence.turnSign, paging.exit(), (float) paging.factor(),
+                            subject.turnDistance);
                 } else {
-                    turn = 0.0F;
-                    ticksOverride = legTicks;
-                    presence.flipSign = 0;
-                    presence.flipStage = 0;
+                    presence.turnAt = 0L;
+                    if (presence.page != shown) {
+                        int target = presence.page;
+                        presence.page = shown;
+                        go(subject, presence, target, presence.turnSign, now);
+                        paging = PageTurn.at(subject.turnType, subject.turnEasing, subject.turnMillis, 0L);
+                        folding = new Turn(subject.turnType, presence.turnSign, paging.exit(), (float) paging.factor(),
+                                subject.turnDistance);
+                        ticksOverride = paging.ticks();
+                    }
                 }
             }
             List<String> page = subject.pages.page(shown, flat);
@@ -928,6 +938,7 @@ public final class LifeEngine {
 
         Overlay old = presence.applied;
         if (old.scale() == scale && old.lift() == lift && old.spin() == turn && old.tilt() == tilt
+                && Objects.equals(old.turn(), folding)
                 && (color == null ? old.glow() == null : color.equals(old.glow()))
                 && (lines == null ? old.text() == null : lines.equals(old.text()))
                 && Objects.equals(owner, presence.owner)) return;
@@ -937,7 +948,7 @@ public final class LifeEngine {
                 && Objects.equals(owner, presence.owner);
         if (moving && still && seen != null && behind(subject, seen, presence)) return;
         int ticks = ticksOverride >= 0 ? ticksOverride : moving ? stepTicks + 1 : settings.transitionTicks();
-        Overlay next = new Overlay(scale, lift, turn, color, lines, ticks, tilt);
+        Overlay next = new Overlay(scale, lift, turn, color, lines, ticks, tilt, folding);
         presence.applied = next;
         presence.owner = owner;
         changes++;
@@ -980,7 +991,7 @@ public final class LifeEngine {
         if (root) {
             return text == overlay.text() ? overlay
                     : new Overlay(overlay.scale(), overlay.lift(), overlay.spin(), overlay.glow(), text, overlay.ticks(),
-                    overlay.tilt());
+                    overlay.tilt(), overlay.turn());
         }
         return text == null ? Overlay.NONE : new Overlay(1.0F, 0.0F, 0.0F, null, text, overlay.ticks());
     }
