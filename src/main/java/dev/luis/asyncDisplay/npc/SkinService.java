@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class SkinService implements AutoCloseable {
@@ -85,6 +86,15 @@ public final class SkinService implements AutoCloseable {
         if (get(source) != null) return true;
         Entry entry = cache.get(source.key());
         return entry != null && entry.loading() ? null : false;
+    }
+
+    public void whenLoaded(SkinSource source, Consumer<Boolean> then) {
+        get(source);
+        if (io.isShutdown()) return;
+        io.execute(() -> {
+            Entry entry = cache.get(source.key());
+            then.accept(entry != null && entry.texture() != null);
+        });
     }
 
     public boolean bareHead(Texture texture) {

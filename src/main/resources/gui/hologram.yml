@@ -962,7 +962,7 @@ screens:
       - "<gray>Skin, name, pose and what it holds"
     fields:
       - { key: skin, type: text, preview: skin, label: "Skin: a player name, viewer (each player sees their own) or none", default: "none" }
-      - { key: entity, type: text, label: "Entity type", default: "minecraft:player", format: name }
+      - { key: entity, type: option, keep: true, label: "Entity type", default: "minecraft:player", options: [ "minecraft:player", "minecraft:villager", "minecraft:wandering_trader", "minecraft:zombie", "minecraft:skeleton", "minecraft:creeper", "minecraft:enderman", "minecraft:witch", "minecraft:iron_golem", "minecraft:snow_golem", "minecraft:blaze", "minecraft:warden", "minecraft:piglin", "minecraft:pillager", "minecraft:wolf", "minecraft:cat", "minecraft:fox", "minecraft:allay", "minecraft:armor_stand" ] }
       - { key: name, type: lines, mini: true, label: "Name above the head", height: 40 }
       - { key: pose, type: option, label: "Pose", default: STANDING, options: [ STANDING, SNEAKING, SLEEPING, SWIMMING, SITTING ] }
     links:
@@ -974,10 +974,10 @@ screens:
     title: "<#00B0FF>{name} <gray>▷ Style"
     scope: own
     state:
-      - "<gray>Glow here is always on, only when looked at: Reactions"
+      - "<gray>This glow is always on. Glow while looked at: Reactions"
     fields:
-      - { key: glow.enabled, type: bool, label: "Glow", default: false }
-      - { key: glow.color, type: option, label: "Glow: colour", default: white, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
+      - { key: glow.enabled, type: bool, label: "Glow all the time", default: false }
+      - { key: glow.color, type: option, keep: true, label: "Colour of this constant glow", default: aqua, options: [ black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white ] }
       - { key: style.scale, type: number, label: "Size (%)", default: 1, range: [ 5, 1000, 5 ], unit: percent }
       - { key: style.view-distance, type: number, label: "Seen from up to", default: 128, range: [ 1, 512, 1 ], unit: blocks }
       - { key: hitbox.width, type: number, label: "Click box: width (0 = fits the NPC)", empty: 0, range: [ 0, 800, 5 ], unit: cm }
