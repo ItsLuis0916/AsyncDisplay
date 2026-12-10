@@ -1,8 +1,10 @@
 package dev.luis.asyncDisplay.life;
 
 import java.util.List;
+import java.util.Objects;
 
-public record Overlay(float scale, float lift, float spin, String glow, List<String> text, int ticks, float tilt) {
+public record Overlay(float scale, float lift, float spin, String glow, List<String> text, int ticks, float tilt,
+                      Turn turn) {
 
     public static final Overlay NONE = new Overlay(1.0F, 0.0F, 0.0F, null, null, 0, 0.0F);
 
@@ -10,12 +12,17 @@ public record Overlay(float scale, float lift, float spin, String glow, List<Str
         this(scale, lift, spin, glow, text, ticks, 0.0F);
     }
 
+    public Overlay(float scale, float lift, float spin, String glow, List<String> text, int ticks, float tilt) {
+        this(scale, lift, spin, glow, text, ticks, tilt, null);
+    }
+
     public boolean moves(Overlay other) {
-        return scale != other.scale || lift != other.lift || spin != other.spin || tilt != other.tilt;
+        return scale != other.scale || lift != other.lift || spin != other.spin || tilt != other.tilt
+                || !Objects.equals(turn, other.turn);
     }
 
     public boolean transforms() {
-        return scale != 1.0F || lift != 0.0F || spin != 0.0F || tilt != 0.0F;
+        return scale != 1.0F || lift != 0.0F || spin != 0.0F || tilt != 0.0F || turn != null;
     }
 
     public boolean plain() {

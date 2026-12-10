@@ -33,7 +33,7 @@ have their own page: [Images and QR codes](images.md).
 | `style.alignment`, `style.line-width`, `style.opacity`, `style.shadow`, `style.see-through` | Text appearance. `alignment` is `CENTER`, `LEFT` or `RIGHT` |
 | `style.shadow-radius`, `style.shadow-strength` | Shadow of item and block displays |
 | `style.double-sided` | `true`: a text hologram with `billboard` `FIXED` or `HORIZONTAL` is also readable from behind. A second display turned by 180 degrees shares every packet (text, placeholders, frames, pages, reactions, moves), clicks from behind hit the same page lines. Text displays are one-sided, so nothing shows through from the front. Bedrock players see one display that turns to them |
-| `pages`, `page-every-seconds`, `page-click` | Pages that turn on click, by themselves or both, see [Pages](text.md#pages) |
+| `pages`, `page-every-seconds`, `page-click`, `page-bar` | Pages that turn on click, by themselves or both, with an optional page bar, see [Pages](text.md#pages) |
 | `animation.*` | Transitions, progress bar, sound and text effects, see [Animations](animations.md) |
 | `animation.lines.per-line` | `true` (default): one display per row. `false`: one display per frame or page, see below |
 | `bedrock.visible`, `bedrock.text` | Hide from Bedrock players, or replacement rows for them, see [Bedrock](bedrock.md) |

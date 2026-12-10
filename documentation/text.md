@@ -51,10 +51,15 @@ themselves, or both:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. No transition |
+| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. With a transition under `animation.transition` that player sees it on their own, see [Page bar](#page-bar) |
 | `page-every-seconds` | `0` | Turns the pages by itself (0 = never). With `page-click: false` all players see the same page and the transition under `animation.transition` plays (FLIP, SLIDE and the others, see [Animations](animations.md#transitions)) |
 | `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
 | `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
+| `icon` (on one page) | `●` | One symbol for this page in the [page bar](#page-bar) |
+| `title` (on one page) | first row without formatting | Name of the page in the hint on the ◀ ▶ buttons |
+| `color` (on one page) | `#FFFFFF` | Hex colour of that symbol while the page shows |
+| `page-bar` | on if a row has `{page-bar}` | `true` adds the bar as the last row of every page with ◀ ▶ buttons next to it, `false` removes it |
+| `page-bar-symbols` | `5` | How many symbols the bar shows (1 to 15) |
 
 After the last page it starts again. `{page}` and `{pages}` show the numbers. A text effect (`animation.text-effect` or
 `<fx:...>` at the start of a row) plays again each time a page shows.
@@ -71,11 +76,95 @@ animation:
     type: FLIP
 ```
 
+### Page bar
+
+`{page-bar}` in a row of a page (or `page-bar: true`, which adds the row at the end) draws one line that shows where
+the player is: `⚡ 🗡 ☠ ❤ ◆` with five symbols (`page-bar-symbols`): two before the current page, the current page
+in the middle in its `color`, two after, the rest gray. The ring wraps around, so page 1 is preceded by the last
+page. With fewer pages than symbols the bar shows the pages that exist, the current one in the middle.
+
+```yaml
+page-bar: true
+pages:
+  - text: [ "<gold>PvP Points", "%asyncleaderboard_pvp_name_1%" ]
+    icon: "⚡"
+    color: "#ff9f1a"
+    title: "PvP Points"
+  - text: [ "<gold>Kills", "%asyncleaderboard_kills_name_1%" ]
+    icon: "🗡"
+    color: "#fc0000"
+```
+
+Half a row below the bar sit two buttons, `◀ | ▶`. They are their own displays, larger than the text, grow with
+`style.scale` and turn with the board. They work like the buttons of a [menu](menus.md): looking at one makes it
+grow and turn yellow with a soft sound, a left or right click (also with an empty hand) presses it in and turns that
+player to the previous or next page. Clicks while a page is still turning are ignored (`cooldown-millis`). Only that
+player sees the change. A click anywhere else on the board does nothing; without a bar `page-click` works as before.
+
+While the player looks at the bar or the buttons the action bar shows `Use the ◀ ▶ arrows to switch pages`. Looking at
+the rows above shows no hint, so the action bar never covers a row of the board.
+
+The transition under `animation.transition` plays for that player only and looks the same as when all players see the
+pages turn (see [Fold transitions](animations.md#fold-transitions)), in `animation.transition.duration-millis` with
+its `easing`. Types with a side follow the button: ▶ moves the old page out to the left and brings the new one in from
+the right, ◀ the other way (`PUSH`, `CUBE`, `SWING`); `FLIP` turns the card away from the button and `ROLL` rolls up
+for ▶ and down for ◀. `transition.direction` does not count here. `SLIDE` and fades play as `FLIP`. A click while a
+page is still turning waits: the board closes, then opens with the page asked last. Bedrock players get no turn, the
+page changes at once.
+
+Symbols, default icon and colours, the default symbol count and the buttons (size, gap to the bar, colours, hover and
+press scale, sounds, reach) are under `life.page-bar` in `config.yml`. Bedrock players see page numbers and `<` `>` in
+the bar instead of the icons and buttons, because most icons are not in the Bedrock font; looking at `<` or `>` and
+clicking turns the page there too, without the animation.
+
+One board can change its buttons with a `page-bar-button` block, in the editor under Look ▷ Pages ▷ Buttons (only
+while the page bar is on). Every key left out takes the value from `config.yml`, and a save rebuilds the buttons at once:
+
+| Key | Editor | Meaning |
+|---|---|---|
+| `size` | Size | Button size against the text |
+| `below` | Space under the bar | Rows between the bar and the buttons |
+| `gap` | Space to the separator | Blocks between each button and the separator |
+| `color`, `hover-color` | Colour, Hover colour | A name or `#RRGGBB`, `default` = from `config.yml` |
+| `hover-scale` | Hover size | Growth while looked at |
+| `separator`, `separator-color` | Separator, Separator colour | Sign between the two buttons |
+| `cooldown-millis` | Wait between clicks | Least time between two clicks of one player |
+
+```yaml
+page-bar-button:
+  size: 2.5
+  hover-color: "#00FF00"
+```
+
+### Unfold when looked at
+
+A `PAGE` [reaction](reactions.md#effects) turns the pages for the player who triggers it, with the transition under
+`animation.transition` (the same as the ◀ ▶ buttons). That makes labels that open while a player looks at them, for
+example above an NPC: page 1 is short, page 2 has the whole text.
+
+```yaml
+page-click: false
+pages:
+  - [ "<#FFDF25><b>Fisher Bob", "<green>free", "<gray>▼ LOOK here ▼" ]
+  - [ "<#FFDF25><b>Fisher Bob", "<white>Sells fresh fish", "<white>and buys your catch", "<gray>Opens at sunrise" ]
+reactions:
+  - { trigger: LOOK, effect: PAGE, value: 2 }
+  - { trigger: LOOK_AWAY, effect: PAGE, value: 1 }
+animation:
+  transition: { type: ROLL, duration-millis: 300 }
+```
+
+Looking away and back quickly does not flicker: a turn that already runs plays to the closed board and then opens the
+page asked last. A text display grows upwards, so a label that follows an NPC (`attach`) unfolds up and never into
+the NPC. With `page-click: false` a click does not turn the page; the label counts as looked at over the height of its
+tallest page. In the editor, **Look ▷ Pages ▷ Unfold when looked at** adds the two reactions, a second page if there is
+none, a `ROLL` transition if the board has none, and turns click turning off; **Turn the page** is in the effect list of the reactions.
+
 Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
 durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.
 
-In the editor, **Look ▷ Pages** on a text hologram has **A click turns the page**, **Turns by itself every** and a link to
-the **Transition**, and lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field and the **Lines** editor. The first **Add** on a
+In the editor, **Look ▷ Pages** on a text hologram has **A click turns the page**, **Page bar**, **Icons in the page bar**,
+**Turns by itself every** and a link to the **Transition**, and lists the pages: **Add**, **Move up**, **Move down** and **Remove** work as on other lists, and every page opens with a lines field, an **Icon in the page bar**, a **Colour** and the **Lines** editor. The first **Add** on a
 hologram that has text keeps that text as page 1 and adds the new page as page 2, so nothing disappears.
 
 ## Conditions

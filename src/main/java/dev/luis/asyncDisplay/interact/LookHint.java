@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.life.Effect;
 import dev.luis.asyncDisplay.life.Reaction;
 import dev.luis.asyncDisplay.life.Sight;
 import dev.luis.asyncDisplay.life.Target;
+import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -47,13 +48,32 @@ public final class LookHint {
     }
 
     public static final String STANDARD_KIND = "standard";
+    public static final String BAR_KIND = "page-bar";
+    public static final String BEDROCK_SUFFIX = "-bedrock";
+    private static final String NEXT_KEY = "look-hint.page-next";
+    private static final String PREVIOUS_KEY = "look-hint.page-previous";
+
+    public static String pageKey(int sign, boolean bedrock) {
+        return (sign > 0 ? NEXT_KEY : PREVIOUS_KEY) + (bedrock ? BEDROCK_SUFFIX : "");
+    }
+
+    public static String page(String template, String color, String icon, String title, int number) {
+        if (template == null) return "";
+        return template.replace("{color}", "<" + color + ">").replace("{icon}", icon == null ? "" : icon)
+                .replace("{title}", title == null ? "" : title).replace("{page}", String.valueOf(number));
+    }
 
     public static String kind(List<DisplayObject> clicked) {
         boolean pages = false;
+        boolean bar = false;
         boolean talks = false;
         for (DisplayObject object : clicked) {
             if (object == null) continue;
-            if (object.yaml().contains("pages:")) pages = true;
+            if (object.yaml().contains("pages:")) {
+                Pages read = Pages.read(object.config());
+                if (read != null && read.click()) pages = true;
+                if (read != null && read.barRow() >= 0) bar = true;
+            }
             for (Map<?, ?> reaction : object.config().getMapList("reactions")) {
                 String trigger = String.valueOf(reaction.get("trigger")).toUpperCase(java.util.Locale.ROOT);
                 if (!trigger.contains("CLICK")) continue;
@@ -64,7 +84,7 @@ public final class LookHint {
                 if (effect.equals("MESSAGE")) talks = true;
             }
         }
-        return talks ? "talk" : pages ? "page" : STANDARD_KIND;
+        return talks ? "talk" : bar ? BAR_KIND : pages ? "page" : STANDARD_KIND;
     }
 
     record Shown(String key, long at) {

@@ -12,6 +12,10 @@ types:
     - menu.show-within
     - menu.reach
     - menu.hover.scale
+    - page-bar-button.size
+    - page-bar-button.gap
+    - page-bar-button.below
+    - page-bar-button.hover-scale
     - position.x
     - position.y
     - position.z
@@ -54,6 +58,8 @@ types:
     - image.width
     - image.height
     - page-every-seconds
+    - page-bar-symbols
+    - page-bar-button.cooldown-millis
     - countdowns.*.every-minutes
     - countdowns.*.end-seconds
     - reactions.*.count
@@ -80,6 +86,7 @@ types:
     - menu.hover.millis
   bool:
     - page-click
+    - page-bar
     - image.dither
     - menu.back.auto
     - reactions.*.cancel-on-end
@@ -127,6 +134,10 @@ types:
     - menu.back.text
     - menu.hover.glow
     - menu.hover.color
+    - page-bar-button.color
+    - page-bar-button.hover-color
+    - page-bar-button.separator
+    - page-bar-button.separator-color
     - menu.sounds.hover
     - menu.sounds.click
     - menu.sounds.page
@@ -202,7 +213,7 @@ options:
   - keys: [reactions.*.trigger]
     values: [LOOK, LOOK_AWAY, NEAR, LEAVE, LEFT_CLICK, RIGHT_CLICK, CLICK, ANY_CLICK, IDLE]
   - keys: [reactions.*.effect]
-    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, ACTIONBAR, BOSSBAR, TITLE, POPUP]
+    values: [POP, GLOW, TEXT, BOB, SPIN, PULSE, SWAY, FLOAT, SHAKE, BOUNCE, EMOTE, ANIMATION, SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, ACTIONBAR, BOSSBAR, TITLE, POPUP, PAGE]
   - keys: [reactions.*.when]
     values: [ALWAYS, ALONE]
   - keys: [collision.mode]

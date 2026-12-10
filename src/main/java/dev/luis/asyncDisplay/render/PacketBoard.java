@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
 import dev.luis.asyncDisplay.animation.Fade;
+import dev.luis.asyncDisplay.animation.Fold;
 import dev.luis.asyncDisplay.animation.SoundSettings;
 import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.sound.SoundCue;
@@ -335,13 +336,38 @@ public final class PacketBoard {
         Base base = bases == null ? null : bases.get(index);
         Vector3f translation = base == null ? display.translation() : base.translation();
         Vector3f scale = base == null ? display.scale() : base.scale();
+        Quaternion4f own = display.leftRotation();
+        if (overlay.turn() != null) {
+            Fold.Pose pose = overlay.turn().pose(translation, scale, height(overlay.text(), scale.getY()),
+                    width(overlay.text(), scale.getX()));
+            translation = pose.translation();
+            scale = pose.scale();
+            if (pose.rotation() != null) own = combine(quaternion(pose.rotation()), own);
+        }
         float[] at = overlay.place(translation.getX(), translation.getY(), translation.getZ(), pivot);
         float[] turn = overlay.rotation();
         float factor = factor(uuid);
         float size = overlay.scale() * factor;
         return display.placedPacket(new Vector3f(at[0] * factor, at[1] * factor, at[2] * factor),
                 new Vector3f(scale.getX() * size, scale.getY() * size, scale.getZ() * size),
-                combine(turn, display.leftRotation()), delay, duration, alpha);
+                combine(turn, own), delay, duration, alpha);
+    }
+
+    private static float[] quaternion(Quaternion4f rotation) {
+        return new float[]{rotation.getX(), rotation.getY(), rotation.getZ(), rotation.getW()};
+    }
+
+    private double height(List<String> text, float scale) {
+        if (text == null || text.isEmpty()) return 0.0D;
+        double line = lineHeight > 0.0D ? lineHeight : DEFAULT_LINE;
+        return visualRows(String.join("\n", text)) * line * scale;
+    }
+
+    private double width(List<String> text, float scale) {
+        if (text == null) return 0.0D;
+        double widest = 0.0D;
+        for (String line : text) widest = Math.max(widest, textWidth(line));
+        return widest * scale;
     }
 
     static Quaternion4f combine(float[] turn, Quaternion4f own) {

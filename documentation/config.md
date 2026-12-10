@@ -198,6 +198,16 @@ Reactions. See [Reactions](reactions.md).
 | `click.client-reach` | `6.0` | Client interaction range while looking at a clickable object (0 = off) |
 | `click.client-reach-cone` | `30` | Degrees around the look within which a clickable object in click reach already lifts the range, so a click right after turning to it counts (0 = only the exact look) |
 | `click.entity-guard-slack` | `0.0` | Extra blocks allowed before real entity interactions are cancelled |
+| `page-bar.symbols`, `icon`, `color`, `idle-color` | `5`, `●`, `#FFFFFF`, `#808080` | Symbols of the [page bar](text.md#page-bar) |
+| `page-bar.previous`, `next`, `bedrock.previous`, `bedrock.next` | `◀`, `▶`, `<`, `>` | Button symbols, on Bedrock inside the bar |
+| `page-bar.button.size`, `gap`, `below` | `2.0`, `0.25`, `0.5` | Button size against the text, space between each button and the separator in blocks, and rows of space under the bar (all times `style.scale`) |
+| `page-bar.button.color`, `hover-color` | `#C8C8C8`, `#FFF874` | Button colour, and while looked at |
+| `page-bar.button.separator`, `separator-color` | `\|`, `#555555` | Sign between the two buttons |
+| `page-bar.button.hover-scale`, `hover-millis` | `1.15`, `120` | Growth while looked at, like `menus.hover` |
+| `page-bar.button.press-scale`, `press-millis`, `cooldown-millis` | `0.8`, `100`, `900` | Press-in on click and least time between two clicks (keep it above the transition) |
+| `page-bar.button.hit-padding`, `reach` | `1.4`, `8.0` | Hit area around a button and how far it can be clicked |
+| `page-bar.button.sounds.hover`, `sounds.click` | note block, button click | Sounds, `none` turns one off |
+| per board | - | One board can override `size`, `gap`, `below`, `color`, `hover-color`, `hover-scale`, `separator`, `separator-color` and `cooldown-millis` in its own `page-bar-button` block ([text](text.md#page-bar)) |
 | `glow-text.background-alpha` | `48` | Background alpha of glowing text (0 to 255) |
 | `glow-text.tint-text` | `false` | Tint the text itself when glowing |
 | `look.range` | `4.5` | `LOOK` range around the object's box |

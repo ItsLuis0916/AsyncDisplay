@@ -1,6 +1,5 @@
 package dev.luis.asyncDisplay;
 
-import dev.luis.asyncDisplay.animation.SlidePreset;
 import dev.luis.asyncDisplay.dialog.Labels;
 import dev.luis.asyncDisplay.dialog.ObjectList;
 import dev.luis.asyncDisplay.dialog.StateLine;
@@ -161,10 +160,6 @@ class MenuTest {
                 List<String> values = new ArrayList<>();
                 if (field.get("options") instanceof List<?> options) {
                     options.forEach(option -> values.add(String.valueOf(option)));
-                }
-                if ("preset".equals(field.get("type"))) {
-                    values.add("-");
-                    for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
                 }
                 String key = String.valueOf(field.get("key"));
                 for (String value : values) {

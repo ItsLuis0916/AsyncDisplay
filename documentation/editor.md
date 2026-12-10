@@ -77,6 +77,12 @@ plays the typed sound. Everything that happens on look, near or click is on **Re
 (see [Reactions](reactions.md#in-the-editor)). The **Style** page of an item or block hides the fields that
 only change text (alignment, wrapping, text opacity and shadow, background).
 
+**Look ▷ Pages ▷ Transition** has four fields: **Type** (a list of the fold transitions, each with one sentence what it
+does, and *None*), **Duration**, **Direction** and **Sound**; **More** holds the **Speed curve**. Direction shows only
+for types that have one (Roll: up or down, Cube, Swing, Push, Spin in: left or right) and only on boards whose pages turn
+for all players; where each player turns their own page the line *Direction follows the button* stands there instead.
+Slide and the fade settings are no longer offered; files that use them keep working and keep their values.
+
 A hologram can change what it shows: the **Look** page of a text, item, block or image has a **Shows: ...** button. It opens a
 list with **Text**, **Item**, **Block** and **Image** under each other; one click switches and opens the new Look page.
 The fields of the old kind stay saved (switch back and your text is still there), fields the new kind lacks get the

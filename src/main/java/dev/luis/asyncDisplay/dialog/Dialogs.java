@@ -12,7 +12,7 @@ import dev.luis.asyncDisplay.store.Versions;
 import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.Pages;
-import dev.luis.asyncDisplay.animation.SlidePreset;
+import dev.luis.asyncDisplay.animation.TransitionType;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.image.ImageSpec;
@@ -124,7 +124,6 @@ public final class Dialogs implements Listener {
         int apply(List<String> lines, int selected);
     }
 
-    private static final String KEEP = "-";
     private static final String NPC = "NPC";
     private static final String MENU = "MENU";
     private static final String MENU_PAGES = "menu.pages";
@@ -866,6 +865,7 @@ public final class Dialogs implements Listener {
         for (Map<?, ?> spec : form.getMapList("fields")) {
             if (!FieldFilter.fits(spec, trigger, effect, target, kind, clickAction)) continue;
             if (!FieldFilter.shows(spec, kind(object).toUpperCase(Locale.ROOT))) continue;
+            if (!turnFits(spec, config, page)) continue;
             if (spec.containsKey("emotes") && emotes(object).isEmpty()) continue;
             int before = fields.size();
             input(object, config, page, standard(spec, trigger), "f" + fields.size(), fields, inputs, draft);
@@ -1269,7 +1269,32 @@ public final class Dialogs implements Listener {
         return lines;
     }
 
+    static boolean turnFits(Map<?, ?> spec, YamlConfiguration config, Page page) {
+        if (spec.get("transitions") instanceof List<?> types) {
+            Object raw = YamlPaths.get(config, YamlPaths.join(page.path(), "transition.type"));
+            String type = TransitionType.parse(raw == null ? null : String.valueOf(raw), TransitionType.NONE).name();
+            if (types.stream().noneMatch(entry -> String.valueOf(entry).equals(type))) return false;
+        }
+        return !(spec.get("personal") instanceof Boolean wanted) || wanted == personal(config);
+    }
+
+    static boolean personal(YamlConfiguration config) {
+        Pages pages = Pages.read(config);
+        return pages != null && (pages.click() || Unfold.turns(config));
+    }
+
+    private static boolean bar(YamlConfiguration config) {
+        Pages pages = Pages.read(config);
+        return pages != null && pages.barRow() >= 0;
+    }
+
     private Map<?, ?> standard(Map<?, ?> spec, String trigger) {
+        if (spec.get("standard-from") instanceof String from && plugin.getConfig().get(from) instanceof Number value) {
+            Map<Object, Object> filled = new LinkedHashMap<>(spec);
+            filled.put("default", value);
+            filled.put("empty", value);
+            return filled;
+        }
         if (!(spec.get("label") instanceof String label) || !label.contains("{standard}")) return spec;
         LifeSettings life = LifeSettings.read(plugin.getConfig());
         double range = switch (trigger) {
@@ -1356,6 +1381,9 @@ public final class Dialogs implements Listener {
             }, (key, value) -> labels().state(key, value, mainWorld(), length))));
         }
 
+        for (Map<?, ?> note : form.getMapList("notes")) {
+            if (turnFits(note, config, page)) lines.add(TextFormat.parse(String.valueOf(note.get("text"))));
+        }
         lines.addAll(scopeLines(object, page, form));
 
         ItemStack shown = preview(object);
@@ -1441,7 +1469,7 @@ public final class Dialogs implements Listener {
                 && !(spec.get("range") instanceof List<?>);
         int before = fields.size();
         input(object, config, page, spec, id, fields, inputs, type, path,
-                drafted ? draft.get(path) : type.equals("preset") ? KEEP : YamlPaths.get(config, path));
+                drafted ? draft.get(path) : YamlPaths.get(config, path));
         if (drafted && fields.size() > before) {
             Field field = fields.get(before);
             fields.set(before, new Field(field.id(), field.path(), field.base(), field.type(), DRAFT));
@@ -1470,7 +1498,7 @@ public final class Dialogs implements Listener {
             }
             case "color" -> color(id, path, page.path(), label, stringify(current), fields, inputs,
                     spec.get("presets") instanceof String set ? "-" + set : "");
-            case "option", "preset" -> {
+            case "option" -> {
                 List<String> values = new ArrayList<>();
                 boolean emoting = spec.containsKey("emotes");
                 boolean clips = spec.containsKey("clips");
@@ -1500,11 +1528,11 @@ public final class Dialogs implements Listener {
                     String picked = current == null ? "" : option(current);
                     if (!picked.isEmpty() && !values.contains(picked)) values.add(picked);
                     if (values.isEmpty()) values.add(picked);
-                } else if (type.equals("preset")) {
-                    values.add(KEEP);
-                    for (SlidePreset preset : SlidePreset.values()) values.add(preset.name());
                 } else if (spec.get("options") instanceof List<?> list) {
                     for (Object option : list) values.add(option(option));
+                    String kept = current == null ? "" : option(current);
+                    if (Boolean.TRUE.equals(spec.get("keep")) && !kept.isEmpty()
+                            && values.stream().noneMatch(kept::equalsIgnoreCase)) values.add(kept);
                 }
                 String selected = values.get(0);
                 boolean matched = false;
@@ -1522,8 +1550,9 @@ public final class Dialogs implements Listener {
                     if (emoting && emote != null && emote.rigOnly() && !rigged) {
                         name = Messages.fill(messages.get().raw("dialog.rig-only-choice"), "emote", name);
                     }
-                    entries.add(SingleOptionDialogInput.OptionEntry.create(value, Component.text(name),
-                            value.equals(selected)));
+                    Component shown = spec.get("labels") instanceof Map<?, ?> own && own.get(value) != null
+                            ? TextFormat.parse(String.valueOf(own.get(value))) : Component.text(name);
+                    entries.add(SingleOptionDialogInput.OptionEntry.create(value, shown, value.equals(selected)));
                 }
                 inputs.add(DialogInput.singleOption(id, label, entries).width(width).build());
                 Object initial = !emoting || matched ? selected : current;
@@ -1653,6 +1682,7 @@ public final class Dialogs implements Listener {
             if (link.get("when") instanceof List<?> when && !when.contains(content)) continue;
             if (following && Boolean.TRUE.equals(link.get("free"))) continue;
             if (!following && Boolean.TRUE.equals(link.get("attached"))) continue;
+            if (Boolean.TRUE.equals(link.get("bar")) && !bar(config)) continue;
             if (leader != null && REACTIONS_FORM.equals(link.get("form")) && config.getMapList(Reaction.KEY).isEmpty()) {
                 buttons.add(partnerButton(player, page, fields, leader, REACTIONS_FORM));
                 continue;
@@ -1843,6 +1873,9 @@ public final class Dialogs implements Listener {
                     Page.push(page, Page.of(name, Page.VERSIONS))));
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
+            case "unfold" -> save(player, page, label, tooltip, fields, saved -> change(player, page,
+                    config -> Unfold.apply(config, forms.get().yaml().getConfigurationSection("screens." + page.form()
+                            + ".unfold")), (result, status) -> show(player, page, status)));
             case "insertcountdown" -> save(player, page, label, tooltip, fields, saved -> render(player,
                     Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), forms.get().yaml()
                             .getString("screens." + page.form() + ".countdown-key", "text")), false, 0, null))));
@@ -2814,15 +2847,6 @@ public final class Dialogs implements Listener {
         String value = raw.replace("\r", "");
 
         return switch (field.type()) {
-            case "preset" -> {
-                SlidePreset preset = SlidePreset.parse(value, null);
-                yield preset == null ? null : config -> {
-                    YamlPaths.set(config, YamlPaths.join(field.base(), "transition.type"), "SLIDE");
-                    YamlPaths.set(config, YamlPaths.join(field.base(), "transition.direction"), preset.exit().name());
-                    YamlPaths.set(config, YamlPaths.join(field.base(), "transition.enter-direction"),
-                            preset.enter().name());
-                };
-            }
             case "number", "int" -> {
                 if (value.isBlank()) yield config -> YamlPaths.set(config, field.path(), null);
                 Double number = number(value);

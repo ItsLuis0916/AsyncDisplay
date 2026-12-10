@@ -255,6 +255,34 @@ life:
       id-prefix: popup_
       background: textures/gui/advancements/backgrounds/stone.png
       remove-ticks: 40
+  page-bar:
+    symbols: 5
+    previous: "◀"
+    next: "▶"
+    icon: "●"
+    color: "#FFFFFF"
+    idle-color: "#808080"
+    button:
+      size: 2.0
+      gap: 0.25
+      below: 0.5
+      color: "#C8C8C8"
+      hover-color: "#FFF874"
+      separator: "|"
+      separator-color: "#555555"
+      hover-scale: 1.15
+      hover-millis: 120
+      press-scale: 0.8
+      press-millis: 100
+      cooldown-millis: 900
+      hit-padding: 1.4
+      reach: 8.0
+      sounds:
+        hover: "minecraft:block.note_block.hat 0.3 1.8"
+        click: "minecraft:ui.button.click 0.4 1.0"
+    bedrock:
+      previous: "<"
+      next: ">"
   click:
     range: 12.0
     client-reach: 6.0
