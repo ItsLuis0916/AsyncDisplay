@@ -1280,7 +1280,7 @@ public final class Dialogs implements Listener {
 
     static boolean personal(YamlConfiguration config) {
         Pages pages = Pages.read(config);
-        return pages != null && pages.click();
+        return pages != null && (pages.click() || Unfold.turns(config));
     }
 
     private static boolean bar(YamlConfiguration config) {
@@ -1873,6 +1873,9 @@ public final class Dialogs implements Listener {
                     Page.push(page, Page.of(name, Page.VERSIONS))));
             case "copystyle" -> button(player, label, tooltip, view -> render(player,
                     Page.push(page, Page.of(name, Page.COPY))));
+            case "unfold" -> save(player, page, label, tooltip, fields, saved -> change(player, page,
+                    config -> Unfold.apply(config, forms.get().yaml().getConfigurationSection("screens." + page.form()
+                            + ".unfold")), (result, status) -> show(player, page, status)));
             case "insertcountdown" -> save(player, page, label, tooltip, fields, saved -> render(player,
                     Page.push(page, new Page(name, Page.COUNTDOWN, YamlPaths.join(page.path(), forms.get().yaml()
                             .getString("screens." + page.form() + ".countdown-key", "text")), false, 0, null))));

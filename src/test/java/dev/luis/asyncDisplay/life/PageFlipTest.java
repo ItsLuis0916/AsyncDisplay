@@ -28,6 +28,7 @@ class PageFlipTest {
     private static final LifeSettings SETTINGS = LifeSettings.read(new YamlConfiguration());
     private static final int RIGHT = 1;
     private static final int LEFT = -1;
+    private static final String NPC = "npc";
 
     private static <T> T fake(Class<T> type, Map<String, Object> answers) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) ->
@@ -40,7 +41,6 @@ class PageFlipTest {
 
     private static final class Recorder implements Stage {
         private final Map<String, Target> targets = new HashMap<>();
-        private final Object handle = new Object();
         private final List<Overlay> shown = new ArrayList<>();
         private final boolean flat;
 
@@ -55,12 +55,12 @@ class PageFlipTest {
 
         @Override
         public Object handle(String name, UUID viewer) {
-            return handle;
+            return name;
         }
 
         @Override
         public boolean turns(Object handle) {
-            return !flat;
+            return !flat && !NPC.equals(handle);
         }
 
         @Override
@@ -119,6 +119,95 @@ class PageFlipTest {
         Setup setup = new Setup(engine, stage, List.of(object), online, uuid);
         setup.tick(0L);
         return setup;
+    }
+
+    private static Setup label(String transition) throws Exception {
+        return label(transition, false);
+    }
+
+    private static Setup label(String transition, boolean attached) throws Exception {
+        World world = fake(World.class, Map.of());
+        Recorder stage = new Recorder(false);
+        stage.targets.put("board", new Target(world, BOX, 48.0F));
+        stage.targets.put(NPC, new Target(world, BOX, 48.0F));
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        DisplayObject object = DisplayObject.parse("board", """
+                type: HOLOGRAM
+                position: {world: w, x: 0, y: 0, z: 5}
+                page-click: false
+                pages:
+                  - [ "Bob", "LOOK here" ]
+                  - [ "Bob", "sells", "fish" ]
+                reactions:
+                  - { trigger: LOOK, effect: PAGE, value: 2 }
+                  - { trigger: LOOK_AWAY, effect: PAGE, value: 1 }
+                """ + (attached ? "attach: { to: npc }\n" : "") + transition(transition));
+        DisplayObject npc = DisplayObject.parse(NPC, """
+                type: NPC
+                entity: minecraft:player
+                position: {world: w, x: 0, y: 0, z: 5}
+                """);
+        UUID uuid = UUID.randomUUID();
+        Map<UUID, Viewer> online = new HashMap<>();
+        Player player = fake(Player.class, Map.of("getUniqueId", uuid));
+        online.put(uuid, new Viewer(player, new Location(world, 0.0D, 1.0D, 1.0D, 180.0F, 0.0F), false));
+        Setup setup = new Setup(engine, stage, attached ? List.of(npc, object) : List.of(object), online, uuid);
+        setup.tick(0L);
+        return setup;
+    }
+
+    @Test
+    void aLabelOnAnNpcUnfoldsWithItsTransition() throws Exception {
+        Setup setup = label("ZOOM", true);
+        look(setup, true);
+        List<Overlay> open = run(setup, 50L, 2000L);
+        assertTrue(open.stream().anyMatch(overlay -> overlay.turn() != null && overlay.turn().exit()), open.toString());
+        assertEquals("fish", open.get(open.size() - 1).text().get(2));
+    }
+
+    private static void look(Setup setup, boolean at) {
+        Player player = setup.online().get(setup.player()).player();
+        World world = setup.online().get(setup.player()).eye().getWorld();
+        setup.online().put(setup.player(), new Viewer(player,
+                new Location(world, 0.0D, 1.0D, 1.0D, at ? 0.0F : 180.0F, 0.0F), false));
+    }
+
+    @Test
+    void lookingAtALabelUnfoldsItForThatPlayerAndLookingAwayFoldsItBack() throws Exception {
+        Setup setup = label("ROLL");
+        assertTrue(run(setup, 50L, 500L).isEmpty());
+        look(setup, true);
+        List<Overlay> open = run(setup, 550L, 2000L);
+        assertEquals(TransitionType.ROLL, open.get(0).turn().type());
+        assertEquals(RIGHT, open.get(0).turn().sign());
+        assertEquals("fish", open.get(open.size() - 1).text().get(2));
+        assertNull(open.get(open.size() - 1).turn());
+        assertFalse(setup.engine().clicks("board"));
+        look(setup, false);
+        List<Overlay> closed = run(setup, 2050L, 3500L);
+        assertEquals(LEFT, closed.get(0).turn().sign());
+        assertNull(closed.get(closed.size() - 1).text());
+    }
+
+    @Test
+    void lookingAwayAndBackQuicklyNeverFlickers() throws Exception {
+        Setup setup = label("FLIP");
+        for (long now = 50L; now <= 1500L; now += 50L) {
+            look(setup, now / 100L % 2L == 0L);
+            setup.tick(now);
+        }
+        List<Overlay> rest = run(setup, 1550L, 4000L);
+        Overlay last = rest.isEmpty() ? setup.stage().shown.get(setup.stage().shown.size() - 1) : rest.get(rest.size() - 1);
+        assertNull(last.turn());
+        long swaps = 0;
+        String shown = null;
+        for (Overlay overlay : setup.stage().shown) {
+            String now = overlay.text() == null ? "Bob1" : overlay.text().size() == 2 ? "Bob1" : "Bob2";
+            if (shown != null && !now.equals(shown)) swaps++;
+            shown = now;
+        }
+        assertTrue(swaps <= 8, String.valueOf(swaps));
     }
 
     private static final String FLIP = "animation:\n  transition: { type: FLIP, duration-millis: 400 }\n";

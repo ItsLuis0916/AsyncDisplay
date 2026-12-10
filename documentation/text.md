@@ -136,6 +136,30 @@ page-bar-button:
   hover-color: "#00FF00"
 ```
 
+### Unfold when looked at
+
+A `PAGE` [reaction](reactions.md#effects) turns the pages for the player who triggers it, with the transition under
+`animation.transition` (the same as the ◀ ▶ buttons). That makes labels that open while a player looks at them, for
+example above an NPC: page 1 is short, page 2 has the whole text.
+
+```yaml
+page-click: false
+pages:
+  - [ "<#FFDF25><b>Fisher Bob", "<green>free", "<gray>▼ LOOK here ▼" ]
+  - [ "<#FFDF25><b>Fisher Bob", "<white>Sells fresh fish", "<white>and buys your catch", "<gray>Opens at sunrise" ]
+reactions:
+  - { trigger: LOOK, effect: PAGE, value: 2 }
+  - { trigger: LOOK_AWAY, effect: PAGE, value: 1 }
+animation:
+  transition: { type: ROLL, duration-millis: 300 }
+```
+
+Looking away and back quickly does not flicker: a turn that already runs plays to the closed board and then opens the
+page asked last. A text display grows upwards, so a label that follows an NPC (`attach`) unfolds up and never into
+the NPC. With `page-click: false` a click does not turn the page; the label counts as looked at over the height of its
+tallest page. In the editor, **Look ▷ Pages ▷ Unfold when looked at** adds the two reactions, a second page if there is
+none, a `ROLL` transition if the board has none, and turns click turning off; **Turn the page** is in the effect list of the reactions.
+
 Older objects with `animation.frames` are turned into `pages` with `page-click: false` once when they load, with the same
 durations, click commands and transition; the old file is kept in `backups/migrate-<time>/`.
 

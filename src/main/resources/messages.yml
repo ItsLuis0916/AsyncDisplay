@@ -775,6 +775,7 @@ dialog:
       title: "Title + subtitle"
       bossbar: "Bossbar"
       popup: "Popup top right"
+      page: "Turn the page"
     when:
       always: "Always"
       alone: "When alone"
@@ -811,6 +812,7 @@ dialog:
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
     insertcountdown: "Countdowns"
+    unfold: "Unfold when looked at"
     newcountdown: "New countdown"
     copyplaceholder: "Copy placeholder"
     hinttext: "Change the text"

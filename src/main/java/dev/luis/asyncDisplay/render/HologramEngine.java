@@ -119,6 +119,7 @@ public final class HologramEngine implements Stage {
         private Target target;
         private double lift;
         private Pages pages;
+        private List<String> texts = List.of();
         private volatile String key;
     }
 
@@ -1055,7 +1056,7 @@ public final class HologramEngine implements Stage {
             double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
             Stream<String> texts = spec.framed()
                     ? spec.animation().frames().stream().map(frame -> TextEffect.bodies(frame.lines()))
-                    : Stream.of(String.join("\n", spec.text()));
+                    : entry.texts.stream();
             int limit = style.lineWidth();
             int widest = 0;
             int rows = 0;
@@ -1117,6 +1118,7 @@ public final class HologramEngine implements Stage {
         entry.spec = spec;
         Pages pages = spec.content() == HologramSpec.Content.TEXT ? Pages.read(object.config()) : null;
         entry.pages = pages != null && pages.barRow() >= 0 ? pages : null;
+        entry.texts = texts(spec, pages);
         if (entry.pages == null) buttons.remove(name);
         entry.attach = attach;
         entry.java.pausable(spec.animated());
@@ -1152,6 +1154,13 @@ public final class HologramEngine implements Stage {
             entry.java.refreshRows();
         }
         return entry;
+    }
+
+    static List<String> texts(HologramSpec spec, Pages pages) {
+        if (pages == null) return List.of(String.join("\n", spec.text()));
+        List<String> texts = new ArrayList<>(pages.size());
+        for (int i = 0; i < pages.size(); i++) texts.add(String.join("\n", pages.page(i)));
+        return List.copyOf(texts);
     }
 
     private void touch(Live entry, String name) {

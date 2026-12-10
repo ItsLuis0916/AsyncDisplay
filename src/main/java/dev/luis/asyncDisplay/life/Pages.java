@@ -8,6 +8,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class Pages {
@@ -21,6 +22,9 @@ public final class Pages {
     private static final String COUNT = "{pages}";
     private static final long MILLIS = 1000L;
     private static final String TEXT = "text";
+    private static final String NEXT = "next";
+    private static final String PREVIOUS = "previous";
+    private static final String FIRST = "first";
 
     private final List<List<String>> pages;
     private final List<List<String>> bedrockPages;
@@ -167,6 +171,37 @@ public final class Pages {
 
     public int previous(int index) {
         return Math.floorMod(index - 1, pages.size());
+    }
+
+    public static int target(String value, int current, int size) {
+        if (size <= 0) return -1;
+        String wanted = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        switch (wanted) {
+            case "", NEXT -> {
+                return Math.floorMod(current + 1, size);
+            }
+            case PREVIOUS -> {
+                return Math.floorMod(current - 1, size);
+            }
+            case FIRST -> {
+                return 0;
+            }
+            default -> {
+                try {
+                    int page = (int) Double.parseDouble(wanted);
+                    return page >= 1 && page <= size ? page - 1 : -1;
+                } catch (NumberFormatException exception) {
+                    return -1;
+                }
+            }
+        }
+    }
+
+    public static int side(String value, int current, int target) {
+        String wanted = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        if (wanted.isEmpty() || wanted.equals(NEXT)) return 1;
+        if (wanted.equals(PREVIOUS)) return -1;
+        return target >= current ? 1 : -1;
     }
 
     public int barRow() {

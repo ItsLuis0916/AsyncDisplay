@@ -17,6 +17,7 @@ symbols:
     TITLE: "<sprite:items:item/book>"
     BOSSBAR: "<sprite:items:item/dragon_breath>"
     POPUP: "<sprite:items:item/firework_rocket>"
+    PAGE: "<sprite:items:item/creeper_banner_pattern>"
     COMMAND: "<sprite:items:item/command_block_minecart>"
     CONSOLE: "<sprite:items:item/comparator>"
     SERVER: "<sprite:items:item/ender_pearl>"
@@ -132,6 +133,7 @@ symbols:
     removepoint: "<sprite:items:item/shears>"
     clearpoints: "<sprite:items:item/water_bucket>"
     insertcountdown: "<sprite:items:item/clock_16>"
+    unfold: "<sprite:items:item/piglin_banner_pattern>"
     shows: "<sprite:items:item/repeater>"
     sounds: "<sprite:items:item/music_disc_11>"
     removecountdown: "<sprite:items:item/clock_08>"
@@ -562,6 +564,9 @@ tooltips:
     insertcountdown:
       - "<gray>The countdowns of this object"
       - "<gray>Add a new one or change one"
+    unfold:
+      - "<gray>Page 2 opens while a player looks here, page 1 comes back when they look away"
+      - "<gray>Only for that player. Adds page 2 if there is none, turns off click turning and rolls it open"
     clearpoints:
       - "<gray>Removes the whole walk path"
       - "<white>Waypoints: <#00B0FF>{waypoints}"
@@ -824,9 +829,10 @@ reaction-page:
     click: { label: "On click", triggers: [ CLICK, LEFT_CLICK, RIGHT_CLICK ], add: CLICK }
     always: { label: "Always", triggers: [ IDLE ], add: IDLE }
   add-intro: "<gray>Pick what happens. You set the details next"
-  effects: [ GLOW, POP, PULSE, TEXT, BOB, SPIN, SWAY, FLOAT, SHAKE, BOUNCE, SOUND, PARTICLE, MESSAGE, ACTIONBAR, TITLE, BOSSBAR, POPUP, COMMAND, CONSOLE, SERVER, TELEPORT, GIVE, DIALOG, ANIMATION ]
+  effects: [ GLOW, POP, PULSE, TEXT, BOB, SPIN, SWAY, FLOAT, SHAKE, BOUNCE, SOUND, PARTICLE, MESSAGE, ACTIONBAR, TITLE, BOSSBAR, POPUP, PAGE, COMMAND, CONSOLE, SERVER, TELEPORT, GIVE, DIALOG, ANIMATION ]
   only:
     ANIMATION: [ MODEL ]
+    PAGE: [ HOLOGRAM ]
   names:
     GLOW: "Glow {color}"
     POP: "Pop {scale}"
@@ -854,6 +860,7 @@ reaction-page:
     TITLE: "Title: {value}"
     BOSSBAR: "Bossbar: {value}"
     POPUP: "Popup: {value}"
+    PAGE: "Turn the page: {value}"
   prefixes:
     LOOK_AWAY: "Looks away: "
     LEFT_CLICK: "Left click: "
@@ -1257,6 +1264,13 @@ screens:
     links:
       - { label: "Transition", form: transition, path: animation }
       - { label: "Buttons", form: pagebutton, bar: true }
+    actions: [ unfold ]
+    unfold:
+      page: [ "<white>More about it", "<gray>Shows while you look here" ]
+      transition: { type: ROLL, duration-millis: 400 }
+      reactions:
+        - { trigger: LOOK, effect: PAGE, value: 2 }
+        - { trigger: LOOK_AWAY, effect: PAGE, value: 1 }
     list:
       path: pages
       seed: text
@@ -1460,6 +1474,7 @@ screens:
       - { key: value, type: text, label: "Bar text at the top", effects: [ BOSSBAR ] }
       - { key: color, type: option, label: "Bar colour", default: white, options: [ white, pink, blue, red, green, yellow, purple ], effects: [ BOSSBAR ] }
       - { key: value, type: text, label: "Popup text, top right", effects: [ POPUP ] }
+      - { key: value, type: text, label: "Page: next, previous, first or a number", default: next, effects: [ PAGE ] }
       - { key: text, type: lines, mini: true, label: "New text while it plays, one line per row", height: 80, effects: [ TEXT ] }
       - { key: color, type: color, presets: glow, label: "Glow colour", default: aqua, effects: [ GLOW ] }
     links:

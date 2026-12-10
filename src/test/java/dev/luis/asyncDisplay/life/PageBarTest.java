@@ -225,4 +225,19 @@ class PageBarTest {
         assertTrue(title.toLowerCase().contains("#fc0000"), title);
         assertFalse(pages.page(0).get(1).contains("&"));
     }
+
+    @Test
+    void pageEffectValuesPickThePageAndTheSide() {
+        assertEquals(1, Pages.target("next", 0, 3));
+        assertEquals(0, Pages.target("", 2, 3));
+        assertEquals(2, Pages.target("previous", 0, 3));
+        assertEquals(0, Pages.target("FIRST", 2, 3));
+        assertEquals(1, Pages.target("2", 0, 3));
+        assertEquals(-1, Pages.target("4", 0, 3));
+        assertEquals(-1, Pages.target("soon", 0, 3));
+        assertEquals(1, Pages.side("2", 0, 1));
+        assertEquals(-1, Pages.side("1", 1, 0));
+        assertEquals(-1, Pages.side("previous", 0, 2));
+        assertEquals(1, Pages.side("next", 2, 0));
+    }
 }

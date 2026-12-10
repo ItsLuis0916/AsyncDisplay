@@ -138,4 +138,13 @@ class TurnTest {
         assertEquals(2, eased.ticks());
         assertTrue(eased.factor() > 0.0D && eased.factor() < 1.0D);
     }
+
+    @Test
+    void aLabelOnAnNpcTurnsWhileTheNpcStaysStill() {
+        Turn turn = new Turn(TransitionType.ROLL, 1, true, 0.5F, 0.6D);
+        Overlay full = new Overlay(1.0F, 0.0F, 0.0F, null, java.util.List.of("a"), 2, 0.0F, turn);
+        assertEquals(turn, LifeEngine.part(full, false, true).turn());
+        assertEquals(null, LifeEngine.part(full, true, false).turn());
+        assertEquals(turn, LifeEngine.part(full, true, true).turn());
+    }
 }
