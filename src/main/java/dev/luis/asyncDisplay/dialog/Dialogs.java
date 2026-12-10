@@ -1530,9 +1530,9 @@ public final class Dialogs implements Listener {
                     if (values.isEmpty()) values.add(picked);
                 } else if (spec.get("options") instanceof List<?> list) {
                     for (Object option : list) values.add(option(option));
-                    String kept = current == null ? "" : option(current);
-                    if (Boolean.TRUE.equals(spec.get("keep")) && !kept.isEmpty()
-                            && values.stream().noneMatch(kept::equalsIgnoreCase)) values.add(kept);
+                    if (Boolean.TRUE.equals(spec.get("keep")) && current != null) {
+                        values = Labels.kept(values, option(current));
+                    }
                 }
                 String selected = values.get(0);
                 boolean matched = false;
@@ -2536,18 +2536,33 @@ public final class Dialogs implements Listener {
             } else if (source.type() == SkinSource.Type.NONE) {
                 status = messages.get().text("dialog.skin.none");
             } else {
-                Boolean found = skins.get().state(source);
-                if (found == null) {
-                    status = messages.get().text("dialog.skin.loading", "skin", StateLine.escape(typed));
-                } else if (!found) {
-                    status = messages.get().text("dialog.skin.missing", "skin", StateLine.escape(typed));
-                } else {
-                    skinHeads.put(player.getUniqueId(), head(skins.get().get(source)));
-                    status = messages.get().text("dialog.skin.found", "skin", StateLine.escape(typed));
-                }
+                lookUp(player, page, source, typed);
+                return;
             }
             show(player, page, status);
         });
+    }
+
+    private void lookUp(Player player, Page page, SkinSource source, String typed) {
+        Boolean known = skins.get().state(source);
+        if (known != null) {
+            showSkin(player, page, source, typed, known);
+            return;
+        }
+        Map<String, Object> kept = new HashMap<>(drafts.getOrDefault(player.getUniqueId(), Map.of()));
+        show(player, page, messages.get().text("dialog.skin.searching", "skin", StateLine.escape(typed)));
+        long waiting = opened.getOrDefault(player.getUniqueId(), 0L);
+        skins.get().whenLoaded(source, found -> player.getScheduler().run(plugin, task -> {
+            if (opened.getOrDefault(player.getUniqueId(), 0L) != waiting) return;
+            drafts.put(player.getUniqueId(), kept);
+            showSkin(player, page, source, typed, found);
+        }, null));
+    }
+
+    private void showSkin(Player player, Page page, SkinSource source, String typed, boolean found) {
+        if (found) skinHeads.put(player.getUniqueId(), head(skins.get().get(source)));
+        show(player, page, messages.get().text(found ? "dialog.skin.found" : "dialog.skin.missing",
+                "skin", StateLine.escape(typed)));
     }
 
     private static ItemStack head(Texture texture) {
@@ -3027,7 +3042,10 @@ public final class Dialogs implements Listener {
                       List<ActionButton> buttons, int columns) {
         if (page.object() != null) title = pathTitle(page);
         ActionButton back = page.parent() == null || page.form().equals(Page.HOME)
-                ? button(player, label("close"), tip("button.close"), view -> player.closeDialog())
+                ? button(player, label("close"), tip("button.close"), view -> {
+                    opened.merge(player.getUniqueId(), 1L, Long::sum);
+                    player.closeDialog();
+                })
                 : back(player, page.parent());
         boolean bedrock = Bedrock.detect(settings.get().bedrockEnabled()).is(player.getUniqueId());
         ActionButton exit = bedrock ? BedrockDialog.button(back) : back;

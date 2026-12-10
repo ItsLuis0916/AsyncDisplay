@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.npc.Emote;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Locale;
 
 public record Labels(ConfigurationSection messages) {
@@ -16,6 +17,19 @@ public record Labels(ConfigurationSection messages) {
         if (own != null) return own;
         String common = messages.getString("dialog.option.common." + id);
         return common != null ? common : readable(value);
+    }
+
+    public static List<String> kept(List<String> options, String current) {
+        List<String> values = new ArrayList<>(options);
+        if (current.isEmpty()) return values;
+        for (int i = 0; i < values.size(); i++) {
+            if (entityId(values.get(i)).equals(entityId(current))) {
+                values.set(i, current);
+                return values;
+            }
+        }
+        values.add(current);
+        return values;
     }
 
     public String emote(Emote emote) {
