@@ -167,8 +167,16 @@ with several sound fields (menu sounds) has one **Choose sound: ...** button per
 
 ### Skin preview
 
-**Preview skin** next to the `skin` field of an NPC looks the typed player name up before you save, shows its head, or says
-that the skin does not exist. Press it again if the lookup is still running.
+**Preview skin** next to the `skin` field of an NPC looks the typed player name up before you save. One click is enough: the
+page updates by itself with the head, or says that the skin could not be loaded.
+
+### Entity type and glow
+
+**Entity type** on the **Look** page is a choice of common types with `player` first. The list is the `options` of the
+`entity` field in `gui/hologram.yml`. Any other type written in the object file stays and is shown as the selected choice.
+
+The glow on the **Style** page of an NPC is on all the time, its colour is `aqua` unless set. The glow while a player looks at
+the NPC is a reaction with its own colour.
 
 ### Emotes page
 
