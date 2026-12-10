@@ -23,6 +23,8 @@ import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.life.PlayerEffects;
 import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.life.Reaction;
+import dev.luis.asyncDisplay.life.PageBar;
+import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.life.Stage;
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.seat.SeatManager;
@@ -85,6 +87,9 @@ public final class HologramEngine implements Stage {
     public record PacketStats(int holograms, int npcs, int reactions) {
     }
 
+    public record PageHint(int sign, int page, String color, String icon, String title) {
+    }
+
     private record HintSource(DisplayObject source, LookHint.Spec spec, String kind) {
     }
 
@@ -113,6 +118,8 @@ public final class HologramEngine implements Stage {
         private Position placed;
         private Target target;
         private double lift;
+        private Pages pages;
+        private List<String> texts = List.of();
         private volatile String key;
     }
 
@@ -123,6 +130,7 @@ public final class HologramEngine implements Stage {
     private final ModelEngine models;
     private final NpcEngine npcs;
     private final MenuEngine menus;
+    private final PageButtons buttons;
     private final Map<Integer, String> targets = new ConcurrentHashMap<>();
     private final Outbox wire = new Outbox();
     private final Outbox outbox = new Outbox(wire::addAll);
@@ -162,8 +170,10 @@ public final class HologramEngine implements Stage {
         this.models = new ModelEngine(plugin, settings, store, library, targets, wire);
         this.npcs = new NpcEngine(plugin, settings, store, skins, targets, wire);
         this.menus = new MenuEngine(plugin, settings, actions, targets, wire);
+        this.buttons = new PageButtons(plugin, outbox, settings.moveTicks());
         this.lifeSettings = LifeSettings.read(settings.file());
         TextEffect.configure(settings.file());
+        PageBar.configure(settings.file());
         ViewCone.configure(settings.file());
         this.renderer.cacheFolds(settings.foldCache());
         this.budget = new EntityBudget(settings.budgetRules());
@@ -217,6 +227,7 @@ public final class HologramEngine implements Stage {
         images.forget(uuid);
         Sounds.get().forget(uuid);
         menus.quit(uuid);
+        buttons.forget(uuid);
     }
 
     public void reset(Viewer viewer) {
@@ -281,7 +292,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean click(Player player, boolean leftClick) {
-        if (menus.click(player, leftClick)) return true;
+        if (menus.click(player, leftClick) || buttons.click(player, life::turn)) return true;
         String barrier = collisions.aimed(player, settings.clickReach());
         return barrier != null && clickTarget(player, barrier, leftClick);
     }
@@ -361,11 +372,16 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean menuAimed(UUID uuid) {
-        return menus.aimed(uuid);
+        return menus.aimed(uuid) || buttons.aimed(uuid);
+    }
+
+    public PageHint pageHint(UUID uuid) {
+        PageButtons.Hint hint = buttons.hint(uuid);
+        return hint == null ? null : new PageHint(hint.sign(), hint.page() + 1, hint.color(), hint.icon(), hint.title());
     }
 
     public boolean aim(Player player, boolean leftClick) {
-        if (menus.click(player, leftClick)) return true;
+        if (menus.click(player, leftClick) || buttons.click(player, life::turn)) return true;
         double reach = life.reach(leftClick);
         if (reach <= 0.0D) return false;
         Location eye = player.getEyeLocation();
@@ -376,8 +392,7 @@ public final class HologramEngine implements Stage {
                 eye.getPitch(), leftClick, limit);
         if (aim == null) return false;
         if (ApiHooks.clicked(player, aim.name(), leftClick)) return true;
-        if (!life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance())) return false;
-        return true;
+        return life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance());
     }
 
     public String target(int entityId) {
@@ -385,6 +400,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean clickTarget(Player player, String name, boolean leftClick) {
+        if (buttons.click(player, life::turn)) return true;
         DisplayObject object = store.get(name);
         if (object == null) return false;
         String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
@@ -396,8 +412,8 @@ public final class HologramEngine implements Stage {
             case MENU -> menus.click(name, player, leftClick);
         };
         Location eye = player.getEyeLocation();
-        return life.click(name, player.getUniqueId(), leftClick,
-                life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ())) || handled;
+        double distance = life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ());
+        return life.click(name, player.getUniqueId(), leftClick, distance) || handled;
     }
 
     String carrier(String name) {
@@ -436,6 +452,16 @@ public final class HologramEngine implements Stage {
         }
         Object model = models.handle(name, viewer);
         return model != null ? model : npcs.handle(name, viewer);
+    }
+
+    @Override
+    public boolean turns(Object handle) {
+        return handle instanceof PacketBoard board && !board.flat();
+    }
+
+    @Override
+    public boolean flat(Object handle) {
+        return handle instanceof PacketBoard board && board.flat();
     }
 
     @Override
@@ -632,6 +658,7 @@ public final class HologramEngine implements Stage {
             }
             images.forget(reset);
             menus.reset(reset);
+            buttons.forget(reset);
         }
 
         boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
@@ -859,6 +886,13 @@ public final class HologramEngine implements Stage {
             entry.placed = position;
             entry.target = target(entry, position, world, style);
         }
+        if (entry.pages != null) {
+            Live shown = entry;
+            Location origin = entry.java.origin().clone().add(0.0D, entry.lift, 0.0D);
+            buttons.sync(name, spec, entry.pages, style, geometry(entry.pages, style), origin, snapshot,
+                    entry.java::sees, uuid -> shown.flat != null && shown.flat.sees(uuid),
+                    uuid -> life.page(name, uuid), now);
+        }
         if (spec.content() == HologramSpec.Content.IMAGE) {
             if (rangeTick && entry.image != null && entry.image.failed() && images.due(spec.image())) {
                 Live admitted = entry;
@@ -1022,7 +1056,7 @@ public final class HologramEngine implements Stage {
             double zoom = scale * (spec.framed() ? spec.animation().scale() : 1.0D);
             Stream<String> texts = spec.framed()
                     ? spec.animation().frames().stream().map(frame -> TextEffect.bodies(frame.lines()))
-                    : Stream.of(String.join("\n", spec.text()));
+                    : entry.texts.stream();
             int limit = style.lineWidth();
             int widest = 0;
             int rows = 0;
@@ -1038,6 +1072,7 @@ public final class HologramEngine implements Stage {
             flat = true;
         }
         double half = Math.max(lifeSettings.minWidth(), width) / 2.0D;
+        if (entry.pages != null) half = Math.max(half, geometry(entry.pages, style).outer());
         Panel panel = flat ? new Panel(position.x(), position.y(), position.z(),
                 position.toLocation(world).getYaw(), style.billboard(), half, bottom, top) : null;
         return new Target(world, new BoundingBox(position.x() - half, position.y() + bottom,
@@ -1081,6 +1116,10 @@ public final class HologramEngine implements Stage {
 
         entry.source = object;
         entry.spec = spec;
+        Pages pages = spec.content() == HologramSpec.Content.TEXT ? Pages.read(object.config()) : null;
+        entry.pages = pages != null && pages.barRow() >= 0 ? pages : null;
+        entry.texts = texts(spec, pages);
+        if (entry.pages == null) buttons.remove(name);
         entry.attach = attach;
         entry.java.pausable(spec.animated());
         attachments = true;
@@ -1117,6 +1156,13 @@ public final class HologramEngine implements Stage {
         return entry;
     }
 
+    static List<String> texts(HologramSpec spec, Pages pages) {
+        if (pages == null) return List.of(String.join("\n", spec.text()));
+        List<String> texts = new ArrayList<>(pages.size());
+        for (int i = 0; i < pages.size(); i++) texts.add(String.join("\n", pages.page(i)));
+        return List.copyOf(texts);
+    }
+
     private void touch(Live entry, String name) {
         boolean clickable = entry.touch || entry.linked;
         if (!clickable && entry.hit != null) {
@@ -1125,6 +1171,28 @@ public final class HologramEngine implements Stage {
         } else if (clickable && entry.hit == null) {
             entry.hit = new HitBox(targets, name);
         }
+    }
+
+    private PageButtons.Geometry geometry(Pages pages, DisplayStyle style) {
+        Map<Integer, Integer> glyphs = lifeSettings.glyphWidths();
+        PageBar.Style bar = PageBar.style();
+        double widest = 0.0D;
+        double flat = 0.0D;
+        for (int i = 0; i < pages.size(); i++) {
+            widest = Math.max(widest, pixels(pages.bar(i), glyphs));
+            List<String> rows = pages.page(i, true);
+            int row = rows.size() - 1 - Math.max(0, pages.below(i));
+            if (row >= 0 && row < rows.size()) flat = Math.max(flat, pixels(rows.get(row), glyphs));
+        }
+        double arrow = Math.max(pixels(bar.next(), glyphs), pixels(bar.previous(), glyphs));
+        return PageButtons.Geometry.of(widest, flat, arrow, style.scale(), pages.buttons(),
+                lifeSettings.charWidth() / TextWidth.GLYPH, lineHeight());
+    }
+
+    private static double pixels(String raw, Map<Integer, Integer> glyphs) {
+        int widest = 0;
+        for (int pixels : TextWidth.lines(TextFormat.parse(raw), glyphs)) widest = Math.max(widest, pixels);
+        return widest;
     }
 
     private PacketBoard board(String name, org.bukkit.Location origin, boolean flat) {
@@ -1192,6 +1260,7 @@ public final class HologramEngine implements Stage {
 
     private void drop(String name, Live entry) {
         attachments = true;
+        buttons.remove(name);
         entry.java.remove();
         if (entry.flat != null) entry.flat.remove();
         if (entry.hit != null) entry.hit.remove(outbox);
@@ -1266,6 +1335,8 @@ public final class HologramEngine implements Stage {
         models.shutdown();
         images.shutdown();
         menus.shutdown();
+        buttons.shutdown();
+        outbox.flush();
         wire.flush();
     }
 }

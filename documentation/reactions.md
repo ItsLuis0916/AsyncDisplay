@@ -68,6 +68,7 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `TITLE` | Title + subtitle | Big title in the middle of the screen, once | `value`, `subtitle`; times under `life.hud.title` |
 | `BOSSBAR` | Bossbar | Bar at the top while the trigger holds | `value`, `color`: `white`, `pink`, `blue`, `red`, `green`, `yellow`, `purple` |
 | `POPUP` | Popup top right | A toast like a finished advancement, once | `value`; icon, frame and how long under `life.hud.popup` |
+| `PAGE` | Turn the page | Turns a text hologram with [pages](text.md#unfold-when-looked-at) for this player only, with the board's transition | `value`: `next` (default), `previous`, `first` or a page number |
 
 `ACTIONBAR`, `TITLE` and `BOSSBAR` have **Countdowns** on their page, the same as a hologram text: copy the
 countdown's placeholder into the text and it keeps counting while it shows (action bar and bossbar update every

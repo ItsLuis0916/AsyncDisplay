@@ -162,25 +162,30 @@ public final class Fold {
         return (int) Math.max(1L, Math.round(settings.transitionMillis() / 2.0D / TICK_MILLIS));
     }
 
-    static double factor(Easing easing, boolean exit, double progress) {
+    public static double factor(Easing easing, boolean exit, double progress) {
         double t = Math.max(0.0D, Math.min(1.0D, progress));
         return Math.max(0.0D, easing.clamped(exit ? 1.0D - t : t));
     }
 
-    static Easing easing(TransitionType type, Easing chosen, boolean exit) {
+    public static Easing easing(TransitionType type, Easing chosen, boolean exit) {
         if (type == TransitionType.BOUNCE_IN) return exit ? Easing.EASE_IN : Easing.EASE_OUT_BACK;
         return chosen;
     }
 
     public static Pose pose(TransitionType type, AnimationSettings settings, Part part, boolean exit, double factor,
                             double width) {
+        return pose(type, settings.transitionDirection(), settings.transitionDistance(), part, exit, factor, width);
+    }
+
+    public static Pose pose(TransitionType type, Direction direction, double distance, Part part, boolean exit,
+                            double factor, double width) {
         Vector3f pivot = exit ? part.out() : part.in();
         Vector3f rest = part.rest();
         Vector3f size = part.size();
         float k = (float) factor;
         float hide = (float) Math.min(1.0D, Math.max(0.0D, factor) / HIDE);
         float away = 1.0F - k;
-        float side = settings.transitionDirection() == Direction.LEFT ? -1.0F : 1.0F;
+        float side = direction == Direction.LEFT ? -1.0F : 1.0F;
         float half = (float) (width / 2.0D);
         return switch (type) {
             case CUBE -> {
@@ -195,7 +200,7 @@ public final class Fold {
             }
             case DROP -> {
                 double angle = (exit ? 1.0D : -1.0D) * away * QUARTER;
-                float fall = (float) ((exit ? -1.0D : 1.0D) * settings.transitionDistance() * away);
+                float fall = (float) ((exit ? -1.0D : 1.0D) * distance * away);
                 Vector3f turned = turnX(rest, pivot, angle);
                 yield new Pose(new Vector3f(turned.x, turned.y + fall, turned.z), quaternionX(angle),
                         scaled(size, hide, hide));
@@ -237,7 +242,7 @@ public final class Fold {
         return new Vector3f(point.x, center.y + dy * cos - dz * sin, center.z + dy * sin + dz * cos);
     }
 
-    static Quaternion4f quaternionY(double angle) {
+    public static Quaternion4f quaternionY(double angle) {
         return new Quaternion4f(0.0F, (float) Math.sin(angle / 2.0D), 0.0F, (float) Math.cos(angle / 2.0D));
     }
 

@@ -439,12 +439,35 @@ class RigTest {
         FakeHttp http = new FakeHttp();
         List<String> warnings = new ArrayList<>();
         RigSkins skins = new RigSkins(folder, () -> settings, new MineSkinClient(http, () -> settings),
-                System::currentTimeMillis, (key, name) -> warnings.add(key + " " + name), null);
+                System::currentTimeMillis, (key, name) -> warnings.add(key), null);
         Texture source = new Texture("v", "s");
-        assertNull(skins.parts(source, dev.luis.asyncDisplay.rig.RigSpec.Model.AUTO, "guide"));
-        assertNull(skins.parts(source, dev.luis.asyncDisplay.rig.RigSpec.Model.AUTO, "guide"));
-        assertEquals(List.of("npc.rig-no-key guide"), warnings);
+        assertNull(skins.prepare(source, skin(64), false));
+        assertNull(skins.prepare(source, skin(64), false));
+        assertEquals(List.of("npc.rig-no-key"), warnings);
+        assertEquals(0, skins.queued());
         assertEquals(0, http.posts.get());
         assertFalse(settings.uploads());
+    }
+
+    @Test
+    void cachedPartsBuildTheRigWithoutAKey(@TempDir Path folder) throws InvalidConfigurationException {
+        RigSettings keyed = settings("key");
+        FakeHttp http = new FakeHttp();
+        AtomicLong clock = new AtomicLong();
+        RigSkins first = new RigSkins(folder, () -> keyed, new MineSkinClient(http, () -> keyed), clock::get,
+                (key, name) -> { }, null);
+        Texture source = new Texture("cached-value", "cached-signature");
+        first.prepare(source, skin(64), false);
+        int guard = 0;
+        while (first.queued() > 0 && guard++ < 100) {
+            long wait = first.pump();
+            if (wait > 0L) clock.addAndGet(wait);
+        }
+        RigSettings none = settings("");
+        List<String> warnings = new ArrayList<>();
+        RigSkins second = new RigSkins(folder, () -> none, new MineSkinClient(http, () -> none), clock::get,
+                (key, name) -> warnings.add(key), null);
+        assertNotNull(second.prepare(source, skin(64), false));
+        assertTrue(warnings.isEmpty());
     }
 }

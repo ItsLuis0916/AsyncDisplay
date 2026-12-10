@@ -80,4 +80,27 @@ class LookHintTest {
         assertSame(LookHint.Spec.STANDARD, LookHint.Spec.pick(LookHint.Spec.STANDARD, null));
         assertSame(carrier, LookHint.Spec.pick(null, carrier));
     }
+
+    private static DisplayObject board(String extra) throws Exception {
+        return DisplayObject.parse("board", "type: HOLOGRAM\nposition: {world: w, x: 0, y: 0, z: 0}\n" + extra
+                + "pages:\n  - [ \"a\" ]\n  - [ \"b\" ]\n");
+    }
+
+    @Test
+    void aBoardWithAPageBarGetsItsOwnHint() throws Exception {
+        assertEquals("page", LookHint.kind(List.of(board(""))));
+        assertEquals("page", LookHint.kind(List.of(board("page-bar: false\n"))));
+        assertEquals("page-bar", LookHint.kind(List.of(board("page-bar: true\n"))));
+        DisplayObject marked = DisplayObject.parse("board", "type: HOLOGRAM\nposition: {world: w, x: 0, y: 0, z: 0}\n"
+                + "pages:\n  - [ \"a\", \"{page-bar}\" ]\n  - [ \"b\", \"{page-bar}\" ]\n");
+        assertEquals("page-bar", LookHint.kind(List.of(marked)));
+        org.bukkit.configuration.file.YamlConfiguration messages = new org.bukkit.configuration.file.YamlConfiguration();
+        messages.loadFromString(new String(LookHintTest.class.getResourceAsStream("/messages.yml").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8));
+        String text = messages.getString("look-hint.page-bar");
+        assertEquals("<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages", text);
+        String library = new String(LookHintTest.class.getResourceAsStream("/gui/symbols.yml").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(library.contains("symbol: \"◀\"") && library.contains("symbol: \"▶\""));
+    }
 }

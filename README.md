@@ -30,7 +30,7 @@ YAML file.
 ## Features
 
 - Image holograms from files, links or QR codes, painted sharp onto maps (packets only)
-- Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, `[if:]` lines, per-viewer placeholders
+- Text, item and block holograms; frames, transitions, progress bar, clickable lines, pages a click turns per player, with an optional page bar with ◀ ▶ buttons and a per-player flip, `[if:]` lines, per-viewer placeholders
 - NPCs with any skin, entity type, glow, pose, equipment and walk paths, plus a label above the head that follows them (picked in the dialog, height by slider)
 - Rig NPCs: item-display bodies with elbows and knees, more than 40 emotes, chains, idle pool, your own clips in `rig/emotes.yml`
 - Reactions on any object: look, near, leave, click, idle; pop, glow, sway, bounce, sound, particles, emotes, messages, commands

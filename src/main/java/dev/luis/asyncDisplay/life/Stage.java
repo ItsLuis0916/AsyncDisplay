@@ -8,6 +8,14 @@ public interface Stage {
 
     Object handle(String name, UUID viewer);
 
+    default boolean turns(Object handle) {
+        return false;
+    }
+
+    default boolean flat(Object handle) {
+        return false;
+    }
+
     void show(String name, UUID viewer, Overlay overlay);
 
     void gesture(String name, UUID viewer, String emote);

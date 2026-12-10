@@ -1,6 +1,10 @@
 package dev.luis.asyncDisplay.life;
 
+import dev.luis.asyncDisplay.animation.AnimationSettings;
+import dev.luis.asyncDisplay.animation.Easing;
 import dev.luis.asyncDisplay.animation.TextEffect;
+import dev.luis.asyncDisplay.animation.TransitionType;
+import dev.luis.asyncDisplay.hologram.AnimationReader;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -9,6 +13,7 @@ import dev.luis.asyncDisplay.render.ViewCone;
 import dev.luis.asyncDisplay.util.Conditions;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 
@@ -32,7 +37,7 @@ public final class LifeEngine {
     public record Stats(int objects, int watching, int running, int checks, int changes, long micros) {
     }
 
-    private record Click(String name, UUID viewer, boolean left, double distance) {
+    private record Click(String name, UUID viewer, boolean left, double distance, int sign) {
     }
 
     public record Aim(String name, double distance) {
@@ -60,6 +65,10 @@ public final class LifeEngine {
         private int boss = -1;
         private long barAt;
         private long bossAt;
+        private int turnFrom;
+        private int turnTo = -1;
+        private int turnSign;
+        private long turnAt;
 
         private Presence(Player player, Timeline timeline, Object handle) {
             this.player = player;
@@ -91,17 +100,29 @@ public final class LifeEngine {
         private String pagesOwner;
         private TextEffect pageEffect;
         private boolean typedPages;
+        private long turnMillis;
+        private TransitionType turnType = TransitionType.NONE;
+        private Easing turnEasing = Easing.LINEAR;
+        private double turnDistance;
 
         private Subject(DisplayObject[] sources, List<Reaction> reactions, String[] owners, long now) {
             this.sources = sources;
+            boolean turned = reactions.stream().anyMatch(reaction -> reaction.effect() == Effect.PAGE);
             for (DisplayObject source : sources) {
                 if (pages != null || !source.yaml().contains(Pages.KEY)) continue;
                 pages = Pages.read(source.config());
-                if (pages != null && !pages.click()) pages = null;
+                if (pages != null && !pages.click() && !turned) pages = null;
                 if (pages == null) continue;
                 pagesOwner = source.name();
                 pageEffect = TextEffect.read(source.config().getConfigurationSection(TEXT_EFFECT));
                 typedPages = pages.moves(pageEffect);
+                ConfigurationSection animation = source.config().getConfigurationSection("animation");
+                AnimationSettings settings = animation == null ? null : AnimationReader.read(pagesOwner, animation);
+                if (settings == null || !settings.isEnabled() || settings.transition() == TransitionType.NONE) continue;
+                turnMillis = Math.max(PageBar.MIN_FLIP_MILLIS, settings.transitionMillis());
+                turnType = Turn.played(settings.transition());
+                turnEasing = settings.transitionEasing();
+                turnDistance = settings.transitionDistance();
             }
             this.names = new String[sources.length];
             for (int i = 0; i < sources.length; i++) names[i] = sources[i].name();
@@ -122,7 +143,7 @@ public final class LifeEngine {
                 }
                 reach = Math.max(reach, reaction.range());
             }
-            if (pages != null) {
+            if (pages != null && pages.click()) {
                 clicks = true;
             }
         }
@@ -181,16 +202,30 @@ public final class LifeEngine {
         String root = roots.getOrDefault(name, name);
         Subject subject = subjects.get(root);
         if (subject == null) return false;
-        if (subject.pages != null && distance <= settings.clickRange()) {
-            clicks.add(new Click(root, viewer, left, distance));
+        if (subject.pages != null && subject.pages.click() && distance <= settings.clickRange()) {
+            clicks.add(new Click(root, viewer, left, distance, 0));
             return true;
         }
         for (Reaction reaction : subject.reactions) {
             if (!reaction.trigger().clicks(left) || distance > reaction.range()) continue;
-            clicks.add(new Click(root, viewer, left, distance));
+            clicks.add(new Click(root, viewer, left, distance, 0));
             return true;
         }
         return false;
+    }
+
+    public boolean turn(String name, UUID viewer, int sign) {
+        String root = roots.getOrDefault(name, name);
+        Subject subject = subjects.get(root);
+        if (subject == null || subject.pages == null || sign == 0) return false;
+        clicks.add(new Click(root, viewer, true, 0.0D, sign));
+        return true;
+    }
+
+    public int page(String name, UUID viewer) {
+        Subject subject = subjects.get(roots.getOrDefault(name, name));
+        Presence presence = subject == null ? null : subject.presences.get(viewer);
+        return presence == null ? 0 : presence.page;
     }
 
     public double reach(boolean left) {
@@ -278,7 +313,7 @@ public final class LifeEngine {
     public double swingReach(String name) {
         Subject subject = subjects.get(roots.getOrDefault(name, name));
         if (subject == null) return 0.0D;
-        double reach = subject.pages != null ? settings.clickRange() : 0.0D;
+        double reach = subject.pages != null && subject.pages.click() ? settings.clickRange() : 0.0D;
         for (Reaction reaction : subject.reactions) {
             if (reaction.trigger().clicks(true)) reach = Math.max(reach, reaction.range());
         }
@@ -391,7 +426,7 @@ public final class LifeEngine {
             if (old != null) drop(root, old);
             Subject made = new Subject(group.toArray(new DisplayObject[0]), List.copyOf(reactions),
                     owners.toArray(new String[0]), now);
-            if (made.pages != null) made.reach = Math.max(made.reach, settings.clickRange());
+            if (made.pages != null && made.pages.click()) made.reach = Math.max(made.reach, settings.clickRange());
             subjects.put(root, made);
             dirty = true;
             aimsDirty = true;
@@ -519,6 +554,7 @@ public final class LifeEngine {
         if (target != null) {
             double reach = subject.idles ? Math.max(subject.reach, idleReach(target.viewDistance(), settings.idleDistance()))
                     : subject.reach + settings.hysteresis();
+            if (subject.pages != null && subject.pages.barRow() >= 0) reach = Math.max(reach, settings.clickRange());
             BoundingBox box = target.box();
             cells = index.cells(target.world(), box.getMinX() - reach, box.getMinZ() - reach,
                     box.getMaxX() + reach, box.getMaxZ() + reach);
@@ -547,7 +583,7 @@ public final class LifeEngine {
                 if (reaction.trigger().clicks(true)) leftRange = Math.max(leftRange, reaction.range());
                 if (reaction.trigger().clicks(false)) rightRange = Math.max(rightRange, reaction.range());
             }
-            if (subject.pages != null) {
+            if (subject.pages != null && subject.pages.click()) {
                 leftRange = Math.max(leftRange, settings.clickRange());
                 rightRange = Math.max(rightRange, settings.clickRange());
             }
@@ -638,17 +674,44 @@ public final class LifeEngine {
             Presence presence = subject.presences.get(click.viewer());
             if (presence == null) presence = present(subject, click.viewer(), viewer.player());
             if (presence == null) continue;
+            if (click.sign() != 0) {
+                if (subject.pages != null) turn(subject, presence, click.sign(), now);
+                continue;
+            }
             for (int slot = 0; slot < subject.reactions.size(); slot++) {
                 Reaction reaction = subject.reactions.get(slot);
                 if (reaction.trigger().clicks(click.left()) && click.distance() <= reaction.range()) {
                     start(subject, presence, slot, now);
                 }
             }
-            if (subject.pages != null && click.distance() <= settings.clickRange()) {
-                presence.page = subject.pages.next(presence.page);
-                presence.pageAt = now;
+            if (subject.pages != null && subject.pages.click() && subject.pages.barRow() < 0
+                    && click.distance() <= settings.clickRange()) {
+                turn(subject, presence, 1, now);
             }
         }
+    }
+
+    private void turn(Subject subject, Presence presence, int sign, long now) {
+        go(subject, presence, sign > 0 ? subject.pages.next(presence.page) : subject.pages.previous(presence.page),
+                sign, now);
+    }
+
+    private void go(Subject subject, Presence presence, int to, int sign, long now) {
+        if (to == presence.page) return;
+        if (presence.turnAt == 0L && subject.turnMillis > 0L && stage.turns(paper(subject, presence))) {
+            presence.turnFrom = presence.page;
+            presence.turnTo = -1;
+            presence.turnSign = sign;
+            presence.turnAt = now;
+        }
+        presence.page = to;
+        presence.pageAt = now;
+    }
+
+    private Object paper(Subject subject, Presence presence) {
+        if (subject.pagesOwner == null || subject.pagesOwner.equals(subject.names[0])) return presence.handle;
+        Object own = stage.handle(subject.pagesOwner, presence.player.getUniqueId());
+        return own == null ? presence.handle : own;
     }
 
     private void sense(Subject subject, Presence presence, Viewer viewer, long now, boolean look, boolean near) {
@@ -766,7 +829,7 @@ public final class LifeEngine {
     }
 
     private void play(Subject subject, UUID viewer, Viewer seen, Presence presence, long now) {
-        if (subject.pages != null && subject.pages.everyMillis() > 0L) {
+        if (subject.pages != null && subject.pages.click() && subject.pages.everyMillis() > 0L) {
             if (presence.pageAt == 0L) presence.pageAt = now;
             if (now - presence.pageAt >= subject.pages.everyMillis()) {
                 presence.page = subject.pages.next(presence.page);
@@ -774,12 +837,13 @@ public final class LifeEngine {
             }
         }
         if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0 && presence.bar < 0
-                && presence.boss < 0) return;
+                && presence.boss < 0 && presence.turnAt == 0L
+                && !(subject.pages != null && subject.pages.barRow() >= 0 && stage.flat(paper(subject, presence)))) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
             int slot = Long.numberOfTrailingZeros(begun);
             begun &= begun - 1L;
-            once(subject, viewer, presence, slot);
+            once(subject, viewer, presence, slot, now);
         }
         hud(subject, presence, now);
 
@@ -844,16 +908,45 @@ public final class LifeEngine {
         String color = glow < 0 ? null : reactions.get(glow).color();
         List<String> lines = text < 0 ? null : reactions.get(text).text();
         String owner = text < 0 ? null : subject.owners[text];
-        if (lines == null && subject.pages != null && (presence.page != 0 || subject.typedPages)) {
+        boolean flat = stage.flat(paper(subject, presence));
+        boolean barred = subject.pages != null && subject.pages.barRow() >= 0;
+        int ticksOverride = -1;
+        Turn folding = null;
+        if (lines == null && subject.pages != null
+                && (presence.page != 0 || subject.typedPages || flat && barred || presence.turnAt != 0L)) {
+            int shown = presence.page;
+            if (presence.turnAt != 0L) {
+                PageTurn.Step paging = PageTurn.at(subject.turnType, subject.turnEasing, subject.turnMillis,
+                        now - presence.turnAt);
+                if (paging.swapped() && presence.turnTo < 0) presence.turnTo = presence.page;
+                shown = paging.swapped() ? presence.turnTo : presence.turnFrom;
+                ticksOverride = paging.ticks();
+                if (!paging.done()) {
+                    folding = new Turn(subject.turnType, presence.turnSign, paging.exit(), (float) paging.factor(),
+                            subject.turnDistance);
+                } else {
+                    presence.turnAt = 0L;
+                    if (presence.page != shown) {
+                        int target = presence.page;
+                        presence.page = shown;
+                        go(subject, presence, target, presence.turnSign, now);
+                        paging = PageTurn.at(subject.turnType, subject.turnEasing, subject.turnMillis, 0L);
+                        folding = new Turn(subject.turnType, presence.turnSign, paging.exit(), (float) paging.factor(),
+                                subject.turnDistance);
+                        ticksOverride = paging.ticks();
+                    }
+                }
+            }
+            List<String> page = subject.pages.page(shown, flat);
             lines = subject.typedPages
-                    ? typed(subject.pages.page(presence.page), subject.pageEffect, now - presence.pageAt, lively(seen,
-                    subject))
-                    : subject.pages.page(presence.page);
+                    ? typed(page, subject.pageEffect, now - presence.pageAt, lively(seen, subject))
+                    : page;
             owner = subject.pagesOwner;
         }
 
         Overlay old = presence.applied;
         if (old.scale() == scale && old.lift() == lift && old.spin() == turn && old.tilt() == tilt
+                && Objects.equals(old.turn(), folding)
                 && (color == null ? old.glow() == null : color.equals(old.glow()))
                 && (lines == null ? old.text() == null : lines.equals(old.text()))
                 && Objects.equals(owner, presence.owner)) return;
@@ -862,8 +955,8 @@ public final class LifeEngine {
                 && (lines == null ? old.text() == null : lines.equals(old.text()))
                 && Objects.equals(owner, presence.owner);
         if (moving && still && seen != null && behind(subject, seen, presence)) return;
-        int ticks = moving ? stepTicks + 1 : settings.transitionTicks();
-        Overlay next = new Overlay(scale, lift, turn, color, lines, ticks, tilt);
+        int ticks = ticksOverride >= 0 ? ticksOverride : moving ? stepTicks + 1 : settings.transitionTicks();
+        Overlay next = new Overlay(scale, lift, turn, color, lines, ticks, tilt, folding);
         presence.applied = next;
         presence.owner = owner;
         changes++;
@@ -906,9 +999,10 @@ public final class LifeEngine {
         if (root) {
             return text == overlay.text() ? overlay
                     : new Overlay(overlay.scale(), overlay.lift(), overlay.spin(), overlay.glow(), text, overlay.ticks(),
-                    overlay.tilt());
+                    overlay.tilt(), owner ? overlay.turn() : null);
         }
-        return text == null ? Overlay.NONE : new Overlay(1.0F, 0.0F, 0.0F, null, text, overlay.ticks());
+        return text == null ? Overlay.NONE
+                : new Overlay(1.0F, 0.0F, 0.0F, null, text, overlay.ticks(), 0.0F, overlay.turn());
     }
 
     static int motionStep(LifeSettings settings, long bobPeriodMillis, long spinPeriodMillis, long waveMillis,
@@ -940,11 +1034,16 @@ public final class LifeEngine {
         return (double) (at % period) / period;
     }
 
-    private void once(Subject subject, UUID viewer, Presence presence, int slot) {
+    private void once(Subject subject, UUID viewer, Presence presence, int slot, long now) {
         Reaction reaction = subject.reactions.get(slot);
         String owner = subject.owners[slot];
         switch (reaction.effect()) {
             case EMOTE -> stage.gesture(subject.names[0], viewer, reaction.value());
+            case PAGE -> {
+                if (subject.pages == null) return;
+                int to = Pages.target(reaction.value(), presence.page, subject.pages.size());
+                if (to >= 0) go(subject, presence, to, Pages.side(reaction.value(), presence.page, to), now);
+            }
             case ANIMATION -> stage.animate(subject.names[0], viewer, reaction.value());
             case SOUND, PARTICLE, COMMAND, CONSOLE, MESSAGE, DIALOG, SERVER, TELEPORT, GIVE, TITLE, POPUP -> {
                 Target at = subject.main;

@@ -15,7 +15,8 @@ public final class RigMath {
             return other != null
                     && translation.distanceSquared(other.translation) <= epsilon * epsilon
                     && scale.distanceSquared(other.scale) <= epsilon * epsilon
-                    && Math.abs(Math.abs(rotation.dot(other.rotation)) - 1.0F) <= epsilon;
+                    && Math.abs(Math.abs(rotation.x * other.rotation.x + rotation.y * other.rotation.y
+                    + rotation.z * other.rotation.z + rotation.w * other.rotation.w) - 1.0F) <= epsilon;
         }
     }
 

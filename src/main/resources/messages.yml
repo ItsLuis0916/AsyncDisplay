@@ -136,7 +136,7 @@ npc:
   skin-failed: "{prefix}<#FF0000>Could not load the skin {name}."
   skin-unknown: "{prefix}<#FF0000>There is no Minecraft account named {name}."
   skin-busy: "{prefix}<#FF0000>Mojang is rate limiting, the skin {name} is retried later."
-  rig-no-key: "{prefix}<#FF0000>{name}: rig mode needs a MineSkin key in the file from npc.rig.mineskin-key-file. It stays a player NPC."
+  rig-no-key: "{prefix}<#FF0000>{name}: this skin is not cached yet and needs a MineSkin key in the file from npc.rig.mineskin-key-file. It stays a player NPC."
   rig-upload-failed: "{prefix}<#FF0000>Rig skin upload failed ({name}). Retrying later, the NPC stays a player NPC."
 
 model:
@@ -715,18 +715,6 @@ dialog:
       push: "Push"
       bounce-in: "Bounce in"
       spin-in: "Spin in"
-    preset:
-      keep: "Keep current"
-      up: "Up"
-      down: "Down"
-      left: "Left"
-      right: "Right"
-      back: "Back"
-      front: "Front"
-      bounce-up: "Out and back, up"
-      bounce-left: "Out and back, left"
-      bounce-right: "Out and back, right"
-      bounce-down: "Out and back, down"
     mode:
       none: "Off"
       bar: "Bar"
@@ -787,6 +775,7 @@ dialog:
       title: "Title + subtitle"
       bossbar: "Bossbar"
       popup: "Popup top right"
+      page: "Turn the page"
     when:
       always: "Always"
       alone: "When alone"
@@ -823,6 +812,7 @@ dialog:
     removepoint: "Remove last waypoint"
     clearpoints: "Remove all waypoints"
     insertcountdown: "Countdowns"
+    unfold: "Unfold when looked at"
     newcountdown: "New countdown"
     copyplaceholder: "Copy placeholder"
     hinttext: "Change the text"
@@ -954,6 +944,12 @@ import:
 look-hint:
   standard: "<white>Right click to open"
   page: "<white>Right click: next page"
+  page-bar: "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages"
+  page-bar-bedrock: "<white>Use the <#FFF874>< ><white> arrows to switch pages"
+  page-next: "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages"
+  page-previous: "<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages"
+  page-next-bedrock: "<white>Use the <#FFF874>< ><white> arrows to switch pages"
+  page-previous-bedrock: "<white>Use the <#FFF874>< ><white> arrows to switch pages"
   talk: "<white>Right click to talk"
 
 countdown:

@@ -25,7 +25,8 @@ public enum Effect {
     ACTIONBAR(Channel.ACTIONBAR),
     BOSSBAR(Channel.BOSSBAR),
     TITLE(Channel.ONCE),
-    POPUP(Channel.ONCE);
+    POPUP(Channel.ONCE),
+    PAGE(Channel.ONCE);
 
     public enum Channel {
         SCALE,
