@@ -73,7 +73,8 @@ See [Images and QR codes](images.md#settings-in-configyml).
 | `max-source-pixels` | `4096` | Largest width or height of a source picture |
 | `max-download-kb` | `4096` | Largest file or download |
 | `download-timeout-seconds` | `10` | Time limit of a download |
-| `retry-seconds` | `60` | An image that could not load is tried again after this time, then after twice as long each time (up to 32x); `0` waits for the next save or reload |
+| `retry-seconds` | `30` | An image that could not load is tried again after this time, then after twice as long each time; `0` waits for the next save or reload |
+| `retry-max-seconds` | `600` | Longest wait between two tries |
 | `allow-urls` | `true` | Pictures from links |
 | `map-id-start` | `1000000000` | First map id used for the packets |
 
