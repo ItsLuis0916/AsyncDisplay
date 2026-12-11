@@ -135,6 +135,7 @@ final class ImageFrames {
             ids[i] = EntityIds.next();
             uuids[i] = UUID.randomUUID();
             targets.put(ids[i], name);
+            ClientCost.own(this, ids[i], name, false);
         }
     }
 

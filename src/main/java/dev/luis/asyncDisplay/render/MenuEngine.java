@@ -357,6 +357,7 @@ final class MenuEngine {
     private Part part(Menu menu, MenuLayout.Element element, MenuSpec.MenuButton button, String raw) {
         float scale = menu.style.scale();
         PacketDisplay display = new PacketDisplay(menu.origin);
+        display.owner(menu.source.name());
         menu.style.applyTo(display);
         display.twin(false);
         display.moveDuration(settings.moveTicks());

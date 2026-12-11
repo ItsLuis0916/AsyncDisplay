@@ -997,3 +997,21 @@ countdown:
   invalid: "?"
   waiting: "..."
   preview-invalid: "not complete yet"
+
+cost:
+  header: "{prefix}<white>Client cost for <#00B0FF>{player} <white>within {radius} blocks:"
+  line: "<click:run_command:'/display tp {name}'><hover:show_text:'T text, I item, B block, C click box, R rig part, E other entity<newline>Click: /display tp {name}'><gray>{rank}. <#00B0FF>{name} <white>{cost} <gray>▷ T{text} I{item} B{block} C{interaction} R{rig} E{entity}, {glyphs} glyphs, {updates}/s{effects}{reaction}</hover></click>"
+  effects: ", fx {count}"
+  reaction: ", reaction"
+  total: "{prefix}<white>Total <#00B0FF>{cost} <gray>▷ {count} objects, {entities} entities, {glyphs} glyphs, {updates}/s"
+  total-one: "{prefix}<white>Total <#00B0FF>{cost} <gray>▷ {count} object, {entities} entities, {glyphs} glyphs, {updates}/s"
+  none: "{prefix}<white>{player} receives nothing from objects within {radius} blocks."
+  hidden: "{prefix}<white>Hidden for {player}: <#00B0FF>{list}"
+  offline: "{prefix}<#FF0000>{player} is not online."
+  usage: '{prefix}<#FF0000>Use /display debug cost \<player> [radius].'
+
+hide:
+  list: "{prefix}<white>Hidden for you: <#00B0FF>{list}<white>. /display debug show brings it back."
+  nothing: "{prefix}<white>Nothing is hidden for you."
+  all-shown: "{prefix}<white>Everything is shown again."
+  not-hidden: "{prefix}<#FF0000>{name} is not hidden."

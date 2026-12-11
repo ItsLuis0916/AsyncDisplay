@@ -36,6 +36,7 @@ final class HitBox {
     HitBox(Map<Integer, String> targets, String name) {
         this.targets = targets;
         targets.put(id, name);
+        ClientCost.own(this, id, name, false);
     }
 
     void sync(Map<UUID, Player> wanted, double bottomX, double bottomY, double bottomZ, float newWidth,

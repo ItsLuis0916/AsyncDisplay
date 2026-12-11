@@ -104,6 +104,9 @@ What **Copy to...** and `/display copy` carry over, see [Copy to...](editor.md#c
 | `perf-max-seconds` | `600` | Longest allowed length |
 | `perf-recording-file` | `perf.jfr` | File of `jfr` recordings |
 | `perf-recording-settings` | `profile` | JFR settings used for recordings |
+| `cost.radius` | `48` | Default radius of `/display debug cost` |
+| `cost.lines` | `10` | Objects listed; the total covers all of them |
+| `cost.weights.*` | see [Finding FPS lag](performance.md#finding-fps-lag) | Weights of the cost formula |
 
 ## models
 

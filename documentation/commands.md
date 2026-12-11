@@ -47,6 +47,10 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display undo` | Undo your own last change (each player, the console and the API have their own history) | yes |
 | `/display reload` | Reload the plugin | yes |
 | `/display debug` | Show runtime statistics | yes |
+| `/display debug cost [radius]` | What the objects around you cost your client, most expensive first, see [Finding FPS lag](performance.md#finding-fps-lag) | no |
+| `/display debug cost <player> [radius]` | The same for another player | yes |
+| `/display debug hide [name\|all\|type:text\|type:item\|type:npc\|type:menu\|type:model\|effects]` | Hide objects for yourself only; without a target it lists what is hidden | no |
+| `/display debug show [target]` | Show it again; without a target everything | no |
 | `/display debug perf [seconds] [jfr]` | Measure for a while: main and render thread time and allocations per tick, packets and bytes per player, placeholder calls. `jfr` also writes a Java Flight Recording to `debug.perf-recording-file` | yes |
 
 `/display copy` takes one source and any number of targets; the last word is the part when it is `reactions`, `style` or

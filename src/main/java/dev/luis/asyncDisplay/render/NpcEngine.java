@@ -483,6 +483,7 @@ final class NpcEngine {
         if (rig.enabled() && entry.human) {
             entry.rig = rig;
             entry.body = new RigBody();
+            entry.body.owner(object.name());
             spec.equipment().forEach((name, raw) -> {
                 org.bukkit.inventory.ItemStack item = HologramEngine.item(raw);
                 Gear gear = Gear.of(name, item.getType().isBlock());
@@ -522,6 +523,8 @@ final class NpcEngine {
         boolean touch = object.yaml().contains(Reaction.KEY) && Reaction.clicks(object.config());
         entry.hit = touch ? new HitBox(targets, object.name()) : null;
         targets.put(entry.id, object.name());
+        ClientCost.own(entry, entry.id, object.name(), false);
+        ClientCost.own(entry, entry.seatId, object.name(), false);
         live.put(object.name(), entry);
         return entry;
     }
