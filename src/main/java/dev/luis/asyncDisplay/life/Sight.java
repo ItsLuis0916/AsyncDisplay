@@ -2,7 +2,6 @@ package dev.luis.asyncDisplay.life;
 
 import dev.luis.asyncDisplay.interact.Plane;
 import org.bukkit.util.BoundingBox;
-import org.bukkit.util.Vector;
 
 public final class Sight {
 
@@ -62,15 +61,26 @@ public final class Sight {
 
     public static double hit(double x, double y, double z, float yaw, float pitch, Panel panel,
                              double padding, double reach) {
+        double ox = panel.x() - x;
+        double oy = panel.y() - y;
+        double oz = panel.z() - z;
+        if (beyond(ox, oy, oz, panel, padding, reach)) return Double.NaN;
         double turn = Math.toRadians(yaw);
         double tilt = Math.toRadians(pitch);
         double flat = Math.cos(tilt);
-        Plane plane = Plane.hit(new Vector(-Math.sin(turn) * flat, -Math.sin(tilt), Math.cos(turn) * flat),
-                new Vector(panel.x() - x, panel.y() - y, panel.z() - z), panel.billboard(), panel.yaw());
+        Plane plane = Plane.hit(-Math.sin(turn) * flat, -Math.sin(tilt), Math.cos(turn) * flat, ox, oy, oz,
+                panel.billboard(), panel.yaw(), false);
         return plane != null && plane.distance() > 0.0D && plane.distance() <= reach
                 && Math.abs(plane.x()) <= panel.halfWidth() + padding
                 && plane.y() >= panel.bottom() - padding && plane.y() <= panel.top() + padding
                 ? plane.distance() : Double.NaN;
+    }
+
+    static boolean beyond(double ox, double oy, double oz, Panel panel, double padding, double reach) {
+        double across = panel.halfWidth() + padding;
+        double up = Math.max(Math.abs(panel.bottom() - padding), Math.abs(panel.top() + padding));
+        double limit = reach + Math.sqrt(across * across + up * up);
+        return ox * ox + oy * oy + oz * oz > limit * limit;
     }
 
     public static double distanceSquared(double x, double y, double z, BoundingBox box) {

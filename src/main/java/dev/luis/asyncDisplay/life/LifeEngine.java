@@ -273,6 +273,23 @@ public final class LifeEngine {
         return best == null ? null : new Aim(best, nearest);
     }
 
+    public boolean aimsAny(World world, double x, double y, double z, float yaw, float pitch, double limit) {
+        List<Aimable> current = aims;
+        for (int i = 0; i < current.size(); i++) {
+            Aimable aimable = current.get(i);
+            double reach = Math.min(limit, Math.max(aimable.left(), aimable.right()));
+            if (reach <= 0.0D) continue;
+            for (Target part : aimable.parts()) {
+                if (part == null || part.world() != world) continue;
+                double distance = part.panel() == null
+                        ? Sight.hit(x, y, z, yaw, pitch, part.box(), 0.0D, reach)
+                        : Sight.hit(x, y, z, yaw, pitch, part.panel(), 0.0D, reach);
+                if (!Double.isNaN(distance) && distance <= reach) return true;
+            }
+        }
+        return false;
+    }
+
     public boolean facing(World world, double x, double y, double z, float yaw, float pitch, double cos,
                           double limit) {
         if (cos > 1.0D) return false;

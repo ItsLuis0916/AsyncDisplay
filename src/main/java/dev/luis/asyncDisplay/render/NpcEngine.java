@@ -992,7 +992,8 @@ final class NpcEngine {
         DisplayStyle style = entry.spec.style();
         rigSend(seen, entry.body.spawn(slot, entry.x, entry.y + seen.lift, entry.z));
         rigSend(seen, entry.body.data(slot, item, transform, placement, rigs.settings().viewRange(),
-                style.shadowRadius(), style.shadowStrength(), glowing(entry, seen), glowColor(entry, seen)));
+                style.shadowRadius(), style.shadowStrength(), glowing(entry, seen), glowColor(entry, seen),
+                settings.rigCull(style.scale())));
         seen.placed[slot] = placement;
     }
 
