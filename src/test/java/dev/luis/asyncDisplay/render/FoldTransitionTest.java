@@ -198,7 +198,7 @@ class FoldTransitionTest {
                     if (shown >= 0 && seen[i].size(at) > EPSILON) pages.add(shown);
                 }
                 assertTrue(pages.size() <= 1, type + " shows pages " + pages + " at tick " + at);
-                if (type != TransitionType.BLINDS && trackRest > 0.0F) {
+                if (!type.staggers() && trackRest > 0.0F) {
                     assertEquals(seen[3].size(at) / rest, seen[TRACK].size(at) / trackRest, 1.0E-3F,
                             type + " bar out of step at " + at);
                 }
@@ -219,7 +219,8 @@ class FoldTransitionTest {
                 TransitionType.PUSH, TransitionType.BOUNCE_IN, TransitionType.SPIN_IN, TransitionType.STRETCH,
                 TransitionType.UNFOLD, TransitionType.TILT, TransitionType.TWIST, TransitionType.POP,
                 TransitionType.FLAP, TransitionType.CALENDAR, TransitionType.LIFT, TransitionType.SQUISH,
-                TransitionType.WHIRL, TransitionType.WOBBLE, TransitionType.DIAGONAL)) {
+                TransitionType.WHIRL, TransitionType.WOBBLE, TransitionType.DIAGONAL, TransitionType.SCATTER,
+                TransitionType.SHUFFLE, TransitionType.CASCADE, TransitionType.SPREAD)) {
             for (long[] jitter : new long[][]{{}, {0L, 14L, -9L, 6L, -12L}}) {
                 Run run = drive(type, Easing.EASE_IN_OUT, jitter);
                 assertTrue(run.cycles().size() >= 4, type + " " + run.cycles());

@@ -125,6 +125,8 @@ class WorldMenuTest {
         assertEquals("<#FFDF25><b>Shop</b> now", MenuSpec.tint("<gradient:#00B0FF:#B24BF3><b>Shop</b></gradient> <gray>now", "#FFDF25"));
         assertEquals("<gold>Shop", MenuSpec.tint("&aShop", "gold"));
         assertEquals("<aqua>x", MenuSpec.tint("x", "<aqua>"));
+        assertEquals("<gold><white><sprite:items:item/book></white><gold> Rules", MenuSpec.tint("<sprite:items:item/book> <white>Rules", "gold"));
+        assertEquals("<gold><white><head:Steve></white><gold> me", MenuSpec.tint("<head:Steve> me", "gold"));
         assertEquals("<red>x", MenuSpec.tint("<red>x", ""));
     }
 
