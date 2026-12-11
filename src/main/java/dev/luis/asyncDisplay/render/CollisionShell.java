@@ -77,6 +77,8 @@ final class CollisionShell {
             Part part = new Part(cubes.get(i));
             parts.add(part);
             targets.put(part.shulker, name);
+            ClientCost.own(part, part.shulker, name, false);
+            ClientCost.own(part, part.seat, name, false);
             shown.values().forEach(player -> spawn(player, part, outbox));
         }
     }

@@ -357,6 +357,7 @@ final class MenuEngine {
     private Part part(Menu menu, MenuLayout.Element element, MenuSpec.MenuButton button, String raw) {
         float scale = menu.style.scale();
         PacketDisplay display = new PacketDisplay(menu.origin);
+        display.owner(menu.source.name());
         menu.style.applyTo(display);
         if (settings.cull()) {
             CullBox box = CullBox.of(menu.halfWidth * scale, menu.bottom * scale, menu.top * scale,

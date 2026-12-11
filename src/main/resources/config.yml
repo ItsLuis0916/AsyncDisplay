@@ -73,6 +73,18 @@ commands:
   hologram: true
 
 debug:
+  cost:
+    radius: 48
+    lines: 10
+    weights:
+      text: 1.0
+      item: 3.0
+      block: 1.0
+      interaction: 0.1
+      rig: 3.0
+      entity: 5.0
+      glyph: 0.05
+      update: 0.5
   perf-seconds: 30
   perf-max-seconds: 600
   perf-recording-file: perf.jfr

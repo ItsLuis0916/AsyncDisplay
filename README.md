@@ -47,6 +47,7 @@ YAML file.
 - Bedrock support through Floodgate with separate layouts
 - Developer API: create and change objects from your own plugin, temporary per-player objects, click, look, near and change events
 - Built for crowds: entity budget, level of detail, view cone, merged lines, shared placeholders
+- Find client FPS lag: rank objects by client cost and hide them for yourself only
 
 ## Requirements
 

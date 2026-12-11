@@ -589,6 +589,7 @@ public final class PacketBoard {
 
     private void prepare(PacketDisplay display) {
         display.counter(counter);
+        display.owner(name);
         style.applyTo(display);
         display.moveDuration(moveTicks);
         display.cull(cull.width(), cull.height());
@@ -672,6 +673,7 @@ public final class PacketBoard {
         forgetRow(index);
         for (Viewer viewer : resolved) {
             UUID uuid = viewer.player().getUniqueId();
+            if (ClientCost.effectsHidden(uuid)) continue;
             boolean seen = facing(viewer, viewCos, viewNear);
             Perf.effectSend(seen);
             if (!seen) {
@@ -681,6 +683,7 @@ public final class PacketBoard {
             BitSet rows = stale.get(uuid);
             if (rows != null) rows.clear(index);
             sendRow(viewer.player(), index, display);
+            ClientCost.effect(uuid, display.entityId());
         }
     }
 

@@ -107,6 +107,7 @@ public final class PacketDisplay {
     private boolean twin;
     private int twinId;
     private UUID twinUuid;
+    private String owner;
 
     public PacketDisplay(Location location) {
         this.location = location.clone();
@@ -207,7 +208,14 @@ public final class PacketDisplay {
         if (on && twinId == 0) {
             twinId = EntityIds.next();
             twinUuid = UUID.randomUUID();
+            if (owner != null) ClientCost.own(this, twinId, owner, false);
         }
+    }
+
+    void owner(String name) {
+        owner = name;
+        ClientCost.own(this, entityId, name, false);
+        if (twinId != 0) ClientCost.own(this, twinId, name, false);
     }
 
     public boolean twinned() {
@@ -422,9 +430,11 @@ public final class PacketDisplay {
         Object channel = PacketEvents.getAPI().getPlayerManager().getChannel(player);
         User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
         if (channel == null || user == null) return;
-        sendEncoded(channel, cache.get(new TextPackets.Key(entityId, content, bedrock, user.getClientVersion()),
-                () -> encode(channel, entityId, data)));
-        if (twin) {
+        if (ClientCost.text(player.getUniqueId(), entityId, content)) {
+            sendEncoded(channel, cache.get(new TextPackets.Key(entityId, content, bedrock, user.getClientVersion()),
+                    () -> encode(channel, entityId, data)));
+        }
+        if (twin && ClientCost.text(player.getUniqueId(), twinId, content)) {
             sendEncoded(channel, cache.get(new TextPackets.Key(twinId, content, bedrock, user.getClientVersion()),
                     () -> encode(channel, twinId, data)));
         }
@@ -522,11 +532,14 @@ public final class PacketDisplay {
         boolean reachable = reachable(player);
         Perf.packet(player, reachable, packet instanceof Twin ? 2 : 1);
         if (!reachable) return;
+        deliver(player, packet);
+        if (packet instanceof Twin pair) deliver(player, pair.twin());
+    }
+
+    private void deliver(Player player, PacketWrapper<?> packet) {
+        if (!ClientCost.pass(player.getUniqueId(), packet)) return;
         if (counter != null) counter.add(1L);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
-        if (!(packet instanceof Twin pair)) return;
-        if (counter != null) counter.add(1L);
-        PacketEvents.getAPI().getPlayerManager().sendPacket(player, pair.twin());
     }
 
     private List<EntityData<?>> metadata(Component value, byte flags) {
