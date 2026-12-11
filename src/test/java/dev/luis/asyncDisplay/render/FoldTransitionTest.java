@@ -220,7 +220,9 @@ class FoldTransitionTest {
                 TransitionType.UNFOLD, TransitionType.TILT, TransitionType.TWIST, TransitionType.POP,
                 TransitionType.FLAP, TransitionType.CALENDAR, TransitionType.LIFT, TransitionType.SQUISH,
                 TransitionType.WHIRL, TransitionType.WOBBLE, TransitionType.DIAGONAL, TransitionType.SCATTER,
-                TransitionType.SHUFFLE, TransitionType.CASCADE, TransitionType.SPREAD)) {
+                TransitionType.SHUFFLE, TransitionType.CASCADE, TransitionType.SPREAD, TransitionType.DOMINO,
+                TransitionType.TICKER, TransitionType.RISE, TransitionType.CONVEYOR, TransitionType.POPCORN,
+                TransitionType.FAN)) {
             for (long[] jitter : new long[][]{{}, {0L, 14L, -9L, 6L, -12L}}) {
                 Run run = drive(type, Easing.EASE_IN_OUT, jitter);
                 assertTrue(run.cycles().size() >= 4, type + " " + run.cycles());

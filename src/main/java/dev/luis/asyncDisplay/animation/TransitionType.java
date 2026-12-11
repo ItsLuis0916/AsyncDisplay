@@ -58,7 +58,19 @@ public enum TransitionType {
 
     CASCADE,
 
-    SPREAD;
+    SPREAD,
+
+    DOMINO,
+
+    TICKER,
+
+    RISE,
+
+    CONVEYOR,
+
+    POPCORN,
+
+    FAN;
 
     public boolean folds() {
         return this != NONE && this != SLIDE;
@@ -67,7 +79,7 @@ public enum TransitionType {
     public boolean turns() {
         return this == CUBE || this == SWING || this == DROP || this == SPIN_IN || this == TILT || this == TWIST
                 || this == FLAP || this == CALENDAR || this == WHIRL || this == DIAGONAL
-                || this == SCATTER || this == CASCADE;
+                || this == SCATTER || this == CASCADE || this == DOMINO || this == TICKER || this == FAN;
     }
 
     public boolean wide() {
@@ -75,7 +87,12 @@ public enum TransitionType {
     }
 
     public boolean staggers() {
-        return this == SLIDE || this == BLINDS || this == SCATTER || this == SHUFFLE || this == CASCADE;
+        return this == SLIDE || this == BLINDS || this == SCATTER || this == SHUFFLE || this == CASCADE
+                || this == DOMINO || this == TICKER || this == RISE || this == CONVEYOR || this == POPCORN || this == FAN;
+    }
+
+    public boolean ownPivot() {
+        return this == BLINDS || this == DOMINO || this == TICKER || this == POPCORN;
     }
 
     public boolean fromTop() {
