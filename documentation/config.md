@@ -42,6 +42,8 @@ How objects are sent to players. See [View distance and performance](performance
 | `merge-lines.enabled` | `true` | Send animated holograms with still lines as one display |
 | `merge-lines.spacing-tolerance` | `0.03` | Allowed difference to the client line height (0 = exact) |
 | `fold-cache` | `true` | Build fold transition layouts once per page |
+| `cull.enabled` | `true` | Give hologram rows, menu parts and rig parts a culling box, so the client skips them when they are off screen |
+| `cull.factor`, `cull.margin` | `1.25`, `0.5` | How much larger than the object the culling box is (factor, then blocks added) |
 | `shutdown-wait-millis` | `2000` | How long `/display reload` and a stop wait for a running render tick before going on; the old engine still cleans up when that tick ends |
 
 ## store
@@ -306,6 +308,7 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `rig.step-ticks` | `2` | Ticks between rig pose updates |
 | `rig.lod-distance`, `rig.lod-hysteresis` | `16`, `3` | Rig turns into a plain player beyond this distance |
 | `rig.view-range` | `4.0` | View range of rig parts, in client entity distance units |
+| `rig.cull-half-width`, `rig.cull-height` | `1.2`, `2.4` | Culling box of rig parts, in blocks at scale 1 (see `render.cull`) |
 | `rig.change-epsilon` | `0.001` | Pose changes below this are not sent |
 | `rig.max-head-pitch` | `80` | Most the head tilts up or down |
 | `rig.scale-base` | `0.9375` | Base scale of the rig |

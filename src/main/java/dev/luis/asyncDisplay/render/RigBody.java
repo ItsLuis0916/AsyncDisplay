@@ -35,6 +35,8 @@ final class RigBody {
     private static final int IDX_VIEW_RANGE = 17;
     private static final int IDX_SHADOW_RADIUS = 18;
     private static final int IDX_SHADOW_STRENGTH = 19;
+    private static final int IDX_CULL_WIDTH = 20;
+    private static final int IDX_CULL_HEIGHT = 21;
     private static final int IDX_GLOW_COLOR = 22;
     private static final int IDX_CONTENT = 23;
     private static final int IDX_ITEM_TRANSFORM = 24;
@@ -70,8 +72,12 @@ final class RigBody {
     }
 
     PacketWrapper<?> data(int slot, ItemStack item, byte transform, RigMath.Placement placement, float viewRange,
-                          float shadowRadius, float shadowStrength, boolean glowing, int glowColor) {
-        List<EntityData<?>> data = new ArrayList<>(14);
+                          float shadowRadius, float shadowStrength, boolean glowing, int glowColor, CullBox cull) {
+        List<EntityData<?>> data = new ArrayList<>(16);
+        if (cull.on()) {
+            data.add(new EntityData<>(IDX_CULL_WIDTH, EntityDataTypes.FLOAT, cull.width()));
+            data.add(new EntityData<>(IDX_CULL_HEIGHT, EntityDataTypes.FLOAT, cull.height()));
+        }
         data.add(new EntityData<>(IDX_DELAY, EntityDataTypes.INT, 0));
         data.add(new EntityData<>(IDX_DURATION, EntityDataTypes.INT, 0));
         data.add(new EntityData<>(IDX_TRANSLATION, EntityDataTypes.VECTOR3F, vector(placement.translation())));

@@ -13,27 +13,68 @@ public record Plane(double distance, double x, double y) {
     }
 
     public static Plane hit(Vector look, Vector toOrigin, byte billboard, float originYaw, boolean twoSided) {
+        return hit(look.getX(), look.getY(), look.getZ(), toOrigin.getX(), toOrigin.getY(), toOrigin.getZ(), billboard,
+                originYaw, twoSided);
+    }
+
+    public static Plane hit(double lx, double ly, double lz, double ox, double oy, double oz, byte billboard,
+                            float originYaw, boolean twoSided) {
         boolean centered = billboard == BILLBOARD_CENTER;
-        double yaw = Math.toRadians(originYaw);
-        Vector facing = centered ? look.clone()
-                : billboard == BILLBOARD_FIXED ? new Vector(Math.sin(yaw), 0.0D, -Math.cos(yaw))
-                : new Vector(toOrigin.getX(), 0.0D, toOrigin.getZ());
-        if (facing.lengthSquared() < FLAT) return null;
-        facing.normalize();
+        double fx;
+        double fy;
+        double fz;
+        if (centered) {
+            fx = lx;
+            fy = ly;
+            fz = lz;
+        } else if (billboard == BILLBOARD_FIXED) {
+            double yaw = Math.toRadians(originYaw);
+            fx = Math.sin(yaw);
+            fy = 0.0D;
+            fz = -Math.cos(yaw);
+        } else {
+            fx = ox;
+            fy = 0.0D;
+            fz = oz;
+        }
+        double facing = fx * fx + fy * fy + fz * fz;
+        if (facing < FLAT) return null;
+        facing = Math.sqrt(facing);
+        fx /= facing;
+        fy /= facing;
+        fz /= facing;
 
-        Vector worldUp = new Vector(0.0D, 1.0D, 0.0D);
-        Vector right = facing.clone().crossProduct(worldUp);
-        if (right.lengthSquared() < FLAT) return null;
-        right.normalize();
+        double rx = -fz;
+        double rz = fx;
+        double right = rx * rx + rz * rz;
+        if (right < FLAT) return null;
+        right = Math.sqrt(right);
+        rx /= right;
+        rz /= right;
 
-        Vector up = centered ? right.clone().crossProduct(facing).normalize() : worldUp;
-        Vector normal = right.clone().crossProduct(up);
+        double ux = 0.0D;
+        double uy = 1.0D;
+        double uz = 0.0D;
+        if (centered) {
+            ux = -rz * fy;
+            uy = rz * fx - rx * fz;
+            uz = rx * fy;
+            double up = Math.sqrt(ux * ux + uy * uy + uz * uz);
+            ux /= up;
+            uy /= up;
+            uz /= up;
+        }
+        double nx = -rz * uy;
+        double ny = rz * ux - rx * uz;
+        double nz = rx * uy;
 
-        double denominator = look.dot(normal);
+        double denominator = lx * nx + ly * ny + lz * nz;
         if (Math.abs(denominator) < FLAT) return null;
-        double distance = toOrigin.dot(normal) / denominator;
-        Vector hit = look.clone().multiply(distance).subtract(toOrigin);
-        double across = hit.dot(right);
-        return new Plane(distance, twoSided && denominator > 0.0D ? -across : across, hit.dot(up));
+        double distance = (ox * nx + oy * ny + oz * nz) / denominator;
+        double hx = lx * distance - ox;
+        double hy = ly * distance - oy;
+        double hz = lz * distance - oz;
+        double across = hx * rx + hz * rz;
+        return new Plane(distance, twoSided && denominator > 0.0D ? -across : across, hx * ux + hy * uy + hz * uz);
     }
 }

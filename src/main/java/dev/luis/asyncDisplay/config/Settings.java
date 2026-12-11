@@ -6,6 +6,7 @@ import dev.luis.asyncDisplay.model.BedrockView;
 import dev.luis.asyncDisplay.model.Lod;
 import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.render.DisplayStyle;
+import dev.luis.asyncDisplay.render.CullBox;
 import dev.luis.asyncDisplay.render.EntityBudget;
 import dev.luis.asyncDisplay.render.TextLod;
 import org.bukkit.Material;
@@ -434,6 +435,28 @@ public final class Settings {
 
     public int lookHintTicks() {
         return Math.max(1, integer("look-hint.check-ticks", 2));
+    }
+
+    public boolean cull() {
+        return flag("render.cull.enabled", true);
+    }
+
+    public double cullFactor() {
+        return Math.max(1.0D, real("render.cull.factor", 1.25D));
+    }
+
+    public double cullMargin() {
+        return Math.max(0.0D, real("render.cull.margin", 0.5D));
+    }
+
+    public CullBox rigCull(double scale) {
+        if (!cull()) return CullBox.OFF;
+        return CullBox.fixed(Math.max(0.0D, real("npc.rig.cull-half-width", 1.2D)) * scale,
+                Math.max(0.0D, real("npc.rig.cull-height", 2.4D)) * scale, cullFactor(), cullMargin());
+    }
+
+    public int conditionRefreshTicks() {
+        return Math.max(1, integer("conditions.refresh-ticks", 20));
     }
 
     public long lookHintRefreshMillis() {

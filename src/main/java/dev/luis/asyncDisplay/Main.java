@@ -375,7 +375,7 @@ public final class Main extends JavaPlugin implements Listener {
             Viewer seen = view(player);
             engine.viewer(seen);
             if (player.getTicksLived() % settings.lookHintTicks() == 0) hint(player, seen);
-            if (player.getTicksLived() % Math.max(1, getConfig().getInt("conditions.refresh-ticks", 20)) == 0) {
+            if (player.getTicksLived() % settings.conditionRefreshTicks() == 0) {
                 Conditions.refresh(player);
             }
         };

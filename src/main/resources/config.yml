@@ -33,6 +33,10 @@ render:
   merge-lines:
     enabled: true
     spacing-tolerance: 0.03
+  cull:
+    enabled: true
+    factor: 1.25
+    margin: 0.5
   fold-cache: true
   shutdown-wait-millis: 2000
 
@@ -417,6 +421,8 @@ npc:
     lod-distance: 16
     lod-hysteresis: 3
     view-range: 4.0
+    cull-half-width: 1.2
+    cull-height: 2.4
     change-epsilon: 0.001
     max-head-pitch: 80
     scale-base: 0.9375
