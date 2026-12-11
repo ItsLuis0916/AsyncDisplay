@@ -376,7 +376,7 @@ public final class BoardRenderer {
         if (type.fromBottom()) out = in = (float) bottom;
         Vector3f[] pivotsOut = new Vector3f[total];
         Vector3f[] pivotsIn = new Vector3f[total];
-        boolean own = type == TransitionType.BLINDS;
+        boolean own = type.ownPivot();
         for (int index = 0; index < total; index++) {
             pivotsOut[index] = new Vector3f(0.0F, own ? middles[index] : out, 0.0F);
             pivotsIn[index] = new Vector3f(0.0F, own ? middles[index] : in, 0.0F);

@@ -170,6 +170,7 @@ public final class Fold {
 
     public static Easing easing(TransitionType type, Easing chosen, boolean exit) {
         if (type == TransitionType.BOUNCE_IN) return exit ? Easing.EASE_IN : Easing.EASE_OUT_BACK;
+        if (type == TransitionType.POPCORN) return exit ? Easing.EASE_IN : Easing.EASE_OUT_BACK;
         if (type == TransitionType.POP) return exit ? Easing.EASE_IN_CUBIC : Easing.EASE_OUT_ELASTIC;
         return chosen;
     }
@@ -292,6 +293,30 @@ public final class Fold {
             }
             case SPREAD -> new Pose(new Vector3f(rest.x, rest.y + (rest.y - pivot.y) * away * 1.5F, rest.z), null,
                     new Vector3f(size.x * k, size.y * k, size.z));
+            case DOMINO -> {
+                double angle = (exit ? 1.0D : -1.0D) * side * away * QUARTER;
+                yield new Pose(turnY(rest, new Vector3f(0.0F, rest.y, rest.z), angle), quaternionY(angle),
+                        scaled(size, hide, hide));
+            }
+            case TICKER -> {
+                double angle = (exit ? 1.0D : -1.0D) * away * QUARTER;
+                yield new Pose(turnX(rest, pivot, angle), quaternionX(angle), scaled(size, hide, hide));
+            }
+            case RISE -> {
+                float lift = (float) ((exit ? 1.0D : -1.0D) * (distance + 0.3D) * away);
+                yield new Pose(new Vector3f(rest.x, rest.y + lift, rest.z), null, scaled(size, hide, hide));
+            }
+            case CONVEYOR -> {
+                float run = side * (exit ? 1.0F : -1.0F) * (2.0F * half + (float) distance) * away;
+                yield new Pose(new Vector3f(rest.x + run, rest.y, rest.z), null, scaled(size, hide, hide));
+            }
+            case POPCORN -> new Pose(at(TransitionType.ZOOM, part, pivot, factor), null,
+                    new Vector3f(size.x * k, size.y * k, size.z * Math.max(0.0F, k)));
+            case FAN -> {
+                double angle = (exit ? -1.0D : 1.0D) * side * away * QUARTER;
+                yield new Pose(turnZ(rest, new Vector3f(-half * side, rest.y, rest.z), angle), quaternionZ(angle),
+                        scaled(size, hide, hide));
+            }
             default -> new Pose(at(type, part, pivot, factor), null, size(type, part, factor));
         };
     }

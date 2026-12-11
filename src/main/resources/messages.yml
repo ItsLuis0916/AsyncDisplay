@@ -751,6 +751,12 @@ dialog:
       shuffle: "Shuffle"
       cascade: "Cascade"
       spread: "Spread"
+      domino: "Domino"
+      ticker: "Ticker"
+      rise: "Rise"
+      conveyor: "Conveyor"
+      popcorn: "Popcorn"
+      fan: "Fan"
     mode:
       none: "Off"
       bar: "Bar"
