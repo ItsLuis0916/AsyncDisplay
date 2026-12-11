@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public record MenuSpec(Layout layout,
@@ -127,6 +128,7 @@ public record MenuSpec(Layout layout,
                     + "|dark_aqua|dark_red|dark_purple|gold|gray|grey|dark_gray|dark_grey|blue|green|aqua|red"
                     + "|light_purple|yellow|white)>");
     private static final Pattern LEGACY_COLOR = Pattern.compile("[&§](#[0-9a-fA-F]{6}|[0-9a-fA-F])");
+    private static final Pattern OBJECT_TAG = Pattern.compile("<(sprite|head):[^>]*>");
     private static final Pattern NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
     public static MenuSpec read(ConfigurationSection object, ConfigurationSection defaults) {
@@ -196,7 +198,10 @@ public record MenuSpec(Layout layout,
         if (raw == null || raw.isEmpty() || color == null || color.isBlank()) return raw;
         String bare = LEGACY_COLOR.matcher(COLOR_TAG.matcher(raw).replaceAll("")).replaceAll("");
         String tag = color.trim();
-        return (tag.startsWith("<") ? tag : "<" + tag + ">") + bare;
+        String open = tag.startsWith("<") ? tag : "<" + tag + ">";
+        String untinted = OBJECT_TAG.matcher(bare).replaceAll(match -> Matcher.quoteReplacement(
+                "<white>" + match.group() + "</white>" + open));
+        return open + untinted;
     }
 
     private static List<MenuButton> buttons(List<Map<?, ?>> raw) {

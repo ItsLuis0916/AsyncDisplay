@@ -747,6 +747,10 @@ dialog:
       whirl: "Whirl"
       wobble: "Wobble"
       diagonal: "Diagonal"
+      scatter: "Scatter"
+      shuffle: "Shuffle"
+      cascade: "Cascade"
+      spread: "Spread"
     mode:
       none: "Off"
       bar: "Bar"
