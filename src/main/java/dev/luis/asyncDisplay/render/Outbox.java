@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 final class Outbox {
@@ -69,11 +70,24 @@ final class Outbox {
         return all == null ? packets : all;
     }
 
+    private static List<PacketWrapper<?>> allowed(UUID viewer, List<PacketWrapper<?>> packets) {
+        List<PacketWrapper<?>> kept = null;
+        for (int i = 0; i < packets.size(); i++) {
+            PacketWrapper<?> packet = packets.get(i);
+            boolean pass = ClientCost.pass(viewer, packet);
+            if (!pass && kept == null) kept = new ArrayList<>(packets.subList(0, i));
+            else if (pass && kept != null) kept.add(packet);
+        }
+        return kept == null ? packets : kept;
+    }
+
     private static void write(Player player, List<PacketWrapper<?>> raw) {
         List<PacketWrapper<?>> packets = expand(raw);
         if (Perf.on()) Perf.packet(player, PacketDisplay.reachable(player), packets.size() + (packets.size() > 1 ? 2 : 0));
         User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
         if (user == null) return;
+        packets = allowed(player.getUniqueId(), packets);
+        if (packets.isEmpty()) return;
         try {
             for (int from = 0; from < packets.size(); from += BUNDLE_LIMIT) {
                 List<PacketWrapper<?>> chunk = packets.subList(from, Math.min(packets.size(), from + BUNDLE_LIMIT));

@@ -283,6 +283,7 @@ final class ModelEngine {
                 continue;
             }
             PacketDisplay block = new PacketDisplay(entry.origin);
+            block.owner(entry.source.name());
             block.falling(HologramEngine.blockState(blockData(entry.data.parts().get(standin.part()))));
             entry.standins.add(block);
         }
@@ -329,6 +330,7 @@ final class ModelEngine {
 
     private PacketDisplay display(Live entry, ModelPart part) {
         PacketDisplay display = new PacketDisplay(entry.origin);
+        display.owner(entry.source.name());
         switch (part.kind()) {
             case BLOCK -> display.block(HologramEngine.blockState(part.content()));
             case ITEM -> display.item(SpigotConversionUtil.fromBukkitItemStack(HologramEngine.item(part.content())),

@@ -9,6 +9,7 @@ import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.render.Viewer;
+import dev.luis.asyncDisplay.render.ClientCost;
 import dev.luis.asyncDisplay.render.ViewCone;
 import dev.luis.asyncDisplay.util.Conditions;
 import org.bukkit.Location;
@@ -956,9 +957,18 @@ public final class LifeEngine {
             }
             List<String> page = subject.pages.page(shown, flat);
             lines = subject.typedPages
-                    ? typed(page, subject.pageEffect, now - presence.pageAt, lively(seen, subject))
+                    ? typed(page, subject.pageEffect, now - presence.pageAt, lively(seen, subject) && !ClientCost.effectsHidden(viewer))
                     : page;
             owner = subject.pagesOwner;
+        }
+
+        if (ClientCost.effectsHidden(viewer)) {
+            scale = 1.0F;
+            lift = 0.0F;
+            turn = 0.0F;
+            tilt = 0.0F;
+            color = null;
+            folding = null;
         }
 
         Overlay old = presence.applied;
@@ -1006,7 +1016,9 @@ public final class LifeEngine {
 
     private void send(Subject subject, UUID viewer, Overlay overlay, String owner) {
         for (int i = 0; i < subject.names.length; i++) {
-            stage.show(subject.names[i], viewer, part(overlay, i == 0, subject.names[i].equals(owner)));
+            Overlay part = part(overlay, i == 0, subject.names[i].equals(owner));
+            stage.show(subject.names[i], viewer, part);
+            ClientCost.reaction(viewer, subject.names[i], !part.plain());
         }
     }
 
@@ -1054,6 +1066,8 @@ public final class LifeEngine {
     private void once(Subject subject, UUID viewer, Presence presence, int slot, long now) {
         Reaction reaction = subject.reactions.get(slot);
         String owner = subject.owners[slot];
+        if ((reaction.effect() == Effect.EMOTE || reaction.effect() == Effect.PARTICLE
+                || reaction.effect() == Effect.ANIMATION) && ClientCost.effectsHidden(viewer)) return;
         switch (reaction.effect()) {
             case EMOTE -> stage.gesture(subject.names[0], viewer, reaction.value());
             case PAGE -> {

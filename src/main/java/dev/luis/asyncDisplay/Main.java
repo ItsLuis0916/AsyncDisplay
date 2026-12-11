@@ -20,6 +20,7 @@ import dev.luis.asyncDisplay.object.ObjectType;
 import java.util.LinkedHashMap;
 import dev.luis.asyncDisplay.dialog.Dialogs;
 import dev.luis.asyncDisplay.dialog.Labels;
+import dev.luis.asyncDisplay.render.ClientCost;
 import dev.luis.asyncDisplay.util.Similar;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
@@ -148,6 +149,10 @@ public final class Main extends JavaPlugin implements Listener {
             throw new UncheckedIOException(exception);
         }
         service = new ObjectService(this, store, () -> messages, () -> check);
+        ClientCost.types(name -> {
+            DisplayObject object = store.get(name);
+            return object == null ? null : object.type();
+        });
         service.announce(found.stream().filter(ObjectStore.Change::broken).toList());
         actions = new Actions(this, () -> settings);
         getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
@@ -213,11 +218,13 @@ public final class Main extends JavaPlugin implements Listener {
         trackers.clear();
         if (grabber != null) grabber.clear();
         if (service != null) service.shutdown();
+        ClientCost.clear();
         if (bde != null) bde.close();
     }
 
     public Map<String, YamlMerge.Broken> reload() {
         stop();
+        ClientCost.clear();
         grabber.clear();
         Map<String, YamlMerge.Broken> broken = load();
         service.poll();
@@ -407,6 +414,10 @@ public final class Main extends JavaPlugin implements Listener {
     private double playerReach(Player player) {
         AttributeInstance own = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
         return Math.max(own == null ? 0.0D : own.getValue(), clientReach == null ? 0.0D : clientReach.reach(player));
+    }
+
+    public void refresh(Player player) {
+        engine.refresh(view(player));
     }
 
     private void reset(Player player) {

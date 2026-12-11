@@ -4,6 +4,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Vector3f;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import dev.luis.asyncDisplay.animation.AnimationSettings;
 import dev.luis.asyncDisplay.animation.AnimationState;
 import dev.luis.asyncDisplay.animation.BoardRenderer;
@@ -133,6 +134,7 @@ public final class HologramEngine implements Stage {
     private final PageButtons buttons;
     private final Map<Integer, String> targets = new ConcurrentHashMap<>();
     private final Outbox wire = new Outbox();
+    private final Set<UUID> refreshes = ConcurrentHashMap.newKeySet();
     private final Outbox outbox = new Outbox(wire::addAll);
     private final PacketCounter packets = new PacketCounter();
     private final PacketCounter reactions = new PacketCounter();
@@ -224,6 +226,7 @@ public final class HologramEngine implements Stage {
 
     public void quit(UUID uuid) {
         online.remove(uuid);
+        ClientCost.quit(uuid);
         images.forget(uuid);
         Sounds.get().forget(uuid);
         menus.quit(uuid);
@@ -234,6 +237,20 @@ public final class HologramEngine implements Stage {
         UUID uuid = viewer.player().getUniqueId();
         online.put(uuid, viewer);
         resets.add(uuid);
+    }
+
+    public void refresh(Viewer viewer) {
+        refreshes.add(viewer.player().getUniqueId());
+        reset(viewer);
+    }
+
+    private void purge(UUID uuid) {
+        Viewer viewer = online.get(uuid);
+        if (refreshes.remove(uuid) && viewer != null) {
+            int[] shown = ClientCost.shownIds(uuid);
+            if (shown.length > 0) wire.add(viewer.player(), new WrapperPlayServerDestroyEntities(shown));
+        }
+        ClientCost.forgetShown(uuid);
     }
 
     public void preview(String name, Preview preview) {
@@ -646,6 +663,7 @@ public final class HologramEngine implements Stage {
         List<UUID> reborn = ViewerReset.drain(resets);
         Map<UUID, Viewer> snapshot = ViewerReset.snapshot(online, reborn);
         for (UUID reset : reborn) {
+            purge(reset);
             for (Live entry : live.values()) {
                 ViewerReset.guard(() -> {
                     entry.java.forgetViewer(reset);

@@ -106,6 +106,47 @@ Object, model and template files are watched with the operating system's file ev
 something changed, plus one full check every `store.full-scan-millis` (30 s). `store.watch-millis` (1 s) is how often
 the events are looked at.
 
+## Finding FPS lag
+
+`/display debug cost [radius]` lists the objects around you by what they cost **your** client, most expensive first
+(10 lines and a total). It counts what is sent to you right now, not what the object file contains:
+
+```
+DISPLAY ▷ Client cost for Steve within 48 blocks:
+1. top_balance 63.1 ▷ T12 I0 B0 C1 R0 E0, 900 glyphs, 12.0/s, fx 3
+Total 131.2 ▷ 4 objects, 41 entities, 1480 glyphs, 14.6/s
+```
+
+`T` text displays, `I` item displays, `B` block displays, `C` click boxes, `R` rig parts, `E` other entities (NPC bodies,
+image frames, collision). Glyphs are visible characters, counted twice with text shadow. `/s` is the metadata and text
+updates sent to you per second over the last 5 seconds, `fx` (only when there are any) the rows with a running text effect, `reaction` marks an
+active reaction. Click a line to teleport to the object.
+
+The cost is a plain weighted sum, the weights are in `config.yml` under `debug.cost.weights`:
+
+```
+cost = text*1.0 + item*3.0 + block*1.0 + interaction*0.1 + rig*3.0 + entity*5.0 + glyphs*0.05 + updates/s*0.5
+```
+
+It is an estimate to rank objects, not milliseconds. To measure the effect, open F3, note the frame rate and hide a part:
+
+| Command | Hides for you |
+|---|---|
+| `/display debug hide <name>` | One object |
+| `/display debug hide all` | Everything of the plugin |
+| `/display debug hide type:text` | All text displays, name tags and menu labels included |
+| `/display debug hide type:item` | All item displays (rig parts belong to `type:npc`) |
+| `/display debug hide type:npc`, `type:menu`, `type:model` | Everything of that object type |
+| `/display debug hide effects` | Text effects, reaction movement and glow, reaction particles and emotes |
+
+Example with one client and 39 objects (66 entities, 2372 glyphs) in range, average frame time: 0.79 ms with everything
+shown, 0.29 ms with `all` hidden, 0.47 ms without `type:text` and 0.69 ms without `type:item`. Hiding `effects` made no
+measurable difference there, the scene had only a few moving reactions. Text was the largest part.
+
+Hiding affects only you, changes no file and ends when you log out or on `/display reload`. Every change sends your
+objects again, so wait a moment before you read the frame rate. With `effects` a text keeps the frame it had when it was
+sent. Particles, sounds and barrier blocks of other plugins or the world are not affected.
+
 ## Measuring
 
 `/display debug` shows object, viewer and entity counts, packets and tick times for holograms, models, NPCs and

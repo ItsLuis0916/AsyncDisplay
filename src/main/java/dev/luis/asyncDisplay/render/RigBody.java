@@ -55,6 +55,10 @@ final class RigBody {
         }
     }
 
+    void owner(String name) {
+        for (int id : ids) ClientCost.own(this, id, name, true);
+    }
+
     static PacketWrapper<?> root(int id, UUID uuid, double x, double y, double z) {
         return new WrapperPlayServerSpawnEntity(id, Optional.of(uuid), EntityTypes.ITEM_DISPLAY,
                 new Vector3d(x, y, z), 0.0F, 0.0F, 0.0F, 0, Optional.empty());

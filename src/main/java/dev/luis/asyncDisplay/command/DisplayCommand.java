@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.command;
 
+import dev.luis.asyncDisplay.render.ClientCost;
 import dev.luis.asyncDisplay.render.PacketDisplay;
 import dev.luis.asyncDisplay.Main;
 import dev.luis.asyncDisplay.config.Messages;
@@ -48,6 +49,7 @@ public final class DisplayCommand implements TabExecutor {
     private static final List<String> COPY_PARTS = List.of("reactions", "style", "all");
     private static final List<String> PATH_ACTIONS = List.of("add", "remove", "clear", "record");
     private static final List<String> TEMPLATE_ACTIONS = List.of("list", "save", "apply", "delete");
+    private static final List<String> DEBUG_ACTIONS = List.of("cost", "hide", "show", "perf");
     private static final List<String> SEAT_ACTIONS = List.of("add", "remove", "sit", "stand");
     private static final List<String> LINE_KEYS =
             List.of("text", "bedrock.text", "name", "path.points");
@@ -190,6 +192,9 @@ public final class DisplayCommand implements TabExecutor {
             }
             case "debug" -> {
                 if ("perf".equals(name)) perf(sender, args.length > 2 ? args[2] : null, args.length > 3);
+                else if ("cost".equals(name)) new CostCommand(plugin).cost(sender, args);
+                else if ("hide".equals(name)) new CostCommand(plugin).visibility(sender, args, true);
+                else if ("show".equals(name)) new CostCommand(plugin).visibility(sender, args, false);
                 else debug(sender);
             }
             default -> help(sender);
@@ -599,6 +604,18 @@ public final class DisplayCommand implements TabExecutor {
             options.addAll(SUBCOMMANDS);
         } else if (args.length == 2 && NAMED.contains(args[0].toLowerCase(Locale.ROOT))) {
             plugin.service().store().all().forEach(object -> options.add(object.name()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("debug")) {
+            options.addAll(DEBUG_ACTIONS);
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("debug")
+                && (args[1].equalsIgnoreCase("hide") || args[1].equalsIgnoreCase("show"))) {
+            if (args[1].equalsIgnoreCase("hide")) {
+                options.addAll(ClientCost.GROUPS);
+                plugin.service().store().all().forEach(object -> options.add(object.name()));
+            } else if (sender instanceof Player self) {
+                options.addAll(ClientCost.hidden(self.getUniqueId()));
+            }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("debug") && args[1].equalsIgnoreCase("cost")) {
+            Bukkit.getOnlinePlayers().forEach(online -> options.add(online.getName()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
             options.addAll(List.of("all", "holograms", "npcs", "models"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
