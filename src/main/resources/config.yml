@@ -205,6 +205,12 @@ sounds:
       SHUFFLE: "minecraft:item.book.page_turn 0.4 1.6"
       CASCADE: "minecraft:block.wool.fall 0.6 1.2"
       SPREAD: "minecraft:block.amethyst_block.chime 0.5 1.2"
+      DOMINO: "minecraft:block.wooden_button.click_on 0.4 1.4"
+      TICKER: "minecraft:block.bamboo_wood_trapdoor.close 0.25 1.8"
+      RISE: "minecraft:entity.breeze.jump 0.2 1.7"
+      CONVEYOR: "minecraft:block.piston.contract 0.12 1.8"
+      POPCORN: "minecraft:entity.chicken.egg 0.4 1.6"
+      FAN: "minecraft:item.book.page_turn 0.4 1.4"
   text-effects:
     enabled: true
     typewriter:

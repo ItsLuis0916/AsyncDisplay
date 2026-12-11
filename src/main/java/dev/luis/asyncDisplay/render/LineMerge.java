@@ -22,7 +22,7 @@ public final class LineMerge {
         if (!settings.isPerLine() || settings.frames().isEmpty()) return false;
         if (settings.keepUnchanged()) return false;
         TransitionType type = settings.transition();
-        if (type == TransitionType.BLINDS) return false;
+        if (type.ownPivot()) return false;
         boolean staggered = type != TransitionType.NONE && (!type.folds() || type.staggers());
         if (staggered && settings.rowDelayMillis() > 0L) return false;
         if (!type.folds() && settings.sound().isEnabled()) return false;

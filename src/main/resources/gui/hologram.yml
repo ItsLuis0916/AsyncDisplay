@@ -1309,14 +1309,14 @@ screens:
     state:
       - "<sprite:items:item/feather> <white>{transition.type^|NONE}  <white>{transition.duration-millis|400} ms"
     notes:
-      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL, SHUFFLE ] }
+      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL, SHUFFLE, DOMINO, CONVEYOR, FAN ] }
     fields:
       - key: transition.type
         type: option
         label: "Type"
         default: NONE
         keep: true
-        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN, STRETCH, UNFOLD, TILT, TWIST, POP, FLAP, CALENDAR, LIFT, SQUISH, WHIRL, WOBBLE, DIAGONAL, SCATTER, SHUFFLE, CASCADE, SPREAD ]
+        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN, STRETCH, UNFOLD, TILT, TWIST, POP, FLAP, CALENDAR, LIFT, SQUISH, WHIRL, WOBBLE, DIAGONAL, SCATTER, SHUFFLE, CASCADE, SPREAD, DOMINO, TICKER, RISE, CONVEYOR, POPCORN, FAN ]
         labels:
           NONE: "None: the new page shows at once"
           FLIP: "Flip: turns over like a card"
@@ -1345,9 +1345,15 @@ screens:
           SHUFFLE: "Shuffle: rows slide out left and right in turn, the new ones slide back in"
           CASCADE: "Cascade: rows fall away one by one, the new ones drop in from above"
           SPREAD: "Spread: rows drift apart and shrink, the new ones come together"
+          DOMINO: "Domino: every row turns on its own like a card, one after another"
+          TICKER: "Ticker: every row flips over like a split-flap board"
+          RISE: "Rise: rows float up one by one, the new ones rise from below"
+          CONVEYOR: "Conveyor: rows run off to the side one by one, the new ones run in"
+          POPCORN: "Popcorn: rows pop away one by one, the new ones pop up"
+          FAN: "Fan: rows swing down from one edge like a fan, the new ones swing up"
       - { key: transition.duration-millis, type: int, label: "Duration", default: 400, range: [ 0, 5000, 50 ], unit: ms }
       - { key: transition.direction, type: option, label: "Direction", default: UP, options: [ UP, DOWN ], transitions: [ ROLL ], personal: false }
-      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL, SHUFFLE ], personal: false }
+      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL, SHUFFLE, DOMINO, CONVEYOR, FAN ], personal: false }
       - { key: transition.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     links:
       - { label: "More", form: transitionmore }
