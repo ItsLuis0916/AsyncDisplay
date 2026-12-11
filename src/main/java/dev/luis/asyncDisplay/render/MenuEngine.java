@@ -358,6 +358,11 @@ final class MenuEngine {
         float scale = menu.style.scale();
         PacketDisplay display = new PacketDisplay(menu.origin);
         menu.style.applyTo(display);
+        if (settings.cull()) {
+            CullBox box = CullBox.of(menu.halfWidth * scale, menu.bottom * scale, menu.top * scale,
+                    settings.cullFactor(), settings.cullMargin());
+            display.cull(box.width(), box.height());
+        }
         display.twin(false);
         display.moveDuration(settings.moveTicks());
         display.interpolation(0, 0);

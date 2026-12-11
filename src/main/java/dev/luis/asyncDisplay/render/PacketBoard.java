@@ -85,6 +85,7 @@ public final class PacketBoard {
     private double placeholderDistance;
     private Location origin;
     private DisplayStyle style = DisplayStyle.DEFAULT;
+    private CullBox cull = CullBox.OFF;
 
     public PacketBoard(Plugin plugin, String name, Location origin, boolean flat, double flatSpacing) {
         this.plugin = plugin;
@@ -467,6 +468,16 @@ public final class PacketBoard {
         this.content = content;
     }
 
+    public void cull(CullBox box) {
+        CullBox next = flat || box == null ? CullBox.OFF : box;
+        if (next.equals(cull)) return;
+        cull = next;
+        for (PacketDisplay row : rows) {
+            if (!row.cull(next.width(), next.height())) continue;
+            for (Viewer viewer : resolved) row.send(viewer.player(), row.cullPacket());
+        }
+    }
+
     public void style(DisplayStyle style) {
         this.style = style;
     }
@@ -580,6 +591,7 @@ public final class PacketBoard {
         display.counter(counter);
         style.applyTo(display);
         display.moveDuration(moveTicks);
+        display.cull(cull.width(), cull.height());
         if (flat) {
             display.billboard((byte) 3);
             display.bedrock(true);

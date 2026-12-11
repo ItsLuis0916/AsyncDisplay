@@ -36,6 +36,23 @@ bonus of `render.budget.hysteresis` (30 %), so two objects on the border never s
 second instead of at once. Labels attached to an NPC or hologram follow their carrier. Models have their own part budget
 (`models.max-parts-per-player`). Bedrock players are not limited.
 
+## Off screen
+
+The client skips a display entity outside its view only when the entity has a culling box; without one (width or height
+0, the vanilla default) it draws it every frame, even behind the player. Hologram rows, menu parts and rig NPC parts get a
+box from the object's own size, times `render.cull.factor` (1.25) plus `render.cull.margin` (0.5 blocks), wide enough for
+the object turned to any side. The client's box starts at the entity and only grows upwards, so rows whose content reaches
+more than half a block below their entity (animated boards with several rows, page buttons, large items) keep drawing
+every frame as before. Rig parts use `npc.rig.cull-half-width` (1.2) and `npc.rig.cull-height` (2.4) blocks times the NPC
+scale. `render.cull.enabled: false` turns it off.
+
+Measured at a spawn copy with 43 objects (leaderboard, 4 NPCs with labels, 12 spinning item icons, a menu, a welcome board,
+crates and zone signs), one client without performance mods: all objects together cost 0.63 ms per frame (0.98 against
+0.35 ms with the objects removed). With culling the same view costs 0.60 instead of 0.85 ms per frame and the client draws
+21 instead of 49 entities; on screen nothing changes. Most of the remaining cost is text: the client lays out every glyph
+of every visible text display each frame, so it grows with the number of visible characters, not with packets (packet
+handling and text rebuilds were under 0.3 % of the client's render thread).
+
 ## Level of detail
 
 - **Models:** beyond the distances in `models.lod-levels` (16, 28 and 40 blocks), small parts are not sent. Parts are
@@ -123,6 +140,10 @@ Client frame rate of one real client (no performance mods, render distance 12) c
 | Spawn | 417-639 | 54 |
 | Stress area, 580 objects in view | 617-682 | 120 (entity budget) |
 | Empty land | 1514-2271 | 0 |
+
+Looking at and aiming at objects runs on the player's thread every tick. Panel hit tests skip panels out of reach before
+any math and no longer allocate vectors; left and right aim are checked in one pass. With one real player and 12 simulated
+ones: main thread 208 -> 129 µs/tick, main thread allocation 65 -> 15 KB/tick.
 
 Text lines are encoded once per entity, text and client version and the finished packet is reused for every viewer and
 every repeat (`render.text-packet-cache`, entries, 0 = off; `/display debug perf` shows reused / encoded). With one real

@@ -161,6 +161,21 @@ class ClickReachTest {
     }
 
     @Test
+    void oneAimPassAnswersLikeLeftOrRight() throws Exception {
+        Setup setup = setup(MESSAGE_AND_SOUND);
+        World world = setup.world();
+        double[][] eyes = {{0.0D, 1.0D, -3.0D, 0.0F, 12.0D}, {0.0D, 1.0D, -3.0D, 180.0F, 12.0D},
+                {0.0D, 1.0D, -3.0D, 0.0F, 5.0D}, {0.0D, 1.0D, -10.0D, 0.0F, 30.0D}, {0.0D, 1.0D, -3.0D, 0.0F, 7.6D},
+                {0.3D, 1.5D, -2.0D, 10.0F, 12.0D}, {2.0D, 1.0D, 5.0D, 90.0F, 12.0D}};
+        for (double[] eye : eyes) {
+            boolean both = setup.engine().aim(world, eye[0], eye[1], eye[2], (float) eye[3], 0.0F, true, eye[4]) != null
+                    || setup.engine().aim(world, eye[0], eye[1], eye[2], (float) eye[3], 0.0F, false, eye[4]) != null;
+            assertEquals(both, setup.engine().aimsAny(world, eye[0], eye[1], eye[2], (float) eye[3], 0.0F, eye[4]));
+        }
+        assertFalse(setup.engine().aimsAny(fake(World.class, Map.of()), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, 12.0D));
+    }
+
+    @Test
     void aSmallConeAroundTheLookLiftsTheReachBeforeTheRayHits() throws Exception {
         Setup setup = setup(MESSAGE_AND_SOUND);
         double cone = Math.cos(Math.toRadians(30.0D));

@@ -41,6 +41,8 @@ public final class PacketDisplay {
     private static final int IDX_RIGHT_ROTATION = 14;
     private static final int IDX_BRIGHTNESS = 16;
     private static final int IDX_GLOW_COLOR = 22;
+    private static final int IDX_CULL_WIDTH = 20;
+    private static final int IDX_CULL_HEIGHT = 21;
     private static final int IDX_ENTITY_FLAGS = 0;
     private static final int IDX_NO_GRAVITY = 5;
     private static final byte ENTITY_GLOWING = 0x40;
@@ -98,6 +100,8 @@ public final class PacketDisplay {
     private int brightness = -1;
     private boolean glowing;
     private int glowColor = -1;
+    private float cullWidth;
+    private float cullHeight;
     private static final TextPackets texts = new TextPackets(0);
     private boolean bedrock;
     private boolean twin;
@@ -296,6 +300,20 @@ public final class PacketDisplay {
     public void glow(boolean glowing, int color) {
         this.glowing = glowing;
         this.glowColor = color;
+    }
+
+    public boolean cull(float width, float height) {
+        float w = width > 0.0F && height > 0.0F ? width : 0.0F;
+        float h = w > 0.0F ? height : 0.0F;
+        if (w == cullWidth && h == cullHeight) return false;
+        cullWidth = w;
+        cullHeight = h;
+        return true;
+    }
+
+    public PacketWrapper<?> cullPacket() {
+        return meta(List.of(new EntityData<>(IDX_CULL_WIDTH, EntityDataTypes.FLOAT, cullWidth),
+                new EntityData<>(IDX_CULL_HEIGHT, EntityDataTypes.FLOAT, cullHeight)));
     }
 
     public void spawn(Player player) {
@@ -530,6 +548,10 @@ public final class PacketDisplay {
         if (brightness >= 0) data.add(new EntityData<>(IDX_BRIGHTNESS, EntityDataTypes.INT, brightness));
         if (glowing) data.add(new EntityData<>(IDX_ENTITY_FLAGS, EntityDataTypes.BYTE, ENTITY_GLOWING));
         if (glowColor != -1) data.add(new EntityData<>(IDX_GLOW_COLOR, EntityDataTypes.INT, glowColor));
+        if (cullWidth > 0.0F) {
+            data.add(new EntityData<>(IDX_CULL_WIDTH, EntityDataTypes.FLOAT, cullWidth));
+            data.add(new EntityData<>(IDX_CULL_HEIGHT, EntityDataTypes.FLOAT, cullHeight));
+        }
         switch (kind) {
             case TEXT -> {
                 Component content = shown(value);

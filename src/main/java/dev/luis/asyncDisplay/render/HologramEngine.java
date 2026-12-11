@@ -298,9 +298,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean aimed(Location eye, double limit) {
-        return life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), true, limit)
-                != null || life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(),
-                false, limit) != null;
+        return life.aimsAny(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), limit);
     }
 
     public boolean facing(Location eye, double cos, double limit) {
@@ -885,6 +883,7 @@ public final class HologramEngine implements Stage {
         if (entry.dirty || !position.equals(entry.placed)) {
             entry.placed = position;
             entry.target = target(entry, position, world, style);
+            entry.java.cull(cullBox(entry, position));
         }
         if (entry.pages != null) {
             Live shown = entry;
@@ -1036,6 +1035,14 @@ public final class HologramEngine implements Stage {
         return carrierTop < bottom ? carrierTop : bottom;
     }
 
+
+    private CullBox cullBox(Live entry, Position position) {
+        if (!settings.cull() || entry.spec.content() == HologramSpec.Content.IMAGE) return CullBox.OFF;
+        BoundingBox box = entry.target.box();
+        double base = position.y() + entry.lift;
+        return CullBox.of(box.getWidthX() / 2.0D, box.getMinY() - base, box.getMaxY() - base, settings.cullFactor(),
+                settings.cullMargin());
+    }
 
     private Target target(Live entry, Position position, World world, DisplayStyle style) {
         HologramSpec spec = entry.spec;
