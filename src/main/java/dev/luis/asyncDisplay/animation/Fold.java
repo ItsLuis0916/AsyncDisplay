@@ -44,6 +44,7 @@ public final class Fold {
     private static final double QUARTER = Math.PI / 2.0D;
     private static final double HALF = Math.PI;
     private static final double HIDE = 0.25D;
+    private static final double GOLDEN = 2.39996D;
 
     private static final class Run {
         private Frame page;
@@ -270,6 +271,27 @@ public final class Fold {
                 yield new Pose(turnDiagonal(rest, pivot, side, angle), quaternionDiagonal(side, angle),
                         scaled(size, hide, hide));
             }
+            case SCATTER -> {
+                double heading = part.index() * GOLDEN + (exit ? 0.0D : 1.2D);
+                float reach = (float) ((half + distance) * away);
+                double tilt = (Math.cos(heading) >= 0.0D ? 1.0D : -1.0D) * side * away * 0.5D;
+                yield new Pose(new Vector3f(rest.x + side * (float) Math.cos(heading) * reach,
+                        rest.y + (float) Math.sin(heading) * reach * 0.6F, rest.z), quaternionZ(tilt),
+                        scaled(size, hide, hide));
+            }
+            case SHUFFLE -> {
+                float way = (part.index() % 2 == 0 ? -1.0F : 1.0F) * (exit ? 1.0F : -1.0F) * side;
+                yield new Pose(new Vector3f(rest.x + way * (half + (float) distance) * away, rest.y, rest.z), null,
+                        scaled(size, hide, hide));
+            }
+            case CASCADE -> {
+                float fall = (float) ((exit ? -2.0D : 2.0D) * distance * away);
+                double tilt = (exit ? 1.0D : -1.0D) * away * 0.6D;
+                yield new Pose(turnX(new Vector3f(rest.x, rest.y + fall, rest.z), new Vector3f(0.0F, rest.y + fall, 0.0F),
+                        tilt), quaternionX(tilt), scaled(size, hide, hide));
+            }
+            case SPREAD -> new Pose(new Vector3f(rest.x, rest.y + (rest.y - pivot.y) * away * 1.5F, rest.z), null,
+                    new Vector3f(size.x * k, size.y * k, size.z));
             default -> new Pose(at(type, part, pivot, factor), null, size(type, part, factor));
         };
     }

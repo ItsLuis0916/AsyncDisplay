@@ -50,7 +50,15 @@ public enum TransitionType {
 
     WOBBLE,
 
-    DIAGONAL;
+    DIAGONAL,
+
+    SCATTER,
+
+    SHUFFLE,
+
+    CASCADE,
+
+    SPREAD;
 
     public boolean folds() {
         return this != NONE && this != SLIDE;
@@ -58,7 +66,8 @@ public enum TransitionType {
 
     public boolean turns() {
         return this == CUBE || this == SWING || this == DROP || this == SPIN_IN || this == TILT || this == TWIST
-                || this == FLAP || this == CALENDAR || this == WHIRL || this == DIAGONAL;
+                || this == FLAP || this == CALENDAR || this == WHIRL || this == DIAGONAL
+                || this == SCATTER || this == CASCADE;
     }
 
     public boolean wide() {
@@ -66,7 +75,7 @@ public enum TransitionType {
     }
 
     public boolean staggers() {
-        return this == SLIDE || this == BLINDS;
+        return this == SLIDE || this == BLINDS || this == SCATTER || this == SHUFFLE || this == CASCADE;
     }
 
     public boolean fromTop() {

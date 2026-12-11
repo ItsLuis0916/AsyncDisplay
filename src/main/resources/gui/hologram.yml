@@ -1309,14 +1309,14 @@ screens:
     state:
       - "<sprite:items:item/feather> <white>{transition.type^|NONE}  <white>{transition.duration-millis|400} ms"
     notes:
-      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL ] }
+      - { text: "<gray>Direction follows the button", personal: true, transitions: [ ROLL, CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL, SHUFFLE ] }
     fields:
       - key: transition.type
         type: option
         label: "Type"
         default: NONE
         keep: true
-        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN, STRETCH, UNFOLD, TILT, TWIST, POP, FLAP, CALENDAR, LIFT, SQUISH, WHIRL, WOBBLE, DIAGONAL ]
+        options: [ NONE, FLIP, ZOOM, ROLL, BLINDS, CUBE, SWING, DROP, PUSH, BOUNCE_IN, SPIN_IN, STRETCH, UNFOLD, TILT, TWIST, POP, FLAP, CALENDAR, LIFT, SQUISH, WHIRL, WOBBLE, DIAGONAL, SCATTER, SHUFFLE, CASCADE, SPREAD ]
         labels:
           NONE: "None: the new page shows at once"
           FLIP: "Flip: turns over like a card"
@@ -1341,9 +1341,13 @@ screens:
           WHIRL: "Whirl: one full turn in place while it shrinks"
           WOBBLE: "Wobble: shakes while it shrinks, the new page shakes in"
           DIAGONAL: "Diagonal: turns over a slanted axis"
+          SCATTER: "Scatter: every row flies off its own way, the new rows fly into place"
+          SHUFFLE: "Shuffle: rows slide out left and right in turn, the new ones slide back in"
+          CASCADE: "Cascade: rows fall away one by one, the new ones drop in from above"
+          SPREAD: "Spread: rows drift apart and shrink, the new ones come together"
       - { key: transition.duration-millis, type: int, label: "Duration", default: 400, range: [ 0, 5000, 50 ], unit: ms }
       - { key: transition.direction, type: option, label: "Direction", default: UP, options: [ UP, DOWN ], transitions: [ ROLL ], personal: false }
-      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL ], personal: false }
+      - { key: transition.direction, type: option, label: "Direction", default: RIGHT, options: [ RIGHT, LEFT ], transitions: [ CUBE, SWING, PUSH, SPIN_IN, TWIST, WHIRL, DIAGONAL, SHUFFLE ], personal: false }
       - { key: transition.sound, type: text, preview: sound, label: "Sound: key volume pitch (empty = default, none = silent)", default: "" }
     links:
       - { label: "More", form: transitionmore }

@@ -338,7 +338,7 @@ public final class PacketBoard {
         Vector3f scale = base == null ? display.scale() : base.scale();
         Quaternion4f own = display.leftRotation();
         if (overlay.turn() != null) {
-            Fold.Pose pose = overlay.turn().pose(translation, scale, height(overlay.text(), scale.getY()),
+            Fold.Pose pose = overlay.turn().pose(index, translation, scale, height(overlay.text(), scale.getY()),
                     width(overlay.text(), scale.getX()));
             translation = pose.translation();
             scale = pose.scale();

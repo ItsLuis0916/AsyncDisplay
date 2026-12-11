@@ -253,6 +253,8 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
     }
 
     public long interval() {
+        boolean flowing = type == Type.WAVE || type == Type.RAINBOW || type == Type.GRADIENT;
+        if (flowing && updateMillis > 0L) return updateMillis;
         return Math.max(stepMillis, updateMillis);
     }
 
