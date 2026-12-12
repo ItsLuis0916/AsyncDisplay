@@ -118,7 +118,7 @@ class ProfileTest {
     @Test
     void profileOpensAndGoesBackThroughEveryLeg() {
         ProfileFlow flow = new ProfileFlow("board", "Notch", 3, 0L, LEG);
-        assertEquals(ProfileFlow.Phase.LIST_OUT, flow.advance(LEG - 1, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.LIST_OUT, flow.advance(LEG - 1, false, true, true, TIMEOUT));
         assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.advance(LEG, true, true, true, TIMEOUT));
         assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.advance(2 * LEG - 1, true, true, true, TIMEOUT));
         assertEquals(ProfileFlow.Phase.OPEN, flow.advance(2 * LEG, true, true, true, TIMEOUT));
@@ -126,8 +126,8 @@ class ProfileTest {
         assertTrue(flow.back(2 * LEG + 10));
         assertEquals(ProfileFlow.Phase.PROFILE_OUT, flow.phase());
         assertFalse(flow.back(2 * LEG + 20));
-        assertEquals(ProfileFlow.Phase.LIST_IN, flow.advance(3 * LEG + 10, true, true, true, TIMEOUT));
-        assertEquals(ProfileFlow.Phase.DONE, flow.advance(4 * LEG + 10, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.PROFILE_OUT, flow.advance(3 * LEG + 9, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.DONE, flow.advance(3 * LEG + 10, true, true, true, TIMEOUT));
     }
 
     @Test
@@ -265,12 +265,17 @@ class ProfileTest {
     }
 
     @Test
-    void theProfileChangesLikeAPageOfTheBoard() {
-        dev.luis.asyncDisplay.life.Swap swap = dev.luis.asyncDisplay.life.Swap.read("board", null, 800L);
-        assertEquals(400L, swap.legMillis());
-        assertEquals(0.0F, swap.leaving(swap.phaseMillis(), 1).turn().factor(), 1.0E-6F);
-        assertEquals(0.0F, swap.arriving(0L, 1).turn().factor(), 1.0E-6F);
-        assertEquals(1.0F, swap.arriving(swap.phaseMillis() + 100L, 1).turn().factor(), 1.0E-6F);
+    void theMorphIsOneShortMoveAndBackIsItsMirror() {
+        dev.luis.asyncDisplay.profile.Morph morph = dev.luis.asyncDisplay.profile.Morph.read(null);
+        int total = morph.total(9, 7);
+        assertEquals(17, total);
+        assertEquals(0, morph.title().delay());
+        assertTrue(morph.unfold(0).delay() < morph.collapse(9).end());
+        assertTrue(morph.npc().delay() < morph.unfold(6).end());
+        dev.luis.asyncDisplay.profile.Morph.Cue last = morph.unfold(6);
+        assertEquals(0, last.reversed(total).delay());
+        assertEquals(total - last.delay(), last.reversed(total).end());
+        assertEquals(total - morph.title().end(), morph.title().reversed(total).delay());
     }
 
     @Test

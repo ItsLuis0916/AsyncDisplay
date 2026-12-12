@@ -42,7 +42,7 @@ public final class LifeEngine {
     private record Click(String name, UUID viewer, boolean left, double distance, int sign) {
     }
 
-    private record Hide(String name, UUID viewer, boolean on, Swap swap) {
+    private record Hide(String name, UUID viewer, boolean on) {
     }
 
     public record Aim(String name, double distance) {
@@ -65,8 +65,6 @@ public final class LifeEngine {
         private String owner;
         private boolean away;
         private boolean hidden;
-        private Swap swap;
-        private long swapAt;
         private int page;
         private long pageAt;
         private int bar = -1;
@@ -232,8 +230,8 @@ public final class LifeEngine {
         return true;
     }
 
-    public void hide(String name, UUID viewer, boolean on, Swap swap) {
-        hides.add(new Hide(roots.getOrDefault(name, name), viewer, on, swap));
+    public void hide(String name, UUID viewer, boolean on) {
+        hides.add(new Hide(roots.getOrDefault(name, name), viewer, on));
     }
 
     public int page(String name, UUID viewer) {
@@ -708,8 +706,6 @@ public final class LifeEngine {
             if (presence == null) continue;
             if (presence.hidden && !hide.on()) presence.pageAt = since;
             presence.hidden = hide.on();
-            presence.swap = hide.swap();
-            presence.swapAt = since;
         }
     }
 
@@ -886,7 +882,7 @@ public final class LifeEngine {
             }
         }
         if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0 && presence.bar < 0
-                && presence.boss < 0 && presence.turnAt == 0L && !presence.hidden && presence.swap == null
+                && presence.boss < 0 && presence.turnAt == 0L && !presence.hidden
                 && !(subject.pages != null && subject.pages.barRow() >= 0 && stage.flat(paper(subject, presence)))) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
@@ -991,15 +987,6 @@ public final class LifeEngine {
                     ? typed(page, subject.pageEffect, now - presence.pageAt, lively(seen, subject) && !ClientCost.effectsHidden(viewer))
                     : page;
             owner = subject.pagesOwner;
-        }
-
-        if (presence.swap != null) {
-            long elapsed = now - presence.swapAt;
-            Swap.Keyframe frame = presence.hidden ? presence.swap.leaving(elapsed, 1)
-                    : presence.swap.arriving(elapsed, -1);
-            folding = frame.turn();
-            ticksOverride = frame.ticks();
-            if (!presence.hidden && elapsed >= presence.swap.phaseMillis()) presence.swap = null;
         }
 
         if (ClientCost.effectsHidden(viewer)) {

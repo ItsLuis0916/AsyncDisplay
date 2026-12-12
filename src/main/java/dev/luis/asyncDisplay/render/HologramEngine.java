@@ -15,7 +15,6 @@ import dev.luis.asyncDisplay.image.ImageMaps;
 import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.LookHint;
-import dev.luis.asyncDisplay.life.Swap;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.LifeSettings;
 import dev.luis.asyncDisplay.life.Overlay;
@@ -123,7 +122,6 @@ public final class HologramEngine implements Stage {
         private double lift;
         private Pages pages;
         private Pages rows;
-        private Swap swap;
         private double rowPixels;
         private List<String> texts = List.of();
         private volatile String key;
@@ -923,7 +921,7 @@ public final class HologramEngine implements Stage {
         if (entry.rows != null) {
             Location origin = entry.java.origin().clone().add(0.0D, entry.lift, 0.0D);
             profiles.sync(name, new ProfileBoards.Board(entry.rows, style, origin, entry.rowPixels,
-                    lifeSettings.charWidth() / TextWidth.GLYPH, entry.java, entry.swap), snapshot, entry.java::sees,
+                    lifeSettings.charWidth() / TextWidth.GLYPH, entry.java), snapshot, entry.java::sees,
                     uuid -> life.page(name, uuid), now);
         }
         if (spec.content() == HologramSpec.Content.IMAGE) {
@@ -1164,8 +1162,6 @@ public final class HologramEngine implements Stage {
         Pages targeted = pages != null ? pages : single;
         entry.rows = targeted != null && targeted.hasTargets() ? targeted : null;
         entry.rowPixels = entry.rows == null ? 0.0D : widest(entry.rows) / 2.0D;
-        entry.swap = entry.rows == null ? null : Swap.read(name,
-                object.config().getConfigurationSection("animation"), profiles.fallbackMillis());
         entry.texts = texts(spec, pages);
         if (entry.pages == null) buttons.remove(name);
         if (entry.rows == null) profiles.remove(name);

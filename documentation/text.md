@@ -83,9 +83,10 @@ profile:
   `profile.empty` instead. Check one with `/papi parse <offline player> %placeholder%`.
 - The NPC takes the skin of that player (same lookup and cache as other NPCs), looks at the viewer and exists only for
   the viewer. It is a temporary object named `profile-<id>`, gone when the profile closes.
-- List and profile change with the page transition of the board (`animation.transition`), forward when the profile
-  opens and backward on **Back**. A board without one uses a FLIP of `profile.flip-millis` per half. No fades. The NPC
-  grows in with the card, plays one random emote from `npc.emotes` and shrinks away with it.
+- List and profile turn into each other in one move, no fades: the clicked row flies up and becomes the title, the
+  other rows fold into it one after another, the stat rows unfold under the title and the NPC grows out of the ground.
+  **Back** plays the same move backwards. Once the profile is open the NPC plays one random emote from `npc.emotes`.
+  `profile.morph` sets the timing in ticks.
 - **Back** goes back to exactly the page the player came from. It also happens by itself after
   `profile.timeout-seconds` without looking at the board, or when the player walks further than
   `profile.leave-distance` away or leaves the world. While a profile is open the ◀ ▶ page buttons of the board are
@@ -96,7 +97,10 @@ profile:
 |---|---|---|
 | `enabled` | `true` | `false` turns all of it off |
 | `reach` | `8.0` | How far away a row can be looked at and clicked |
-| `flip-millis` | `450` | Time of one half of the change, only for boards without `animation.transition` |
+| `morph.title-ticks` | `8` | Flight of the clicked row to the title |
+| `morph.collapse-ticks`, `morph.collapse-stagger-ticks` | `5`, `0.5` | How long one list row folds away, and how much later each row further from the clicked one starts |
+| `morph.unfold-start-ticks`, `morph.unfold-ticks`, `morph.unfold-stagger-ticks` | `6`, `5`, `1.0` | When the first stat row unfolds, how long one takes, gap between them |
+| `morph.npc-start-ticks`, `morph.npc-ticks` | `6`, `8` | When the NPC starts to grow and for how long |
 | `click-cooldown-millis` | `300` | Time between two clicks of one player |
 | `timeout-seconds` | `30` | Back after this long without a look at the board, `0` = never |
 | `leave-distance` | `12.0` | Back when the player is further away than this (blocks) |

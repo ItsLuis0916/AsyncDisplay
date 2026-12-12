@@ -40,6 +40,21 @@ final class RowTint {
         return Component.text().append(pieces).build();
     }
 
+    static List<Component> lines(Component text) {
+        List<Component> result = new ArrayList<>();
+        List<Component> current = new ArrayList<>();
+        for (Component piece : tint(text, -1, Mark.color(null)).children()) {
+            if (piece instanceof TextComponent part && part.content().equals("\n")) {
+                result.add(Component.text().append(current).build());
+                current = new ArrayList<>();
+            } else {
+                current.add(piece);
+            }
+        }
+        result.add(Component.text().append(current).build());
+        return result;
+    }
+
     static Component blank(Component text, Set<Integer> lines) {
         List<Component> pieces = new ArrayList<>();
         int line = 0;
