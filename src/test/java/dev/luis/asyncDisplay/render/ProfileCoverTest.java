@@ -75,4 +75,21 @@ class ProfileCoverTest {
         assertEquals(List.of("title", "last"), other);
         assertEquals(NamedTextColor.GREEN, tinted.children().getFirst().color());
     }
+
+    @Test
+    void markedLineGetsBoldAndArrows() {
+        TextColor gold = TextColor.color(0xFFF874);
+        Component board = Component.text("title\n").append(Component.text("1 Notch")).append(Component.text("\nlast"));
+        Component lit = RowTint.tint(board, 1, new RowTint.Mark(gold, true, "> ", " <"));
+        assertEquals("title\n> 1 Notch <\nlast", PlainTextComponentSerializer.plainText().serialize(lit));
+        for (Component piece : lit.children()) {
+            String content = ((TextComponent) piece).content();
+            if (content.equals("1 Notch")) assertEquals(net.kyori.adventure.text.format.TextDecoration.State.TRUE,
+                    piece.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD));
+            if (content.equals("title")) assertEquals(net.kyori.adventure.text.format.TextDecoration.State.NOT_SET,
+                    piece.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD));
+        }
+        Component last = RowTint.tint(board, 2, new RowTint.Mark(gold, false, "> ", " <"));
+        assertEquals("title\n1 Notch\n> last <", PlainTextComponentSerializer.plainText().serialize(last));
+    }
 }

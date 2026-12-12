@@ -4,22 +4,57 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 
 import java.util.ArrayList;
 import java.util.List;
 
 final class RowTint {
 
+    record Mark(TextColor color, boolean bold, String prefix, String suffix) {
+
+        Mark {
+            prefix = prefix == null ? "" : prefix;
+            suffix = suffix == null ? "" : suffix;
+        }
+
+        static Mark color(TextColor color) {
+            return new Mark(color, false, "", "");
+        }
+    }
+
     private RowTint() {
     }
 
     static Component tint(Component text, int line, TextColor color) {
+        return tint(text, line, Mark.color(color));
+    }
+
+    static Component tint(Component text, int line, Mark mark) {
         List<Component> pieces = new ArrayList<>();
-        walk(text, Style.empty(), new int[1], line, color, pieces);
+        int[] at = new int[1];
+        boolean[] opened = new boolean[1];
+        walk(text, Style.empty(), at, opened, line, mark, pieces);
+        if (opened[0] && at[0] == line) close(pieces, mark);
         return Component.text().append(pieces).build();
     }
 
-    private static void walk(Component node, Style inherited, int[] at, int line, TextColor color,
+    private static Style marked(Style style, Mark mark) {
+        Style lit = style.color(mark.color());
+        return mark.bold() ? lit.decoration(TextDecoration.BOLD, true) : lit;
+    }
+
+    private static void open(List<Component> out, boolean[] opened, Mark mark) {
+        if (opened[0]) return;
+        opened[0] = true;
+        if (!mark.prefix().isEmpty()) out.add(Component.text(mark.prefix(), Style.style(mark.color())));
+    }
+
+    private static void close(List<Component> out, Mark mark) {
+        if (!mark.suffix().isEmpty()) out.add(Component.text(mark.suffix(), Style.style(mark.color())));
+    }
+
+    private static void walk(Component node, Style inherited, int[] at, boolean[] opened, int line, Mark mark,
                              List<Component> out) {
         Style style = inherited.merge(node.style());
         if (node instanceof TextComponent text) {
@@ -29,16 +64,19 @@ final class RowTint {
                 int end = content.indexOf('\n', from);
                 String part = content.substring(from, end < 0 ? content.length() : end);
                 if (!part.isEmpty()) {
-                    out.add(Component.text(part, at[0] == line ? style.color(color) : style));
+                    if (at[0] == line) open(out, opened, mark);
+                    out.add(Component.text(part, at[0] == line ? marked(style, mark) : style));
                 }
                 if (end < 0) break;
+                if (at[0] == line && opened[0]) close(out, mark);
                 out.add(Component.newline());
                 at[0]++;
                 from = end + 1;
             }
         } else {
-            out.add(node.children(List.of()).style(at[0] == line ? style.color(color) : style));
+            if (at[0] == line) open(out, opened, mark);
+            out.add(node.children(List.of()).style(at[0] == line ? marked(style, mark) : style));
         }
-        for (Component child : node.children()) walk(child, style, at, line, color, out);
+        for (Component child : node.children()) walk(child, style, at, opened, line, mark, out);
     }
 }

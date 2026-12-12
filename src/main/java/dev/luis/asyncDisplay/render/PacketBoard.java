@@ -209,7 +209,7 @@ public final class PacketBoard {
         return !sees;
     }
 
-    private record Lit(int line, TextColor color) {
+    private record Lit(int line, RowTint.Mark mark) {
     }
 
     public void cover(Player viewer, boolean on) {
@@ -232,8 +232,12 @@ public final class PacketBoard {
     }
 
     public void light(Player viewer, int line, TextColor color) {
+        light(viewer, line, color == null ? null : RowTint.Mark.color(color));
+    }
+
+    void light(Player viewer, int line, RowTint.Mark mark) {
         UUID uuid = viewer.getUniqueId();
-        Lit next = line < 0 || color == null ? null : new Lit(line, color);
+        Lit next = line < 0 || mark == null || mark.color() == null ? null : new Lit(line, mark);
         Lit old = next == null ? lit.remove(uuid) : lit.put(uuid, next);
         if (Objects.equals(old, next) || !viewers.contains(uuid)) return;
         text(viewer, overlays.getOrDefault(uuid, Overlay.NONE));
@@ -321,7 +325,7 @@ public final class PacketBoard {
         TextColor color = GlowColors.exact(glow);
         Component shown = color == null ? text : tinted(text, color);
         Lit marked = lit.get(viewer.getUniqueId());
-        if (marked != null) shown = RowTint.tint(shown, marked.line(), marked.color());
+        if (marked != null) shown = RowTint.tint(shown, marked.line(), marked.mark());
         row.sendTextTo(viewer, popped(viewer.getUniqueId()) ? pop.apply(shown) : shown);
     }
 
