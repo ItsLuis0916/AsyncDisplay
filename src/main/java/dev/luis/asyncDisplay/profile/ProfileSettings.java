@@ -46,7 +46,7 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
                 root.getString("npc.emote", "wave"),
                 "stacked".equalsIgnoreCase(root.getString("layout", "side"))
                         ? ProfileLayout.Mode.STACKED : ProfileLayout.Mode.SIDE,
-                Math.max(0.0D, root.getDouble("side-gap", 0.8D)),
+                Math.max(0.0D, root.getDouble("side-gap", 1.4D)),
                 root.getDouble("bottom-gap", 0.15D));
     }
 }

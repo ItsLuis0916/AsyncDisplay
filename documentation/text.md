@@ -105,7 +105,7 @@ profile:
 | `unusable-names` | `-`, `---`, `none`, `null`, `n/a` | Names that make a row not clickable |
 | `layout` | `side` | `side` = NPC left, card right; `stacked` = card above the NPC |
 | `text-scale` | `1.3` | Size of the profile card compared with the board |
-| `side-gap`, `bottom-gap` | `0.8`, `0.15` | Blocks between NPC and card (`side`), and between ground and card (`side`) |
+| `side-gap`, `bottom-gap` | `1.4`, `0.15` | Blocks between NPC and card (`side`), and between ground and card (`side`) |
 | `hover.scale` | `1.15` | Size of the row under the crosshair and of the looked at Back button |
 | `hover.color` | `#FFF874` | Colour of that row |
 | `hover.bold` | `false` | Also turns that row bold |
