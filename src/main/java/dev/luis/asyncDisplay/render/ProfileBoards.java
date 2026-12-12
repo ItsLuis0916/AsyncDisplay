@@ -42,7 +42,8 @@ final class ProfileBoards {
     private static final double STATS_GAP = 0.12D;
     private static final double EDGE = Math.PI / 2.0D;
 
-    record Board(Pages pages, DisplayStyle style, Location origin, double halfPixels, double pixelWidth) {
+    record Board(Pages pages, DisplayStyle style, Location origin, double halfPixels, double pixelWidth,
+                 PacketBoard paper) {
     }
 
     private static final class View {
@@ -52,10 +53,10 @@ final class ProfileBoards {
         private int page = -1;
         private long checkedAt;
         private volatile String hotName;
-        private volatile Component hotText;
         private volatile int hotRow = -1;
-        private PacketDisplay plate;
-        private boolean plateOn;
+        private PacketBoard lit;
+        private PacketBoard covered;
+        private boolean unflip;
         private ProfileFlow flow;
         private ProfileFlow.Phase seen = ProfileFlow.Phase.DONE;
         private volatile List<String> lines;
@@ -159,89 +160,67 @@ final class ProfileBoards {
         }
         if (row == view.row && shown == view.page) {
             if (view.hotName != null && now - view.checkedAt >= 1000L) request(view, board, shown, row);
-            if (view.hotName != null && view.hotRow == row) show(view, board, settings, shown, row);
+            if (view.hotName == null) unlight(view);
+            else if (view.hotRow == row) light(view, board, settings, row);
             return;
         }
         unhover(view);
         view.row = row;
         view.page = shown;
+        view.hotRow = -1;
         request(view, board, shown, row);
         view.checkedAt = now;
     }
 
     private void request(View view, Board board, int shown, int row) {
         String target = board.pages().targets(shown).at(row);
-        String line = board.pages().page(shown, false).get(row);
         Player player = view.player;
         view.checkedAt = System.currentTimeMillis();
         player.getScheduler().run(plugin, task -> {
             if (!player.isOnline()) return;
             String name = Placeholders.apply(player, target).trim();
-            String text = Placeholders.apply(player, line);
             if (view.row != row || view.page != shown) return;
             boolean usable = ProfileText.usable(name, config.unusable());
-            view.hotText = usable ? TextFormat.parse(text) : null;
             view.hotRow = row;
             view.hotName = usable ? name : null;
         }, null);
     }
 
-    private void show(View view, Board board, ProfileSettings settings, int shown, int row) {
-        Component text = view.hotText;
-        if (text == null) return;
-        double scale = board.style().scale();
-        double plateScale = scale * settings.hoverScale();
-        int rows = board.pages().page(shown, false).size();
-        double middle = RowGeometry.centerY(row, rows, lineHeight, center, scale);
-        Vector3f at = new Vector3f(0.0F, (float) (middle - center * plateScale), (float) (settings.plateNudge() * scale));
-        Vector3f size = new Vector3f((float) plateScale, (float) plateScale, (float) plateScale);
-        TextColor color = TextColor.fromHexString(settings.hoverColor());
-        Component shownText = color == null ? text : PacketBoard.tinted(text, color);
-        if (view.plate == null) {
-            view.plate = new PacketDisplay(board.origin());
-            view.plate.owner(view.board);
-            board.style().applyTo(view.plate);
-            view.plate.twin(false);
-            view.plate.moveDuration(moveTicks);
-            view.plate.interpolation(0, 0);
-            view.plate.rotation(MenuFold.IDENTITY, MenuFold.IDENTITY);
-            view.plate.backgroundArgb(settings.hoverBackground());
-            view.plate.textFlags((byte) (view.plate.textFlags() & ~PacketDisplay.FLAG_DEFAULT_BACKGROUND));
-        }
-        if (!view.plateOn) {
-            view.plate.location(board.origin());
-            view.plate.translation(at);
-            view.plate.scale(size);
-            view.plate.text(shownText);
-            wire.add(view.player, view.plate.spawnPacket());
-            wire.add(view.player, view.plate.metadataPacket());
-            view.plateOn = true;
-            sound(view.player, settings.hoverSound(), board.origin());
-            return;
-        }
-        if (!shownText.equals(view.plate.text()) || !at.equals(view.plate.translation())) {
-            view.plate.text(shownText);
-            view.plate.translation(at);
-            view.plate.sendTextTo(view.player, shownText);
-            wire.add(view.player, view.plate.placedPacket(at, size, MenuFold.IDENTITY, 0, 0, null));
-        }
+    private void light(View view, Board board, ProfileSettings settings, int row) {
+        if (view.lit == board.paper()) return;
+        unlight(view);
+        view.lit = board.paper();
+        view.lit.light(view.player, row, TextColor.fromHexString(settings.hoverColor()));
+        sound(view.player, settings.hoverSound(), board.origin());
+    }
+
+    private void unlight(View view) {
+        if (view.lit == null) return;
+        view.lit.light(view.player, -1, null);
+        view.lit = null;
+    }
+
+    private void uncover(View view) {
+        if (view.covered == null) return;
+        view.covered.cover(view.player, false);
+        view.covered = null;
     }
 
     private void unhover(View view) {
-        if (view.plateOn && view.plate != null) {
-            wire.add(view.player, new WrapperPlayServerDestroyEntities(view.plate.entityId()));
-            view.plateOn = false;
-        }
+        unlight(view);
         view.row = -1;
         view.page = -1;
         view.hotName = null;
-        view.hotText = null;
         view.hotRow = -1;
     }
 
     private void profile(View view, Viewer viewer, Board board, ProfileSettings settings, long now) {
         ProfileFlow flow = view.flow;
-        if (view.plateOn) unhover(view);
+        if (view.lit != null) unlight(view);
+        if (view.unflip) {
+            view.unflip = false;
+            life.hide(view.board, view.player.getUniqueId(), false, ticks(settings.flipMillis()));
+        }
         if (view.flipIn) {
             view.flipIn = false;
             flip(view, board, settings, 0.0D, ticks(settings.flipMillis()));
@@ -252,6 +231,8 @@ final class ProfileBoards {
         boolean near = eye.getWorld() == board.origin().getWorld() && eye.distanceSquared(board.origin()) <= leave * leave;
         boolean looking = plane != null;
         ProfileFlow.Phase phase = flow.advance(now, view.lines != null, looking, near, settings.timeoutMillis());
+        view.covered = board.paper();
+        board.paper().cover(view.player, flow.hidesList());
         if (phase != view.seen) {
             view.seen = phase;
             enter(view, viewer, board, settings, phase);
@@ -278,7 +259,7 @@ final class ProfileBoards {
             }
             case LIST_IN -> {
                 destroyParts(view);
-                life.hide(view.board, view.player.getUniqueId(), false, leg);
+                view.unflip = true;
             }
             default -> {
             }
@@ -403,10 +384,12 @@ final class ProfileBoards {
     private void finish(View view, ProfileSettings settings) {
         removeNpc(view);
         destroyParts(view);
-        if (view.flow != null && view.flow.phase() != ProfileFlow.Phase.LIST_IN
-                && view.flow.phase() != ProfileFlow.Phase.DONE) {
+        uncover(view);
+        if (view.flow != null && (view.unflip || view.flow.phase() != ProfileFlow.Phase.LIST_IN
+                && view.flow.phase() != ProfileFlow.Phase.DONE)) {
             life.hide(view.board, view.player.getUniqueId(), false, ticks(settings.flipMillis()));
         }
+        view.unflip = false;
         view.flow = null;
         view.seen = ProfileFlow.Phase.DONE;
         view.backHot = false;
@@ -441,7 +424,6 @@ final class ProfileBoards {
         view.seen = ProfileFlow.Phase.LIST_OUT;
         view.lines = null;
         view.hotName = null;
-        view.hotText = null;
         view.hotRow = -1;
         life.hide(view.board, view.player.getUniqueId(), true, ticks(settings.flipMillis()));
         plugin.getServer().getAsyncScheduler().runNow(plugin, task -> {
@@ -480,11 +462,17 @@ final class ProfileBoards {
 
     synchronized void forget(UUID uuid) {
         View view = views.remove(uuid);
-        if (view != null) removeNpc(view);
+        if (view == null) return;
+        removeNpc(view);
+        unlight(view);
+        uncover(view);
     }
 
     synchronized void shutdown() {
-        for (View view : views.values()) removeNpc(view);
+        for (View view : views.values()) {
+            removeNpc(view);
+            uncover(view);
+        }
         views.clear();
         boards.clear();
     }

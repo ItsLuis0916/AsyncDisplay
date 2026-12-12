@@ -699,12 +699,14 @@ public final class LifeEngine {
     private void hidden(Map<UUID, Viewer> online) {
         Hide hide;
         while ((hide = hides.poll()) != null) {
+            long since = System.currentTimeMillis();
             Subject subject = subjects.get(hide.name());
             Viewer viewer = online.get(hide.viewer());
             if (subject == null || viewer == null) continue;
             Presence presence = subject.presences.get(hide.viewer());
             if (presence == null) presence = present(subject, hide.viewer(), viewer.player());
             if (presence == null) continue;
+            if (presence.hidden && !hide.on()) presence.pageAt = since;
             presence.hidden = hide.on();
             presence.flipping = true;
             presence.flipTicks = hide.ticks();
@@ -876,7 +878,7 @@ public final class LifeEngine {
     }
 
     private void play(Subject subject, UUID viewer, Viewer seen, Presence presence, long now) {
-        if (subject.pages != null && subject.pages.click() && subject.pages.everyMillis() > 0L) {
+        if (!presence.hidden && subject.pages != null && subject.pages.click() && subject.pages.everyMillis() > 0L) {
             if (presence.pageAt == 0L) presence.pageAt = now;
             if (now - presence.pageAt >= subject.pages.everyMillis()) {
                 presence.page = subject.pages.next(presence.page);

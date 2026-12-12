@@ -833,7 +833,7 @@ profile:
   empty: "<dark_gray>-"
   unusable-names: ["-", "---", "none", "null", "n/a"]
   lines:
-    - "<#FFDF25><b>{name}"
+    - "<#FFF874><b>{name}"
     - "<gray>"
     - "<white>Balance <dark_gray>∙ <#8BF808>%vault_eco_balance_formatted%"
     - "<white>Playtime <dark_gray>∙ <#8BF808>%statistic_time_played%"
@@ -841,18 +841,16 @@ profile:
     - "<white>Deaths <dark_gray>∙ <#8BF808>%statistic_deaths%"
   hover:
     scale: 1.06
-    color: "#FFDF25"
-    background: "#E0141414"
+    color: "#FFF874"
     sound: "block.note_block.hat 0.4 1.8"
-    nudge: 0.004
   click:
     sound: "ui.button.click 0.5 1.4"
   back:
     text: "<gray>◀ Back"
-    hover-color: "#FFDF25"
+    hover-color: "#FFF874"
     half-width: 0.7
     scale: 1.0
-    background: "#C0141414"
+    background: transparent
   npc:
     scale: 0.75
     look-radius: 12.0

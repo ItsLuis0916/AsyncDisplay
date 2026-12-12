@@ -51,6 +51,10 @@ public final class ProfileFlow {
         return phaseAt;
     }
 
+    public boolean hidesList() {
+        return phase == Phase.PROFILE_IN || phase == Phase.OPEN || phase == Phase.PROFILE_OUT;
+    }
+
     public boolean back(long now) {
         if (phase == Phase.PROFILE_OUT || phase == Phase.LIST_IN || phase == Phase.DONE) return false;
         if (phase == Phase.OPEN) leave(now);

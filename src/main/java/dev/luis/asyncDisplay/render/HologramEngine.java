@@ -921,7 +921,7 @@ public final class HologramEngine implements Stage {
         if (entry.rows != null) {
             Location origin = entry.java.origin().clone().add(0.0D, entry.lift, 0.0D);
             profiles.sync(name, new ProfileBoards.Board(entry.rows, style, origin, entry.rowPixels,
-                    lifeSettings.charWidth() / TextWidth.GLYPH), snapshot, entry.java::sees,
+                    lifeSettings.charWidth() / TextWidth.GLYPH, entry.java), snapshot, entry.java::sees,
                     uuid -> life.page(name, uuid), now);
         }
         if (spec.content() == HologramSpec.Content.IMAGE) {

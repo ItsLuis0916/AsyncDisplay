@@ -1,0 +1,78 @@
+package dev.luis.asyncDisplay.render;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ProfileCoverTest {
+
+    private static <T> T stub(Class<T> type, UUID uuid) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> uuid;
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> null;
+                }));
+    }
+
+    @Test
+    void aCoveredViewerStaysCoveredThroughRespawnsAndRangeChecks() {
+        World world = stub(World.class, null);
+        UUID uuid = UUID.randomUUID();
+        Player player = stub(Player.class, uuid);
+        PacketBoard board = new PacketBoard(null, "list", new Location(world, 0.0D, 64.0D, 0.0D), false, 0.25D);
+        Map<UUID, Viewer> online = Map.of(uuid,
+                new Viewer(player, new Location(world, 1.0D, 64.0D, 1.0D), false));
+        board.sync(online, true);
+
+        board.cover(player, true);
+        board.forgetViewer(uuid);
+        board.sync(online, true);
+        board.despawnAll();
+        board.sync(online, true);
+        assertTrue(board.covered(uuid));
+
+        board.cover(player, false);
+        assertFalse(board.covered(uuid));
+    }
+
+    @Test
+    void onlyTheMarkedLineChangesItsColour() {
+        TextColor gold = TextColor.color(0xFFF874);
+        Component board = Component.text("title\n", NamedTextColor.GREEN)
+                .append(Component.text("1 "))
+                .append(Component.text("Notch", NamedTextColor.WHITE))
+                .append(Component.text("\nlast"));
+        Component tinted = RowTint.tint(board, 1, gold);
+
+        assertEquals(PlainTextComponentSerializer.plainText().serialize(board),
+                PlainTextComponentSerializer.plainText().serialize(tinted));
+        List<String> marked = new ArrayList<>();
+        List<String> other = new ArrayList<>();
+        for (Component piece : tinted.children()) {
+            String content = ((TextComponent) piece).content();
+            if (content.equals("\n")) continue;
+            (gold.equals(piece.color()) ? marked : other).add(content);
+        }
+        assertEquals(List.of("1 ", "Notch"), marked);
+        assertEquals(List.of("title", "last"), other);
+        assertEquals(NamedTextColor.GREEN, tinted.children().getFirst().color());
+    }
+}
