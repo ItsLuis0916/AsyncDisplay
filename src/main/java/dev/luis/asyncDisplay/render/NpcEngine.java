@@ -1167,7 +1167,7 @@ final class NpcEngine {
 
     void prepare(SkinSource source) {
         if (source == null || !source.loadable() || !prepared.add(source.key())) return;
-        skins.whenLoaded(source, found -> {
+        skins.quietly(source, found -> {
             Texture texture = found ? skins.get(source) : null;
             if (texture != null) rigs.parts(texture, RigSpec.Model.AUTO, source.key());
         });

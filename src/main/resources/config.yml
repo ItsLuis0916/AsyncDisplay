@@ -825,8 +825,16 @@ import:
 profile:
   enabled: true
   reach: 8.0
-  flip-millis: 450
   click-cooldown-millis: 300
+  morph:
+    title-ticks: 8
+    collapse-ticks: 5
+    collapse-stagger-ticks: 0.5
+    unfold-start-ticks: 6
+    unfold-ticks: 5
+    unfold-stagger-ticks: 1.0
+    npc-start-ticks: 6
+    npc-ticks: 8
   timeout-seconds: 30
   leave-distance: 12.0
   layout: side

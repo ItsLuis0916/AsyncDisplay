@@ -4,14 +4,14 @@ import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.List;
 
-public record ProfileSettings(boolean enabled, double reach, long flipMillis, long cooldownMillis, long timeoutMillis,
+public record ProfileSettings(boolean enabled, double reach, long cooldownMillis, long timeoutMillis,
                               double leaveDistance, List<String> lines, String empty, List<String> unusable,
                               double textScale, double hoverScale, String hoverColor, boolean hoverBold,
                               String hoverPrefix, String hoverSuffix,
                               String hoverSound, String clickSound, String backText, String backHoverColor,
                               double npcScale, double npcLookRadius, double npcGap, String npcPrefix,
                               boolean npcGrow, boolean npcRig, List<?> npcEmotes, String npcFallbackSkin,
-                              ProfileLayout.Mode layout, double sideGap, double bottomGap) {
+                              ProfileLayout.Mode layout, double sideGap, double bottomGap, Morph morph) {
 
     public static final String ROOT = "profile";
 
@@ -21,7 +21,6 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
         List<String> lines = root.getStringList("lines");
         return new ProfileSettings(root.getBoolean("enabled", true),
                 Math.max(1.0D, root.getDouble("reach", 8.0D)),
-                Math.max(100L, root.getLong("flip-millis", 450L)),
                 Math.max(0L, root.getLong("click-cooldown-millis", 300L)),
                 Math.max(0L, root.getLong("timeout-seconds", 30L)) * 1000L,
                 Math.max(1.0D, root.getDouble("leave-distance", 12.0D)),
@@ -49,6 +48,7 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
                 "stacked".equalsIgnoreCase(root.getString("layout", "side"))
                         ? ProfileLayout.Mode.STACKED : ProfileLayout.Mode.SIDE,
                 Math.max(0.0D, root.getDouble("side-gap", 1.4D)),
-                root.getDouble("bottom-gap", 0.15D));
+                root.getDouble("bottom-gap", 0.15D),
+                Morph.read(root.getConfigurationSection("morph")));
     }
 }

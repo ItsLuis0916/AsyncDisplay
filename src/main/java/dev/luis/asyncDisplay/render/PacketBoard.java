@@ -251,6 +251,10 @@ public final class PacketBoard {
         }
     }
 
+    Component shown(UUID viewer) {
+        return rows.isEmpty() ? Component.empty() : last(viewer, rows.get(0));
+    }
+
     private Component last(UUID viewer, PacketDisplay row) {
         Component known = written.getOrDefault(viewer, Map.of()).get(row.entityId());
         return known == null ? row.text() : known;
