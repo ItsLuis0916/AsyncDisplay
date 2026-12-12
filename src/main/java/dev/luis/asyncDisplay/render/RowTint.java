@@ -8,6 +8,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 final class RowTint {
 
@@ -36,6 +37,26 @@ final class RowTint {
         boolean[] opened = new boolean[1];
         walk(text, Style.empty(), at, opened, line, mark, pieces);
         if (opened[0] && at[0] == line) close(pieces, mark);
+        return Component.text().append(pieces).build();
+    }
+
+    static Component blank(Component text, Set<Integer> lines) {
+        List<Component> pieces = new ArrayList<>();
+        int line = 0;
+        boolean emptied = false;
+        for (Component piece : tint(text, -1, Mark.color(null)).children()) {
+            boolean breaks = piece instanceof TextComponent part && part.content().equals("\n");
+            if (breaks) {
+                line++;
+                emptied = false;
+                pieces.add(piece);
+            } else if (!lines.contains(line)) {
+                pieces.add(piece);
+            } else if (!emptied) {
+                pieces.add(Component.text(" "));
+                emptied = true;
+            }
+        }
         return Component.text().append(pieces).build();
     }
 

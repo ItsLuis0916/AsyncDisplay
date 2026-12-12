@@ -42,7 +42,8 @@ removed, or replaced by the symbol in `bedrock.object-symbol` (empty by default)
 ## Player profiles on a list
 
 Rows of a board (a leaderboard, for example) can open the profile of the player they name. Looking at such a row
-turns it into the hover colour for that player, with a soft sound. A click flips the board away for that player only
+makes it pop for that player: it grows a little around its own middle, turns into the hover colour, gets the arrows
+around it and a soft sound plays; looking away shrinks it back. A click flips the board away for that player only
 and shows the player's profile in its place: the stat rows from `profile.lines` on top, an NPC with that player's skin
 below them and a **Back** button under the NPC. The list stays hidden for that player until they go back, from every
 angle and also when the board changes its page or is sent again. Pages that turn by themselves wait for that player meanwhile. Everybody else keeps the normal list.
@@ -99,10 +100,12 @@ profile:
 | `empty` | `<dark_gray>-` | Shown instead of a placeholder that gives nothing |
 | `unusable-names` | `-`, `---`, `none`, `null`, `n/a` | Names that make a row not clickable |
 | `text-scale` | `1.0` | Size of the profile rows compared with the board |
-| `hover.color` | `#FFF874` | Colour of the row under the crosshair |
+| `hover.scale` | `1.15` | Size of the row under the crosshair and of the looked at Back button |
+| `hover.color` | `#FFF874` | Colour of that row |
+| `hover.bold` | `false` | Also turns that row bold |
+| `hover.prefix`, `hover.suffix` | `▶ `, ` ◀` | Put around that row, `""` = none |
 | `hover.sound`, `click.sound` | see config | `sound volume pitch`, `none` = silent |
 | `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFF874` | Back button |
-| `hover.scale` | `1.06` | Size of the looked at Back button |
 | `back.half-width`, `back.scale`, `back.background` | `0.7`, `1.0`, `transparent` | Size of the button and its plate (`#AARRGGBB`, `transparent` = none) |
 | `npc.scale`, `npc.look-radius`, `npc.gap` | `0.75`, `12.0`, `0.15` | The NPC in the profile |
 | `npc.prefix` | `profile-` | Name prefix of the temporary NPCs |

@@ -25,8 +25,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +43,8 @@ final class ProfileBoards {
     private static final double PLAYER_HEIGHT = 1.8D;
     private static final double STATS_GAP = 0.12D;
     private static final double EDGE = Math.PI / 2.0D;
+    private static final int POP_TICKS = 3;
+    private static final long POP_MILLIS = 150L;
 
     record Board(Pages pages, DisplayStyle style, Location origin, double halfPixels, double pixelWidth,
                  PacketBoard paper) {
@@ -54,7 +58,8 @@ final class ProfileBoards {
         private long checkedAt;
         private volatile String hotName;
         private volatile int hotRow = -1;
-        private PacketBoard lit;
+        private final List<RowPop> pops = new ArrayList<>();
+        private volatile Component hotText;
         private PacketBoard covered;
         private boolean unflip;
         private ProfileFlow flow;
@@ -120,7 +125,10 @@ final class ProfileBoards {
         for (View view : views.values()) {
             if (!name.equals(view.board) || present.contains(view.player.getUniqueId())) continue;
             if (view.flow != null) finish(view, settings);
-            else unhover(view);
+            else {
+                unhover(view);
+                drop(view);
+            }
         }
     }
 
@@ -151,54 +159,120 @@ final class ProfileBoards {
             if (row >= 0 && board.pages().targets(shown).at(row) == null) row = -1;
         }
         if (row < 0) {
-            if (name.equals(view.board)) unhover(view);
-            return;
-        }
-        if (!name.equals(view.board)) {
+            if (!name.equals(view.board)) return;
             unhover(view);
-            view.board = name;
+        } else {
+            if (!name.equals(view.board)) {
+                unhover(view);
+                drop(view);
+                view.board = name;
+            }
+            if (row != view.row || shown != view.page) {
+                unhover(view);
+                view.row = row;
+                view.page = shown;
+                request(view, board, shown, row);
+            } else if (view.hotName != null && now - view.checkedAt >= 1000L) {
+                request(view, board, shown, row);
+            }
         }
-        if (row == view.row && shown == view.page) {
-            if (view.hotName != null && now - view.checkedAt >= 1000L) request(view, board, shown, row);
-            if (view.hotName == null) unlight(view);
-            else if (view.hotRow == row) light(view, board, settings, row);
-            return;
-        }
-        unhover(view);
-        view.row = row;
-        view.page = shown;
-        view.hotRow = -1;
-        request(view, board, shown, row);
-        view.checkedAt = now;
+        animate(view, board, settings, shown, now);
     }
 
     private void request(View view, Board board, int shown, int row) {
         String target = board.pages().targets(shown).at(row);
+        String line = board.pages().page(shown, false).get(row);
         Player player = view.player;
         view.checkedAt = System.currentTimeMillis();
         player.getScheduler().run(plugin, task -> {
             if (!player.isOnline()) return;
             String name = Placeholders.apply(player, target).trim();
+            String text = Placeholders.apply(player, line);
             if (view.row != row || view.page != shown) return;
             boolean usable = ProfileText.usable(name, config.unusable());
+            view.hotText = usable ? TextFormat.parse(text) : null;
             view.hotRow = row;
             view.hotName = usable ? name : null;
         }, null);
     }
 
-    private void light(View view, Board board, ProfileSettings settings, int row) {
-        if (view.lit == board.paper()) return;
-        unlight(view);
-        view.lit = board.paper();
-        view.lit.light(view.player, row, new RowTint.Mark(TextColor.fromHexString(settings.hoverColor()),
-                settings.hoverBold(), settings.hoverPrefix(), settings.hoverSuffix()));
-        sound(view.player, settings.hoverSound(), board.origin());
+    private void animate(View view, Board board, ProfileSettings settings, int shown, long now) {
+        Component text = view.hotText;
+        int wanted = view.hotName != null && text != null && view.hotRow == view.row ? view.row : -1;
+        Component lit = wanted < 0 ? null : RowTint.tint(text, 0, new RowTint.Mark(
+                TextColor.fromHexString(settings.hoverColor()), settings.hoverBold(), settings.hoverPrefix(),
+                settings.hoverSuffix()));
+        boolean found = false;
+        Set<Integer> emptied = new HashSet<>();
+        for (Iterator<RowPop> iterator = view.pops.iterator(); iterator.hasNext(); ) {
+            RowPop pop = iterator.next();
+            if (pop.paper != board.paper() || pop.page != shown || pop.restored) {
+                destroy(view, pop);
+                iterator.remove();
+                continue;
+            }
+            if (pop.row == wanted) {
+                found = true;
+                if (!pop.grown || pop.leftAt != 0L) resize(view, pop, true);
+                pop.leftAt = 0L;
+                if (!lit.equals(pop.display.text())) {
+                    pop.display.text(lit);
+                    pop.display.sendTextTo(view.player, lit);
+                }
+            } else if (pop.leftAt == 0L) {
+                pop.leftAt = now;
+                resize(view, pop, false);
+            } else if (now - pop.leftAt >= POP_MILLIS) {
+                pop.restored = true;
+                continue;
+            }
+            emptied.add(pop.row);
+        }
+        if (wanted >= 0 && !found) {
+            view.pops.add(spawn(view, board, settings, shown, wanted, lit));
+            emptied.add(wanted);
+            sound(view.player, settings.hoverSound(), board.origin());
+        }
+        board.paper().blank(view.player, emptied);
     }
 
-    private void unlight(View view) {
-        if (view.lit == null) return;
-        view.lit.light(view.player, -1, (TextColor) null);
-        view.lit = null;
+    private RowPop spawn(View view, Board board, ProfileSettings settings, int shown, int row, Component text) {
+        double scale = board.style().scale();
+        double factor = settings.hoverScale();
+        int rows = board.pages().page(shown, false).size();
+        Vector3f restAt = new Vector3f(0.0F,
+                (float) RowGeometry.popY(row, rows, lineHeight, center, scale, 1.0D), 0.0F);
+        Vector3f grownAt = new Vector3f(0.0F,
+                (float) RowGeometry.popY(row, rows, lineHeight, center, scale, factor), 0.0F);
+        Vector3f restSize = new Vector3f((float) scale, (float) scale, (float) scale);
+        float big = (float) (scale * factor);
+        PacketDisplay display = display(view, board, 0);
+        display.rotation(MenuFold.IDENTITY, MenuFold.IDENTITY);
+        display.translation(restAt);
+        display.scale(restSize);
+        display.text(text);
+        wire.add(view.player, display.spawnPacket());
+        wire.add(view.player, display.metadataPacket());
+        return new RowPop(display, board.paper(), shown, row, restAt, restSize, grownAt, new Vector3f(big, big, big));
+    }
+
+    private void resize(View view, RowPop pop, boolean grow) {
+        pop.grown = grow;
+        wire.add(view.player, pop.display.placedPacket(grow ? pop.grownAt : pop.restAt,
+                grow ? pop.grownSize : pop.restSize, MenuFold.IDENTITY, 0, POP_TICKS, null));
+    }
+
+    private void destroy(View view, RowPop pop) {
+        wire.add(view.player, new WrapperPlayServerDestroyEntities(pop.display.entityId()));
+    }
+
+    private void drop(View view) {
+        if (view.pops.isEmpty()) return;
+        for (RowPop pop : view.pops) {
+            pop.paper.blank(view.player, Set.of());
+            destroy(view, pop);
+        }
+        view.pops.clear();
     }
 
     private void uncover(View view) {
@@ -208,16 +282,16 @@ final class ProfileBoards {
     }
 
     private void unhover(View view) {
-        unlight(view);
         view.row = -1;
         view.page = -1;
         view.hotName = null;
+        view.hotText = null;
         view.hotRow = -1;
     }
 
     private void profile(View view, Viewer viewer, Board board, ProfileSettings settings, long now) {
         ProfileFlow flow = view.flow;
-        if (view.lit != null) unlight(view);
+        if (!view.pops.isEmpty()) drop(view);
         if (view.unflip) {
             view.unflip = false;
             life.hide(view.board, view.player.getUniqueId(), false, ticks(settings.flipMillis()));
@@ -374,7 +448,7 @@ final class ProfileBoards {
         Vector3f grown = new Vector3f((float) size, (float) size, (float) size);
         view.back.translation(translation);
         view.back.scale(grown);
-        wire.add(view.player, view.back.placedPacket(translation, grown, MenuFold.IDENTITY, 0, 2, null));
+        wire.add(view.player, view.back.placedPacket(translation, grown, MenuFold.IDENTITY, 0, POP_TICKS, null));
         String raw = settings.backText();
         TextColor color = hit ? TextColor.fromHexString(settings.backHoverColor()) : null;
         Component text = TextFormat.parse(raw);
@@ -391,6 +465,7 @@ final class ProfileBoards {
             life.hide(view.board, view.player.getUniqueId(), false, ticks(settings.flipMillis()));
         }
         view.unflip = false;
+        drop(view);
         view.flow = null;
         view.seen = ProfileFlow.Phase.DONE;
         view.backHot = false;
@@ -425,6 +500,7 @@ final class ProfileBoards {
         view.seen = ProfileFlow.Phase.LIST_OUT;
         view.lines = null;
         view.hotName = null;
+        view.hotText = null;
         view.hotRow = -1;
         life.hide(view.board, view.player.getUniqueId(), true, ticks(settings.flipMillis()));
         plugin.getServer().getAsyncScheduler().runNow(plugin, task -> {
@@ -457,7 +533,10 @@ final class ProfileBoards {
         for (View view : views.values()) {
             if (!name.equals(view.board)) continue;
             if (view.flow != null) finish(view, settings);
-            else unhover(view);
+            else {
+                unhover(view);
+                drop(view);
+            }
         }
     }
 
@@ -465,13 +544,14 @@ final class ProfileBoards {
         View view = views.remove(uuid);
         if (view == null) return;
         removeNpc(view);
-        unlight(view);
+        drop(view);
         uncover(view);
     }
 
     synchronized void shutdown() {
         for (View view : views.values()) {
             removeNpc(view);
+            drop(view);
             uncover(view);
         }
         views.clear();
