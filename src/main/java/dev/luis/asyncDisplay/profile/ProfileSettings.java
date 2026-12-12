@@ -37,7 +37,7 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
                 root.getString("click.sound", "ui.button.click 0.5 1.4"),
                 root.getString("back.text", "<gray>◀ Back"),
                 root.getString("back.hover-color", "#FFF874"),
-                Math.max(0.1D, root.getDouble("npc.scale", 1.0D)),
+                Math.max(0.1D, root.getDouble("npc.scale", 1.3D)),
                 Math.max(1.0D, root.getDouble("npc.look-radius", 12.0D)),
                 Math.max(0.0D, root.getDouble("npc.gap", 0.15D)),
                 root.getString("npc.prefix", "profile-"),
