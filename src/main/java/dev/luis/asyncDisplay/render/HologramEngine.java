@@ -37,6 +37,7 @@ import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Placement;
+import dev.luis.asyncDisplay.profile.ProfileSettings;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Countdowns;
@@ -120,6 +121,8 @@ public final class HologramEngine implements Stage {
         private Target target;
         private double lift;
         private Pages pages;
+        private Pages rows;
+        private double rowPixels;
         private List<String> texts = List.of();
         private volatile String key;
     }
@@ -132,6 +135,7 @@ public final class HologramEngine implements Stage {
     private final NpcEngine npcs;
     private final MenuEngine menus;
     private final PageButtons buttons;
+    private final ProfileBoards profiles;
     private final Map<Integer, String> targets = new ConcurrentHashMap<>();
     private final Outbox wire = new Outbox();
     private final Set<UUID> refreshes = ConcurrentHashMap.newKeySet();
@@ -181,6 +185,8 @@ public final class HologramEngine implements Stage {
         this.budget = new EntityBudget(settings.budgetRules());
         Sounds.install(plugin, settings.file(), HologramEngine::real);
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
+        this.profiles = new ProfileBoards(plugin, outbox, store, life, ProfileSettings.read(settings.file()),
+                lineHeight(), settings.textCenter(), settings.moveTicks());
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
         this.images = new ImageMaps(
                 plugin.getDataFolder().toPath().resolve(settings.file().getString("images.folder", "images")),
@@ -231,6 +237,7 @@ public final class HologramEngine implements Stage {
         Sounds.get().forget(uuid);
         menus.quit(uuid);
         buttons.forget(uuid);
+        profiles.forget(uuid);
     }
 
     public void reset(Viewer viewer) {
@@ -309,7 +316,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean click(Player player, boolean leftClick) {
-        if (menus.click(player, leftClick) || buttons.click(player, life::turn)) return true;
+        if (menus.click(player, leftClick) || buttons.click(player, life::turn) || profiles.click(player)) return true;
         String barrier = collisions.aimed(player, settings.clickReach());
         return barrier != null && clickTarget(player, barrier, leftClick);
     }
@@ -387,7 +394,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean menuAimed(UUID uuid) {
-        return menus.aimed(uuid) || buttons.aimed(uuid);
+        return menus.aimed(uuid) || buttons.aimed(uuid) || profiles.aimed(uuid);
     }
 
     public PageHint pageHint(UUID uuid) {
@@ -396,7 +403,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean aim(Player player, boolean leftClick) {
-        if (menus.click(player, leftClick) || buttons.click(player, life::turn)) return true;
+        if (menus.click(player, leftClick) || buttons.click(player, life::turn) || profiles.click(player)) return true;
         double reach = life.reach(leftClick);
         if (reach <= 0.0D) return false;
         Location eye = player.getEyeLocation();
@@ -415,7 +422,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean clickTarget(Player player, String name, boolean leftClick) {
-        if (buttons.click(player, life::turn)) return true;
+        if (buttons.click(player, life::turn) || profiles.click(player)) return true;
         DisplayObject object = store.get(name);
         if (object == null) return false;
         String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
@@ -675,6 +682,7 @@ public final class HologramEngine implements Stage {
             images.forget(reset);
             menus.reset(reset);
             buttons.forget(reset);
+            profiles.forget(reset);
         }
 
         boolean rangeTick = ticks % settings.viewerCheckTicks() < settings.tickPeriod() || rejoined;
@@ -908,6 +916,12 @@ public final class HologramEngine implements Stage {
             Location origin = entry.java.origin().clone().add(0.0D, entry.lift, 0.0D);
             buttons.sync(name, spec, entry.pages, style, geometry(entry.pages, style), origin, snapshot,
                     entry.java::sees, uuid -> shown.flat != null && shown.flat.sees(uuid),
+                    uuid -> life.page(name, uuid), profiles::open, now);
+        }
+        if (entry.rows != null) {
+            Location origin = entry.java.origin().clone().add(0.0D, entry.lift, 0.0D);
+            profiles.sync(name, new ProfileBoards.Board(entry.rows, style, origin, entry.rowPixels,
+                    lifeSettings.charWidth() / TextWidth.GLYPH), snapshot, entry.java::sees,
                     uuid -> life.page(name, uuid), now);
         }
         if (spec.content() == HologramSpec.Content.IMAGE) {
@@ -1143,8 +1157,14 @@ public final class HologramEngine implements Stage {
         entry.spec = spec;
         Pages pages = spec.content() == HologramSpec.Content.TEXT ? Pages.read(object.config()) : null;
         entry.pages = pages != null && pages.barRow() >= 0 ? pages : null;
+        Pages single = pages != null || spec.content() != HologramSpec.Content.TEXT ? null
+                : Pages.single(object.config());
+        Pages targeted = pages != null ? pages : single;
+        entry.rows = targeted != null && targeted.hasTargets() ? targeted : null;
+        entry.rowPixels = entry.rows == null ? 0.0D : widest(entry.rows) / 2.0D;
         entry.texts = texts(spec, pages);
         if (entry.pages == null) buttons.remove(name);
+        if (entry.rows == null) profiles.remove(name);
         entry.attach = attach;
         entry.java.pausable(spec.animated());
         attachments = true;
@@ -1212,6 +1232,15 @@ public final class HologramEngine implements Stage {
         double arrow = Math.max(pixels(bar.next(), glyphs), pixels(bar.previous(), glyphs));
         return PageButtons.Geometry.of(widest, flat, arrow, style.scale(), pages.buttons(),
                 lifeSettings.charWidth() / TextWidth.GLYPH, lineHeight());
+    }
+
+    private double widest(Pages pages) {
+        Map<Integer, Integer> glyphs = lifeSettings.glyphWidths();
+        double widest = 0.0D;
+        for (int i = 0; i < pages.size(); i++) {
+            for (String line : pages.page(i, false)) widest = Math.max(widest, pixels(Placeholders.measured(line), glyphs));
+        }
+        return widest;
     }
 
     private static double pixels(String raw, Map<Integer, Integer> glyphs) {
@@ -1286,6 +1315,7 @@ public final class HologramEngine implements Stage {
     private void drop(String name, Live entry) {
         attachments = true;
         buttons.remove(name);
+        profiles.remove(name);
         entry.java.remove();
         if (entry.flat != null) entry.flat.remove();
         if (entry.hit != null) entry.hit.remove(outbox);
@@ -1361,6 +1391,7 @@ public final class HologramEngine implements Stage {
         images.shutdown();
         menus.shutdown();
         buttons.shutdown();
+        profiles.shutdown();
         outbox.flush();
         wire.flush();
     }

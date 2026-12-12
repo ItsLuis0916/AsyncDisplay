@@ -423,6 +423,7 @@ npc:
     profile-url: "https://api.mojang.com/users/profiles/minecraft/"
     profile-fallback-url: "https://api.minecraftservices.com/minecraft/profile/lookup/name/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
+    mineskin-skin-url: "https://api.mineskin.org/v2/skins/"
   rig:
     mineskin-key-file: mineskin.key
     mineskin-url: "https://api.mineskin.org/v2/generate"
@@ -820,3 +821,40 @@ import:
   background-alpha: "c8"
   skin-url: "https://skin.import/"
   chat-lines: 15
+
+profile:
+  enabled: true
+  reach: 8.0
+  flip-millis: 450
+  click-cooldown-millis: 300
+  timeout-seconds: 30
+  leave-distance: 12.0
+  text-scale: 1.0
+  empty: "<dark_gray>-"
+  unusable-names: ["-", "---", "none", "null", "n/a"]
+  lines:
+    - "<#FFDF25><b>{name}"
+    - "<gray>"
+    - "<white>Balance <dark_gray>∙ <#8BF808>%vault_eco_balance_formatted%"
+    - "<white>Playtime <dark_gray>∙ <#8BF808>%statistic_time_played%"
+    - "<white>Kills <dark_gray>∙ <#8BF808>%statistic_player_kills%"
+    - "<white>Deaths <dark_gray>∙ <#8BF808>%statistic_deaths%"
+  hover:
+    scale: 1.06
+    color: "#FFDF25"
+    background: "#E0141414"
+    sound: "block.note_block.hat 0.4 1.8"
+    nudge: 0.004
+  click:
+    sound: "ui.button.click 0.5 1.4"
+  back:
+    text: "<gray>◀ Back"
+    hover-color: "#FFDF25"
+    half-width: 0.7
+    scale: 1.0
+    background: "#C0141414"
+  npc:
+    scale: 0.75
+    look-radius: 12.0
+    gap: 0.15
+    prefix: "profile-"

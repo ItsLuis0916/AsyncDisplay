@@ -517,8 +517,12 @@ public final class Settings {
         return text("npc.skin.mineskin-url", "https://api.mineskin.org/v2/generate");
     }
 
+    public String mineSkinSkinUrl() {
+        return text("npc.skin.mineskin-skin-url", "https://api.mineskin.org/v2/skins/");
+    }
+
     public String mineSkinKey() {
-        return "";
+        return text("npc.rig.mineskin-key", "");
     }
 
     public double nameGap() {

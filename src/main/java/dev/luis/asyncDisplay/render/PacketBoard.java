@@ -290,7 +290,7 @@ public final class PacketBoard {
         row.sendTextTo(viewer, popped(viewer.getUniqueId()) ? pop.apply(shown) : shown);
     }
 
-    private static Component tinted(Component text, TextColor color) {
+    static Component tinted(Component text, TextColor color) {
         return text.color(color).children(text.children().stream().map(child -> tinted(child, color)).toList());
     }
 

@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.life;
 
 import dev.luis.asyncDisplay.animation.Frame;
 import dev.luis.asyncDisplay.animation.TextEffect;
+import dev.luis.asyncDisplay.profile.RowTargets;
 import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -39,11 +40,15 @@ public final class Pages {
     private final List<String> bars;
     private final List<Integer> rowsBelow;
     private final PageBar.Buttons buttons;
+    private final List<RowTargets> targets;
+    private final boolean plain;
 
     private Pages(List<List<String>> pages, List<List<String>> bedrockPages, List<Long> shownMillis,
                   List<String> commands, long everyMillis, boolean click, int barRow, List<String> icons,
                   List<String> colors, List<String> titles, List<String> bars, List<Integer> rowsBelow,
-                  PageBar.Buttons buttons) {
+                  PageBar.Buttons buttons, List<RowTargets> targets, boolean plain) {
+        this.targets = targets;
+        this.plain = plain;
         this.pages = pages;
         this.bedrockPages = bedrockPages;
         this.shownMillis = shownMillis;
@@ -59,14 +64,26 @@ public final class Pages {
         this.buttons = buttons;
     }
 
+    public static Pages single(ConfigurationSection root) {
+        if (root == null || RowTargets.read(root.get(RowTargets.KEY)).isEmpty()) return null;
+        List<String> text = root.getStringList(TEXT);
+        if (text.isEmpty()) return null;
+        return read(root, List.of(Map.of(TEXT, text, RowTargets.KEY, root.get(RowTargets.KEY))), true);
+    }
+
     public static Pages read(ConfigurationSection root) {
         if (root == null || !(root.getList(KEY) instanceof List<?> raw) || raw.isEmpty()) return null;
+        return read(root, raw, false);
+    }
+
+    private static Pages read(ConfigurationSection root, List<?> raw, boolean plain) {
         List<List<String>> blocks = new ArrayList<>();
         List<Long> shown = new ArrayList<>();
         List<String> commands = new ArrayList<>();
         List<String> icons = new ArrayList<>();
         List<String> colors = new ArrayList<>();
         List<String> titles = new ArrayList<>();
+        List<RowTargets> targets = new ArrayList<>();
         PageBar.Style style = PageBar.style();
         for (Object block : raw) {
             List<String> lines = new ArrayList<>();
@@ -75,7 +92,9 @@ public final class Pages {
             String icon = style.icon();
             String color = style.color();
             String title = null;
+            RowTargets rows = RowTargets.NONE;
             if (block instanceof Map<?, ?> map) {
+                rows = RowTargets.read(map.get(RowTargets.KEY));
                 if (map.get(PageBar.TITLE) != null) title = String.valueOf(map.get(PageBar.TITLE)).trim();
                 icon = PageBar.symbol(map.get(PageBar.ICON) == null ? null : String.valueOf(map.get(PageBar.ICON)), icon);
                 color = PageBar.color(map.get(PageBar.COLOR) == null ? null : String.valueOf(map.get(PageBar.COLOR)),
@@ -90,6 +109,7 @@ public final class Pages {
                 lines.add(String.valueOf(block));
             }
             blocks.add(lines);
+            targets.add(rows);
             shown.add(Math.max(0L, millis));
             commands.add(command);
             icons.add(icon);
@@ -123,7 +143,19 @@ public final class Pages {
                 Collections.unmodifiableList(commands),
                 (long) (Math.max(0.0D, root.getDouble(EVERY, 0.0D)) * MILLIS), root.getBoolean(CLICK, true),
                 bar ? barRow : -1, List.copyOf(icons), List.copyOf(colors), List.copyOf(titles), List.copyOf(bars),
-                List.copyOf(below), buttons);
+                List.copyOf(below), buttons, List.copyOf(targets), plain);
+    }
+
+    public RowTargets targets(int index) {
+        return targets.get(Math.floorMod(index, targets.size()));
+    }
+
+    public boolean hasTargets() {
+        return targets.stream().anyMatch(rows -> !rows.isEmpty());
+    }
+
+    public boolean plain() {
+        return plain;
     }
 
     static String title(List<String> lines, String icon) {

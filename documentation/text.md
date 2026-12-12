@@ -39,6 +39,73 @@ text:
 `<head:name>` and the other MiniMessage object tags are rendered by the client. Bedrock cannot draw them: they are
 removed, or replaced by the symbol in `bedrock.object-symbol` (empty by default), see [Bedrock](bedrock.md).
 
+## Player profiles on a list
+
+Rows of a board (a leaderboard, for example) can open the profile of the player they name. Looking at such a row
+highlights it for that player (a dark plate, hover colour, slightly larger, soft sound), a click flips the board away
+for that player only and shows the player's profile in its place: the stat rows from `profile.lines` on top, an NPC
+with that player's skin below them and a **Back** button under the NPC. Everybody else keeps the normal list.
+
+Mark the rows with `profile:` next to `text` (inside a page, or on a text hologram without pages). The key is the row
+number in that page (first row = 1), the value is the player name, usually a placeholder:
+
+```yaml
+page-bar: true
+pages:
+  - text:
+      - "&#8BF808$ &lTOP BALANCE"
+      - "&f"
+      - "&#8BF808① &f%asyncleaderboard_money_name_1% &8∙ &#8BF808%asyncleaderboard_money_amount_1%"
+      - "&#8BF808② &f%asyncleaderboard_money_name_2% &8∙ &#8BF808%asyncleaderboard_money_amount_2%"
+    profile:
+      3: "%asyncleaderboard_money_name_1%"
+      4: "%asyncleaderboard_money_name_2%"
+```
+
+```yaml
+text: [ "<gold>Staff", "<white>Notch", "<white>jeb_" ]
+profile:
+  2: Notch
+  3: jeb_
+```
+
+- The name is resolved for the player who looks. A row whose name is empty, one of `profile.unusable-names` (`-`,
+  `none`, ...), not a valid player name or still a `%placeholder%` is not clickable and not highlighted.
+- Rows work best with `style.alignment: CENTER` (the default). Rows that wrap onto two lines are not supported.
+- The profile rows come from the `profile.lines` list in `config.yml`, the same for every board. `{name}` is the
+  player's name. Every `%placeholder%` is resolved for the profile player as an offline player through PlaceholderAPI, so
+  only placeholders that work for offline players show values. A placeholder that gives nothing shows
+  `profile.empty` instead. Check one with `/papi parse <offline player> %placeholder%`.
+- The NPC takes the skin of that player (same lookup and cache as other NPCs), looks at the viewer and exists only for
+  the viewer. It is a temporary object named `profile-<id>`, gone when the profile closes.
+- The board turns away and back with a FLIP, the profile turns in and out the same way, both in
+  `profile.flip-millis`. No fades.
+- **Back** goes back to exactly the page the player came from. It also happens by itself after
+  `profile.timeout-seconds` without looking at the board, or when the player walks further than
+  `profile.leave-distance` away or leaves the world. While a profile is open the ◀ ▶ page buttons of the board are
+  hidden for that player.
+- Click with either mouse button, also with an empty hand. Bedrock players keep the plain list.
+
+| Key (under `profile` in `config.yml`) | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | `false` turns all of it off |
+| `reach` | `8.0` | How far away a row can be looked at and clicked |
+| `flip-millis` | `450` | Time of one flip (list out, profile in, and back) |
+| `click-cooldown-millis` | `300` | Time between two clicks of one player |
+| `timeout-seconds` | `30` | Back after this long without a look at the board, `0` = never |
+| `leave-distance` | `12.0` | Back when the player is further away than this (blocks) |
+| `lines` | name, balance, playtime, kills, deaths | Profile rows, MiniMessage or `&` codes, placeholders allowed |
+| `empty` | `<dark_gray>-` | Shown instead of a placeholder that gives nothing |
+| `unusable-names` | `-`, `---`, `none`, `null`, `n/a` | Names that make a row not clickable |
+| `text-scale` | `1.0` | Size of the profile rows compared with the board |
+| `hover.scale`, `hover.color` | `1.06`, `#FFDF25` | Size and colour of the row under the crosshair |
+| `hover.background` | `#E0141414` | Plate behind the highlighted row, `transparent` = none |
+| `hover.sound`, `click.sound` | see config | `sound volume pitch`, `none` = silent |
+| `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFDF25` | Back button |
+| `back.half-width`, `back.scale`, `back.background` | `0.7`, `1.0`, `#C0141414` | Size of the button and its plate |
+| `npc.scale`, `npc.look-radius`, `npc.gap` | `0.75`, `12.0`, `0.15` | The NPC in the profile |
+| `npc.prefix` | `profile-` | Name prefix of the temporary NPCs |
+
 ## Rows that do not fit
 
 `style.line-width` wraps a row at that many pixels. `style.alignment` is `CENTER`, `LEFT` or `RIGHT`. A row that is only
