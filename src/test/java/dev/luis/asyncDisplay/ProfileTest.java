@@ -130,6 +130,20 @@ class ProfileTest {
     }
 
     @Test
+    void theListStaysHiddenFromTheEndOfItsFlipUntilItComesBack() {
+        ProfileFlow flow = new ProfileFlow("board", "Notch", 0, 0L, LEG);
+        assertFalse(flow.hidesList());
+        flow.advance(LEG, true, true, true, TIMEOUT);
+        assertTrue(flow.hidesList());
+        flow.advance(2 * LEG, true, false, true, TIMEOUT);
+        assertTrue(flow.hidesList());
+        flow.back(2 * LEG + 1);
+        assertTrue(flow.hidesList());
+        flow.advance(3 * LEG + 1, true, true, true, TIMEOUT);
+        assertFalse(flow.hidesList());
+    }
+
+    @Test
     void profileWaitsForItsLinesButNotForever() {
         ProfileFlow waiting = new ProfileFlow("board", "Notch", 0, 0L, LEG);
         assertEquals(ProfileFlow.Phase.LIST_OUT, waiting.advance(2000L, false, true, true, TIMEOUT));
@@ -201,7 +215,8 @@ class ProfileTest {
         ProfileSettings settings = ProfileSettings.read(new YamlConfiguration());
         assertTrue(settings.enabled());
         assertEquals(List.of("<white>{name}"), settings.lines());
-        assertEquals(0xE0141414, settings.hoverBackground());
+        assertEquals(0, settings.backBackground());
+        assertEquals("#FFF874", settings.hoverColor());
         assertEquals(0xFF112233, ProfileSettings.argb("#112233"));
         assertEquals(0x80112233, ProfileSettings.argb("#80112233"));
         assertEquals(0, ProfileSettings.argb("transparent"));
