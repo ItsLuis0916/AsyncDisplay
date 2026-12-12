@@ -859,5 +859,7 @@ profile:
     look-radius: 12.0
     gap: 0.15
     grow: true
-    emote: "wave"
+    rig: true
+    emotes: [ wave, cheer, bow, clap, flex, dab, laugh ]
+    fallback-skin: "MHF_Steve"
     prefix: "profile-"

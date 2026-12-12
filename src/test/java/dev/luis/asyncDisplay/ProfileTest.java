@@ -268,11 +268,17 @@ class ProfileTest {
     void theProfileChangesLikeAPageOfTheBoard() {
         dev.luis.asyncDisplay.life.Swap swap = dev.luis.asyncDisplay.life.Swap.read("board", null, 800L);
         assertEquals(400L, swap.legMillis());
-        assertEquals(1.0F, swap.amount(0L, true), 1.0E-6F);
         assertEquals(0.0F, swap.leaving(swap.phaseMillis(), 1).turn().factor(), 1.0E-6F);
         assertEquals(0.0F, swap.arriving(0L, 1).turn().factor(), 1.0E-6F);
         assertEquals(1.0F, swap.arriving(swap.phaseMillis() + 100L, 1).turn().factor(), 1.0E-6F);
-        assertEquals(1.0F, swap.amount(swap.phaseMillis(), false), 1.0E-6F);
+    }
+
+    @Test
+    void theProfileNpcPicksFromAWeightedEmoteList() {
+        dev.luis.asyncDisplay.npc.IdlePool pool = dev.luis.asyncDisplay.npc.IdlePool.of(List.of("wave:3", "nod", "nope"));
+        assertEquals("WAVE", pool.pick(0.5D).name());
+        assertEquals("NOD", pool.pick(0.9D).name());
+        assertNull(dev.luis.asyncDisplay.npc.IdlePool.of(List.of()));
     }
 
     @Test

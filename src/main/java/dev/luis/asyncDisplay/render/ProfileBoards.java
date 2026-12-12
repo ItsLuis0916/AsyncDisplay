@@ -10,7 +10,7 @@ import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.life.Swap;
 import dev.luis.asyncDisplay.life.Turn;
 import dev.luis.asyncDisplay.menu.MenuFold;
-import dev.luis.asyncDisplay.npc.Emote;
+import dev.luis.asyncDisplay.npc.IdlePool;
 import dev.luis.asyncDisplay.life.TextWidth;
 import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.npc.SkinSource;
@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
@@ -52,7 +53,6 @@ final class ProfileBoards {
     private static final long TICK_MILLIS = 50L;
     private static final int POP_TICKS = 2;
     private static final long REFRESH_MILLIS = 1000L;
-    private static final float NPC_SEED = 0.1F;
     private static final byte FIXED = 0;
     private static final byte VERTICAL = 1;
     private static final double BACK_PADDING = 0.08D;
@@ -86,6 +86,7 @@ final class ProfileBoards {
         private volatile List<String> lines;
         private volatile double floor = Double.NaN;
         private volatile boolean skinReady;
+        private volatile String skin;
         private ProfileLayout layout;
         private float yaw;
         private Location at;
@@ -235,6 +236,7 @@ final class ProfileBoards {
                 if (!ProfileText.usable(name, config.unusable())) continue;
                 Component text = TextFormat.parse(Placeholders.apply(player, lines.get(row)));
                 hot.put(row, new Hot(name, RowTint.tint(text, 0, mark)));
+                if (config.npcRig()) npcs.prepare(SkinSource.parse(name));
             }
             if (rows.page == shown) rows.hot = hot;
         }, null);
@@ -355,8 +357,10 @@ final class ProfileBoards {
                 spawnNpc(view, board, settings);
             }
             case OPEN -> {
-                if (view.npc != null) {
-                    npcs.emote(view.npc, view.player.getUniqueId(), Emote.chain(settings.npcEmote()));
+                IdlePool emotes = IdlePool.of(settings.npcEmotes());
+                if (view.npc != null && emotes != null) {
+                    npcs.emote(view.npc, view.player.getUniqueId(),
+                            List.of(emotes.pick(ThreadLocalRandom.current().nextDouble())));
                 }
             }
             case PROFILE_OUT -> {
@@ -424,10 +428,8 @@ final class ProfileBoards {
         ProfileFlow.Phase phase = view.flow.phase();
         boolean leaving = phase == ProfileFlow.Phase.PROFILE_OUT;
         long elapsed = phase == ProfileFlow.Phase.OPEN ? view.swap.phaseMillis() : now - view.flow.phaseAt();
-        if (view.npc != null && settings.npcGrow()) {
-            npcs.size(view.npc, Math.max(NPC_SEED, view.swap.amount(elapsed, leaving)));
-        }
         Swap.Keyframe frame = leaving ? view.swap.leaving(elapsed, -1) : view.swap.arriving(elapsed, 1);
+        if (view.npc != null && settings.npcGrow()) npcs.size(view.npc, frame.turn().factor(), frame.ticks());
         if (frame.turn().equals(view.swung)) return;
         view.swung = frame.turn();
         Fold.Pose pose = pose(view, frame.turn());
@@ -472,7 +474,7 @@ final class ProfileBoards {
         String name = settings.npcPrefix() + uuid.toString().substring(0, 8);
         double floor = Double.isNaN(view.floor) ? board.origin().getY() : view.floor;
         Location at = beside(board.origin(), view.yaw, view.layout.npcAcross(), floor - board.origin().getY());
-        if (settings.npcGrow()) npcs.size(name, NPC_SEED);
+        if (settings.npcGrow()) npcs.size(name, 0.0F, 0);
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("id", UUID.randomUUID().toString());
         yaml.set("type", "NPC");
@@ -486,7 +488,8 @@ final class ProfileBoards {
         yaml.set("name", List.of());
         yaml.set("style.scale", settings.npcScale());
         yaml.set("style.view-distance", Math.max(16.0D, settings.leaveDistance() * 2.0D));
-        yaml.set("skin", view.flow.name());
+        yaml.set("skin", view.skin);
+        yaml.set("rig.enabled", settings.npcRig());
         yaml.set("look.enabled", true);
         yaml.set("look.radius", settings.npcLookRadius());
         yaml.set("look.mode", "BODY");
@@ -597,9 +600,21 @@ final class ProfileBoards {
                     FLOOR_SEARCH, FluidCollisionMode.NEVER, true);
             view.floor = ground == null ? under.getY() : ground.getHitPosition().getY();
         });
-        SkinSource skin = SkinSource.parse(name);
-        if (skin == null || !skin.loadable()) view.skinReady = true;
-        else skins.whenLoaded(skin, found -> view.skinReady = true);
+        load(view, view.flow, name, settings.npcFallbackSkin());
+    }
+
+    private void load(View view, ProfileFlow flow, String skin, String fallback) {
+        view.skin = skin;
+        SkinSource source = SkinSource.parse(skin);
+        if (source == null || !source.loadable()) {
+            view.skinReady = true;
+            return;
+        }
+        skins.whenLoaded(source, found -> {
+            if (view.flow != flow) return;
+            if (found || skin.equals(fallback)) view.skinReady = true;
+            else load(view, flow, fallback, fallback);
+        });
     }
 
     private static List<String> resolve(String name, ProfileSettings settings) {

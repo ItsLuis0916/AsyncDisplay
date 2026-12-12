@@ -41,10 +41,4 @@ public record Swap(TransitionType type, Easing easing, long millis, double dista
         PageTurn.Step step = PageTurn.at(type, easing, millis, Math.max(0L, elapsed) + legMillis() + Fold.GAP_MILLIS);
         return new Keyframe(new Turn(type, sign, false, (float) step.factor(), distance), step.ticks());
     }
-
-    public float amount(long elapsed, boolean leaving) {
-        long run = leaving ? elapsed : elapsed - TICK_MILLIS;
-        double progress = Math.min(1.0D, Math.max(0.0D, run / (double) legMillis()));
-        return (float) Fold.factor(Fold.easing(type, easing, leaving), leaving, progress);
-    }
 }

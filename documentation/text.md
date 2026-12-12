@@ -85,7 +85,7 @@ profile:
   the viewer. It is a temporary object named `profile-<id>`, gone when the profile closes.
 - List and profile change with the page transition of the board (`animation.transition`), forward when the profile
   opens and backward on **Back**. A board without one uses a FLIP of `profile.flip-millis` per half. No fades. The NPC
-  grows in with the card, waves once (`npc.emote`) and shrinks away with it.
+  grows in with the card, plays one random emote from `npc.emotes` and shrinks away with it.
 - **Back** goes back to exactly the page the player came from. It also happens by itself after
   `profile.timeout-seconds` without looking at the board, or when the player walks further than
   `profile.leave-distance` away or leaves the world. While a profile is open the ◀ ▶ page buttons of the board are
@@ -114,7 +114,9 @@ profile:
 | `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFF874` | Back button |
 | `npc.scale`, `npc.look-radius`, `npc.gap` | `1.3`, `12.0`, `0.15` | The NPC in the profile, `gap` is the space to the card with `stacked` |
 | `npc.grow` | `true` | The NPC grows in and shrinks away with the card |
-| `npc.emote` | `wave` | Emote once the profile is open, `none` = none |
+| `npc.rig` | `true` | The NPC is built as a rig, so it grows smoothly and plays every emote. The body parts of a skin are built once (needs the MineSkin key); until then the NPC appears in one step |
+| `npc.emotes` | `wave, cheer, bow, clap, flex, dab, laugh` | One of these once the profile is open, `name:weight` as in the idle pool, `[]` = none |
+| `npc.fallback-skin` | `MHF_Steve` | Skin for a name without a Minecraft account |
 | `npc.prefix` | `profile-` | Name prefix of the temporary NPCs |
 
 ## Rows that do not fit
