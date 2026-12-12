@@ -265,6 +265,17 @@ class ProfileTest {
     }
 
     @Test
+    void theProfileChangesLikeAPageOfTheBoard() {
+        dev.luis.asyncDisplay.life.Swap swap = dev.luis.asyncDisplay.life.Swap.read("board", null, 800L);
+        assertEquals(400L, swap.legMillis());
+        assertEquals(1.0F, swap.amount(0L, true), 1.0E-6F);
+        assertEquals(0.0F, swap.leaving(swap.phaseMillis(), 1).turn().factor(), 1.0E-6F);
+        assertEquals(0.0F, swap.arriving(0L, 1).turn().factor(), 1.0E-6F);
+        assertEquals(1.0F, swap.arriving(swap.phaseMillis() + 100L, 1).turn().factor(), 1.0E-6F);
+        assertEquals(1.0F, swap.amount(swap.phaseMillis(), false), 1.0E-6F);
+    }
+
+    @Test
     void onlyTheBackLineIsTheBackButton() {
         ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
         double start = side.backLeft() - side.cardAcross();

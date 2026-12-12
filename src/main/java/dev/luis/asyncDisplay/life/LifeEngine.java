@@ -42,7 +42,7 @@ public final class LifeEngine {
     private record Click(String name, UUID viewer, boolean left, double distance, int sign) {
     }
 
-    private record Hide(String name, UUID viewer, boolean on, int ticks) {
+    private record Hide(String name, UUID viewer, boolean on, Swap swap) {
     }
 
     public record Aim(String name, double distance) {
@@ -65,8 +65,8 @@ public final class LifeEngine {
         private String owner;
         private boolean away;
         private boolean hidden;
-        private boolean flipping;
-        private int flipTicks;
+        private Swap swap;
+        private long swapAt;
         private int page;
         private long pageAt;
         private int bar = -1;
@@ -232,8 +232,8 @@ public final class LifeEngine {
         return true;
     }
 
-    public void hide(String name, UUID viewer, boolean on, int ticks) {
-        hides.add(new Hide(roots.getOrDefault(name, name), viewer, on, Math.max(1, ticks)));
+    public void hide(String name, UUID viewer, boolean on, Swap swap) {
+        hides.add(new Hide(roots.getOrDefault(name, name), viewer, on, swap));
     }
 
     public int page(String name, UUID viewer) {
@@ -708,8 +708,8 @@ public final class LifeEngine {
             if (presence == null) continue;
             if (presence.hidden && !hide.on()) presence.pageAt = since;
             presence.hidden = hide.on();
-            presence.flipping = true;
-            presence.flipTicks = hide.ticks();
+            presence.swap = hide.swap();
+            presence.swapAt = since;
         }
     }
 
@@ -886,7 +886,7 @@ public final class LifeEngine {
             }
         }
         if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0 && presence.bar < 0
-                && presence.boss < 0 && presence.turnAt == 0L && !presence.hidden && !presence.flipping
+                && presence.boss < 0 && presence.turnAt == 0L && !presence.hidden && presence.swap == null
                 && !(subject.pages != null && subject.pages.barRow() >= 0 && stage.flat(paper(subject, presence)))) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
@@ -993,10 +993,13 @@ public final class LifeEngine {
             owner = subject.pagesOwner;
         }
 
-        if (presence.hidden) folding = new Turn(TransitionType.FLIP, 1, true, 0.0F, 0.0D);
-        if (presence.flipping) {
-            ticksOverride = presence.flipTicks;
-            presence.flipping = false;
+        if (presence.swap != null) {
+            long elapsed = now - presence.swapAt;
+            Swap.Keyframe frame = presence.hidden ? presence.swap.leaving(elapsed, 1)
+                    : presence.swap.arriving(elapsed, -1);
+            folding = frame.turn();
+            ticksOverride = frame.ticks();
+            if (!presence.hidden && elapsed >= presence.swap.phaseMillis()) presence.swap = null;
         }
 
         if (ClientCost.effectsHidden(viewer)) {

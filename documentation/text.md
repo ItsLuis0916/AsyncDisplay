@@ -46,7 +46,7 @@ makes it pop for that player: it grows a little around its own middle (in two ti
 around it and a soft sound plays. The highlight follows the crosshair every tick: the next row pops in the same moment the previous one is back to normal. A click flips the board away for that player only
 and shows the player's profile in its place: on the left an NPC with that player's skin in full size, standing on the
 ground below the board, and to its right the stat rows from `profile.lines` in larger left-aligned text with **Back**
-underneath. NPC and card are centred together on the board; the card and **Back** stay beside the NPC and are always seen straight on; the card is never
+underneath. NPC and card are centred together on the board; NPC and card stand at fixed spots beside each other, placed by the yaw of the board, and the card only turns on the spot to face the player; the card is never
 taller than the list was (it shrinks towards the board size if it has to). `layout: stacked` puts the card above the NPC
 instead. The list stays hidden for that player until they go back, from every
 angle and also when the board changes its page or is sent again. Pages that turn by themselves wait for that player meanwhile. Everybody else keeps the normal list.
@@ -83,8 +83,9 @@ profile:
   `profile.empty` instead. Check one with `/papi parse <offline player> %placeholder%`.
 - The NPC takes the skin of that player (same lookup and cache as other NPCs), looks at the viewer and exists only for
   the viewer. It is a temporary object named `profile-<id>`, gone when the profile closes.
-- The board turns away and back with a FLIP, the profile turns in and out the same way, both in
-  `profile.flip-millis`. No fades.
+- List and profile change with the page transition of the board (`animation.transition`), forward when the profile
+  opens and backward on **Back**. A board without one uses a FLIP of `profile.flip-millis` per half. No fades. The NPC
+  grows in with the card, waves once (`npc.emote`) and shrinks away with it.
 - **Back** goes back to exactly the page the player came from. It also happens by itself after
   `profile.timeout-seconds` without looking at the board, or when the player walks further than
   `profile.leave-distance` away or leaves the world. While a profile is open the ◀ ▶ page buttons of the board are
@@ -95,7 +96,7 @@ profile:
 |---|---|---|
 | `enabled` | `true` | `false` turns all of it off |
 | `reach` | `8.0` | How far away a row can be looked at and clicked |
-| `flip-millis` | `450` | Time of one flip (list out, profile in, and back) |
+| `flip-millis` | `450` | Time of one half of the change, only for boards without `animation.transition` |
 | `click-cooldown-millis` | `300` | Time between two clicks of one player |
 | `timeout-seconds` | `30` | Back after this long without a look at the board, `0` = never |
 | `leave-distance` | `12.0` | Back when the player is further away than this (blocks) |
@@ -104,7 +105,7 @@ profile:
 | `unusable-names` | `-`, `---`, `none`, `null`, `n/a` | Names that make a row not clickable |
 | `layout` | `side` | `side` = NPC left, card right; `stacked` = card above the NPC |
 | `text-scale` | `1.3` | Size of the profile card compared with the board |
-| `side-gap`, `bottom-gap` | `0.35`, `0.15` | Blocks between NPC and card (`side`), and between ground and card (`side`) |
+| `side-gap`, `bottom-gap` | `0.8`, `0.15` | Blocks between NPC and card (`side`), and between ground and card (`side`) |
 | `hover.scale` | `1.15` | Size of the row under the crosshair and of the looked at Back button |
 | `hover.color` | `#FFF874` | Colour of that row |
 | `hover.bold` | `false` | Also turns that row bold |
@@ -112,6 +113,8 @@ profile:
 | `hover.sound`, `click.sound` | see config | `sound volume pitch`, `none` = silent |
 | `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFF874` | Back button |
 | `npc.scale`, `npc.look-radius`, `npc.gap` | `1.3`, `12.0`, `0.15` | The NPC in the profile, `gap` is the space to the card with `stacked` |
+| `npc.grow` | `true` | The NPC grows in and shrinks away with the card |
+| `npc.emote` | `wave` | Emote once the profile is open, `none` = none |
 | `npc.prefix` | `profile-` | Name prefix of the temporary NPCs |
 
 ## Rows that do not fit

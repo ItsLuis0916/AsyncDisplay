@@ -831,7 +831,7 @@ profile:
   leave-distance: 12.0
   layout: side
   text-scale: 1.3
-  side-gap: 0.35
+  side-gap: 0.8
   bottom-gap: 0.15
   empty: "<dark_gray>-"
   unusable-names: ["-", "---", "none", "null", "n/a"]
@@ -858,4 +858,6 @@ profile:
     scale: 1.3
     look-radius: 12.0
     gap: 0.15
+    grow: true
+    emote: "wave"
     prefix: "profile-"
