@@ -842,6 +842,9 @@ profile:
   hover:
     scale: 1.06
     color: "#FFF874"
+    bold: true
+    prefix: "▶ "
+    suffix: " ◀"
     sound: "block.note_block.hat 0.4 1.8"
   click:
     sound: "ui.button.click 0.5 1.4"

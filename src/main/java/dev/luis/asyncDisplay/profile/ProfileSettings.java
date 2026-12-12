@@ -6,7 +6,8 @@ import java.util.List;
 
 public record ProfileSettings(boolean enabled, double reach, long flipMillis, long cooldownMillis, long timeoutMillis,
                               double leaveDistance, List<String> lines, String empty, List<String> unusable,
-                              double textScale, double hoverScale, String hoverColor,
+                              double textScale, double hoverScale, String hoverColor, boolean hoverBold,
+                              String hoverPrefix, String hoverSuffix,
                               String hoverSound, String clickSound, String backText, String backHoverColor,
                               double backHalfWidth, double backScale, int backBackground, double npcScale,
                               double npcLookRadius, double npcGap, String npcPrefix) {
@@ -29,6 +30,9 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
                 Math.max(0.2D, root.getDouble("text-scale", 1.0D)),
                 Math.max(1.0D, root.getDouble("hover.scale", 1.06D)),
                 root.getString("hover.color", "#FFF874"),
+                root.getBoolean("hover.bold", true),
+                root.getString("hover.prefix", "▶ "),
+                root.getString("hover.suffix", " ◀"),
                 root.getString("hover.sound", "block.note_block.hat 0.4 1.8"),
                 root.getString("click.sound", "ui.button.click 0.5 1.4"),
                 root.getString("back.text", "<gray>◀ Back"),

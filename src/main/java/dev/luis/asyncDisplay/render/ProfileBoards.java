@@ -190,13 +190,14 @@ final class ProfileBoards {
         if (view.lit == board.paper()) return;
         unlight(view);
         view.lit = board.paper();
-        view.lit.light(view.player, row, TextColor.fromHexString(settings.hoverColor()));
+        view.lit.light(view.player, row, new RowTint.Mark(TextColor.fromHexString(settings.hoverColor()),
+                settings.hoverBold(), settings.hoverPrefix(), settings.hoverSuffix()));
         sound(view.player, settings.hoverSound(), board.origin());
     }
 
     private void unlight(View view) {
         if (view.lit == null) return;
-        view.lit.light(view.player, -1, null);
+        view.lit.light(view.player, -1, (TextColor) null);
         view.lit = null;
     }
 
