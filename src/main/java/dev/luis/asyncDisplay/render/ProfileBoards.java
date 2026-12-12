@@ -52,6 +52,7 @@ final class ProfileBoards {
     private static final long REFRESH_MILLIS = 1000L;
     private static final float TURN_DEGREES = 1.0F;
     private static final byte FIXED = 0;
+    private static final byte VERTICAL = 1;
     private static final double BACK_PADDING = 0.08D;
     private static final double FLOOR_SEARCH = 16.0D;
 
@@ -327,7 +328,7 @@ final class ProfileBoards {
             view.flipIn = false;
             flip(view, 0.0D, ticks(settings.flipMillis()));
         }
-        if (view.card != null) face(view, viewer);
+        if (view.card != null) follow(view, viewer);
         Plane plane = view.card == null ? plane(viewer, board, settings.reach()) : cardPlane(view, viewer, settings);
         Location eye = viewer.eye();
         double leave = settings.leaveDistance();
@@ -345,7 +346,7 @@ final class ProfileBoards {
             finish(view, settings);
             return;
         }
-        if (phase == ProfileFlow.Phase.OPEN) hoverBack(view, board, settings, plane);
+        if (phase == ProfileFlow.Phase.OPEN) hoverBack(view, viewer, board, settings, plane);
     }
 
     private void enter(View view, Viewer viewer, Board board, ProfileSettings settings, ProfileFlow.Phase phase) {
@@ -392,16 +393,17 @@ final class ProfileBoards {
         double dz = viewer.eye().getZ() - origin.getZ();
         view.layout = layout;
         view.text = text;
-        view.yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        view.at = beside(origin, view.yaw, layout.npcAcross(), layout.cardBottom());
-        DisplayStyle style = board.style().with(FIXED, (float) layout.cardScale());
-        PacketDisplay card = display(view, style, view.at);
+        view.at = beside(origin, (float) Math.toDegrees(Math.atan2(-dx, dz)), layout.npcAcross(),
+                layout.cardBottom());
+        view.yaw = towards(view.at, viewer.eye());
+        DisplayStyle style = board.style().with(VERTICAL, (float) layout.cardScale());
+        PacketDisplay card = display(view, style, cardAt(view));
         if (layout.cardAcross() != 0.0D) {
             card.textFlags((byte) (card.textFlags() & ~PacketDisplay.FLAG_ALIGN_RIGHT | PacketDisplay.FLAG_ALIGN_LEFT));
         }
         float size = (float) layout.cardScale();
         card.scale(new Vector3f(size, size, size));
-        card.translation(new Vector3f((float) (layout.cardAcross() - layout.npcAcross()), 0.0F, 0.0F));
+        card.translation(new Vector3f(0.0F, 0.0F, 0.0F));
         card.rotation(Fold.quaternionY(EDGE), MenuFold.IDENTITY);
         card.text(text);
         wire.add(view.player, card.spawnPacket());
@@ -417,14 +419,20 @@ final class ProfileBoards {
         return at;
     }
 
-    private void face(View view, Viewer viewer) {
-        Location eye = viewer.eye();
-        float yaw = (float) Math.toDegrees(Math.atan2(view.at.getX() - eye.getX(), eye.getZ() - view.at.getZ()));
-        if (eye.getWorld() != view.at.getWorld()
+    private static float towards(Location from, Location to) {
+        return (float) Math.toDegrees(Math.atan2(from.getX() - to.getX(), to.getZ() - from.getZ()));
+    }
+
+    private static Location cardAt(View view) {
+        return beside(view.at, view.yaw, view.layout.cardAcross() - view.layout.npcAcross(), 0.0D);
+    }
+
+    private void follow(View view, Viewer viewer) {
+        float yaw = towards(view.at, viewer.eye());
+        if (viewer.eye().getWorld() != view.at.getWorld()
                 || Math.abs(Location.normalizeYaw(yaw - view.yaw)) < TURN_DEGREES) return;
         view.yaw = yaw;
-        view.at.setYaw(yaw);
-        view.card.location(view.at);
+        view.card.location(cardAt(view));
         wire.add(view.player, view.card.teleportPacket());
     }
 
@@ -443,7 +451,8 @@ final class ProfileBoards {
     private Plane cardPlane(View view, Viewer viewer, ProfileSettings settings) {
         Location eye = viewer.eye();
         if (eye.getWorld() != view.at.getWorld()) return null;
-        Plane plane = Plane.hit(eye.getDirection(), view.at.toVector().subtract(eye.toVector()), FIXED, view.yaw);
+        Plane plane = Plane.hit(eye.getDirection(), cardAt(view).toVector().subtract(eye.toVector()), FIXED,
+                eye.getYaw() + 180.0F);
         if (plane == null || plane.distance() <= 0.0D || plane.distance() > settings.reach()
                 || plane.distance() > viewer.sight()) return null;
         return plane;
@@ -459,7 +468,7 @@ final class ProfileBoards {
         UUID uuid = view.player.getUniqueId();
         String name = settings.npcPrefix() + uuid.toString().substring(0, 8);
         double floor = Double.isNaN(view.floor) ? board.origin().getY() : view.floor;
-        Location at = beside(board.origin(), view.yaw, view.layout.npcAcross(), floor - board.origin().getY());
+        Location at = beside(view.at, view.yaw, 0.0D, floor - view.at.getY());
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("id", UUID.randomUUID().toString());
         yaml.set("type", "NPC");
@@ -502,11 +511,11 @@ final class ProfileBoards {
         view.hit = null;
     }
 
-    private void hoverBack(View view, Board board, ProfileSettings settings, Plane plane) {
+    private void hoverBack(View view, Viewer viewer, Board board, ProfileSettings settings, Plane plane) {
         if (view.card == null) return;
         ProfileLayout layout = view.layout;
-        Location at = beside(view.at, view.yaw, layout.backLeft() + layout.backWidth() / 2.0D - layout.npcAcross(),
-                0.0D);
+        Location at = beside(cardAt(view), viewer.eye().getYaw() + 180.0F,
+                layout.backLeft() + layout.backWidth() / 2.0D - layout.cardAcross(), 0.0D);
         if (view.hit == null) view.hit = new HitBox(targets, view.board);
         view.hit.sync(Map.of(view.player.getUniqueId(), view.player), at.getX(), at.getY(), at.getZ(),
                 (float) (layout.backWidth() + 2.0D * BACK_PADDING), (float) (layout.lineHeight() + BACK_PADDING),

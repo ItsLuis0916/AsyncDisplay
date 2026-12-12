@@ -46,7 +46,7 @@ makes it pop for that player: it grows a little around its own middle (in two ti
 around it and a soft sound plays. The highlight follows the crosshair every tick: the next row pops in the same moment the previous one is back to normal. A click flips the board away for that player only
 and shows the player's profile in its place: on the left an NPC with that player's skin in full size, standing on the
 ground below the board, and to its right the stat rows from `profile.lines` in larger left-aligned text with **Back**
-underneath. NPC and card are centred together on the board; the card and **Back** turn around the NPC so they keep facing the player; the card is never
+underneath. NPC and card are centred together on the board; the card and **Back** stay beside the NPC and are always seen straight on; the card is never
 taller than the list was (it shrinks towards the board size if it has to). `layout: stacked` puts the card above the NPC
 instead. The list stays hidden for that player until they go back, from every
 angle and also when the board changes its page or is sent again. Pages that turn by themselves wait for that player meanwhile. Everybody else keeps the normal list.
