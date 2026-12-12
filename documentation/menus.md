@@ -124,6 +124,8 @@ own default look for all menus. `style.scale` grows the whole menu, `style.billb
 with the Rotate tool), `VERTICAL` (turns sideways to every player) or `CENTER`. `style.background` is the background of
 the title.
 
+A button lights up where the player sees it, also when they look at the menu from the side.
+
 ## In front of an NPC
 
 A menu can stand in front of an NPC or model and walk with it. On the menu page click **In front of an NPC**:

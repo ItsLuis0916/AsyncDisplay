@@ -5,6 +5,8 @@ import org.bukkit.util.Vector;
 public record Plane(double distance, double x, double y) {
 
     private static final byte BILLBOARD_FIXED = 0;
+    private static final byte BILLBOARD_VERTICAL = 1;
+    private static final byte BILLBOARD_HORIZONTAL = 2;
     private static final byte BILLBOARD_CENTER = 3;
     private static final double FLAT = 1.0E-6D;
 
@@ -19,23 +21,17 @@ public record Plane(double distance, double x, double y) {
 
     public static Plane hit(double lx, double ly, double lz, double ox, double oy, double oz, byte billboard,
                             float originYaw, boolean twoSided) {
-        boolean centered = billboard == BILLBOARD_CENTER;
-        double fx;
-        double fy;
-        double fz;
-        if (centered) {
-            fx = lx;
+        double fx = lx;
+        double fy = 0.0D;
+        double fz = lz;
+        if (billboard == BILLBOARD_CENTER) {
             fy = ly;
-            fz = lz;
-        } else if (billboard == BILLBOARD_FIXED) {
+        } else if (billboard != BILLBOARD_VERTICAL) {
             double yaw = Math.toRadians(originYaw);
-            fx = Math.sin(yaw);
-            fy = 0.0D;
-            fz = -Math.cos(yaw);
-        } else {
-            fx = ox;
-            fy = 0.0D;
-            fz = oz;
+            double flat = billboard == BILLBOARD_HORIZONTAL ? Math.sqrt(lx * lx + lz * lz) : 1.0D;
+            fx = Math.sin(yaw) * flat;
+            fy = billboard == BILLBOARD_HORIZONTAL ? ly : 0.0D;
+            fz = -Math.cos(yaw) * flat;
         }
         double facing = fx * fx + fy * fy + fz * fz;
         if (facing < FLAT) return null;
@@ -52,18 +48,9 @@ public record Plane(double distance, double x, double y) {
         rx /= right;
         rz /= right;
 
-        double ux = 0.0D;
-        double uy = 1.0D;
-        double uz = 0.0D;
-        if (centered) {
-            ux = -rz * fy;
-            uy = rz * fx - rx * fz;
-            uz = rx * fy;
-            double up = Math.sqrt(ux * ux + uy * uy + uz * uz);
-            ux /= up;
-            uy /= up;
-            uz /= up;
-        }
+        double ux = -rz * fy;
+        double uy = rz * fx - rx * fz;
+        double uz = rx * fy;
         double nx = -rz * uy;
         double ny = rz * ux - rx * uz;
         double nz = rx * uy;
