@@ -10,7 +10,7 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
                               String hoverPrefix, String hoverSuffix,
                               String hoverSound, String clickSound, String backText, String backHoverColor,
                               double npcScale, double npcLookRadius, double npcGap, String npcPrefix,
-                              boolean npcGrow, String npcEmote,
+                              boolean npcGrow, boolean npcRig, List<?> npcEmotes, String npcFallbackSkin,
                               ProfileLayout.Mode layout, double sideGap, double bottomGap) {
 
     public static final String ROOT = "profile";
@@ -43,7 +43,9 @@ public record ProfileSettings(boolean enabled, double reach, long flipMillis, lo
                 Math.max(0.0D, root.getDouble("npc.gap", 0.15D)),
                 root.getString("npc.prefix", "profile-"),
                 root.getBoolean("npc.grow", true),
-                root.getString("npc.emote", "wave"),
+                root.getBoolean("npc.rig", true),
+                root.getList("npc.emotes", List.of("wave", "cheer", "bow", "clap", "flex", "dab", "laugh")),
+                root.getString("npc.fallback-skin", "MHF_Steve"),
                 "stacked".equalsIgnoreCase(root.getString("layout", "side"))
                         ? ProfileLayout.Mode.STACKED : ProfileLayout.Mode.SIDE,
                 Math.max(0.0D, root.getDouble("side-gap", 1.4D)),
