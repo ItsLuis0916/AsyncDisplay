@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay;
 import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.profile.ProfileFlow;
+import dev.luis.asyncDisplay.profile.ProfileLayout;
 import dev.luis.asyncDisplay.profile.ProfileSettings;
 import dev.luis.asyncDisplay.profile.ProfileText;
 import dev.luis.asyncDisplay.profile.RowGeometry;
@@ -211,21 +212,65 @@ class ProfileTest {
     }
 
     @Test
-    void profileSettingsFallBackToDefaultsAndParseColours() {
+    void profileSettingsFallBackToDefaults() {
         ProfileSettings settings = ProfileSettings.read(new YamlConfiguration());
         assertTrue(settings.enabled());
         assertEquals(List.of("<white>{name}"), settings.lines());
-        assertEquals(0, settings.backBackground());
+        assertEquals(ProfileLayout.Mode.SIDE, settings.layout());
+        assertEquals(1.0D, settings.npcScale());
+        assertEquals(1.3D, settings.textScale());
         assertEquals("#FFF874", settings.hoverColor());
-        assertEquals(0xFF112233, ProfileSettings.argb("#112233"));
-        assertEquals(0x80112233, ProfileSettings.argb("#80112233"));
-        assertEquals(0, ProfileSettings.argb("transparent"));
-        assertEquals(0, ProfileSettings.argb("nonsense"));
         YamlConfiguration custom = new YamlConfiguration();
         custom.set("profile.timeout-seconds", 5);
         custom.set("profile.lines", List.of("a", "b"));
         ProfileSettings read = ProfileSettings.read(custom);
         assertEquals(5000L, read.timeoutMillis());
         assertEquals(List.of("a", "b"), read.lines());
+    }
+
+    private static ProfileLayout layout(ProfileLayout.Mode mode, double listTop) {
+        return ProfileLayout.of(mode, 10, 120.0D, 30.0D, 0.025D, 0.25D, 1.25D, 1.3D, 1.0D, 0.35D, 0.15D, 0.15D,
+                -1.4D, listTop);
+    }
+
+    @Test
+    void sideLayoutCentresNpcAndCardAsOneGroup() {
+        ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
+        assertEquals(1.625D, side.cardScale(), 1.0E-9D);
+        assertEquals(120.0D * 0.025D * 1.625D, side.cardWidth(), 1.0E-9D);
+        double left = side.npcAcross() - 0.5D;
+        double right = side.cardAcross() + side.cardWidth() / 2.0D;
+        assertEquals(-left, right, 1.0E-9D);
+        assertEquals(0.35D, side.cardAcross() - side.cardWidth() / 2.0D - (side.npcAcross() + 0.5D), 1.0E-9D);
+        assertEquals(-1.25D, side.cardBottom(), 1.0E-9D);
+        assertEquals(side.cardAcross() - side.cardWidth() / 2.0D, side.backLeft(), 1.0E-9D);
+        assertTrue(side.cardBottom() + side.cardHeight() <= 5.0D);
+    }
+
+    @Test
+    void stackedLayoutPutsTheCardAboveTheNpc() {
+        ProfileLayout stacked = layout(ProfileLayout.Mode.STACKED, 6.0D);
+        assertEquals(0.0D, stacked.npcAcross(), 1.0E-9D);
+        assertEquals(0.0D, stacked.cardAcross(), 1.0E-9D);
+        assertEquals(-1.4D + 1.8D + 0.15D, stacked.cardBottom(), 1.0E-9D);
+        assertEquals(-stacked.backWidth() / 2.0D, stacked.backLeft(), 1.0E-9D);
+    }
+
+    @Test
+    void theCardShrinksToStayUnderTheListTopButNeverBelowTheBoardSize() {
+        ProfileLayout tight = layout(ProfileLayout.Mode.SIDE, 2.5D);
+        assertEquals(1.5D, tight.cardScale(), 1.0E-9D);
+        assertEquals(2.5D, tight.cardBottom() + tight.cardHeight(), 1.0E-9D);
+        assertEquals(1.25D, layout(ProfileLayout.Mode.SIDE, 0.0D).cardScale(), 1.0E-9D);
+    }
+
+    @Test
+    void onlyTheBackLineIsTheBackButton() {
+        ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
+        double start = side.backLeft() - side.cardAcross();
+        assertTrue(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() / 2.0D, 0.08D));
+        assertFalse(side.onBack(start + side.backWidth() + 0.5D, side.lineHeight() / 2.0D, 0.08D));
+        assertFalse(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() * 2.0D, 0.08D));
+        assertFalse(side.onBack(start - 0.5D, side.lineHeight() / 2.0D, 0.08D));
     }
 }

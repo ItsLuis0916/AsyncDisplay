@@ -410,6 +410,12 @@ public final class PacketDisplay {
         sendTextTo(player, text);
     }
 
+    public PacketWrapper<?> textPacket(Component value) {
+        List<EntityData<?>> data = new ArrayList<>(1);
+        data.add(new EntityData<>(IDX_CONTENT, EntityDataTypes.ADV_COMPONENT, shown(value)));
+        return meta(data);
+    }
+
     public void sendTextTo(Player player, Component value) {
         if (kind != Kind.TEXT) return;
         List<EntityData<?>> data = new ArrayList<>(1);

@@ -42,10 +42,13 @@ removed, or replaced by the symbol in `bedrock.object-symbol` (empty by default)
 ## Player profiles on a list
 
 Rows of a board (a leaderboard, for example) can open the profile of the player they name. Looking at such a row
-makes it pop for that player: it grows a little around its own middle, turns into the hover colour, gets the arrows
+makes it pop for that player: it grows a little around its own middle (eased, about a quarter second), turns into the hover colour, gets the arrows
 around it and a soft sound plays; looking away shrinks it back. A click flips the board away for that player only
-and shows the player's profile in its place: the stat rows from `profile.lines` on top, an NPC with that player's skin
-below them and a **Back** button under the NPC. The list stays hidden for that player until they go back, from every
+and shows the player's profile in its place: on the left an NPC with that player's skin in full size, standing on the
+ground below the board, and to its right the stat rows from `profile.lines` in larger left-aligned text with **Back**
+underneath. NPC and card are centred together on the board and face the spot the player clicked from; the card is never
+taller than the list was (it shrinks towards the board size if it has to). `layout: stacked` puts the card above the NPC
+instead. The list stays hidden for that player until they go back, from every
 angle and also when the board changes its page or is sent again. Pages that turn by themselves wait for that player meanwhile. Everybody else keeps the normal list.
 
 Mark the rows with `profile:` next to `text` (inside a page, or on a text hologram without pages). The key is the row
@@ -99,15 +102,16 @@ profile:
 | `lines` | name, balance, playtime, kills, deaths | Profile rows, MiniMessage or `&` codes, placeholders allowed |
 | `empty` | `<dark_gray>-` | Shown instead of a placeholder that gives nothing |
 | `unusable-names` | `-`, `---`, `none`, `null`, `n/a` | Names that make a row not clickable |
-| `text-scale` | `1.0` | Size of the profile rows compared with the board |
+| `layout` | `side` | `side` = NPC left, card right; `stacked` = card above the NPC |
+| `text-scale` | `1.3` | Size of the profile card compared with the board |
+| `side-gap`, `bottom-gap` | `0.35`, `0.15` | Blocks between NPC and card (`side`), and between ground and card (`side`) |
 | `hover.scale` | `1.15` | Size of the row under the crosshair and of the looked at Back button |
 | `hover.color` | `#FFF874` | Colour of that row |
 | `hover.bold` | `false` | Also turns that row bold |
 | `hover.prefix`, `hover.suffix` | `▶ `, ` ◀` | Put around that row, `""` = none |
 | `hover.sound`, `click.sound` | see config | `sound volume pitch`, `none` = silent |
 | `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFF874` | Back button |
-| `back.half-width`, `back.scale`, `back.background` | `0.7`, `1.0`, `transparent` | Size of the button and its plate (`#AARRGGBB`, `transparent` = none) |
-| `npc.scale`, `npc.look-radius`, `npc.gap` | `0.75`, `12.0`, `0.15` | The NPC in the profile |
+| `npc.scale`, `npc.look-radius`, `npc.gap` | `1.0`, `12.0`, `0.15` | The NPC in the profile, `gap` is the space to the card with `stacked` |
 | `npc.prefix` | `profile-` | Name prefix of the temporary NPCs |
 
 ## Rows that do not fit
