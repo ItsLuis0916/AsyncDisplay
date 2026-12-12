@@ -217,7 +217,7 @@ class ProfileTest {
         assertTrue(settings.enabled());
         assertEquals(List.of("<white>{name}"), settings.lines());
         assertEquals(ProfileLayout.Mode.SIDE, settings.layout());
-        assertEquals(1.0D, settings.npcScale());
+        assertEquals(1.3D, settings.npcScale());
         assertEquals(1.3D, settings.textScale());
         assertEquals("#FFF874", settings.hoverColor());
         YamlConfiguration custom = new YamlConfiguration();
@@ -267,7 +267,7 @@ class ProfileTest {
     @Test
     void onlyTheBackLineIsTheBackButton() {
         ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
-        double start = side.backLeft() - side.cardAcross();
+        double start = side.backLeft() - side.npcAcross();
         assertTrue(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() / 2.0D, 0.08D));
         assertFalse(side.onBack(start + side.backWidth() + 0.5D, side.lineHeight() / 2.0D, 0.08D));
         assertFalse(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() * 2.0D, 0.08D));

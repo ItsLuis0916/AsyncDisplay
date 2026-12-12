@@ -34,7 +34,7 @@ public record ProfileLayout(double npcAcross, double cardAcross, double cardBott
     }
 
     public boolean onBack(double across, double up, double padding) {
-        double fromLeft = across + cardAcross - backLeft;
+        double fromLeft = across + npcAcross - backLeft;
         return fromLeft >= -padding && fromLeft <= backWidth + padding && up >= -padding && up <= lineHeight + padding;
     }
 }

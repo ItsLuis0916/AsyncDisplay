@@ -12,9 +12,7 @@ final class RowPop {
     final Vector3f restSize;
     final Vector3f grownAt;
     final Vector3f grownSize;
-    int goal = -1;
-    boolean eased;
-    long goalAt;
+    boolean grown;
 
     RowPop(PacketDisplay display, PacketBoard paper, int page, int row, Vector3f restAt, Vector3f restSize,
            Vector3f grownAt, Vector3f grownSize) {
