@@ -267,7 +267,7 @@ class ProfileTest {
     @Test
     void onlyTheBackLineIsTheBackButton() {
         ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
-        double start = side.backLeft() - side.npcAcross();
+        double start = side.backLeft() - side.cardAcross();
         assertTrue(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() / 2.0D, 0.08D));
         assertFalse(side.onBack(start + side.backWidth() + 0.5D, side.lineHeight() / 2.0D, 0.08D));
         assertFalse(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() * 2.0D, 0.08D));
