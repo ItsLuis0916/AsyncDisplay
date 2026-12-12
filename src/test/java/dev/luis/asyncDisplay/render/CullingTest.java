@@ -100,11 +100,15 @@ class CullingTest {
     }
 
     private static Plane reference(Vector look, Vector toOrigin, byte billboard, float originYaw, boolean twoSided) {
-        boolean centered = billboard == 3;
+        boolean centered = billboard == 3 || billboard == 2;
         double yaw = Math.toRadians(originYaw);
-        Vector facing = centered ? look.clone()
-                : billboard == 0 ? new Vector(Math.sin(yaw), 0.0D, -Math.cos(yaw))
-                : new Vector(toOrigin.getX(), 0.0D, toOrigin.getZ());
+        double flat = Math.hypot(look.getX(), look.getZ());
+        Vector facing = switch (billboard) {
+            case 0 -> new Vector(Math.sin(yaw), 0.0D, -Math.cos(yaw));
+            case 1 -> new Vector(look.getX(), 0.0D, look.getZ());
+            case 2 -> new Vector(Math.sin(yaw) * flat, look.getY(), -Math.cos(yaw) * flat);
+            default -> look.clone();
+        };
         if (facing.lengthSquared() < 1.0E-6D) return null;
         facing.normalize();
         Vector worldUp = new Vector(0.0D, 1.0D, 0.0D);
