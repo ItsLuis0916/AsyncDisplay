@@ -27,6 +27,21 @@ YAML file.
 | ![Spinning model](assets/model-spin.gif) | ![Object dialog](assets/editor-dialog.jpg) |
 | Import BDEngine models or capture displays, play their clips. | Dialogs for everything and a hotbar editor with nine tools. |
 
+| Leaderboard profiles | 3D menus |
+|---|---|
+| ![Leaderboard row opens a profile](assets/profile.gif) | ![3D menu with pages](assets/menu.gif) |
+| Click a row and the board morphs into that player's profile with NPC and stats. | Hover to highlight, click to open a page, back to return. |
+
+| Row transitions | NPC labels |
+|---|---|
+| ![Row transitions](assets/rows.gif) | ![NPC label opens on look](assets/labels.gif) |
+| Domino, ticker, rise, conveyor, popcorn, fan, cascade and scatter move every row on its own. | A short label above an NPC stretches into the full text when a player looks at it. |
+
+| Seasonal scenes | Crates |
+|---|---|
+| ![Christmas spawn with NPCs](assets/spawn.jpg) | ![Crate holograms with key timer](assets/crates.jpg) |
+| NPCs with custom skins and holograms in a winter spawn. | Holograms with live placeholders such as keys and countdowns. |
+
 ## Features
 
 - Image holograms from files, links or QR codes, painted sharp onto maps (packets only)
