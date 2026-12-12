@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.render;
 
+import dev.luis.asyncDisplay.profile.RowGeometry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -91,5 +92,36 @@ class ProfileCoverTest {
         }
         Component last = RowTint.tint(board, 2, new RowTint.Mark(gold, false, "> ", " <"));
         assertEquals("title\n1 Notch\n> last <", PlainTextComponentSerializer.plainText().serialize(last));
+    }
+
+    @Test
+    void anEmptiedLineKeepsItsPlace() {
+        Component board = Component.text("title\n")
+                .append(Component.text("1 "))
+                .append(Component.text("Notch", NamedTextColor.WHITE))
+                .append(Component.text("\n2 jeb_\nlast"));
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+
+        assertEquals("title\n \n2 jeb_\nlast", plain.serialize(RowTint.blank(board, java.util.Set.of(1))));
+        assertEquals("title\n \n \nlast", plain.serialize(RowTint.blank(board, java.util.Set.of(1, 2))));
+        assertEquals("title\n1 Notch\n2 jeb_\n ", plain.serialize(RowTint.blank(board, java.util.Set.of(3))));
+        assertEquals(plain.serialize(board), plain.serialize(RowTint.blank(board, java.util.Set.of())));
+    }
+
+    @Test
+    void aPoppedRowGrowsAroundItsOwnMiddle() {
+        double line = 0.25D;
+        double center = 0.125D;
+        double scale = 1.25D;
+        int rows = 16;
+        for (int row = 0; row < rows; row++) {
+            double middle = RowGeometry.centerY(row, rows, line, center, scale);
+            assertEquals((rows - 1 - row) * line * scale, RowGeometry.popY(row, rows, line, center, scale, 1.0D),
+                    1.0E-9D);
+            for (double factor : new double[]{1.0D, 1.075D, 1.15D, 2.0D}) {
+                assertEquals(middle,
+                        RowGeometry.popY(row, rows, line, center, scale, factor) + center * scale * factor, 1.0E-9D);
+            }
+        }
     }
 }

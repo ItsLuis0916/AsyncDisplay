@@ -840,9 +840,9 @@ profile:
     - "<white>Kills <dark_gray>∙ <#8BF808>%statistic_player_kills%"
     - "<white>Deaths <dark_gray>∙ <#8BF808>%statistic_deaths%"
   hover:
-    scale: 1.06
+    scale: 1.15
     color: "#FFF874"
-    bold: true
+    bold: false
     prefix: "▶ "
     suffix: " ◀"
     sound: "block.note_block.hat 0.4 1.8"

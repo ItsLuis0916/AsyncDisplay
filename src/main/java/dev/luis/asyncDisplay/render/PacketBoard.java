@@ -51,7 +51,7 @@ public final class PacketBoard {
     private final List<PacketDisplay> rows = new ArrayList<>();
     private final Set<UUID> viewers = new HashSet<>();
     private final Set<UUID> covered = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Lit> lit = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<Integer>> blanked = new ConcurrentHashMap<>();
     private final Map<Integer, String> perViewerText = new ConcurrentHashMap<>();
     private final Map<UUID, Double> lifts = new ConcurrentHashMap<>();
     private final Map<UUID, Float> factors = new ConcurrentHashMap<>();
@@ -209,9 +209,6 @@ public final class PacketBoard {
         return !sees;
     }
 
-    private record Lit(int line, RowTint.Mark mark) {
-    }
-
     public void cover(Player viewer, boolean on) {
         UUID uuid = viewer.getUniqueId();
         if (on ? !covered.add(uuid) : !covered.remove(uuid)) return;
@@ -231,14 +228,10 @@ public final class PacketBoard {
         return covered.contains(viewer);
     }
 
-    public void light(Player viewer, int line, TextColor color) {
-        light(viewer, line, color == null ? null : RowTint.Mark.color(color));
-    }
-
-    void light(Player viewer, int line, RowTint.Mark mark) {
+    public void blank(Player viewer, Set<Integer> lines) {
         UUID uuid = viewer.getUniqueId();
-        Lit next = line < 0 || mark == null || mark.color() == null ? null : new Lit(line, mark);
-        Lit old = next == null ? lit.remove(uuid) : lit.put(uuid, next);
+        Set<Integer> next = lines.isEmpty() ? null : Set.copyOf(lines);
+        Set<Integer> old = next == null ? blanked.remove(uuid) : blanked.put(uuid, next);
         if (Objects.equals(old, next) || !viewers.contains(uuid)) return;
         text(viewer, overlays.getOrDefault(uuid, Overlay.NONE));
     }
@@ -303,7 +296,7 @@ public final class PacketBoard {
     }
 
     private boolean restyled(UUID viewer) {
-        return tint(viewer) != null || popped(viewer) || lit.containsKey(viewer);
+        return tint(viewer) != null || popped(viewer) || blanked.containsKey(viewer);
     }
 
     public void glowAlpha(int alpha) {
@@ -324,8 +317,8 @@ public final class PacketBoard {
         String glow = tint(viewer.getUniqueId());
         TextColor color = GlowColors.exact(glow);
         Component shown = color == null ? text : tinted(text, color);
-        Lit marked = lit.get(viewer.getUniqueId());
-        if (marked != null) shown = RowTint.tint(shown, marked.line(), marked.mark());
+        Set<Integer> emptied = blanked.get(viewer.getUniqueId());
+        if (emptied != null) shown = RowTint.blank(shown, emptied);
         row.sendTextTo(viewer, popped(viewer.getUniqueId()) ? pop.apply(shown) : shown);
     }
 
@@ -461,7 +454,7 @@ public final class PacketBoard {
         transformAll(viewer);
         Overlay overlay = overlays.get(viewer.getUniqueId());
         if (overlay == null) {
-            if (lit.containsKey(viewer.getUniqueId())) text(viewer, Overlay.NONE);
+            if (blanked.containsKey(viewer.getUniqueId())) text(viewer, Overlay.NONE);
             return;
         }
         if (!flat && overlay.glow() != null) {
