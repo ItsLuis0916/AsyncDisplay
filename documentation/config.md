@@ -477,6 +477,10 @@ defaults:
 | `block` | `block: minecraft:stone`, `billboard: FIXED` |
 | `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `bedrock.mode: SIMPLIFIED` |
 
+## profile
+
+Player profiles that open from a board row, see [Player profiles on a list](text.md#player-profiles-on-a-list) for what each key does.
+
 ## import
 
 See [Importing](importing.md).

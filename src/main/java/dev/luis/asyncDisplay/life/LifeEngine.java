@@ -8,6 +8,7 @@ import dev.luis.asyncDisplay.hologram.AnimationReader;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
+import dev.luis.asyncDisplay.profile.RowTargets;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.render.ClientCost;
 import dev.luis.asyncDisplay.render.ViewCone;
@@ -41,6 +42,9 @@ public final class LifeEngine {
     private record Click(String name, UUID viewer, boolean left, double distance, int sign) {
     }
 
+    private record Hide(String name, UUID viewer, boolean on, int ticks) {
+    }
+
     public record Aim(String name, double distance) {
     }
 
@@ -60,6 +64,9 @@ public final class LifeEngine {
         private Overlay applied = Overlay.NONE;
         private String owner;
         private boolean away;
+        private boolean hidden;
+        private boolean flipping;
+        private int flipTicks;
         private int page;
         private long pageAt;
         private int bar = -1;
@@ -110,13 +117,14 @@ public final class LifeEngine {
             this.sources = sources;
             boolean turned = reactions.stream().anyMatch(reaction -> reaction.effect() == Effect.PAGE);
             for (DisplayObject source : sources) {
-                if (pages != null || !source.yaml().contains(Pages.KEY)) continue;
-                pages = Pages.read(source.config());
+                if (pages != null) continue;
+                if (source.yaml().contains(Pages.KEY)) pages = Pages.read(source.config());
+                else if (source.yaml().contains(RowTargets.KEY)) pages = Pages.single(source.config());
                 if (pages != null && !pages.click() && !turned) pages = null;
                 if (pages == null) continue;
                 pagesOwner = source.name();
                 pageEffect = TextEffect.read(source.config().getConfigurationSection(TEXT_EFFECT));
-                typedPages = pages.moves(pageEffect);
+                typedPages = !pages.plain() && pages.moves(pageEffect);
                 ConfigurationSection animation = source.config().getConfigurationSection("animation");
                 AnimationSettings settings = animation == null ? null : AnimationReader.read(pagesOwner, animation);
                 if (settings == null || !settings.isEnabled() || settings.transition() == TransitionType.NONE) continue;
@@ -176,6 +184,7 @@ public final class LifeEngine {
     private final Map<DisplayObject, List<Reaction>> parsed = new IdentityHashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final ConcurrentLinkedQueue<Click> clicks = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<Hide> hides = new ConcurrentLinkedQueue<>();
     private volatile List<Aimable> aims = List.of();
     private volatile double leftReach;
     private volatile double rightReach;
@@ -221,6 +230,10 @@ public final class LifeEngine {
         if (subject == null || subject.pages == null || sign == 0) return false;
         clicks.add(new Click(root, viewer, true, 0.0D, sign));
         return true;
+    }
+
+    public void hide(String name, UUID viewer, boolean on, int ticks) {
+        hides.add(new Hide(roots.getOrDefault(name, name), viewer, on, Math.max(1, ticks)));
     }
 
     public int page(String name, UUID viewer) {
@@ -683,7 +696,23 @@ public final class LifeEngine {
         return presence;
     }
 
+    private void hidden(Map<UUID, Viewer> online) {
+        Hide hide;
+        while ((hide = hides.poll()) != null) {
+            Subject subject = subjects.get(hide.name());
+            Viewer viewer = online.get(hide.viewer());
+            if (subject == null || viewer == null) continue;
+            Presence presence = subject.presences.get(hide.viewer());
+            if (presence == null) presence = present(subject, hide.viewer(), viewer.player());
+            if (presence == null) continue;
+            presence.hidden = hide.on();
+            presence.flipping = true;
+            presence.flipTicks = hide.ticks();
+        }
+    }
+
     private void clicked(Map<UUID, Viewer> online, long now) {
+        hidden(online);
         Click click;
         while ((click = clicks.poll()) != null) {
             Subject subject = subjects.get(click.name());
@@ -855,7 +884,7 @@ public final class LifeEngine {
             }
         }
         if (presence.timeline.idle() && presence.applied.plain() && presence.page == 0 && presence.bar < 0
-                && presence.boss < 0 && presence.turnAt == 0L
+                && presence.boss < 0 && presence.turnAt == 0L && !presence.hidden && !presence.flipping
                 && !(subject.pages != null && subject.pages.barRow() >= 0 && stage.flat(paper(subject, presence)))) return;
         long begun = presence.timeline.advance(now);
         while (begun != 0L) {
@@ -960,6 +989,12 @@ public final class LifeEngine {
                     ? typed(page, subject.pageEffect, now - presence.pageAt, lively(seen, subject) && !ClientCost.effectsHidden(viewer))
                     : page;
             owner = subject.pagesOwner;
+        }
+
+        if (presence.hidden) folding = new Turn(TransitionType.FLIP, 1, true, 0.0F, 0.0D);
+        if (presence.flipping) {
+            ticksOverride = presence.flipTicks;
+            presence.flipping = false;
         }
 
         if (ClientCost.effectsHidden(viewer)) {

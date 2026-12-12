@@ -38,6 +38,8 @@ YAML file.
 - Countdowns in any text: to a date, daily, on weekdays, hourly, every few minutes or from a placeholder, with an end text
 - Reactions can be limited with `if:` conditions (permission or placeholder), and click reactions can send players to another server, teleport them or give items
 - Display-entity models with clips, sounds, level of detail and optional collision
+- Leaderboard rows that open a player profile: hover highlight, a click flips the board away for that player only and shows stats, an NPC with that skin and a Back button
+- NPC skins from a name, the viewer, a stored MineSkin skin (`mineskin:`) or a PNG link (`url:`)
 - Menus in the world: text, item and block buttons in a grid or list, hover glow, click actions, pages per player with a fold between them, a Back button, `if:` per button, in front of an NPC
 - Seats on models, stairs and slabs
 - Editor mode with Move, Rotate, Size, Create, Edit, Delete, Undo and Grid tools; your inventory is saved and restored

@@ -68,7 +68,7 @@ hologram (columns, leaderboards).
 | Key | Meaning |
 |---|---|
 | `entity` | Entity type (`minecraft:player`, `minecraft:villager`, ...) |
-| `skin` | Player name, `viewer` (the skin of whoever looks) or `none`. In the editor, **Preview skin** looks the typed name up before saving and shows its head, or says that the skin does not exist |
+| `skin` | Player name, `viewer` (the skin of whoever looks), `none`, `mineskin:<uuid>` (a skin stored on [MineSkin](https://mineskin.org), for example one picked from its gallery) or `url:<png address>` (a skin file, made once through MineSkin). `mineskin:` and `url:` need the MineSkin key (`npc.rig.mineskin-key-file`, never printed or logged) and are cached like name skins (`npc.skin.cache-hours`). In the editor, **Preview skin** looks the typed name up before saving and shows its head, or says that the skin does not exist |
 | `name` | Rows above the head |
 | `pose` | `STANDING`, `SNEAKING`, `SLEEPING`, `SWIMMING`, `SITTING` |
 | `glow.enabled`, `glow.color` | Glow outline, one of the 16 chat colours |
