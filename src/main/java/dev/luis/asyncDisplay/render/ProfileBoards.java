@@ -7,7 +7,10 @@ import dev.luis.asyncDisplay.animation.Fold;
 import dev.luis.asyncDisplay.interact.Plane;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.Pages;
+import dev.luis.asyncDisplay.life.Swap;
+import dev.luis.asyncDisplay.life.Turn;
 import dev.luis.asyncDisplay.menu.MenuFold;
+import dev.luis.asyncDisplay.npc.Emote;
 import dev.luis.asyncDisplay.life.TextWidth;
 import dev.luis.asyncDisplay.npc.SkinService;
 import dev.luis.asyncDisplay.npc.SkinSource;
@@ -47,17 +50,16 @@ import java.util.function.ToIntFunction;
 final class ProfileBoards {
 
     private static final long TICK_MILLIS = 50L;
-    private static final double EDGE = Math.PI / 2.0D;
     private static final int POP_TICKS = 2;
     private static final long REFRESH_MILLIS = 1000L;
-    private static final float TURN_DEGREES = 1.0F;
+    private static final float NPC_SEED = 0.1F;
     private static final byte FIXED = 0;
     private static final byte VERTICAL = 1;
     private static final double BACK_PADDING = 0.08D;
     private static final double FLOOR_SEARCH = 16.0D;
 
     record Board(Pages pages, DisplayStyle style, Location origin, double halfPixels, double pixelWidth,
-                 PacketBoard paper) {
+                 PacketBoard paper, Swap swap) {
     }
 
     private record Hot(String name, Component lit) {
@@ -91,10 +93,10 @@ final class ProfileBoards {
         private Component text;
         private HitBox hit;
         private boolean backHot;
-        private boolean turned;
+        private Swap swap;
+        private Turn swung;
         private String npc;
         private long clickedAt;
-        private boolean flipIn;
 
         private View(Player player) {
             this.player = player;
@@ -112,12 +114,13 @@ final class ProfileBoards {
     private final Map<Integer, String> targets;
     private final Map<Integer, Integer> glyphs;
     private final SkinService skins;
+    private final NpcEngine npcs;
     private final Map<UUID, View> views = new HashMap<>();
     private final Map<String, Board> boards = new HashMap<>();
 
     ProfileBoards(Plugin plugin, Outbox wire, ObjectStore store, LifeEngine life, ProfileSettings config,
                   double lineHeight, double center, int moveTicks, Map<Integer, String> targets,
-                  Map<Integer, Integer> glyphs, SkinService skins) {
+                  Map<Integer, Integer> glyphs, SkinService skins, NpcEngine npcs) {
         this.plugin = plugin;
         this.wire = wire;
         this.store = store;
@@ -129,6 +132,7 @@ final class ProfileBoards {
         this.targets = targets;
         this.glyphs = glyphs;
         this.skins = skins;
+        this.npcs = npcs;
     }
 
     synchronized void sync(String name, Board board, Map<UUID, Viewer> snapshot, Predicate<UUID> sees,
@@ -161,6 +165,10 @@ final class ProfileBoards {
                 drop(view);
             }
         }
+    }
+
+    long fallbackMillis() {
+        return config.flipMillis() * 2L;
     }
 
     private boolean aimed(Viewer viewer, Board board, ProfileSettings settings) {
@@ -314,21 +322,10 @@ final class ProfileBoards {
 
     private void profile(View view, Viewer viewer, Board board, ProfileSettings settings, long now) {
         ProfileFlow flow = view.flow;
-        if (!view.turned) {
-            view.turned = true;
-            if (view.pop != null) {
-                resize(view, view.pop, 1.0F, ticks(settings.flipMillis()), Fold.quaternionY(-EDGE));
-            }
-        }
         if (view.unflip) {
             view.unflip = false;
-            life.hide(view.board, view.player.getUniqueId(), false, ticks(settings.flipMillis()));
+            life.hide(view.board, view.player.getUniqueId(), false, view.swap);
         }
-        if (view.flipIn) {
-            view.flipIn = false;
-            flip(view, 0.0D, ticks(settings.flipMillis()));
-        }
-        if (view.card != null) follow(view, viewer);
         Plane plane = view.card == null ? plane(viewer, board, settings.reach()) : cardPlane(view, viewer, settings);
         Location eye = viewer.eye();
         double leave = settings.leaveDistance();
@@ -346,22 +343,25 @@ final class ProfileBoards {
             finish(view, settings);
             return;
         }
+        swing(view, settings, now);
         if (phase == ProfileFlow.Phase.OPEN) hoverBack(view, viewer, board, settings, plane);
     }
 
     private void enter(View view, Viewer viewer, Board board, ProfileSettings settings, ProfileFlow.Phase phase) {
-        int leg = ticks(settings.flipMillis());
         switch (phase) {
             case PROFILE_IN -> {
                 drop(view);
                 spawnCard(view, viewer, board, settings);
                 spawnNpc(view, board, settings);
-                view.flipIn = true;
+            }
+            case OPEN -> {
+                if (view.npc != null) {
+                    npcs.emote(view.npc, view.player.getUniqueId(), Emote.chain(settings.npcEmote()));
+                }
             }
             case PROFILE_OUT -> {
                 view.backHot = false;
                 removeHit(view);
-                flip(view, EDGE, leg);
             }
             case LIST_IN -> {
                 removeNpc(view);
@@ -393,18 +393,18 @@ final class ProfileBoards {
         double dz = viewer.eye().getZ() - origin.getZ();
         view.layout = layout;
         view.text = text;
-        view.at = beside(origin, (float) Math.toDegrees(Math.atan2(-dx, dz)), layout.npcAcross(),
-                layout.cardBottom());
-        view.yaw = towards(view.at, viewer.eye());
+        view.yaw = origin.getYaw();
+        view.at = beside(origin, view.yaw, layout.cardAcross(), layout.cardBottom());
         DisplayStyle style = board.style().with(VERTICAL, (float) layout.cardScale());
-        PacketDisplay card = display(view, style, cardAt(view));
+        PacketDisplay card = display(view, style, view.at);
         if (layout.cardAcross() != 0.0D) {
             card.textFlags((byte) (card.textFlags() & ~PacketDisplay.FLAG_ALIGN_RIGHT | PacketDisplay.FLAG_ALIGN_LEFT));
         }
-        float size = (float) layout.cardScale();
-        card.scale(new Vector3f(size, size, size));
-        card.translation(new Vector3f(0.0F, 0.0F, 0.0F));
-        card.rotation(Fold.quaternionY(EDGE), MenuFold.IDENTITY);
+        view.swung = view.swap.arriving(0L, 1).turn();
+        Fold.Pose pose = pose(view, view.swung);
+        card.scale(pose.scale());
+        card.translation(pose.translation());
+        card.rotation(rotation(pose), MenuFold.IDENTITY);
         card.text(text);
         wire.add(view.player, card.spawnPacket());
         wire.add(view.player, card.metadataPacket());
@@ -419,21 +419,30 @@ final class ProfileBoards {
         return at;
     }
 
-    private static float towards(Location from, Location to) {
-        return (float) Math.toDegrees(Math.atan2(from.getX() - to.getX(), to.getZ() - from.getZ()));
+    private void swing(View view, ProfileSettings settings, long now) {
+        if (view.card == null) return;
+        ProfileFlow.Phase phase = view.flow.phase();
+        boolean leaving = phase == ProfileFlow.Phase.PROFILE_OUT;
+        long elapsed = phase == ProfileFlow.Phase.OPEN ? view.swap.phaseMillis() : now - view.flow.phaseAt();
+        if (view.npc != null && settings.npcGrow()) {
+            npcs.size(view.npc, Math.max(NPC_SEED, view.swap.amount(elapsed, leaving)));
+        }
+        Swap.Keyframe frame = leaving ? view.swap.leaving(elapsed, -1) : view.swap.arriving(elapsed, 1);
+        if (frame.turn().equals(view.swung)) return;
+        view.swung = frame.turn();
+        Fold.Pose pose = pose(view, frame.turn());
+        wire.add(view.player, view.card.placedPacket(pose.translation(), pose.scale(), rotation(pose), 0,
+                frame.ticks(), null));
     }
 
-    private static Location cardAt(View view) {
-        return beside(view.at, view.yaw, view.layout.cardAcross() - view.layout.npcAcross(), 0.0D);
+    private static Fold.Pose pose(View view, Turn turn) {
+        float size = (float) view.layout.cardScale();
+        return turn.pose(new Vector3f(0.0F, 0.0F, 0.0F), new Vector3f(size, size, size), view.layout.cardHeight(),
+                view.layout.cardWidth());
     }
 
-    private void follow(View view, Viewer viewer) {
-        float yaw = towards(view.at, viewer.eye());
-        if (viewer.eye().getWorld() != view.at.getWorld()
-                || Math.abs(Location.normalizeYaw(yaw - view.yaw)) < TURN_DEGREES) return;
-        view.yaw = yaw;
-        view.card.location(cardAt(view));
-        wire.add(view.player, view.card.teleportPacket());
+    private static Quaternion4f rotation(Fold.Pose pose) {
+        return pose.rotation() == null ? MenuFold.IDENTITY : pose.rotation();
     }
 
     private PacketDisplay display(View view, DisplayStyle style, Location at) {
@@ -451,24 +460,19 @@ final class ProfileBoards {
     private Plane cardPlane(View view, Viewer viewer, ProfileSettings settings) {
         Location eye = viewer.eye();
         if (eye.getWorld() != view.at.getWorld()) return null;
-        Plane plane = Plane.hit(eye.getDirection(), cardAt(view).toVector().subtract(eye.toVector()), FIXED,
+        Plane plane = Plane.hit(eye.getDirection(), view.at.toVector().subtract(eye.toVector()), FIXED,
                 eye.getYaw() + 180.0F);
         if (plane == null || plane.distance() <= 0.0D || plane.distance() > settings.reach()
                 || plane.distance() > viewer.sight()) return null;
         return plane;
     }
 
-    private void flip(View view, double angle, int ticks) {
-        if (view.card == null) return;
-        wire.add(view.player, view.card.placedPacket(view.card.translation(), view.card.scale(),
-                Fold.quaternionY(angle), 0, ticks, null));
-    }
-
     private void spawnNpc(View view, Board board, ProfileSettings settings) {
         UUID uuid = view.player.getUniqueId();
         String name = settings.npcPrefix() + uuid.toString().substring(0, 8);
         double floor = Double.isNaN(view.floor) ? board.origin().getY() : view.floor;
-        Location at = beside(view.at, view.yaw, 0.0D, floor - view.at.getY());
+        Location at = beside(board.origin(), view.yaw, view.layout.npcAcross(), floor - board.origin().getY());
+        if (settings.npcGrow()) npcs.size(name, NPC_SEED);
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("id", UUID.randomUUID().toString());
         yaml.set("type", "NPC");
@@ -494,6 +498,7 @@ final class ProfileBoards {
     private void removeNpc(View view) {
         if (view.npc == null) return;
         store.removeTemporary(view.npc);
+        npcs.unsize(view.npc);
         ApiHooks.forget(view.npc);
         view.npc = null;
     }
@@ -514,7 +519,7 @@ final class ProfileBoards {
     private void hoverBack(View view, Viewer viewer, Board board, ProfileSettings settings, Plane plane) {
         if (view.card == null) return;
         ProfileLayout layout = view.layout;
-        Location at = beside(cardAt(view), viewer.eye().getYaw() + 180.0F,
+        Location at = beside(view.at, viewer.eye().getYaw() + 180.0F,
                 layout.backLeft() + layout.backWidth() / 2.0D - layout.cardAcross(), 0.0D);
         if (view.hit == null) view.hit = new HitBox(targets, view.board);
         view.hit.sync(Map.of(view.player.getUniqueId(), view.player), at.getX(), at.getY(), at.getZ(),
@@ -537,7 +542,7 @@ final class ProfileBoards {
         uncover(view);
         if (view.flow != null && (view.unflip || view.flow.phase() != ProfileFlow.Phase.LIST_IN
                 && view.flow.phase() != ProfileFlow.Phase.DONE)) {
-            life.hide(view.board, view.player.getUniqueId(), false, ticks(settings.flipMillis()));
+            life.hide(view.board, view.player.getUniqueId(), false, view.swap);
         }
         view.unflip = false;
         drop(view);
@@ -573,14 +578,15 @@ final class ProfileBoards {
 
     private void open(View view, Board board, ProfileSettings settings, String name, long now) {
         sound(view.player, settings.clickSound(), board.origin());
-        view.flow = new ProfileFlow(view.board, name, view.page, now, settings.flipMillis());
+        view.swap = board.swap();
+        view.flow = new ProfileFlow(view.board, name, view.page, now, view.swap.phaseMillis());
         view.seen = ProfileFlow.Phase.LIST_OUT;
         view.lines = null;
         view.floor = Double.NaN;
         view.skinReady = false;
-        view.turned = false;
         view.hotName = null;
-        life.hide(view.board, view.player.getUniqueId(), true, ticks(settings.flipMillis()));
+        drop(view);
+        life.hide(view.board, view.player.getUniqueId(), true, view.swap);
         plugin.getServer().getAsyncScheduler().runNow(plugin, task -> {
             List<String> resolved = resolve(name, settings);
             if (view.flow != null && view.flow.name().equals(name)) view.lines = resolved;

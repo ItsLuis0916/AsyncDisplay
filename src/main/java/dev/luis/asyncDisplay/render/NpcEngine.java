@@ -223,6 +223,7 @@ final class NpcEngine {
     private final Map<Integer, String> targets;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
+    private final Map<String, Float> sizes = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
     private final Outbox outbox;
     private final PacketCounter packets = new PacketCounter();
@@ -603,6 +604,8 @@ final class NpcEngine {
     }
 
     private void spawn(Live entry, Seen seen, Texture texture) {
+        Float pinned = sizes.get(entry.source.name());
+        if (pinned != null) seen.factor = pinned;
         RigSkins.Parts parts = rigParts(entry, seen, texture);
         seen.turn = 0.0F;
         seen.turned = now;
@@ -1146,7 +1149,22 @@ final class NpcEngine {
         return exact == null ? NamedTextColor.WHITE.value() : exact.value();
     }
 
+    void size(String name, float factor) {
+        sizes.put(name, factor);
+    }
+
+    void unsize(String name) {
+        sizes.remove(name);
+    }
+
     private void grow(Live entry, Seen seen) {
+        Float pinned = sizes.get(entry.source.name());
+        if (pinned != null) {
+            if (seen.factor == pinned || !entry.living) return;
+            seen.factor = pinned;
+            outbox.add(seen.player, scale(entry, seen.factor));
+            return;
+        }
         float wanted = seen.overlay.scale();
         if (seen.factor == wanted || !entry.living) return;
         seen.grown += settings.tickPeriod();
