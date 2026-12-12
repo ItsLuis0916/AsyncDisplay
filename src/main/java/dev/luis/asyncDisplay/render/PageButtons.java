@@ -121,7 +121,7 @@ final class PageButtons {
 
     synchronized void sync(String name, Object source, Pages pages, DisplayStyle style, Geometry geometry,
                            Location origin, Map<UUID, Viewer> snapshot, Predicate<UUID> java, Predicate<UUID> flat,
-                           ToIntFunction<UUID> page, long now) {
+                           ToIntFunction<UUID> page, Predicate<UUID> blocked, long now) {
         Board board = boards.computeIfAbsent(name, ignored -> new Board());
         if (board.source != source || !geometry.equals(board.geometry) || !style.equals(board.style)) {
             clear(board);
@@ -150,7 +150,7 @@ final class PageButtons {
             Map.Entry<UUID, View> entry = iterator.next();
             Viewer viewer = snapshot.get(entry.getKey());
             View view = entry.getValue();
-            boolean sees = viewer != null && viewer.player() == view.player
+            boolean sees = viewer != null && viewer.player() == view.player && !blocked.test(entry.getKey())
                     && (java.test(entry.getKey()) || flat.test(entry.getKey()));
             if (sees) continue;
             despawn(board, view);
@@ -159,6 +159,7 @@ final class PageButtons {
         }
         for (Viewer viewer : snapshot.values()) {
             UUID uuid = viewer.player().getUniqueId();
+            if (blocked.test(uuid)) continue;
             boolean bedrock = flat.test(uuid);
             if (!bedrock && !java.test(uuid)) continue;
             View view = board.views.computeIfAbsent(uuid, ignored -> new View(viewer.player()));

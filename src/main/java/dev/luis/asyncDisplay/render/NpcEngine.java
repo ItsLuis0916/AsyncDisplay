@@ -554,7 +554,8 @@ final class NpcEngine {
             Viewer viewer = viewing.getValue();
             boolean should = viewer.eye().getWorld() == entry.world && viewer.eye().distanceSquared(at) <= limit
                     && (entry.spec.bedrockVisible() || !viewer.bedrock())
-                    && budget.allows(viewing.getKey(), entry.source.name());
+                    && budget.allows(viewing.getKey(), entry.source.name())
+                    && ApiHooks.sees(viewing.getKey(), entry.source.name());
             Seen seen = entry.viewers.get(viewing.getKey());
             if (should && seen == null) {
                 seen = new Seen(viewer.player(), viewer.bedrock());
@@ -596,7 +597,7 @@ final class NpcEngine {
                 SkinSource resolved = seen.resolved;
                 yield resolved == null ? null : skins.get(resolved);
             }
-            case NAME, URL -> skins.get(source);
+            case NAME, URL, MINESKIN -> skins.get(source);
             case NONE -> null;
         };
     }
@@ -944,7 +945,7 @@ final class NpcEngine {
     private void warm(Live entry) {
         if (entry.rig == null || !entry.human) return;
         SkinSource source = entry.spec.skin();
-        if (source.type() != SkinSource.Type.NAME && source.type() != SkinSource.Type.URL) return;
+        if (!source.loadable()) return;
         Texture texture = skins.get(source);
         if (texture != null) rigs.parts(texture, entry.rig.model(), entry.source.name());
     }

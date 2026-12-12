@@ -125,7 +125,7 @@ public final class ValueCheck {
 
     private Problem skin(String path, String text) {
         SkinSource source = SkinSource.parse(text);
-        return source == null || source.type() == SkinSource.Type.URL && !cachedSkins
+        return source == null || source.needsKey() && !cachedSkins
                 ? new Problem("invalid.skin", path, text, "") : null;
     }
 

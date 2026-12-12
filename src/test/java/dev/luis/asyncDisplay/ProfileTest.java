@@ -1,0 +1,216 @@
+package dev.luis.asyncDisplay;
+
+import dev.luis.asyncDisplay.life.Pages;
+import dev.luis.asyncDisplay.npc.SkinSource;
+import dev.luis.asyncDisplay.profile.ProfileFlow;
+import dev.luis.asyncDisplay.profile.ProfileSettings;
+import dev.luis.asyncDisplay.profile.ProfileText;
+import dev.luis.asyncDisplay.profile.RowGeometry;
+import dev.luis.asyncDisplay.profile.RowTargets;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ProfileTest {
+
+    private static final long LEG = 400L;
+    private static final long TIMEOUT = 30_000L;
+
+    @Test
+    void rowTargetsUseOneBasedLinesAndIgnoreBlanks() {
+        RowTargets rows = RowTargets.read(Map.of(4, "%top_1%", "5", " %top_2% ", 0, "x", 7, "", -1, "y", "text", "z"));
+        assertEquals("%top_1%", rows.at(3));
+        assertEquals("%top_2%", rows.at(4));
+        assertNull(rows.at(6));
+        assertEquals(2, rows.rows().size());
+        assertTrue(RowTargets.read(null).isEmpty());
+        assertTrue(RowTargets.read("nope").isEmpty());
+    }
+
+    @Test
+    void pagesCarryTheirOwnRowTargets() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("pages", List.of(
+                Map.of("text", List.of("a", "b", "c"), "profile", Map.of(2, "%one%", 3, "%two%")),
+                Map.of("text", List.of("d")),
+                "plain line"));
+        Pages pages = Pages.read(config);
+        assertTrue(pages.hasTargets());
+        assertEquals("%one%", pages.targets(0).at(1));
+        assertEquals("%two%", pages.targets(0).at(2));
+        assertTrue(pages.targets(1).isEmpty());
+        assertTrue(pages.targets(2).isEmpty());
+        assertEquals("%one%", pages.targets(3).at(1));
+        assertFalse(pages.plain());
+    }
+
+    @Test
+    void aPlainTextHologramBecomesOnePageWhenRowsAreClickable() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("text", List.of("title", "1. %name_1%"));
+        assertNull(Pages.single(config));
+        config.set("profile.2", "%name_1%");
+        Pages pages = Pages.single(config);
+        assertEquals(1, pages.size());
+        assertEquals(List.of("title", "1. %name_1%"), pages.page(0));
+        assertEquals("%name_1%", pages.targets(0).at(1));
+        assertTrue(pages.plain());
+        assertTrue(pages.click());
+        assertEquals(-1, pages.barRow());
+    }
+
+    @Test
+    void rowGeometryFindsTheLineUnderTheCrosshair() {
+        double line = 0.25D;
+        double center = 0.125D;
+        double scale = 1.25D;
+        int rows = 16;
+        for (int row = 0; row < rows; row++) {
+            double up = RowGeometry.centerY(row, rows, line, center, scale);
+            assertEquals(row, RowGeometry.row(0.0D, up, rows, line, center, scale, 3.0D));
+        }
+        assertEquals(-1, RowGeometry.row(0.0D, -1.0D, rows, line, center, scale, 3.0D));
+        assertEquals(-1, RowGeometry.row(0.0D, 99.0D, rows, line, center, scale, 3.0D));
+        assertEquals(-1, RowGeometry.row(4.0D * scale, RowGeometry.centerY(5, rows, line, center, scale), rows, line,
+                center, scale, 3.0D));
+        assertEquals(-1, RowGeometry.row(0.0D, 0.0D, 0, line, center, scale, 3.0D));
+    }
+
+    @Test
+    void profileLinesFillPlaceholdersForTheProfilePlayer() {
+        List<String> out = ProfileText.lines(List.of("{name}", "Money %money% | Kills %kills% | %gone% | %blank%"),
+                "Notch", token -> switch (token) {
+                    case "%money%" -> "1.2M";
+                    case "%kills%" -> "7";
+                    case "%gone%" -> "%gone%";
+                    case "%blank%" -> " ";
+                    default -> null;
+                }, "-");
+        assertEquals("Notch", out.get(0));
+        assertEquals("Money 1.2M | Kills 7 | - | -", out.get(1));
+        assertEquals("-", ProfileText.line("%boom%", "x", token -> {
+            throw new IllegalStateException();
+        }, "-"));
+        assertEquals("-", ProfileText.line("%x%", "x", token -> "null", "-"));
+    }
+
+    @Test
+    void onlyRealNamesOpenAProfile() {
+        List<String> unusable = List.of("-", "none");
+        assertTrue(ProfileText.usable("Notch", unusable));
+        assertTrue(ProfileText.usable(" aw_Tester_1 ", unusable));
+        assertFalse(ProfileText.usable("", unusable));
+        assertFalse(ProfileText.usable(null, unusable));
+        assertFalse(ProfileText.usable("-", unusable));
+        assertFalse(ProfileText.usable("None", unusable));
+        assertFalse(ProfileText.usable("%top_1%", unusable));
+        assertFalse(ProfileText.usable("seventeen_letters_x", unusable));
+    }
+
+    @Test
+    void profileOpensAndGoesBackThroughEveryLeg() {
+        ProfileFlow flow = new ProfileFlow("board", "Notch", 3, 0L, LEG);
+        assertEquals(ProfileFlow.Phase.LIST_OUT, flow.advance(LEG - 1, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.advance(LEG, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.advance(2 * LEG - 1, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.OPEN, flow.advance(2 * LEG, true, true, true, TIMEOUT));
+        assertEquals(3, flow.page());
+        assertTrue(flow.back(2 * LEG + 10));
+        assertEquals(ProfileFlow.Phase.PROFILE_OUT, flow.phase());
+        assertFalse(flow.back(2 * LEG + 20));
+        assertEquals(ProfileFlow.Phase.LIST_IN, flow.advance(3 * LEG + 10, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.DONE, flow.advance(4 * LEG + 10, true, true, true, TIMEOUT));
+    }
+
+    @Test
+    void profileWaitsForItsLinesButNotForever() {
+        ProfileFlow waiting = new ProfileFlow("board", "Notch", 0, 0L, LEG);
+        assertEquals(ProfileFlow.Phase.LIST_OUT, waiting.advance(2000L, false, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.PROFILE_IN, waiting.advance(2600L, false, true, true, TIMEOUT));
+    }
+
+    @Test
+    void backDuringTheOpeningFlipIsRememberedUntilItIsOpen() {
+        ProfileFlow flow = new ProfileFlow("board", "Notch", 0, 0L, LEG);
+        flow.advance(LEG, true, true, true, TIMEOUT);
+        assertTrue(flow.back(LEG + 5));
+        assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.phase());
+        assertEquals(ProfileFlow.Phase.PROFILE_OUT, flow.advance(2 * LEG, true, true, true, TIMEOUT));
+    }
+
+    @Test
+    void profileClosesWithoutALookOrWhenTheViewerWalksAway() {
+        ProfileFlow idle = open();
+        assertEquals(ProfileFlow.Phase.OPEN, idle.advance(2 * LEG + TIMEOUT - 1, true, false, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.PROFILE_OUT, idle.advance(2 * LEG + TIMEOUT, true, false, true, TIMEOUT));
+
+        ProfileFlow watched = open();
+        long now = 2 * LEG;
+        for (int i = 0; i < 5; i++) {
+            now += TIMEOUT - 1;
+            assertEquals(ProfileFlow.Phase.OPEN, watched.advance(now, true, true, true, TIMEOUT));
+        }
+
+        ProfileFlow gone = open();
+        assertEquals(ProfileFlow.Phase.PROFILE_OUT, gone.advance(2 * LEG + 1, true, true, false, TIMEOUT));
+
+        ProfileFlow forever = open();
+        assertEquals(ProfileFlow.Phase.OPEN, forever.advance(2 * LEG + 10 * TIMEOUT, true, false, true, 0L));
+    }
+
+    private static ProfileFlow open() {
+        ProfileFlow flow = new ProfileFlow("board", "Notch", 0, 0L, LEG);
+        flow.advance(LEG, true, true, true, TIMEOUT);
+        flow.advance(2 * LEG, true, true, true, TIMEOUT);
+        assertEquals(ProfileFlow.Phase.OPEN, flow.phase());
+        return flow;
+    }
+
+    @Test
+    void skinSourcesKnowMineSkinAndUrlPrefixes() {
+        assertEquals(new SkinSource(SkinSource.Type.MINESKIN, "0f3c2d7a-1b2c-4d5e-8f90-123456789abc"),
+                SkinSource.parse("mineskin:0F3C2D7A-1B2C-4D5E-8F90-123456789ABC"));
+        assertEquals(SkinSource.Type.MINESKIN, SkinSource.parse("MineSkin: abcdef123456").type());
+        assertNull(SkinSource.parse("mineskin:"));
+        assertNull(SkinSource.parse("mineskin:short"));
+        assertNull(SkinSource.parse("mineskin:has space in it"));
+        assertEquals(new SkinSource(SkinSource.Type.URL, "https://example.org/elf.png"),
+                SkinSource.parse("url:https://example.org/elf.png"));
+        assertEquals(SkinSource.Type.URL, SkinSource.parse("URL: http://example.org/a.png").type());
+        assertNull(SkinSource.parse("url:ftp://example.org/a.png"));
+        assertNull(SkinSource.parse("url:"));
+        SkinSource stored = SkinSource.parse("mineskin:abcdef123456");
+        assertTrue(stored.loadable());
+        assertTrue(stored.needsKey());
+        assertEquals("mineskin:abcdef123456", stored.key());
+        assertEquals("url:https://example.org/a.png", SkinSource.parse("url:https://example.org/a.png").key());
+        assertFalse(SkinSource.parse("Notch").needsKey());
+        assertTrue(SkinSource.parse("Notch").loadable());
+        assertFalse(SkinSource.parse("viewer").loadable());
+    }
+
+    @Test
+    void profileSettingsFallBackToDefaultsAndParseColours() {
+        ProfileSettings settings = ProfileSettings.read(new YamlConfiguration());
+        assertTrue(settings.enabled());
+        assertEquals(List.of("<white>{name}"), settings.lines());
+        assertEquals(0xE0141414, settings.hoverBackground());
+        assertEquals(0xFF112233, ProfileSettings.argb("#112233"));
+        assertEquals(0x80112233, ProfileSettings.argb("#80112233"));
+        assertEquals(0, ProfileSettings.argb("transparent"));
+        assertEquals(0, ProfileSettings.argb("nonsense"));
+        YamlConfiguration custom = new YamlConfiguration();
+        custom.set("profile.timeout-seconds", 5);
+        custom.set("profile.lines", List.of("a", "b"));
+        ProfileSettings read = ProfileSettings.read(custom);
+        assertEquals(5000L, read.timeoutMillis());
+        assertEquals(List.of("a", "b"), read.lines());
+    }
+}

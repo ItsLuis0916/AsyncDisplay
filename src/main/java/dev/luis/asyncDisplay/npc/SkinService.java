@@ -72,7 +72,7 @@ public final class SkinService implements AutoCloseable {
     }
 
     public Texture get(SkinSource source) {
-        if (source.type() != SkinSource.Type.NAME && source.type() != SkinSource.Type.URL) return null;
+        if (!source.loadable()) return null;
         String key = source.key();
         Entry entry = cache.get(key);
         if (entry != null && (entry.loading() || System.currentTimeMillis() < entry.refreshAt())) return entry.texture();
@@ -151,11 +151,15 @@ public final class SkinService implements AutoCloseable {
                     }
                 }
             }
-            if (source.type() == SkinSource.Type.URL && settings.get().mineSkinKey().isBlank()) {
+            if (source.needsKey() && settings.get().mineSkinKey().isBlank()) {
                 failed(key, stale, "npc.skin-failed", source.value());
                 return;
             }
-            Texture texture = source.type() == SkinSource.Type.URL ? url(source.value()) : name(source.value());
+            Texture texture = switch (source.type()) {
+                case URL -> url(source.value());
+                case MINESKIN -> stored(source.value());
+                default -> name(source.value());
+            };
             if (texture == null) {
                 failed(key, stale, "npc.skin-failed", source.value());
                 return;
@@ -215,6 +219,16 @@ public final class SkinService implements AutoCloseable {
                 .build()));
         if (reply == null || !reply.has("skin")) return null;
         return texture(reply.getAsJsonObject("skin").getAsJsonObject("texture").getAsJsonObject("data"));
+    }
+
+    private Texture stored(String id) throws IOException, InterruptedException {
+        HttpResponse<String> reply = send(request(settings.get().mineSkinSkinUrl() + id)
+                .header("Authorization", "Bearer " + settings.get().mineSkinKey()).GET().build());
+        if (reply.statusCode() == NOT_FOUND) throw new Refused("npc.skin-unknown");
+        if (reply.statusCode() == LIMITED) throw new Refused("npc.skin-busy");
+        JsonObject body = json(reply);
+        if (body == null || !body.has("skin")) return null;
+        return texture(body.getAsJsonObject("skin").getAsJsonObject("texture").getAsJsonObject("data"));
     }
 
     private static Texture texture(JsonObject data) {
