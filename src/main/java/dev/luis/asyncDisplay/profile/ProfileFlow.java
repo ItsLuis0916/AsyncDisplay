@@ -7,7 +7,6 @@ public final class ProfileFlow {
         PROFILE_IN,
         OPEN,
         PROFILE_OUT,
-        LIST_IN,
         DONE
     }
 
@@ -16,7 +15,7 @@ public final class ProfileFlow {
     private final String board;
     private final String name;
     private final int page;
-    private final long leg;
+    private long leg;
     private Phase phase = Phase.LIST_OUT;
     private long phaseAt;
     private long lookedAt;
@@ -51,8 +50,16 @@ public final class ProfileFlow {
         return phaseAt;
     }
 
+    public void lasts(long millis) {
+        leg = Math.max(1L, millis);
+    }
+
+    public boolean hidesList() {
+        return phase == Phase.PROFILE_IN || phase == Phase.OPEN || phase == Phase.PROFILE_OUT;
+    }
+
     public boolean back(long now) {
-        if (phase == Phase.PROFILE_OUT || phase == Phase.LIST_IN || phase == Phase.DONE) return false;
+        if (phase == Phase.PROFILE_OUT || phase == Phase.DONE) return false;
         if (phase == Phase.OPEN) leave(now);
         else closing = true;
         return true;
@@ -62,7 +69,7 @@ public final class ProfileFlow {
         if (looking) lookedAt = now;
         switch (phase) {
             case LIST_OUT -> {
-                if (now - phaseAt >= leg && (loaded || now - phaseAt >= LOAD_LIMIT_MILLIS)) enter(Phase.PROFILE_IN, now);
+                if (loaded || now - phaseAt >= LOAD_LIMIT_MILLIS) enter(Phase.PROFILE_IN, now);
             }
             case PROFILE_IN -> {
                 if (now - phaseAt >= leg) {
@@ -74,9 +81,6 @@ public final class ProfileFlow {
                 if (!near || timeoutMillis > 0L && now - lookedAt >= timeoutMillis) leave(now);
             }
             case PROFILE_OUT -> {
-                if (now - phaseAt >= leg) enter(Phase.LIST_IN, now);
-            }
-            case LIST_IN -> {
                 if (now - phaseAt >= leg) enter(Phase.DONE, now);
             }
             case DONE -> {

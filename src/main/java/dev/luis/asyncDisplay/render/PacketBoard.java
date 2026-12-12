@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.render;
 
 import dev.luis.asyncDisplay.life.GlowColors;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
@@ -50,6 +51,9 @@ public final class PacketBoard {
     private final double flatSpacing;
     private final List<PacketDisplay> rows = new ArrayList<>();
     private final Set<UUID> viewers = new HashSet<>();
+    private final Set<UUID> covered = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Set<Integer>> blanked = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<Integer, Component>> written = new ConcurrentHashMap<>();
     private final Map<Integer, String> perViewerText = new ConcurrentHashMap<>();
     private final Map<UUID, Double> lifts = new ConcurrentHashMap<>();
     private final Map<UUID, Float> factors = new ConcurrentHashMap<>();
@@ -207,7 +211,57 @@ public final class PacketBoard {
         return !sees;
     }
 
+    public void cover(Player viewer, boolean on, BiConsumer<Player, PacketWrapper<?>> sink) {
+        UUID uuid = viewer.getUniqueId();
+        if (on ? !covered.add(uuid) : !covered.remove(uuid)) return;
+        if (!viewers.contains(uuid)) return;
+        if (on) {
+            if (!rows.isEmpty()) {
+                sink.accept(viewer, new WrapperPlayServerDestroyEntities(
+                        rows.stream().mapToInt(PacketDisplay::entityId).toArray()));
+            }
+            return;
+        }
+        Overlay overlay = overlays.getOrDefault(uuid, Overlay.NONE);
+        for (int i = 0; i < rows.size(); i++) {
+            PacketDisplay row = rows.get(i);
+            sink.accept(viewer, row.spawnPacket());
+            sink.accept(viewer, row.metadataPacket());
+            if (!flat && transformed(uuid)) sink.accept(viewer, placedPacket(uuid, i, overlay, 0, 0, null));
+            if (lifts.containsKey(uuid)) sink.accept(viewer, row.teleportPacket(lift(uuid)));
+            if (!flat && overlay.glow() != null) sink.accept(viewer, row.glowPacket(overlay.glow(), glowAlpha));
+            sink.accept(viewer, row.textPacket(last(uuid, row)));
+        }
+        sentText.remove(uuid);
+        sendPlaceholderLines(viewer);
+    }
+
+    public boolean covered(UUID viewer) {
+        return covered.contains(viewer);
+    }
+
+    public void blank(Player viewer, Set<Integer> lines, BiConsumer<Player, PacketWrapper<?>> sink) {
+        UUID uuid = viewer.getUniqueId();
+        Set<Integer> next = lines.isEmpty() ? null : Set.copyOf(lines);
+        Set<Integer> old = next == null ? blanked.remove(uuid) : blanked.put(uuid, next);
+        if (Objects.equals(old, next) || !viewers.contains(uuid) || covered.contains(uuid)) return;
+        for (PacketDisplay row : rows) {
+            Component whole = last(uuid, row);
+            sink.accept(viewer, row.textPacket(next == null ? whole : RowTint.blank(whole, next)));
+        }
+    }
+
+    Component shown(UUID viewer) {
+        return rows.isEmpty() ? Component.empty() : last(viewer, rows.get(0));
+    }
+
+    private Component last(UUID viewer, PacketDisplay row) {
+        Component known = written.getOrDefault(viewer, Map.of()).get(row.entityId());
+        return known == null ? row.text() : known;
+    }
+
     private void spawnRow(Player viewer, int index) {
+        if (covered.contains(viewer.getUniqueId())) return;
         PacketDisplay row = rows.get(index);
         if (distant.contains(viewer.getUniqueId())) row.spawn(viewer, farText.get(index), lod.shadow());
         else row.spawn(viewer);
@@ -266,7 +320,7 @@ public final class PacketBoard {
     }
 
     private boolean restyled(UUID viewer) {
-        return tint(viewer) != null || popped(viewer);
+        return tint(viewer) != null || popped(viewer) || blanked.containsKey(viewer);
     }
 
     public void glowAlpha(int alpha) {
@@ -287,6 +341,9 @@ public final class PacketBoard {
         String glow = tint(viewer.getUniqueId());
         TextColor color = GlowColors.exact(glow);
         Component shown = color == null ? text : tinted(text, color);
+        written.computeIfAbsent(viewer.getUniqueId(), ignored -> new ConcurrentHashMap<>()).put(row.entityId(), shown);
+        Set<Integer> emptied = blanked.get(viewer.getUniqueId());
+        if (emptied != null) shown = RowTint.blank(shown, emptied);
         row.sendTextTo(viewer, popped(viewer.getUniqueId()) ? pop.apply(shown) : shown);
     }
 
@@ -421,7 +478,10 @@ public final class PacketBoard {
     private void reapply(Player viewer) {
         transformAll(viewer);
         Overlay overlay = overlays.get(viewer.getUniqueId());
-        if (overlay == null) return;
+        if (overlay == null) {
+            if (blanked.containsKey(viewer.getUniqueId())) text(viewer, Overlay.NONE);
+            return;
+        }
         if (!flat && overlay.glow() != null) {
             for (PacketDisplay row : rows) row.send(viewer, row.glowPacket(overlay.glow(), glowAlpha));
         }
@@ -434,6 +494,7 @@ public final class PacketBoard {
     }
 
     private void drop(UUID uuid) {
+        written.remove(uuid);
         overlays.remove(uuid);
         own.remove(uuid);
         settling.remove(uuid);
@@ -813,6 +874,10 @@ public final class PacketBoard {
     }
 
     private void forgetRow(int index) {
+        if (index < rows.size()) {
+            int id = rows.get(index).entityId();
+            for (Map<Integer, Component> known : written.values()) known.remove(id);
+        }
         for (Map<Integer, String> sent : sentText.values()) sent.remove(index);
     }
 
@@ -1046,6 +1111,7 @@ public final class PacketBoard {
         held.clear();
         away.clear();
         distant.clear();
+        written.clear();
         overlays.clear();
         own.clear();
         settling.clear();

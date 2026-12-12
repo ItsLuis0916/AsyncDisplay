@@ -18,4 +18,8 @@ public final class RowGeometry {
     public static double centerY(int row, int rows, double lineHeight, double center, double scale) {
         return ((rows - 1 - row) * lineHeight + center) * scale;
     }
+
+    public static double popY(int row, int rows, double lineHeight, double center, double scale, double factor) {
+        return centerY(row, rows, lineHeight, center, scale) - center * scale * factor;
+    }
 }

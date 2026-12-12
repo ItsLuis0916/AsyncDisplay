@@ -81,6 +81,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -105,6 +106,7 @@ final class NpcEngine {
                     BiConsumer<Player, PacketWrapper<?>> sink);
     }
 
+    private static final float SPECK = 0.05F;
     private static final class Seen {
         private final Player player;
         private final boolean bedrock;
@@ -223,6 +225,8 @@ final class NpcEngine {
     private final Map<Integer, String> targets;
 
     private final Map<String, Live> live = new ConcurrentHashMap<>();
+    private final Map<String, Size> sizes = new ConcurrentHashMap<>();
+    private final Set<String> prepared = ConcurrentHashMap.newKeySet();
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
     private final Outbox outbox;
     private final PacketCounter packets = new PacketCounter();
@@ -604,6 +608,8 @@ final class NpcEngine {
 
     private void spawn(Live entry, Seen seen, Texture texture) {
         RigSkins.Parts parts = rigParts(entry, seen, texture);
+        Size pinned = sizes.get(entry.source.name());
+        if (pinned != null) seen.factor = parts != null ? pinned.factor() : whole(pinned.factor());
         seen.turn = 0.0F;
         seen.turned = now;
         if (parts != null) {
@@ -829,7 +835,8 @@ final class NpcEngine {
                 seen.far = far;
                 despawn(entry, seen);
                 spawn(entry, seen, wanted == null ? seen.applied : wanted);
-            } else if (seen.rig == null && rigParts(entry, seen, seen.applied) != null) {
+            } else if (seen.rig == null && !sizes.containsKey(entry.source.name())
+                    && rigParts(entry, seen, seen.applied) != null) {
                 despawn(entry, seen);
                 spawn(entry, seen, seen.applied);
             } else if (bare(seen, seen.applied) != seen.bare) {
@@ -1015,10 +1022,11 @@ final class NpcEngine {
             }
         }
         int duration = rigs.settings().stepTicks() + 1;
-        float wanted = seen.overlay.scale();
+        Size pinned = sizes.get(entry.source.name());
+        float wanted = pinned == null ? seen.overlay.scale() : pinned.factor();
         if (seen.factor != wanted) {
             seen.factor = wanted;
-            duration = Math.max(duration, seen.overlay.ticks());
+            duration = pinned == null ? Math.max(duration, seen.overlay.ticks()) : pinned.ticks();
             force = true;
         }
         if (!force && now - seen.rigSent < rigs.stepMillis() - EARLY_MILLIS) return;
@@ -1146,7 +1154,38 @@ final class NpcEngine {
         return exact == null ? NamedTextColor.WHITE.value() : exact.value();
     }
 
+    private record Size(float factor, int ticks) {
+    }
+
+    void size(String name, float factor, int ticks) {
+        sizes.put(name, new Size(factor, ticks));
+    }
+
+    private static float whole(float factor) {
+        return factor >= 0.5F ? 1.0F : SPECK;
+    }
+
+    void prepare(SkinSource source) {
+        if (source == null || !source.loadable() || !prepared.add(source.key())) return;
+        skins.quietly(source, found -> {
+            Texture texture = found ? skins.get(source) : null;
+            if (texture != null) rigs.parts(texture, RigSpec.Model.AUTO, source.key());
+        });
+    }
+
+    void unsize(String name) {
+        sizes.remove(name);
+    }
+
     private void grow(Live entry, Seen seen) {
+        Size pinned = sizes.get(entry.source.name());
+        if (pinned != null) {
+            float shown = whole(pinned.factor());
+            if (seen.factor == shown || !entry.living) return;
+            seen.factor = shown;
+            outbox.add(seen.player, scale(entry, seen.factor));
+            return;
+        }
         float wanted = seen.overlay.scale();
         if (seen.factor == wanted || !entry.living) return;
         seen.grown += settings.tickPeriod();

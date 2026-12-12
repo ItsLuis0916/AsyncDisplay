@@ -825,36 +825,49 @@ import:
 profile:
   enabled: true
   reach: 8.0
-  flip-millis: 450
   click-cooldown-millis: 300
+  morph:
+    title-ticks: 8
+    collapse-ticks: 5
+    collapse-stagger-ticks: 0.5
+    unfold-start-ticks: 6
+    unfold-ticks: 5
+    unfold-stagger-ticks: 1.0
+    npc-start-ticks: 6
+    npc-ticks: 8
   timeout-seconds: 30
   leave-distance: 12.0
-  text-scale: 1.0
+  layout: side
+  text-scale: 1.3
+  side-gap: 1.4
+  bottom-gap: 0.15
   empty: "<dark_gray>-"
   unusable-names: ["-", "---", "none", "null", "n/a"]
   lines:
-    - "<#FFDF25><b>{name}"
+    - "<#FFF874><b>{name}"
     - "<gray>"
     - "<white>Balance <dark_gray>∙ <#8BF808>%vault_eco_balance_formatted%"
     - "<white>Playtime <dark_gray>∙ <#8BF808>%statistic_time_played%"
     - "<white>Kills <dark_gray>∙ <#8BF808>%statistic_player_kills%"
     - "<white>Deaths <dark_gray>∙ <#8BF808>%statistic_deaths%"
   hover:
-    scale: 1.06
-    color: "#FFDF25"
-    background: "#E0141414"
+    scale: 1.15
+    color: "#FFF874"
+    bold: false
+    prefix: "▶ "
+    suffix: " ◀"
     sound: "block.note_block.hat 0.4 1.8"
-    nudge: 0.004
   click:
     sound: "ui.button.click 0.5 1.4"
   back:
     text: "<gray>◀ Back"
-    hover-color: "#FFDF25"
-    half-width: 0.7
-    scale: 1.0
-    background: "#C0141414"
+    hover-color: "#FFF874"
   npc:
-    scale: 0.75
+    scale: 1.3
     look-radius: 12.0
     gap: 0.15
+    grow: true
+    rig: true
+    emotes: [ wave, cheer, bow, clap, flex, dab, laugh ]
+    fallback-skin: "MHF_Steve"
     prefix: "profile-"

@@ -42,9 +42,14 @@ removed, or replaced by the symbol in `bedrock.object-symbol` (empty by default)
 ## Player profiles on a list
 
 Rows of a board (a leaderboard, for example) can open the profile of the player they name. Looking at such a row
-highlights it for that player (a dark plate, hover colour, slightly larger, soft sound), a click flips the board away
-for that player only and shows the player's profile in its place: the stat rows from `profile.lines` on top, an NPC
-with that player's skin below them and a **Back** button under the NPC. Everybody else keeps the normal list.
+makes it pop for that player: it grows a little around its own middle (in two ticks), turns into the hover colour, gets the arrows
+around it and a soft sound plays. The highlight follows the crosshair every tick: the next row pops in the same moment the previous one is back to normal. A click flips the board away for that player only
+and shows the player's profile in its place: on the left an NPC with that player's skin in full size, standing on the
+ground below the board, and to its right the stat rows from `profile.lines` in larger left-aligned text with **Back**
+underneath. NPC and card are centred together on the board; NPC and card stand at fixed spots beside each other, placed by the yaw of the board, and the card only turns on the spot to face the player; the card is never
+taller than the list was (it shrinks towards the board size if it has to). `layout: stacked` puts the card above the NPC
+instead. The list stays hidden for that player until they go back, from every
+angle and also when the board changes its page or is sent again. Pages that turn by themselves wait for that player meanwhile. Everybody else keeps the normal list.
 
 Mark the rows with `profile:` next to `text` (inside a page, or on a text hologram without pages). The key is the row
 number in that page (first row = 1), the value is the player name, usually a placeholder:
@@ -78,8 +83,10 @@ profile:
   `profile.empty` instead. Check one with `/papi parse <offline player> %placeholder%`.
 - The NPC takes the skin of that player (same lookup and cache as other NPCs), looks at the viewer and exists only for
   the viewer. It is a temporary object named `profile-<id>`, gone when the profile closes.
-- The board turns away and back with a FLIP, the profile turns in and out the same way, both in
-  `profile.flip-millis`. No fades.
+- List and profile turn into each other in one move, no fades: the clicked row flies up and becomes the title, the
+  other rows fold into it one after another, the stat rows unfold under the title and the NPC grows out of the ground.
+  **Back** plays the same move backwards. Once the profile is open the NPC plays one random emote from `npc.emotes`.
+  `profile.morph` sets the timing in ticks.
 - **Back** goes back to exactly the page the player came from. It also happens by itself after
   `profile.timeout-seconds` without looking at the board, or when the player walks further than
   `profile.leave-distance` away or leaves the world. While a profile is open the ◀ ▶ page buttons of the board are
@@ -90,20 +97,30 @@ profile:
 |---|---|---|
 | `enabled` | `true` | `false` turns all of it off |
 | `reach` | `8.0` | How far away a row can be looked at and clicked |
-| `flip-millis` | `450` | Time of one flip (list out, profile in, and back) |
+| `morph.title-ticks` | `8` | Flight of the clicked row to the title |
+| `morph.collapse-ticks`, `morph.collapse-stagger-ticks` | `5`, `0.5` | How long one list row folds away, and how much later each row further from the clicked one starts |
+| `morph.unfold-start-ticks`, `morph.unfold-ticks`, `morph.unfold-stagger-ticks` | `6`, `5`, `1.0` | When the first stat row unfolds, how long one takes, gap between them |
+| `morph.npc-start-ticks`, `morph.npc-ticks` | `6`, `8` | When the NPC starts to grow and for how long |
 | `click-cooldown-millis` | `300` | Time between two clicks of one player |
 | `timeout-seconds` | `30` | Back after this long without a look at the board, `0` = never |
 | `leave-distance` | `12.0` | Back when the player is further away than this (blocks) |
 | `lines` | name, balance, playtime, kills, deaths | Profile rows, MiniMessage or `&` codes, placeholders allowed |
 | `empty` | `<dark_gray>-` | Shown instead of a placeholder that gives nothing |
 | `unusable-names` | `-`, `---`, `none`, `null`, `n/a` | Names that make a row not clickable |
-| `text-scale` | `1.0` | Size of the profile rows compared with the board |
-| `hover.scale`, `hover.color` | `1.06`, `#FFDF25` | Size and colour of the row under the crosshair |
-| `hover.background` | `#E0141414` | Plate behind the highlighted row, `transparent` = none |
+| `layout` | `side` | `side` = NPC left, card right; `stacked` = card above the NPC |
+| `text-scale` | `1.3` | Size of the profile card compared with the board |
+| `side-gap`, `bottom-gap` | `1.4`, `0.15` | Blocks between NPC and card (`side`), and between ground and card (`side`) |
+| `hover.scale` | `1.15` | Size of the row under the crosshair and of the looked at Back button |
+| `hover.color` | `#FFF874` | Colour of that row |
+| `hover.bold` | `false` | Also turns that row bold |
+| `hover.prefix`, `hover.suffix` | `▶ `, ` ◀` | Put around that row, `""` = none |
 | `hover.sound`, `click.sound` | see config | `sound volume pitch`, `none` = silent |
-| `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFDF25` | Back button |
-| `back.half-width`, `back.scale`, `back.background` | `0.7`, `1.0`, `#C0141414` | Size of the button and its plate |
-| `npc.scale`, `npc.look-radius`, `npc.gap` | `0.75`, `12.0`, `0.15` | The NPC in the profile |
+| `back.text`, `back.hover-color` | `<gray>◀ Back`, `#FFF874` | Back button |
+| `npc.scale`, `npc.look-radius`, `npc.gap` | `1.3`, `12.0`, `0.15` | The NPC in the profile, `gap` is the space to the card with `stacked` |
+| `npc.grow` | `true` | The NPC grows in and shrinks away with the card |
+| `npc.rig` | `true` | The NPC is built as a rig, so it grows smoothly and plays every emote. The body parts of a skin are built once (needs the MineSkin key); until then the NPC appears in one step |
+| `npc.emotes` | `wave, cheer, bow, clap, flex, dab, laugh` | One of these once the profile is open, `name:weight` as in the idle pool, `[]` = none |
+| `npc.fallback-skin` | `MHF_Steve` | Skin for a name without a Minecraft account |
 | `npc.prefix` | `profile-` | Name prefix of the temporary NPCs |
 
 ## Rows that do not fit

@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay;
 import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.npc.SkinSource;
 import dev.luis.asyncDisplay.profile.ProfileFlow;
+import dev.luis.asyncDisplay.profile.ProfileLayout;
 import dev.luis.asyncDisplay.profile.ProfileSettings;
 import dev.luis.asyncDisplay.profile.ProfileText;
 import dev.luis.asyncDisplay.profile.RowGeometry;
@@ -117,7 +118,7 @@ class ProfileTest {
     @Test
     void profileOpensAndGoesBackThroughEveryLeg() {
         ProfileFlow flow = new ProfileFlow("board", "Notch", 3, 0L, LEG);
-        assertEquals(ProfileFlow.Phase.LIST_OUT, flow.advance(LEG - 1, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.LIST_OUT, flow.advance(LEG - 1, false, true, true, TIMEOUT));
         assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.advance(LEG, true, true, true, TIMEOUT));
         assertEquals(ProfileFlow.Phase.PROFILE_IN, flow.advance(2 * LEG - 1, true, true, true, TIMEOUT));
         assertEquals(ProfileFlow.Phase.OPEN, flow.advance(2 * LEG, true, true, true, TIMEOUT));
@@ -125,8 +126,22 @@ class ProfileTest {
         assertTrue(flow.back(2 * LEG + 10));
         assertEquals(ProfileFlow.Phase.PROFILE_OUT, flow.phase());
         assertFalse(flow.back(2 * LEG + 20));
-        assertEquals(ProfileFlow.Phase.LIST_IN, flow.advance(3 * LEG + 10, true, true, true, TIMEOUT));
-        assertEquals(ProfileFlow.Phase.DONE, flow.advance(4 * LEG + 10, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.PROFILE_OUT, flow.advance(3 * LEG + 9, true, true, true, TIMEOUT));
+        assertEquals(ProfileFlow.Phase.DONE, flow.advance(3 * LEG + 10, true, true, true, TIMEOUT));
+    }
+
+    @Test
+    void theListStaysHiddenFromTheEndOfItsFlipUntilItComesBack() {
+        ProfileFlow flow = new ProfileFlow("board", "Notch", 0, 0L, LEG);
+        assertFalse(flow.hidesList());
+        flow.advance(LEG, true, true, true, TIMEOUT);
+        assertTrue(flow.hidesList());
+        flow.advance(2 * LEG, true, false, true, TIMEOUT);
+        assertTrue(flow.hidesList());
+        flow.back(2 * LEG + 1);
+        assertTrue(flow.hidesList());
+        flow.advance(3 * LEG + 1, true, true, true, TIMEOUT);
+        assertFalse(flow.hidesList());
     }
 
     @Test
@@ -197,20 +212,87 @@ class ProfileTest {
     }
 
     @Test
-    void profileSettingsFallBackToDefaultsAndParseColours() {
+    void profileSettingsFallBackToDefaults() {
         ProfileSettings settings = ProfileSettings.read(new YamlConfiguration());
         assertTrue(settings.enabled());
         assertEquals(List.of("<white>{name}"), settings.lines());
-        assertEquals(0xE0141414, settings.hoverBackground());
-        assertEquals(0xFF112233, ProfileSettings.argb("#112233"));
-        assertEquals(0x80112233, ProfileSettings.argb("#80112233"));
-        assertEquals(0, ProfileSettings.argb("transparent"));
-        assertEquals(0, ProfileSettings.argb("nonsense"));
+        assertEquals(ProfileLayout.Mode.SIDE, settings.layout());
+        assertEquals(1.3D, settings.npcScale());
+        assertEquals(1.3D, settings.textScale());
+        assertEquals("#FFF874", settings.hoverColor());
         YamlConfiguration custom = new YamlConfiguration();
         custom.set("profile.timeout-seconds", 5);
         custom.set("profile.lines", List.of("a", "b"));
         ProfileSettings read = ProfileSettings.read(custom);
         assertEquals(5000L, read.timeoutMillis());
         assertEquals(List.of("a", "b"), read.lines());
+    }
+
+    private static ProfileLayout layout(ProfileLayout.Mode mode, double listTop) {
+        return ProfileLayout.of(mode, 10, 120.0D, 30.0D, 0.025D, 0.25D, 1.25D, 1.3D, 1.0D, 0.35D, 0.15D, 0.15D,
+                -1.4D, listTop);
+    }
+
+    @Test
+    void sideLayoutCentresNpcAndCardAsOneGroup() {
+        ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
+        assertEquals(1.625D, side.cardScale(), 1.0E-9D);
+        assertEquals(120.0D * 0.025D * 1.625D, side.cardWidth(), 1.0E-9D);
+        double left = side.npcAcross() - 0.5D;
+        double right = side.cardAcross() + side.cardWidth() / 2.0D;
+        assertEquals(-left, right, 1.0E-9D);
+        assertEquals(0.35D, side.cardAcross() - side.cardWidth() / 2.0D - (side.npcAcross() + 0.5D), 1.0E-9D);
+        assertEquals(-1.25D, side.cardBottom(), 1.0E-9D);
+        assertEquals(side.cardAcross() - side.cardWidth() / 2.0D, side.backLeft(), 1.0E-9D);
+        assertTrue(side.cardBottom() + side.cardHeight() <= 5.0D);
+    }
+
+    @Test
+    void stackedLayoutPutsTheCardAboveTheNpc() {
+        ProfileLayout stacked = layout(ProfileLayout.Mode.STACKED, 6.0D);
+        assertEquals(0.0D, stacked.npcAcross(), 1.0E-9D);
+        assertEquals(0.0D, stacked.cardAcross(), 1.0E-9D);
+        assertEquals(-1.4D + 1.8D + 0.15D, stacked.cardBottom(), 1.0E-9D);
+        assertEquals(-stacked.backWidth() / 2.0D, stacked.backLeft(), 1.0E-9D);
+    }
+
+    @Test
+    void theCardShrinksToStayUnderTheListTopButNeverBelowTheBoardSize() {
+        ProfileLayout tight = layout(ProfileLayout.Mode.SIDE, 2.5D);
+        assertEquals(1.5D, tight.cardScale(), 1.0E-9D);
+        assertEquals(2.5D, tight.cardBottom() + tight.cardHeight(), 1.0E-9D);
+        assertEquals(1.25D, layout(ProfileLayout.Mode.SIDE, 0.0D).cardScale(), 1.0E-9D);
+    }
+
+    @Test
+    void theMorphIsOneShortMoveAndBackIsItsMirror() {
+        dev.luis.asyncDisplay.profile.Morph morph = dev.luis.asyncDisplay.profile.Morph.read(null);
+        int total = morph.total(9, 7);
+        assertEquals(17, total);
+        assertEquals(0, morph.title().delay());
+        assertTrue(morph.unfold(0).delay() < morph.collapse(9).end());
+        assertTrue(morph.npc().delay() < morph.unfold(6).end());
+        dev.luis.asyncDisplay.profile.Morph.Cue last = morph.unfold(6);
+        assertEquals(0, last.reversed(total).delay());
+        assertEquals(total - last.delay(), last.reversed(total).end());
+        assertEquals(total - morph.title().end(), morph.title().reversed(total).delay());
+    }
+
+    @Test
+    void theProfileNpcPicksFromAWeightedEmoteList() {
+        dev.luis.asyncDisplay.npc.IdlePool pool = dev.luis.asyncDisplay.npc.IdlePool.of(List.of("wave:3", "nod", "nope"));
+        assertEquals("WAVE", pool.pick(0.5D).name());
+        assertEquals("NOD", pool.pick(0.9D).name());
+        assertNull(dev.luis.asyncDisplay.npc.IdlePool.of(List.of()));
+    }
+
+    @Test
+    void onlyTheBackLineIsTheBackButton() {
+        ProfileLayout side = layout(ProfileLayout.Mode.SIDE, 5.0D);
+        double start = side.backLeft() - side.cardAcross();
+        assertTrue(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() / 2.0D, 0.08D));
+        assertFalse(side.onBack(start + side.backWidth() + 0.5D, side.lineHeight() / 2.0D, 0.08D));
+        assertFalse(side.onBack(start + side.backWidth() / 2.0D, side.lineHeight() * 2.0D, 0.08D));
+        assertFalse(side.onBack(start - 0.5D, side.lineHeight() / 2.0D, 0.08D));
     }
 }

@@ -18,18 +18,23 @@ public record IdlePool(List<Entry> entries, long minMillis, long maxMillis) {
     public static IdlePool read(ConfigurationSection root) {
         ConfigurationSection section = root.getConfigurationSection(PATH);
         if (section == null) return null;
-        List<Entry> entries = new ArrayList<>();
-        for (Object raw : section.getList("emotes", List.of())) {
-            Entry entry = entry(raw);
-            if (entry != null) entries.add(entry);
-        }
-        if (entries.isEmpty()) return null;
+        IdlePool picks = of(section.getList("emotes", List.of()));
+        if (picks == null) return null;
         List<Double> gap = section.getDoubleList("gap-seconds");
         double min = gap.isEmpty() ? section.getDouble("gap-seconds", 8.0D) : gap.get(0);
         double max = gap.size() > 1 ? gap.get(1) : min;
         long low = Math.max(SECOND, Math.round(Math.min(min, max) * SECOND));
         long high = Math.max(low, Math.round(Math.max(min, max) * SECOND));
-        return new IdlePool(List.copyOf(entries), low, high);
+        return new IdlePool(picks.entries, low, high);
+    }
+
+    public static IdlePool of(List<?> raw) {
+        List<Entry> entries = new ArrayList<>();
+        for (Object item : raw) {
+            Entry entry = entry(item);
+            if (entry != null) entries.add(entry);
+        }
+        return entries.isEmpty() ? null : new IdlePool(List.copyOf(entries), 0L, 0L);
     }
 
     private static Entry entry(Object raw) {

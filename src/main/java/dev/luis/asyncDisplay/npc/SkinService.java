@@ -23,6 +23,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -58,6 +59,7 @@ public final class SkinService implements AutoCloseable {
     private final BiConsumer<String, String> failure;
     private final Map<String, Entry> cache = new ConcurrentHashMap<>();
     private final Map<String, Hat> hats = new ConcurrentHashMap<>();
+    private final Set<String> quiet = ConcurrentHashMap.newKeySet();
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
     private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "AsyncDisplay-Skins");
@@ -95,6 +97,11 @@ public final class SkinService implements AutoCloseable {
             Entry entry = cache.get(source.key());
             then.accept(entry != null && entry.texture() != null);
         });
+    }
+
+    public void quietly(SkinSource source, Consumer<Boolean> then) {
+        quiet.add(source.key());
+        whenLoaded(source, then);
     }
 
     public boolean bareHead(Texture texture) {
@@ -184,7 +191,7 @@ public final class SkinService implements AutoCloseable {
 
     private void failed(String key, Texture stale, String message, String source) {
         cache.put(key, new Entry(stale, System.currentTimeMillis() + settings.get().skinRetryMinutes() * MINUTE, false));
-        if (stale == null) failure.accept(message, source);
+        if (stale == null && !quiet.contains(key)) failure.accept(message, source);
     }
 
     private Texture name(String name) throws IOException, InterruptedException {
