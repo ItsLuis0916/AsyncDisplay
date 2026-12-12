@@ -186,7 +186,7 @@ public final class HologramEngine implements Stage {
         Sounds.install(plugin, settings.file(), HologramEngine::real);
         this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
         this.profiles = new ProfileBoards(plugin, outbox, store, life, ProfileSettings.read(settings.file()),
-                lineHeight(), settings.textCenter(), settings.moveTicks());
+                lineHeight(), settings.textCenter(), settings.moveTicks(), targets, lifeSettings.glyphWidths(), skins);
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
         this.images = new ImageMaps(
                 plugin.getDataFolder().toPath().resolve(settings.file().getString("images.folder", "images")),
@@ -1383,6 +1383,7 @@ public final class HologramEngine implements Stage {
         cleaned = true;
         marks.clear();
         collisions.shutdown();
+        profiles.shutdown();
         live.forEach(this::drop);
         live.clear();
         outbox.flush();
@@ -1391,7 +1392,6 @@ public final class HologramEngine implements Stage {
         images.shutdown();
         menus.shutdown();
         buttons.shutdown();
-        profiles.shutdown();
         outbox.flush();
         wire.flush();
     }

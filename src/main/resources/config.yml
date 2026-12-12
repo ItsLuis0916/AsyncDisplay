@@ -829,7 +829,10 @@ profile:
   click-cooldown-millis: 300
   timeout-seconds: 30
   leave-distance: 12.0
-  text-scale: 1.0
+  layout: side
+  text-scale: 1.3
+  side-gap: 0.35
+  bottom-gap: 0.15
   empty: "<dark_gray>-"
   unusable-names: ["-", "---", "none", "null", "n/a"]
   lines:
@@ -851,11 +854,8 @@ profile:
   back:
     text: "<gray>◀ Back"
     hover-color: "#FFF874"
-    half-width: 0.7
-    scale: 1.0
-    background: transparent
   npc:
-    scale: 0.75
+    scale: 1.0
     look-radius: 12.0
     gap: 0.15
     prefix: "profile-"

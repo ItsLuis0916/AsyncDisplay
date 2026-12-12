@@ -43,14 +43,16 @@ class ProfileCoverTest {
                 new Viewer(player, new Location(world, 1.0D, 64.0D, 1.0D), false));
         board.sync(online, true);
 
-        board.cover(player, true);
+        board.cover(player, true, (viewer, packet) -> {
+        });
         board.forgetViewer(uuid);
         board.sync(online, true);
         board.despawnAll();
         board.sync(online, true);
         assertTrue(board.covered(uuid));
 
-        board.cover(player, false);
+        board.cover(player, false, (viewer, packet) -> {
+        });
         assertFalse(board.covered(uuid));
     }
 
