@@ -492,7 +492,7 @@ See [Importing](importing.md).
 | `folders.animations` | `AsyncHoloAnim` | Plugin folder of AsyncHoloAnim |
 | `suffix` | `-fancy` | Added to a name that is already taken |
 | `look-radius` | `5.0` | `look.radius` of imported NPCs |
-| `linked-offset-y` | `2.3` | Height of a hologram linked to an imported NPC |
+| `linked-offset-y` | `2.3` | Height of a hologram linked to an imported NPC when no usable saved position exists |
 | `background-alpha` | `c8` | Alpha of converted backgrounds (hex) |
 | `skin-url` | `https://skin.import/` | Skin address used for imported NPC skins |
 | `chat-lines` | `15` | Lines of the import report in chat |

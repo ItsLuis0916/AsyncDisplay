@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.importer;
 
 import dev.luis.asyncDisplay.life.Trigger;
 import dev.luis.asyncDisplay.life.Reaction;
+import dev.luis.asyncDisplay.model.Snbt;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.luis.asyncDisplay.editor.ValueCheck;
@@ -71,6 +72,7 @@ public final class FancyReader {
     private static final Set<String> ESSENTIAL = Set.of("entity", "content");
     private static final int NAME_LENGTH = 48;
     private static final int MAX_VIEW_DISTANCE = 512;
+    private static final double LINKED_DRIFT = 1.0D;
 
     private final Options options;
     private final ValueCheck check;
@@ -393,8 +395,12 @@ public final class FancyReader {
             if (npc == null) {
                 note(source, "linked-npc", linked);
             } else {
-                double lift = options.linkedOffsetY() * npc.scale() + y;
                 Position at = npc.position();
+                Position synced = position(location, 0.0D, 0.0D, 0.0D);
+                boolean current = synced.world().equals(at.world())
+                        && Math.hypot(synced.x() - at.x(), synced.z() - at.z()) <= LINKED_DRIFT
+                        && !Double.isNaN(synced.y());
+                double lift = (current ? synced.y() - at.y() : options.linkedOffsetY() * npc.scale()) + y;
                 position = new Position(at.world(), at.x() + x, at.y() + lift, at.z() + z,
                         position.yaw(), position.pitch());
                 config.set("attach.to", npc.name());
@@ -464,10 +470,38 @@ public final class FancyReader {
     private String item(String source, Object raw) {
         if (raw instanceof String id) return qualified(id);
         Map<?, ?> data = map(raw);
-        String id = string(data.get("id"), string(data.get("type"), ""));
-        if (id.isEmpty()) return null;
-        if (data.get("components") != null || data.get("meta") != null) note(source, "item-data", id);
-        return qualified(id);
+        String id = qualified(string(data.get("id"), string(data.get("type"), "")));
+        if (id == null) return null;
+        if (data.get("meta") != null) note(source, "item-data", id);
+        List<String> kept = new ArrayList<>();
+        map(data.get("components")).forEach((rawKey, value) -> {
+            String key = String.valueOf(rawKey);
+            String entry = key.startsWith("!") ? key : component(key, value);
+            if (entry != null && check.item(id + "[" + entry + "]")) kept.add(entry);
+            else note(source, "item-data", id + " " + key);
+        });
+        return kept.isEmpty() ? id : id + "[" + String.join(",", kept) + "]";
+    }
+
+    private static String component(String key, Object value) {
+        if (!(value instanceof String snbt)) return writable(value) ? key + "=" + Snbt.write(value) : null;
+        try {
+            Snbt.parse(snbt);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+        return key + "=" + snbt;
+    }
+
+    private static boolean writable(Object value) {
+        return switch (value) {
+            case Boolean ignored -> true;
+            case String ignored -> true;
+            case Number number -> Double.isFinite(number.doubleValue());
+            case Map<?, ?> map -> map.values().stream().allMatch(FancyReader::writable);
+            case List<?> list -> list.stream().allMatch(FancyReader::writable);
+            case null, default -> false;
+        };
     }
 
     private static String qualified(String id) {
