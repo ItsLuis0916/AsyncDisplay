@@ -111,6 +111,10 @@ public final class ValueCheck {
         return this;
     }
 
+    public boolean item(String raw) {
+        return item.test(raw);
+    }
+
     private Problem itemProblem(String path, String text) {
         List<String> near = similarItems.apply(text);
         return near.isEmpty() ? new Problem("invalid.item", path, text, "")

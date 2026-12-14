@@ -261,6 +261,72 @@ class FancyImportTest {
     }
 
     @Test
+    void linkedLabelKeepsTheSyncedHeight(@TempDir Path root) throws Exception {
+        write(root.resolve("FancyNpcs/npcs.yml"), """
+                npcs:
+                  a:
+                    name: Guard
+                    location: { world: world, x: 1.0, y: 64.0, z: 2.0 }
+                """);
+        write(root.resolve("FancyHolograms/holograms.yml"), """
+                version: 2
+                holograms:
+                  synced:
+                    text: [ a ]
+                    location: { world: world, x: 1.5, y: 66.1, z: 2.0 }
+                    translation_y: 0.25
+                    linkedNpc: Guard
+                  missing:
+                    text: [ b ]
+                    linkedNpc: Guard
+                  stale:
+                    text: [ c ]
+                    location: { world: world, x: 8.0, y: 66.1, z: 2.0 }
+                    linkedNpc: Guard
+                  elsewhere:
+                    text: [ d ]
+                    location: { world: nether, x: 1.0, y: 66.1, z: 2.0 }
+                    linkedNpc: Guard
+                """);
+        FancyReader.Plan plan = read(root, name -> false);
+
+        assertEquals(2.35D, Attach.read(config(plan, "synced")).y(), 1.0E-9D);
+        assertEquals(66.35D, Position.read(config(plan, "synced")).y(), 1.0E-9D);
+        for (String name : List.of("missing", "stale", "elsewhere")) {
+            assertEquals(2.3D, Attach.read(config(plan, name)).y(), 1.0E-9D, name);
+        }
+    }
+
+    @Test
+    void itemComponentsAreKept(@TempDir Path root) throws Exception {
+        write(root.resolve("FancyHolograms/holograms.yml"), """
+                version: 2
+                holograms:
+                  potion:
+                    type: ITEM
+                    location: { world: world, x: 0.0, y: 70.0, z: 0.0 }
+                    item:
+                      id: minecraft:potion
+                      components:
+                        'minecraft:potion_contents': '{potion:"minecraft:swiftness"}'
+                        'minecraft:enchantment_glint_override': true
+                        'minecraft:custom_model_data': { floats: [ 2.0 ], strings: [ big ] }
+                        'minecraft:dyed_color': 255
+                        'minecraft:custom_name': '{broken'
+                        'minecraft:lore': null
+                """);
+        FancyReader.Plan plan = read(root, name -> false);
+
+        assertEquals("minecraft:potion[minecraft:potion_contents={potion:\"minecraft:swiftness\"},"
+                + "minecraft:enchantment_glint_override=true,"
+                + "minecraft:custom_model_data={floats:[2.0d],strings:[\"big\"]},"
+                + "minecraft:dyed_color=255]", hologram(plan, "potion").item());
+        assertEquals(List.of("minecraft:potion minecraft:custom_name", "minecraft:potion minecraft:lore"),
+                plan.notes().stream().filter(note -> note.reason().equals("item-data"))
+                        .map(FancyReader.Note::value).toList());
+    }
+
+    @Test
     void mixedCodesBecomeTags() {
         assertEquals("&aplain &cred", LegacyText.convert("§aplain §cred"));
         assertEquals("<b>x</b> <red>y", LegacyText.convert("<b>x</b> &cy"));
