@@ -45,3 +45,8 @@ hands.
 Folder names and conversion settings are under `import` in `config.yml`, see [Config reference](config.md#import).
 Imported objects get the suffix from `import.suffix` (`-fancy`) when the name is taken. Fancy NPC `ANY_CLICK` actions
 become `CLICK` [reactions](reactions.md#one-reaction-for-both-buttons). An import can be undone with `/display undo`.
+
+A hologram linked to an NPC keeps the height FancyHolograms last saved for it. When that position is missing, in another
+world or more than one block beside the NPC, `import.linked-offset-y` is used. Item components of holograms and NPC
+equipment are imported; a component that cannot be converted is left out and listed in the report, as is the item data
+of the old `meta` format (before 1.20.5).
