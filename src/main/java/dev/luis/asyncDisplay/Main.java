@@ -372,6 +372,8 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     private Viewer view(Player player) {
+        Location camera = tours == null ? null : tours.viewEye(player.getUniqueId());
+        if (camera != null) return new Viewer(player, camera, bedrock.is(player.getUniqueId()), Double.MAX_VALUE);
         Location eye = player.getEyeLocation();
         double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
         double reach = engine == null ? 0.0D : Math.max(Math.max(engine.lookReach(), engine.hintReach()), click);
@@ -391,7 +393,7 @@ public final class Main extends JavaPlugin implements Listener {
         Consumer<ScheduledTask> body = run -> {
             Viewer seen = view(player);
             engine.viewer(seen);
-            if (player.getTicksLived() % settings.lookHintTicks() == 0) hint(player, seen);
+            if (player.getTicksLived() % settings.lookHintTicks() == 0 && (tours == null || !tours.running(uuid))) hint(player, seen);
             if (player.getTicksLived() % settings.conditionRefreshTicks() == 0) {
                 Conditions.refresh(player);
             }

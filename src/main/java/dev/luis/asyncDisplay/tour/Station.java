@@ -2,8 +2,8 @@ package dev.luis.asyncDisplay.tour;
 
 import java.util.List;
 
-public record Station(String name, Spot camera, Spot npc, List<String> text, List<String> sounds, int flyMillis,
-                      int holdMillis) {
+public record Station(String name, Spot camera, Spot npc, List<Spot> via, List<Spot> flyVia, List<String> text, List<String> sounds, String title,
+                      String subtitle, List<String> chat, String voice, int flyMillis, int holdMillis) {
 
     public record Spot(double x, double y, double z, float yaw, float pitch) {
 
@@ -38,32 +38,52 @@ public record Station(String name, Spot camera, Spot npc, List<String> text, Lis
     public static final int MAX_MILLIS = 600_000;
 
     public Station {
+        via = List.copyOf(via);
+        flyVia = List.copyOf(flyVia);
         text = List.copyOf(text);
         sounds = List.copyOf(sounds);
+        chat = List.copyOf(chat);
+        title = title == null ? "" : title;
+        subtitle = subtitle == null ? "" : subtitle;
     }
 
     public Station withCamera(Spot spot) {
-        return new Station(name, spot, npc, text, sounds, flyMillis, holdMillis);
+        return new Station(name, spot, npc, via, flyVia, text, sounds, title, subtitle, chat, voice, flyMillis, holdMillis);
     }
 
     public Station withNpc(Spot spot) {
-        return new Station(name, camera, spot, text, sounds, flyMillis, holdMillis);
+        return new Station(name, camera, spot, via, flyVia, text, sounds, title, subtitle, chat, voice, flyMillis, holdMillis);
+    }
+
+    public Station withVia(List<Spot> points) {
+        return new Station(name, camera, npc, points, flyVia, text, sounds, title, subtitle, chat, voice, flyMillis,
+                holdMillis);
+    }
+
+    public Station withFlyVia(List<Spot> points) {
+        return new Station(name, camera, npc, via, points, text, sounds, title, subtitle, chat, voice, flyMillis,
+                holdMillis);
     }
 
     public Station withText(List<String> pages) {
-        return new Station(name, camera, npc, pages, sounds, flyMillis, holdMillis);
+        return new Station(name, camera, npc, via, flyVia, pages, sounds, title, subtitle, chat, voice, flyMillis, holdMillis);
     }
 
     public Station withSounds(List<String> cues) {
-        return new Station(name, camera, npc, text, cues, flyMillis, holdMillis);
+        return new Station(name, camera, npc, via, flyVia, text, cues, title, subtitle, chat, voice, flyMillis, holdMillis);
+    }
+
+    public Station withChannels(String nextTitle, String nextSubtitle, List<String> lines, String nextVoice) {
+        return new Station(name, camera, npc, via, flyVia, text, sounds, nextTitle, nextSubtitle, lines, nextVoice, flyMillis,
+                holdMillis);
     }
 
     public Station withTimes(int fly, int hold) {
-        return new Station(name, camera, npc, text, sounds, Math.max(MIN_FLY, Math.min(MAX_MILLIS, fly)),
-                Math.max(0, Math.min(MAX_MILLIS, hold)));
+        return new Station(name, camera, npc, via, flyVia, text, sounds, title, subtitle, chat, voice,
+                Math.max(MIN_FLY, Math.min(MAX_MILLIS, fly)), Math.max(0, Math.min(MAX_MILLIS, hold)));
     }
 
     public Station named(String label) {
-        return new Station(label, camera, npc, text, sounds, flyMillis, holdMillis);
+        return new Station(label, camera, npc, via, flyVia, text, sounds, title, subtitle, chat, voice, flyMillis, holdMillis);
     }
 }

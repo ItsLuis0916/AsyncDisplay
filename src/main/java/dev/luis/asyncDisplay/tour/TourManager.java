@@ -100,6 +100,11 @@ public final class TourManager implements Listener {
         return sessions.containsKey(player);
     }
 
+    public org.bukkit.Location viewEye(UUID player) {
+        TourSession session = sessions.get(player);
+        return session == null ? null : session.viewEye();
+    }
+
     public Start start(Player player, int first, boolean ignoreEnabled) {
         TourConfig current = config;
         UUID uuid = player.getUniqueId();

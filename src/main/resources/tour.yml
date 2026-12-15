@@ -2,26 +2,43 @@ enabled: false
 on-first-join: true
 join-delay-ticks: 60
 world: world
+walk-speed: 4.3
 stations:
   - name: Welcome
     camera: "0 70 0 0 20"
     npc: "0 64 4 180"
+    title: "<#00B0FF><bold>WELCOME"
+    subtitle: "<gray>Your quick tour"
+    chat:
+      - "<white>Hi <#FCD600>{player}<white>, this tour shows you the best spots."
     text:
-      - "Welcome! I will show you around."
-    fly-ms: 3500
-    hold-ms: 5000
+      - "Hi {player}! I'm your guide."
+    sounds:
+      - "entity.experience_orb.pickup 0.6 1.2"
+    fly-ms: 2500
+    hold-ms: 2500
   - name: Shops
     camera: "20 70 0 270 20"
     npc: "24 64 4 90"
+    title: "<#00B0FF><bold>SHOPS"
+    subtitle: "<gray>Trade with other players"
+    chat:
+      - "<white>Buy and sell items: <#00B0FF><click:run_command:/shop>/shop</click>"
     text:
       - "Here you can trade with other players."
-    fly-ms: 3500
-    hold-ms: 5000
+    fly-ms: 2500
+    hold-ms: 2500
   - name: Warps
     camera: "0 70 20 180 20"
     npc: "0 64 24 0"
+    title: "<#00B0FF><bold>HAVE FUN"
+    subtitle: "<gray>See you around, <#FCD600>{player}"
+    chat:
+      - "<white>Travel quickly: <#00B0FF><click:run_command:/warp>/warp</click> <dark_gray>∙ <#00B0FF><click:run_command:/spawn>/spawn</click>"
     text:
       - "Use the warps to travel quickly."
       - "Have fun!"
-    fly-ms: 3500
-    hold-ms: 5000
+    sounds:
+      - "entity.player.levelup 0.7 1.0"
+    fly-ms: 2500
+    hold-ms: 3500

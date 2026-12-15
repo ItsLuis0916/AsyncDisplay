@@ -9,18 +9,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTicks, String world,
+public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTicks, String world, double walkSpeed,
                          List<Station> stations) {
 
-    public static final int DEFAULT_FLY = 3500;
-    public static final int DEFAULT_HOLD = 5000;
+    public static final int DEFAULT_FLY = 2500;
+    public static final int DEFAULT_HOLD = 1500;
+    public static final double DEFAULT_WALK = 4.3D;
 
     public TourConfig {
         stations = List.copyOf(stations);
     }
 
     public static TourConfig empty() {
-        return new TourConfig(false, true, 60, "", List.of());
+        return new TourConfig(false, true, 60, "", DEFAULT_WALK, List.of());
     }
 
     public static TourConfig parse(ConfigurationSection root, Consumer<String> note) {
@@ -34,7 +35,8 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
             if (station != null) stations.add(station);
         }
         return new TourConfig(root.getBoolean("enabled", false), root.getBoolean("on-first-join", true),
-                Math.max(0, root.getInt("join-delay-ticks", 60)), root.getString("world", ""), stations);
+                Math.max(0, root.getInt("join-delay-ticks", 60)), root.getString("world", ""),
+                Math.max(0.5D, Math.min(20.0D, root.getDouble("walk-speed", DEFAULT_WALK))), stations);
     }
 
     private static Station station(Object entry, int index, Consumer<String> note) {
@@ -52,8 +54,26 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
         if (npc == null && map.get("npc") != null) {
             note.accept("station " + index + " (" + name + ") has an invalid npc point, using none");
         }
-        return new Station(name, camera, npc, lines(map.get("text")), lines(map.get("sounds")),
+        return new Station(name, camera, npc, spots(map.get("via"), index, name, note),
+                spots(map.get("camera-via"), index, name, note), lines(map.get("text")), lines(map.get("sounds")),
+                text(map.get("title")), text(map.get("subtitle")), lines(map.get("chat")),
+                map.get("voice") == null ? null : String.valueOf(map.get("voice")),
                 millis(map.get("fly-ms"), DEFAULT_FLY, Station.MIN_FLY), millis(map.get("hold-ms"), DEFAULT_HOLD, 0));
+    }
+
+    private static List<Station.Spot> spots(Object raw, int index, String name, Consumer<String> note) {
+        List<Station.Spot> spots = new ArrayList<>();
+        if (!(raw instanceof List<?> list)) return spots;
+        for (Object item : list) {
+            Station.Spot spot = Station.Spot.parse(item);
+            if (spot == null) note.accept("station " + index + " (" + name + ") has an invalid via point, skipped");
+            else spots.add(spot);
+        }
+        return spots;
+    }
+
+    private static String text(Object raw) {
+        return raw == null ? "" : String.valueOf(raw);
     }
 
     private static List<String> lines(Object raw) {
@@ -80,14 +100,23 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
         yaml.set("on-first-join", onFirstJoin);
         yaml.set("join-delay-ticks", joinDelayTicks);
         yaml.set("world", world);
+        yaml.set("walk-speed", walkSpeed);
         List<Map<String, Object>> list = new ArrayList<>();
         for (Station station : stations) {
             Map<String, Object> map = new java.util.LinkedHashMap<>();
             map.put("name", station.name());
             map.put("camera", station.camera().write(true));
             if (station.npc() != null) map.put("npc", station.npc().write(false));
+            if (!station.via().isEmpty()) map.put("via", station.via().stream().map(spot -> spot.write(false)).toList());
+            if (!station.flyVia().isEmpty()) {
+                map.put("camera-via", station.flyVia().stream().map(spot -> spot.write(false)).toList());
+            }
             map.put("text", station.text());
+            if (!station.title().isEmpty()) map.put("title", station.title());
+            if (!station.subtitle().isEmpty()) map.put("subtitle", station.subtitle());
+            if (!station.chat().isEmpty()) map.put("chat", station.chat());
             if (!station.sounds().isEmpty()) map.put("sounds", station.sounds());
+            if (station.voice() != null) map.put("voice", station.voice());
             map.put("fly-ms", station.flyMillis());
             map.put("hold-ms", station.holdMillis());
             list.add(map);
@@ -97,11 +126,11 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
     }
 
     public TourConfig with(boolean enabled, boolean onFirstJoin, int joinDelayTicks, String world) {
-        return new TourConfig(enabled, onFirstJoin, Math.max(0, joinDelayTicks), world, stations);
+        return new TourConfig(enabled, onFirstJoin, Math.max(0, joinDelayTicks), world, walkSpeed, stations);
     }
 
     public TourConfig with(List<Station> next) {
-        return new TourConfig(enabled, onFirstJoin, joinDelayTicks, world, next);
+        return new TourConfig(enabled, onFirstJoin, joinDelayTicks, world, walkSpeed, next);
     }
 
     public TourConfig add(Station station) {
