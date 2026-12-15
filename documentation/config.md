@@ -177,7 +177,7 @@ See [Seats](seats.md) for every key: `enabled`, `reach`, `hit-radius`, `require-
 
 ## tour
 
-The welcome tour keys: key hint, speeds, key debounce, how far ahead objects load for the camera, title times, the
+The welcome tour keys: key hint, speeds, how far ahead objects load for the camera, title times, the
 speech bubble, the guide's skin and the word sound. See
 [Welcome tour](tour.md#configyml). The stations are in `tour.yml`.
 

@@ -74,6 +74,7 @@ final class TourSession {
     private static final byte FLAG_INVISIBLE = 0x20;
     private static final byte ARMOR_MARKER = 0x10;
     private static final double MAX_STEP = 7.0D;
+    private static final int WRAP_OFF = 1000;
 
     private final Plugin plugin;
     private final TourManager manager;
@@ -92,7 +93,6 @@ final class TourSession {
     private final SoundCue wordSound;
     private SoundCue voice;
     private final Component hint;
-    private final Component hintPaused;
 
     private Flow flow;
     private Narrator narrator;
@@ -103,6 +103,8 @@ final class TourSession {
     private Location origin;
     private Station.Spot home;
     private PacketDisplay bubble;
+    private PacketDisplay tail;
+    private int bubbleLines = 1;
     private boolean bubbleShown;
     private float bubbleSize;
     private double[] bubbleAt = new double[3];
@@ -115,11 +117,12 @@ final class TourSession {
     private long lastHint;
     private long lastBar;
     private boolean barShown;
-    private boolean pausedShown;
     private boolean decay;
     private boolean titled;
     private double doneFor;
-    private boolean snap;
+    private boolean reached;
+    private boolean frozen;
+    private LookBreak lookBreak;
     private volatile Location viewEye;
     private boolean skipped;
     private float lastNpcYaw = Float.NaN;
@@ -166,10 +169,9 @@ final class TourSession {
         this.messages = messages;
         this.skins = skins;
         this.first = first;
-        this.keys = new Keys(tuning.debounceMillis(), tuning.exitHoldMillis());
+        this.keys = new Keys(tuning.exitHoldMillis());
         this.wordSound = SoundCue.parse(tuning.wordSound());
         this.hint = messages.get().text("tour.hint");
-        this.hintPaused = messages.get().text("tour.hint-paused");
     }
 
     Player player() {
@@ -210,6 +212,7 @@ final class TourSession {
         cameraOn = true;
         send(new WrapperPlayServerCamera(cameraId));
         send(new WrapperPlayServerChangeGameState(WrapperPlayServerChangeGameState.Reason.CHANGE_GAME_MODE, 3.0F));
+        lookBreak = new LookBreak(tuning.lookBreakDegrees());
         flow = new Flow(tour.stations().size(), first, this::flyMillis, this::holdMillis, tuning.exitFlyMillis());
         last = System.nanoTime();
         player.sendActionBar(hint);
@@ -223,9 +226,11 @@ final class TourSession {
     }
 
     private int flyMillis(int index) {
+        Station.Spot target = index >= tour.stations().size() ? home : tour.stations().get(index).camera();
+        if (jumps(index >= tour.stations().size(), target)) return tuning.exitFlyMillis();
         if (index >= tour.stations().size()) return 1800;
         Station station = tour.stations().get(index);
-        if (snap || station.npc() == null || !npcOn) return station.flyMillis();
+        if (station.npc() == null || !npcOn) return station.flyMillis();
         double[][] way = Pacing.route(nx, ny, nz, station);
         return Pacing.walkMillis(Pacing.length(way), tour.walkSpeed(), station.flyMillis());
     }
@@ -236,8 +241,7 @@ final class TourSession {
 
     void input(Input input) {
         if (closed.get() || flow == null) return;
-        apply(keys.update(input.isForward(), input.isLeft(), input.isRight(), input.isJump(), input.isSneak(),
-                System.currentTimeMillis()));
+        apply(keys.update(input.isForward(), input.isSneak(), System.currentTimeMillis()));
     }
 
     void skip() {
@@ -247,13 +251,7 @@ final class TourSession {
     }
 
     private void apply(int pressed) {
-        if (pressed == 0) return;
         if ((pressed & Keys.EXIT) != 0) skip();
-        snap = true;
-        if ((pressed & Keys.NEXT) != 0) flow.next();
-        if ((pressed & Keys.PREVIOUS) != 0) flow.previous();
-        snap = false;
-        if ((pressed & Keys.PAUSE) != 0) flow.togglePause();
     }
 
     private void tick() {
@@ -280,14 +278,13 @@ final class TourSession {
         last = nanos;
         Input input = player.getCurrentInput();
         long now = System.currentTimeMillis();
-        apply(keys.update(input.isForward(), input.isLeft(), input.isRight(), input.isJump(), input.isSneak(), now));
+        apply(keys.update(input.isForward(), input.isSneak(), now));
         if (closed.get()) return;
         double speed = keys.fast() ? tuning.fastFactor() : 1.0D;
         flow.tick(millis, speed, narrator == null || (narrator.done() && doneFor >= tuning.bubbleLingerMillis()));
         int events = flow.take();
-        if ((events & Flow.FLIGHT) != 0) beginFlight((events & Flow.JUMPED) != 0);
+        if ((events & Flow.FLIGHT) != 0) beginFlight();
         if ((events & Flow.HOLDING) != 0) beginHold();
-        if ((events & Flow.RETELL) != 0) retell();
         if ((events & Flow.FINISHED) != 0) {
             end(skipped ? Reason.SKIPPED : Reason.FINISHED);
             return;
@@ -296,7 +293,7 @@ final class TourSession {
             talkReady = true;
             showBubble();
         }
-        if (narrator != null && talkReady && !flow.paused()) narrator.tick(millis, speed);
+        if (narrator != null && talkReady) narrator.tick(millis, speed);
         moveCamera(millis);
         moveNpc();
         followBubble();
@@ -304,11 +301,16 @@ final class TourSession {
         hints();
     }
 
-    private void beginFlight(boolean jumped) {
+    private void beginFlight() {
         flightFrom = new Station.Spot(cx, cy, cz, cyaw, cpitch);
         flightTo = flow.outro() ? home : tour.stations().get(flow.target()).camera();
+        frozen = false;
+        lookBreak.reset();
+        boolean cut = jumps(flow.outro(), flightTo);
+        if (cut) flightFrom = flightTo;
         java.util.List<Station.Spot> flyVia = flow.outro() ? java.util.List.of()
                 : tour.stations().get(flow.target()).flyVia();
+        if (cut) flyVia = java.util.List.of();
         java.util.List<double[]> path = new ArrayList<>();
         path.add(new double[]{flightFrom.x(), flightFrom.y(), flightFrom.z()});
         for (Station.Spot spot : flyVia) path.add(new double[]{spot.x(), spot.y(), spot.z()});
@@ -319,7 +321,7 @@ final class TourSession {
         Station station = flow.outro() ? null : tour.stations().get(flow.target());
         Station.Spot spot = station == null ? null : station.npc();
         npcTo = spot;
-        if (jumped && spot != null) place(spot.x(), spot.y(), spot.z(), spot.yaw());
+        if (cut && spot != null) place(spot.x(), spot.y(), spot.z(), spot.yaw());
         route = station == null ? null : Pacing.route(nx, ny, nz, station);
         routeLength = route == null ? 0.0D : Pacing.length(route);
         if (station == null) {
@@ -330,21 +332,16 @@ final class TourSession {
         talk(station);
     }
 
-    private void retell() {
-        if (flow.outro()) return;
-        Station station = tour.stations().get(flow.target());
-        if (station.npc() != null) place(station.npc().x(), station.npc().y(), station.npc().z(),
-                station.npc().yaw());
-        talk(station);
-    }
-
     private String expand(String raw) {
         return Placeholders.apply(player, raw.replace("{player}", player.getName()));
     }
 
     private void talk(Station station) {
         List<String> pages = new ArrayList<>();
-        for (String raw : station.text()) pages.add(expand(raw));
+        for (String raw : station.text()) {
+            String page = expand(raw);
+            pages.add(Pacing.wrap(page, bubbleWidth(Narrator.plain(page).length())));
+        }
         narrator = pages.isEmpty() ? null : new Narrator(pages, tuning.typeStepMillis(), tuning.pageGapMillis());
         voice = station.voice() == null ? wordSound : SoundCue.parse(station.voice());
         doneFor = 0.0D;
@@ -354,7 +351,29 @@ final class TourSession {
         hideBubble();
     }
 
+    private boolean jumps(boolean outro, Station.Spot to) {
+        if (reached && !outro) return false;
+        double dx = to.x() - cx;
+        double dy = to.y() - cy;
+        double dz = to.z() - cz;
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return Approach.jump(distance, tuning.maxFlyDistance(), distance <= tuning.maxFlyDistance() && blocked(to));
+    }
+
+    private boolean blocked(Station.Spot to) {
+        Location from = new Location(world, cx, cy, cz);
+        Location target = new Location(world, to.x(), to.y(), to.z());
+        if (!plugin.getServer().isOwnedByCurrentRegion(from) || !plugin.getServer().isOwnedByCurrentRegion(target)) {
+            return true;
+        }
+        org.bukkit.util.Vector way = target.toVector().subtract(from.toVector());
+        double length = way.length();
+        if (length < 1.0E-3D) return false;
+        return world.rayTraceBlocks(from, way.normalize(), length, org.bukkit.FluidCollisionMode.NEVER, true) != null;
+    }
+
     private void beginHold() {
+        reached = true;
         decay = false;
         Station station = tour.stations().get(flow.target());
         if (npcTo != null) place(npcTo.x(), npcTo.y(), npcTo.z(), npcTo.yaw());
@@ -396,18 +415,33 @@ final class TourSession {
             cx = at[0];
             cy = at[1];
             cz = at[2];
-            baseYaw = Ease.lerpAngle(from.yaw(), to.yaw(), eased);
-            basePitch = (float) Ease.lerp(from.pitch(), to.pitch(), eased);
-            cyaw = baseYaw;
-            cpitch = basePitch;
+            if (!frozen) {
+                baseYaw = Ease.lerpAngle(from.yaw(), to.yaw(), eased);
+                basePitch = (float) Ease.lerp(from.pitch(), to.pitch(), eased);
+                cyaw = baseYaw;
+                cpitch = basePitch;
+            }
         }
         float yaw = player.getYaw();
         float pitch = player.getPitch();
-        offYaw += Ease.wrap(yaw - lastYaw);
-        offPitch += pitch - lastPitch;
+        double moveYaw = Ease.wrap(yaw - lastYaw);
+        double movePitch = pitch - lastPitch;
+        offYaw += moveYaw;
+        offPitch += movePitch;
         lastYaw = yaw;
         lastPitch = pitch;
-        if (decay) {
+        if (!frozen && to != null && flow.phase() == Flow.Phase.FLY
+                && lookBreak.update(Ease.wrap(to.yaw() - from.yaw()), to.pitch() - from.pitch(), moveYaw, movePitch)) {
+            offPitch = Math.max(-89.0D - basePitch, Math.min(89.0D - basePitch, offPitch));
+            cyaw = Ease.wrap((float) (baseYaw + offYaw));
+            cpitch = (float) (basePitch + offPitch);
+            baseYaw = cyaw;
+            basePitch = cpitch;
+            offYaw = 0.0D;
+            offPitch = 0.0D;
+            frozen = true;
+        }
+        if (decay && !frozen) {
             double keep = 1.0D - Math.min(1.0D, millis / tuning.lookReturnMillis());
             offYaw *= keep;
             offPitch *= keep;
@@ -431,7 +465,7 @@ final class TourSession {
         double ex = cx;
         double ey = cy;
         double ez = cz;
-        if (flow.phase() == Flow.Phase.FLY && flightFrom != null && flightTo != null && !paused()) {
+        if (flow.phase() == Flow.Phase.FLY && flightFrom != null && flightTo != null) {
             double ahead = Ease.inOut(flow.progressAhead(tuning.lookAheadMillis()));
             double[] at = Pacing.along(flyRoute, flyLength, ahead);
             ex = at[0];
@@ -439,10 +473,6 @@ final class TourSession {
             ez = at[2];
         }
         viewEye = new Location(world, ex, ey, ez, yaw, pitch);
-    }
-
-    private boolean paused() {
-        return flow.paused();
     }
 
     Location viewEye() {
@@ -500,7 +530,7 @@ final class TourSession {
 
     private void speak(double millis) {
         if (narrator == null || bubble == null || !bubbleShown) return;
-        if (narrator.done() && !flow.paused()) {
+        if (narrator.done()) {
             doneFor += millis;
             if (doneFor >= tuning.bubbleLingerMillis()) {
                 hideBubble();
@@ -514,13 +544,14 @@ final class TourSession {
         if (page != lastPage) {
             lastPage = page;
             lastShown = shown;
-            bubble.lineWidth(bubbleWidth(narrator.length()));
-            bubble.sendMetadata(player, TextFormat.parse(narrator.text()), false);
+            bubbleLines = Pacing.lines(narrator.plainPage());
+            bubbleAt[0] = Double.NaN;
+            bubble.sendMetadata(player, TextFormat.parse(narrator.padded(fill())), false);
             return;
         }
         if (shown == lastShown) return;
         lastShown = shown;
-        bubble.sendTextTo(player, TextFormat.parse(narrator.text()));
+        bubble.sendTextTo(player, TextFormat.parse(narrator.padded(fill())));
     }
 
     private int bubbleWidth(int length) {
@@ -532,8 +563,16 @@ final class TourSession {
         return (float) Math.max(tuning.bubbleScale(), away * tuning.bubblePerBlock());
     }
 
+    private String fill() {
+        return String.format("#%06X", tuning.bubbleBackground() & 0xFFFFFF);
+    }
+
     private double bubbleY(float size) {
-        return ny + tuning.bubbleHeight() + size * 0.12D;
+        return ny + tuning.bubbleHeight() + (bubbleLines * 9 + 2) * size / 80.0D;
+    }
+
+    private double tailY(float size) {
+        return ny + tuning.bubbleHeight() + tuning.bubbleTail() * size / 40.0D;
     }
 
     private void showBubble() {
@@ -541,20 +580,30 @@ final class TourSession {
         if (bubble == null) {
             bubble = new PacketDisplay(new Location(world, nx, ny + tuning.bubbleHeight(), nz));
             bubble.billboard((byte) 3);
-            bubble.backgroundArgb(tuning.bubbleBackground());
-            bubble.textFlags((byte) (PacketDisplay.FLAG_SHADOW | PacketDisplay.FLAG_SEE_THROUGH));
-            bubble.lineWidth(tuning.bubbleWidth());
+            bubble.backgroundArgb(tuning.bubbleBackground() | 0xFF000000);
+            bubble.textFlags(PacketDisplay.FLAG_SEE_THROUGH);
+            bubble.lineWidth(WRAP_OFF);
             bubble.viewRange(4.0F);
+            tail = new PacketDisplay(new Location(world, nx, ny + tuning.bubbleHeight(), nz));
+            tail.billboard((byte) 3);
+            tail.backgroundArgb(0);
+            tail.textFlags(PacketDisplay.FLAG_SEE_THROUGH);
+            tail.viewRange(4.0F);
+            tail.text(TextFormat.parse("<" + fill() + ">" + tuning.bubbleTailText()));
         }
+        bubbleLines = narrator == null ? 1 : Pacing.lines(narrator.plainPage());
         float size = bubbleSize();
         bubbleSize = size;
         bubble.scale(new Vector3f(size, size, size));
         bubble.location(new Location(world, nx, bubbleY(size), nz));
+        tail.scale(new Vector3f(size, size, size));
+        tail.location(new Location(world, nx, tailY(size), nz));
         bubbleAt = new double[]{nx, ny, nz};
         lastShown = -1;
         lastPage = -1;
         bubble.text(Component.empty());
         bubble.spawn(player);
+        tail.spawn(player);
         bubbleShown = true;
     }
 
@@ -565,19 +614,26 @@ final class TourSession {
         if (grown) {
             bubbleSize = size;
             bubble.scale(new Vector3f(size, size, size));
+            tail.scale(new Vector3f(size, size, size));
         }
         boolean moved = nx != bubbleAt[0] || ny != bubbleAt[1] || nz != bubbleAt[2] || grown;
         if (moved) {
             bubbleAt = new double[]{nx, ny, nz};
             bubble.location(new Location(world, nx, bubbleY(size), nz));
             bubble.sendTeleport(player);
+            tail.location(new Location(world, nx, tailY(size), nz));
+            tail.sendTeleport(player);
         }
-        if (grown) bubble.sendTransform(player, false);
+        if (grown) {
+            bubble.sendTransform(player, false);
+            tail.sendTransform(player, false);
+        }
     }
 
     private void hideBubble() {
         if (!bubbleShown) return;
         bubble.despawn(player);
+        tail.despawn(player);
         bubbleShown = false;
     }
 
@@ -593,12 +649,11 @@ final class TourSession {
                     "■".repeat(filled) + "□".repeat(Math.max(0, tuning.exitBarLength() - filled))));
             return;
         }
-        boolean changed = barShown || pausedShown != flow.paused();
+        boolean changed = barShown;
         barShown = false;
-        pausedShown = flow.paused();
         if (!changed && nanos - lastHint < tuning.hintTicks() * 50_000_000L) return;
         lastHint = nanos;
-        player.sendActionBar(flow.paused() ? hintPaused : hint);
+        player.sendActionBar(hint);
     }
 
     private void spawnCamera() {
@@ -700,7 +755,10 @@ final class TourSession {
     }
 
     private void cleanPackets() {
-        if (bubble != null && bubbleShown) bubble.despawn(player);
+        if (bubble != null && bubbleShown) {
+            bubble.despawn(player);
+            tail.despawn(player);
+        }
         bubbleShown = false;
         if (npcOn) {
             send(new WrapperPlayServerDestroyEntities(npcId));

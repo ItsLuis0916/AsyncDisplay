@@ -13,8 +13,6 @@ public final class Flow {
     public static final int FLIGHT = 1;
     public static final int HOLDING = 2;
     public static final int FINISHED = 4;
-    public static final int JUMPED = 8;
-    public static final int RETELL = 16;
 
     private final int stations;
     private final IntUnaryOperator fly;
@@ -24,7 +22,6 @@ public final class Flow {
     private Phase phase = Phase.FLY;
     private double elapsed;
     private double duration;
-    private boolean paused;
     private int events;
 
     public Flow(int stations, int first, IntUnaryOperator fly, IntUnaryOperator hold, int exitMillis) {
@@ -41,10 +38,6 @@ public final class Flow {
 
     public Phase phase() {
         return phase;
-    }
-
-    public boolean paused() {
-        return paused;
     }
 
     public boolean outro() {
@@ -71,37 +64,14 @@ public final class Flow {
         return taken;
     }
 
-    public void next() {
-        if (phase == Phase.DONE || target >= stations) return;
-        flight(target + 1, false);
-        events |= JUMPED;
-    }
-
-    public void previous() {
-        if (phase == Phase.DONE || stations == 0) return;
-        if (phase == Phase.HOLD && target == 0) {
-            elapsed = 0.0D;
-            events |= RETELL;
-            return;
-        }
-        flight(Math.max(0, Math.min(target, stations - 1) - (phase == Phase.FLY && target >= stations ? 0 : 1)), false);
-        events |= JUMPED;
-    }
-
     public void exit() {
         if (phase == Phase.DONE) return;
-        paused = false;
         if (target >= stations && phase == Phase.FLY) return;
         flight(stations, true);
     }
 
-    public boolean togglePause() {
-        paused = !paused;
-        return paused;
-    }
-
     public void tick(double millis, double speed, boolean canLeave) {
-        if (paused || phase == Phase.DONE) return;
+        if (phase == Phase.DONE) return;
         elapsed += Math.max(0.0D, millis) * Math.max(0.0D, speed);
         if (phase == Phase.FLY) {
             if (elapsed < duration) return;

@@ -71,4 +71,15 @@ class NarratorTest {
         assertEquals("", narrator.text());
         assertEquals(0, narrator.words());
     }
+
+    @Test
+    void theUntypedRestIsPaddedInTheBubbleColourSoTheBubbleKeepsItsSize() {
+        Narrator narrator = new Narrator(java.util.List.of("Hello there"), 40, 0);
+        String empty = narrator.padded("#16212B");
+        assertTrue(empty.endsWith("<#16212B>Hello there"));
+        narrator.tick(200, 1);
+        String typed = narrator.padded("#16212B");
+        assertTrue(typed.endsWith("<#16212B>" + "Hello there".substring(narrator.shown())));
+        assertEquals("Hello there", narrator.plainPage());
+    }
 }

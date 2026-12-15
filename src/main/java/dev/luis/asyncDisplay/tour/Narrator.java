@@ -57,6 +57,17 @@ public final class Narrator {
         return pages.isEmpty() ? "" : effect.apply(pages.get(page), (long) elapsed);
     }
 
+    public String padded(String color) {
+        if (pages.isEmpty()) return "";
+        String plain = plain(pages.get(page));
+        int from = Math.min(plain.length(), shown());
+        return text() + "<" + color + ">" + plain.substring(from);
+    }
+
+    public String plainPage() {
+        return pages.isEmpty() ? "" : plain(pages.get(page));
+    }
+
     public int page() {
         return page;
     }
@@ -92,7 +103,7 @@ public final class Narrator {
         return words;
     }
 
-    static String plain(String raw) {
+    public static String plain(String raw) {
         return TAGS.matcher(raw).replaceAll("");
     }
 }

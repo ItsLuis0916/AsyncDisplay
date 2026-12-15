@@ -39,6 +39,10 @@ Quitting, dying and changing world end it without saving, so it starts again on 
 
 The tour does not start while the player rides something, sleeps, is dead, or is in another world than `world`.
 
+The player is never moved. If the player stands farther than `tour.max-fly-distance` blocks from the first station camera, or a wall is in the way (house, roof), the camera cuts to the first station instead of flying there, and the guide appears there at once. The way back works the same: the camera cuts to the player when the last station is too far away or the line is blocked.
+
+While the camera turns on its own between stations, turning the mouse against that direction by `tour.look-break-degrees` degrees stops the automatic turn: the current view is frozen and stays free to look around until the next station, where the automatic turn starts again smoothly. Turning along with it changes nothing.
+
 ## Keys
 
 The player sits, so the keys arrive as normal input.
@@ -46,14 +50,10 @@ The player sits, so the keys arrive as normal input.
 | Key | Effect |
 |---|---|
 | Mouse | Look around freely. The camera turns by how far the player turned the mouse and drifts back to the station's direction when the next flight starts |
-| D | Next station. The guide jumps to the station point and the text starts again |
-| A | Previous station (on the first station: tell it again), same jump |
 | W (held) | Faster: the walk, the typing and the wait are shortened by `tour.fast-factor` |
-| Space | Pause and continue: the walk, the typing and the camera stop together |
 | Shift (held) | End the tour. A bar in the action bar fills in `tour.exit-hold-millis` (600 ms); the camera then glides home |
 
-Each key fires once per press and not again within `tour.debounce-millis`. `/tour skip` ends the tour the same way and
-always works, also while paused. Chat and commands stay usable the whole time. The action bar only carries the key hint
+`/tour skip` ends the tour the same way. If the player is farther away than the client can see (view distance, counted from the farthest station camera), `/tour` answers `tour.start-far` and does not start. Chat and commands stay usable the whole time. The action bar only carries the key hint
 (`tour.hint` in `messages.yml`).
 
 ## Ending and cleaning up
@@ -69,7 +69,7 @@ Everything is optional per station; an empty value switches that channel off.
 
 | Channel | Key | When |
 |---|---|---|
-| Speech bubble | `text` | From the moment the guide sets off until it has said everything. Max two lines are shown, the bubble grows with the distance to the camera and is readable through blocks |
+| Speech bubble | `text` | From the moment the guide sets off until it has said everything. Max two lines are shown, the bubble grows with the distance to the camera, is readable through blocks and has a small pointer (`▼`) down to the guide. It has the final size of the page from the first letter; the text only types into it |
 | Title and subtitle | `title`, `subtitle` | When the camera arrives. Keep the title to three words |
 | Chat | `chat` | When the camera arrives, one line per entry. MiniMessage works, so `<click:run_command:/kit>` makes a command clickable |
 | Sound | `sounds` | When the camera arrives |
@@ -131,8 +131,7 @@ The camera flies to the station with an ease in and out. The guide walks to its 
 straight or through the `via` points, and turns to the direction in `npc` when it arrives. The flight takes as long as the
 walk needs (at least `fly-ms`), so the camera arrives with the guide. The text of the station starts when the guide sets
 off. If the text is shorter than the walk, the station only waits `hold-ms`; if it is longer, it waits for the rest. The
-walking animation is the normal player walk the client plays for a moving player. D and A put the guide straight on the
-station point and start the text again.
+walking animation is the normal player walk the client plays for a moving player.
 
 ## Editor
 
@@ -155,12 +154,13 @@ Every button saves what is in the form first. The file `tour.yml` is written at 
 tour:
   hint-interval-ticks: 30      # how often the key hint is sent again
   fast-factor: 3.0             # speed while W is held
-  debounce-millis: 250         # a key fires once per press, at most every 250 ms
   exit-hold-millis: 600        # how long Shift is held to end the tour
   exit-fly-millis: 900         # the flight home after ending early
   exit-bar-length: 8           # squares in the Shift bar
   look-return-millis: 450      # how fast the mouse offset drifts back during a flight
   talk-start: 0.6              # the guide starts talking after this share of the walk (0 = at once, 1 = on arrival)
+  max-fly-distance: 80         # farther than this from the first station (or a wall in between) the camera cuts instead of flying; same on the way back
+  look-break-degrees: 4        # turning the mouse this far against the automatic turn freezes the view until the next station
   look-ahead-millis: 700       # objects load for the spot the camera reaches this much later
   camera-view: true            # false = the player's head stays the viewer, only for comparing
   start-forward: 0.0           # start the camera this many blocks in front of the eyes
@@ -171,14 +171,16 @@ tour:
     stay-ticks: 100
     fade-out-ticks: 12
   bubble:
-    height: 2.45               # above the guide's feet
+    height: 3.0                # above the guide's feet
+    tail-offset: 1             # vertical offset of the pointer under the bubble in font pixels (scaled with the bubble), tune it if the pointer floats or hides
+    tail-text: "▼"              # the pointer glyph, drawn in the bubble colour
     scale: 2.0                 # smallest size of the bubble
     scale-per-block: 0.2       # bigger when the camera is far away, size = distance * this
     line-width: 160            # smallest line width in pixels
     max-width: 420             # widest line, the width follows the page so it stays on two lines
     char-width: 5.6            # average pixels per character, used to size the line width
     linger-millis: 3000        # the bubble disappears this long after the last word
-    background: "C0101820"     # ARGB hex
+    background: "FF16212B"     # RGB hex, always drawn opaque: the untyped rest of the page is set in this colour so the bubble has its final size from the first letter
   npc:
     skin: "MHF_Steve"          # a name, mineskin:<id> or url:<png>, like an NPC skin
   sounds:
