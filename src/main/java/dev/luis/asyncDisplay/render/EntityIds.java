@@ -18,7 +18,7 @@ public final class EntityIds {
         if (value > 0 && !reserved && !fancy && end <= Integer.MAX_VALUE) start = value;
     }
 
-    static int next() {
+    public static int next() {
         return start + Math.floorMod(OFFSET.getAndIncrement(), SPAN);
     }
 }

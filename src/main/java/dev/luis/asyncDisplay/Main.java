@@ -49,6 +49,8 @@ import dev.luis.asyncDisplay.render.PacketDisplay;
 import dev.luis.asyncDisplay.render.Perf;
 import dev.luis.asyncDisplay.render.Viewer;
 import dev.luis.asyncDisplay.store.ObjectStore;
+import dev.luis.asyncDisplay.tour.TourCommand;
+import dev.luis.asyncDisplay.tour.TourManager;
 import dev.luis.asyncDisplay.util.Conditions;
 import dev.luis.asyncDisplay.util.Countdown;
 import dev.luis.asyncDisplay.util.Countdowns;
@@ -117,6 +119,7 @@ public final class Main extends JavaPlugin implements Listener {
     private ClientReach clientReach;
     private final LookHint lookHint = new LookHint();
     private ApiBridge api;
+    private TourManager tours;
 
     private static final String SHIPPED = ".shipped";
     private static final List<String> MERGED = List.of("config.yml", "messages.yml", "gui/hologram.yml",
@@ -192,6 +195,11 @@ public final class Main extends JavaPlugin implements Listener {
         }
         typeCommand("npc", ObjectType.NPC);
         typeCommand("hologram", ObjectType.HOLOGRAM);
+        tours = new TourManager(this, () -> messages, () -> skins, uuid -> bedrock != null && bedrock.is(uuid));
+        tours.enable();
+        dialogs.tours(tours);
+        getServer().getCommandMap().register(getName().toLowerCase(Locale.ROOT),
+                new TourCommand(this, tours, () -> messages));
 
         start();
         api = new ApiBridge(this, service, () -> check);
@@ -205,6 +213,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (tours != null) tours.shutdown();
         if (api != null) api.disable();
         if (editor != null) editor.shutdown();
         if (clientReach != null) clientReach.shutdown(getServer().getOnlinePlayers());
@@ -232,6 +241,7 @@ public final class Main extends JavaPlugin implements Listener {
         templates.reload();
         library.clear();
         skins.forgetFailures();
+        tours.reload();
         start();
         getServer().getOnlinePlayers().forEach(this::reach);
         return broken;
@@ -362,6 +372,8 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     private Viewer view(Player player) {
+        Location camera = tours == null ? null : tours.viewEye(player.getUniqueId());
+        if (camera != null) return new Viewer(player, camera, bedrock.is(player.getUniqueId()), Double.MAX_VALUE);
         Location eye = player.getEyeLocation();
         double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
         double reach = engine == null ? 0.0D : Math.max(Math.max(engine.lookReach(), engine.hintReach()), click);
@@ -381,7 +393,7 @@ public final class Main extends JavaPlugin implements Listener {
         Consumer<ScheduledTask> body = run -> {
             Viewer seen = view(player);
             engine.viewer(seen);
-            if (player.getTicksLived() % settings.lookHintTicks() == 0) hint(player, seen);
+            if (player.getTicksLived() % settings.lookHintTicks() == 0 && (tours == null || !tours.running(uuid))) hint(player, seen);
             if (player.getTicksLived() % settings.conditionRefreshTicks() == 0) {
                 Conditions.refresh(player);
             }
@@ -500,6 +512,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public EditorMode editor() {
         return editor;
+    }
+
+    public TourManager tours() {
+        return tours;
     }
 
     public HologramEngine engine() {

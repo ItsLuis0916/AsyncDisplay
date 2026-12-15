@@ -30,6 +30,7 @@ This documentation describes the current release. The short overview with pictur
 |---|---|
 | [Menus in the world](menus.md) | Panels of buttons with pages per player, hover, click, in front of NPCs |
 | [Seats](seats.md) | Sit on models, stairs and slabs, NPCs that sit |
+| [Welcome tour](tour.md) | A camera flight over the spawn with a guide NPC and a speech bubble for new players |
 | [Collision](collision.md) | Solid objects without placing blocks |
 | [View distance and performance](performance.md) | Render ranges, level of detail, entity budget, measuring |
 

@@ -25,6 +25,9 @@ public record Page(String object, String form, String path, boolean item, int in
     public static final String SHOWS = "@shows";
     public static final String SOUNDS = "@sounds";
     public static final String SOUND_GROUP = "@soundgroup";
+    public static final String TOUR = "@tour";
+    public static final String TOUR_STATION = "@tourstation";
+    public static final String TOUR_OBJECT = "@tour";
 
     public static boolean pinsSave(int inputs, int buttons) {
         return inputs > 0 && buttons == 1;

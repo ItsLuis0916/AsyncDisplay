@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
 public final class DisplayCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS = List.of("create", "edit", "list", "delete", "clone", "movehere",
-            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "search");
+            "tp", "center", "grab", "set", "play", "path", "emote", "template", "seat", "import", "capture", "editor", "undo", "reload", "debug", "copy", "search", "tour");
     private static final List<String> NAMED =
             List.of("edit", "delete", "clone", "movehere", "tp", "center", "grab", "set", "play", "path", "emote");
     private static final List<String> CONTENTS = List.of("text", "item", "block", "image", "npc", "menu");
@@ -183,6 +183,7 @@ public final class DisplayCommand implements TabExecutor {
                 plugin.capture().around(player, radius, args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : null);
             }
             case "editor" -> editor.toggle(player);
+            case "tour" -> dialogs.tour(player);
             case "undo" -> service.undo(sender, null);
             case "reload" -> {
                 Map<String, YamlMerge.Broken> broken = plugin.reload();
