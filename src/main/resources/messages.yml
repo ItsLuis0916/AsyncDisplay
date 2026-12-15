@@ -1028,8 +1028,7 @@ hide:
   not-hidden: "{prefix}<#FF0000>{name} is not hidden."
 
 tour:
-  hint: "<#00B0FF>D <gray>next <dark_gray>∙ <#00B0FF>A <gray>back <dark_gray>∙ <#00B0FF>W <gray>faster <dark_gray>∙ <#00B0FF>Space <gray>pause <dark_gray>∙ <#00B0FF>Shift <gray>exit"
-  hint-paused: "<#00B0FF>Paused <dark_gray>∙ <#00B0FF>Space <gray>continue <dark_gray>∙ <#00B0FF>Shift <gray>exit"
+  hint: "<#00B0FF>W <gray>faster <dark_gray>∙ <#00B0FF>Shift <gray>hold to exit"
   exit-bar: "<gray>Leaving the tour {bar}"
   chat: "{prefix}{line}"
   log-invalid: "{file}: {problem}"
@@ -1041,6 +1040,7 @@ tour:
   start-empty: "{prefix}<#FF0000>The tour has no stations yet."
   start-busy: "{prefix}<#FF0000>The tour cannot start right now."
   start-world: "{prefix}<#FF0000>The tour only runs in its own world."
+  start-far: "{prefix}<#FF0000>You are too far from the tour area. Go to the spawn and try again."
   start-dead: "{prefix}<#FF0000>The tour cannot start right now."
   command:
     description: "Starts the welcome tour, /tour skip ends it"

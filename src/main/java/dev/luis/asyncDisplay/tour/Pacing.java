@@ -15,6 +15,58 @@ public final class Pacing {
         return Math.max(minimum, Math.min(Math.max(minimum, maximum), wanted));
     }
 
+    public static String wrap(String raw, int px) {
+        StringBuilder out = new StringBuilder(raw.length());
+        int used = 0;
+        int from = 0;
+        boolean start = true;
+        for (int i = 0; i <= raw.length(); i++) {
+            char at = i < raw.length() ? raw.charAt(i) : ' ';
+            if (at != ' ' && at != '\n') continue;
+            String word = raw.substring(from, i);
+            int width = width(Narrator.plain(word));
+            if (!start && used + advance(' ') + width > px) {
+                out.append('\n');
+                used = 0;
+            } else if (!start) {
+                out.append(' ');
+                used += advance(' ');
+            }
+            out.append(word);
+            used += width;
+            start = false;
+            if (at == '\n' && i < raw.length()) {
+                out.append('\n');
+                used = 0;
+                start = true;
+            }
+            from = i + 1;
+        }
+        return out.toString();
+    }
+
+    public static int lines(String text) {
+        int lines = 1;
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) == '\n') lines++;
+        return lines;
+    }
+
+    static int width(String plain) {
+        int width = 0;
+        for (int i = 0; i < plain.length(); i++) width += advance(plain.charAt(i));
+        return width;
+    }
+
+    static int advance(char at) {
+        return switch (at) {
+            case 'i', '!', '.', ',', ':', ';', '\'', '|' -> 2;
+            case 'l', '`' -> 3;
+            case 'I', 't', ' ', '"', '*', '(', ')', '[', ']', '{', '}' -> 4;
+            case 'f', 'k', '<', '>' -> 5;
+            default -> 6;
+        };
+    }
+
     public static double[][] route(double x, double y, double z, Station station) {
         java.util.List<double[]> points = new java.util.ArrayList<>();
         points.add(new double[]{x, y, z});

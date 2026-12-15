@@ -40,6 +40,7 @@ public final class TourManager implements Listener {
         BEDROCK,
         BUSY,
         WORLD,
+        FAR,
         DEAD
     }
 
@@ -114,6 +115,7 @@ public final class TourManager implements Listener {
         if (!player.isOnline() || player.isDead()) return Start.DEAD;
         if (sessions.containsKey(uuid) || player.isInsideVehicle() || player.isSleeping()) return Start.BUSY;
         if (!current.world().isBlank() && !player.getWorld().getName().equals(current.world())) return Start.WORLD;
+        if (tooFar(player, current)) return Start.FAR;
         TourSession session = new TourSession(plugin, this, player, current, tuning, messages, skins,
                 Math.max(0, Math.min(first, current.stations().size() - 1)));
         if (sessions.putIfAbsent(uuid, session) != null) return Start.BUSY;
@@ -128,6 +130,15 @@ public final class TourManager implements Listener {
             return Start.BUSY;
         }
         return Start.OK;
+    }
+
+    private static boolean tooFar(Player player, TourConfig tour) {
+        org.bukkit.Location at = player.getLocation();
+        double farthest = 0.0D;
+        for (Station station : tour.stations()) {
+            farthest = Math.max(farthest, Math.hypot(station.camera().x() - at.getX(), station.camera().z() - at.getZ()));
+        }
+        return Approach.far(farthest, Math.min(player.getClientViewDistance(), player.getSendViewDistance()));
     }
 
     public boolean skip(Player player) {
