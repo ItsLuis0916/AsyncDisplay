@@ -881,13 +881,14 @@ tour:
   exit-bar-length: 8
   look-return-millis: 450
   look-ahead-millis: 700
+  talk-start: 0.6
   camera-view: true
   start-forward: 0.0
   type-step-millis: 40
   page-gap-millis: 700
   title:
     fade-in-ticks: 8
-    stay-ticks: 50
+    stay-ticks: 100
     fade-out-ticks: 12
   bubble:
     height: 2.45
@@ -896,7 +897,7 @@ tour:
     line-width: 160
     max-width: 420
     char-width: 5.6
-    linger-millis: 1200
+    linger-millis: 3000
     background: "C0101820"
   npc:
     skin: "MHF_Steve"

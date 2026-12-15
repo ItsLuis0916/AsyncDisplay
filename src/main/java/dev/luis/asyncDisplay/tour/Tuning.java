@@ -7,7 +7,7 @@ public record Tuning(int hintTicks, double fastFactor, long debounceMillis, long
                      double bubbleHeight, float bubbleScale, double bubblePerBlock, int bubbleWidth, int bubbleBackground,
                      String npcSkin, String wordSound, int exitBarLength, double lookAheadMillis, int titleInTicks,
                      int titleStayTicks, int titleOutTicks, double bubbleCharWidth, int bubbleMaxWidth, boolean cameraView,
-                     double bubbleLingerMillis) {
+                     double bubbleLingerMillis, double talkStart) {
 
     public static Tuning read(ConfigurationSection root) {
         ConfigurationSection tour = root == null ? null : root.getConfigurationSection("tour");
@@ -30,12 +30,13 @@ public record Tuning(int hintTicks, double fastFactor, long debounceMillis, long
                 Math.max(3, tour.getInt("exit-bar-length", 8)),
                 Math.max(0.0D, tour.getDouble("look-ahead-millis", 700.0D)),
                 Math.max(0, tour.getInt("title.fade-in-ticks", 8)),
-                Math.max(1, tour.getInt("title.stay-ticks", 50)),
+                Math.max(1, tour.getInt("title.stay-ticks", 100)),
                 Math.max(0, tour.getInt("title.fade-out-ticks", 12)),
                 Math.max(1.0D, tour.getDouble("bubble.char-width", 5.6D)),
                 Math.max(40, tour.getInt("bubble.max-width", 420)),
                 tour.getBoolean("camera-view", true),
-                Math.max(0.0D, tour.getDouble("bubble.linger-millis", 1200.0D)));
+                Math.max(0.0D, tour.getDouble("bubble.linger-millis", 3000.0D)),
+                Math.max(0.0D, Math.min(1.0D, tour.getDouble("talk-start", 0.6D))));
     }
 
     static int argb(String raw) {
