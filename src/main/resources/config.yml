@@ -871,3 +871,25 @@ profile:
     emotes: [ wave, cheer, bow, clap, flex, dab, laugh ]
     fallback-skin: "MHF_Steve"
     prefix: "profile-"
+
+tour:
+  hint-interval-ticks: 30
+  fast-factor: 3.0
+  debounce-millis: 250
+  exit-hold-millis: 600
+  exit-fly-millis: 900
+  exit-bar-length: 8
+  look-return-millis: 450
+  start-forward: 0.0
+  type-step-millis: 45
+  page-gap-millis: 900
+  bubble:
+    height: 2.45
+    scale: 1.5
+    scale-per-block: 0.15
+    line-width: 220
+    background: "B0101820"
+  npc:
+    skin: "MHF_Steve"
+  sounds:
+    word: "block.note_block.hat 0.3 1.9"

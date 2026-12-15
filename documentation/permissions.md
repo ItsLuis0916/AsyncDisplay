@@ -2,7 +2,8 @@
 
 | Permission | Default | Grants |
 |---|---|---|
-| `asyncdisplay.admin` | op | The command, the dialogs and the editor mode |
+| `asyncdisplay.admin` | op | The command, the dialogs and the editor mode; `/tour start` and `/tour reset` |
+| `asyncdisplay.tour` | everyone | `/tour` and the first-join [welcome tour](tour.md) |
 
 `/npc` and `/hologram` use the same permission.
 

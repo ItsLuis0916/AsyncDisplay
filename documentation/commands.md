@@ -59,6 +59,19 @@ command output (at most `commands.console-wait-millis`, 1500).
 Object names use `a-z`, `0-9`, `_` and `-`, up to 48 characters. `/display set` is described under
 [Setting values by command](objects.md#setting-values-by-command).
 
+## `/tour`
+
+The [welcome tour](tour.md). `/tour` needs `asyncdisplay.tour` (default: everyone), the admin forms need
+`asyncdisplay.admin`.
+
+| Command | Description | Console |
+|---|---|---|
+| `/tour` | Start the tour for yourself (needs `enabled: true` in `tour.yml`) | no |
+| `/tour skip` | End your tour, the camera glides home | no |
+| `/tour start <player>` | Start it for a player, also when it is switched off | yes |
+| `/tour reset <player>` | The player sees the first-join tour again | yes |
+| `/display tour` | Open the tour editor page | no |
+
 ## `/npc` and `/hologram`
 
 `/npc create <name>` creates a plain NPC in front of you, like `/display create <name> npc`.
