@@ -160,6 +160,7 @@ tour:
   exit-fly-millis: 900         # the flight home after ending early
   exit-bar-length: 8           # squares in the Shift bar
   look-return-millis: 450      # how fast the mouse offset drifts back during a flight
+  talk-start: 0.6              # the guide starts talking after this share of the walk (0 = at once, 1 = on arrival)
   look-ahead-millis: 700       # objects load for the spot the camera reaches this much later
   camera-view: true            # false = the player's head stays the viewer, only for comparing
   start-forward: 0.0           # start the camera this many blocks in front of the eyes
@@ -167,7 +168,7 @@ tour:
   page-gap-millis: 700         # pause after a page is typed
   title:
     fade-in-ticks: 8
-    stay-ticks: 50
+    stay-ticks: 100
     fade-out-ticks: 12
   bubble:
     height: 2.45               # above the guide's feet
@@ -176,7 +177,7 @@ tour:
     line-width: 160            # smallest line width in pixels
     max-width: 420             # widest line, the width follows the page so it stays on two lines
     char-width: 5.6            # average pixels per character, used to size the line width
-    linger-millis: 1200        # the bubble disappears this long after the last word
+    linger-millis: 3000        # the bubble disappears this long after the last word
     background: "C0101820"     # ARGB hex
   npc:
     skin: "MHF_Steve"          # a name, mineskin:<id> or url:<png>, like an NPC skin

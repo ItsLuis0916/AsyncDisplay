@@ -96,6 +96,7 @@ final class TourSession {
 
     private Flow flow;
     private Narrator narrator;
+    private boolean talkReady;
     private ScheduledTask task;
     private ItemDisplay seat;
     private World world;
@@ -282,7 +283,7 @@ final class TourSession {
         apply(keys.update(input.isForward(), input.isLeft(), input.isRight(), input.isJump(), input.isSneak(), now));
         if (closed.get()) return;
         double speed = keys.fast() ? tuning.fastFactor() : 1.0D;
-        flow.tick(millis, speed, narrator == null || narrator.done());
+        flow.tick(millis, speed, narrator == null || (narrator.done() && doneFor >= tuning.bubbleLingerMillis()));
         int events = flow.take();
         if ((events & Flow.FLIGHT) != 0) beginFlight((events & Flow.JUMPED) != 0);
         if ((events & Flow.HOLDING) != 0) beginHold();
@@ -291,7 +292,11 @@ final class TourSession {
             end(skipped ? Reason.SKIPPED : Reason.FINISHED);
             return;
         }
-        if (narrator != null && !flow.paused()) narrator.tick(millis, speed);
+        if (narrator != null && !talkReady && (flow.phase() != Flow.Phase.FLY || flow.progress() >= tuning.talkStart())) {
+            talkReady = true;
+            showBubble();
+        }
+        if (narrator != null && talkReady && !flow.paused()) narrator.tick(millis, speed);
         moveCamera(millis);
         moveNpc();
         followBubble();
@@ -345,11 +350,8 @@ final class TourSession {
         doneFor = 0.0D;
         lastShown = -1;
         lastPage = -1;
-        if (narrator == null) {
-            hideBubble();
-            return;
-        }
-        showBubble();
+        talkReady = false;
+        hideBubble();
     }
 
     private void beginHold() {
