@@ -714,11 +714,13 @@ public final class Dialogs implements Listener {
                 DialogInput.text("delay", messages.get().text("tour.editor.delay")).width(width)
                         .initial(TourPage.seconds(tour.joinDelayTicks() * 50L)).build(),
                 DialogInput.text("world", messages.get().text("tour.editor.world")).width(width)
-                        .initial(tour.world()).build());
+                        .initial(tour.world()).build(),
+                DialogInput.text("walk", messages.get().text("tour.editor.walk")).width(width)
+                        .initial(TourPage.seconds(Math.round(tour.walkSpeed() * 1000.0D))).build());
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button(player, label("save"), tip("button.tour"), view -> {
-            boolean saved = tourSave(TourPage.settings(tours.config(), view.getBoolean("enabled"),
-                    view.getBoolean("first"), text(view, "delay"), text(view, "world")));
+            boolean saved = tourSave(TourPage.walk(TourPage.settings(tours.config(), view.getBoolean("enabled"),
+                    view.getBoolean("first"), text(view, "delay"), text(view, "world")), text(view, "walk")));
             render(player, page, tourStatus(saved, "tour.editor.saved"));
         }));
         for (int index = 0; index < tour.stations().size(); index++) {
@@ -783,6 +785,15 @@ public final class Dialogs implements Listener {
                 DialogInput.text("sounds", messages.get().text("tour.editor.sounds")).width(width)
                         .maxLength(500).initial(sound)
                         .multiline(TextDialogInput.MultilineOptions.create(null, 40)).build(),
+                DialogInput.text("title", messages.get().text("tour.editor.title-line")).width(width)
+                        .maxLength(300).initial(station.title()).build(),
+                DialogInput.text("subtitle", messages.get().text("tour.editor.subtitle")).width(width)
+                        .maxLength(300).initial(station.subtitle()).build(),
+                DialogInput.text("chat", messages.get().text("tour.editor.chat")).width(width)
+                        .maxLength(1000).initial(TourPage.lines(station.chat()))
+                        .multiline(TextDialogInput.MultilineOptions.create(null, 60)).build(),
+                DialogInput.text("voice", messages.get().text("tour.editor.voice")).width(width)
+                        .maxLength(200).initial(TourPage.voiceText(station.voice())).build(),
                 DialogInput.text("fly", messages.get().text("tour.editor.fly")).width(width)
                         .initial(TourPage.seconds(station.flyMillis())).build(),
                 DialogInput.text("hold", messages.get().text("tour.editor.hold")).width(width)
@@ -831,7 +842,8 @@ public final class Dialogs implements Listener {
         int index = page.index();
         if (index < 0 || index >= tour.stations().size()) return;
         Station form = TourPage.apply(tour.stations().get(index), text(view, "name"), text(view, "text"),
-                text(view, "sounds"), text(view, "fly"), text(view, "hold"));
+                text(view, "sounds"), text(view, "title"), text(view, "subtitle"), text(view, "chat"),
+                text(view, "voice"), text(view, "fly"), text(view, "hold"));
         boolean saved = tourSave(tour.replace(index, then.apply(form)));
         if (done != null) render(player, page, tourStatus(saved, done));
     }

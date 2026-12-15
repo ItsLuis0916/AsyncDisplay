@@ -61,6 +61,10 @@ public final class Narrator {
         return page;
     }
 
+    public int length() {
+        return pages.isEmpty() ? 0 : lengths.get(page);
+    }
+
     public int pages() {
         return pages.size();
     }

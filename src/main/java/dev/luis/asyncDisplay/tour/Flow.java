@@ -13,6 +13,8 @@ public final class Flow {
     public static final int FLIGHT = 1;
     public static final int HOLDING = 2;
     public static final int FINISHED = 4;
+    public static final int JUMPED = 8;
+    public static final int RETELL = 16;
 
     private final int stations;
     private final IntUnaryOperator fly;
@@ -54,6 +56,11 @@ public final class Flow {
         return duration <= 0.0D ? 1.0D : Math.min(1.0D, elapsed / duration);
     }
 
+    public double progressAhead(double extraMillis) {
+        if (phase != Phase.FLY) return 1.0D;
+        return duration <= 0.0D ? 1.0D : Math.min(1.0D, (elapsed + Math.max(0.0D, extraMillis)) / duration);
+    }
+
     public double held() {
         return phase == Phase.HOLD ? elapsed : 0.0D;
     }
@@ -67,15 +74,18 @@ public final class Flow {
     public void next() {
         if (phase == Phase.DONE || target >= stations) return;
         flight(target + 1, false);
+        events |= JUMPED;
     }
 
     public void previous() {
         if (phase == Phase.DONE || stations == 0) return;
         if (phase == Phase.HOLD && target == 0) {
-            hold(0);
+            elapsed = 0.0D;
+            events |= RETELL;
             return;
         }
         flight(Math.max(0, Math.min(target, stations - 1) - (phase == Phase.FLY && target >= stations ? 0 : 1)), false);
+        events |= JUMPED;
     }
 
     public void exit() {
