@@ -144,6 +144,12 @@ symbols:
     recordpoints: "<sprite:items:item/blaze_rod>"
     center: "<sprite:blocks:block/target_side>"
     editor: "<sprite:items:item/comparator>"
+    tour: "<sprite:items:item/raw_gold>"
+    tourstation: "<sprite:items:item/raw_iron>"
+    touradd: "<sprite:items:item/spruce_sign>"
+    tourcamera: "<sprite:items:item/glow_item_frame>"
+    tournpc: "<sprite:items:item/raw_copper>"
+    tourwatch: "<sprite:items:item/ghast_tear>"
     emotes: "<sprite:items:item/ender_pearl>"
     useemote: "<sprite:items:item/emerald>"
     attachnew: "<sprite:items:item/oak_hanging_sign>"
@@ -256,6 +262,8 @@ paths:
     copy: { label: "Copy to", icon: copystyle }
     templates: { label: "Templates", icon: templates }
     savetemplate: { label: "Save as template", icon: savetemplate }
+    tour: { label: "Tour", icon: tour }
+    tourstation: { label: "Station", icon: tourstation }
     delete: { label: "Delete", icon: delete }
     reactionadd: { label: "Add: {section}", icon: add }
     autohint: { label: "Actionbar (automatic)", icon: hinttext }
@@ -303,6 +311,27 @@ tooltips:
     - "<gray>Lists every {kind}"
     - "<white>Count: <#00B0FF>{count}"
   summary-values: 2
+  tourstation:
+    - "<gray>Edit this station"
+    - "<white>Pages: <#00B0FF>{pages}"
+  touradd:
+    - "<gray>New station at your position, looking where you look"
+    - "<white>You can change everything afterwards"
+  tourcamera:
+    - "<gray>Camera point: your eyes and the direction you look"
+    - "<white>Stand where the camera should stay"
+  tournpc:
+    - "<gray>Where the guide stands: your feet and your direction"
+    - "<white>It walks there while the camera flies"
+  tourwatch:
+    - "<gray>Plays the tour for you, from this station on"
+    - "<white>Saves your changes first"
+  tourmove:
+    - "<gray>Changes the order of the stations"
+    - "<white>Saves your changes first"
+  tourdelete:
+    - "<gray>Removes this station"
+    - "<white>Edit tour.yml by hand to bring it back"
   countdownedit:
     - "<gray>Change or remove this countdown"
     - "<white>{when}: {end}"
@@ -361,6 +390,9 @@ tooltips:
     - "<gray>{key}"
     - "<white>Click: use this sound and hear it once"
   button:
+    tour:
+      - "<gray>Welcome tour: stations, camera, guide and texts"
+      - "<white>Players see it on their first join"
     filterholograms:
       - "<gray>Lists all holograms"
       - "<white>Count: <#00B0FF>{count}"

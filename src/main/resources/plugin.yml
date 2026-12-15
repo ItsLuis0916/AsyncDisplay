@@ -16,3 +16,6 @@ permissions:
   asyncdisplay.admin:
     description: Use /display, /npc and /hologram and every editor
     default: op
+  asyncdisplay.tour:
+    description: Start the welcome tour with /tour
+    default: true
