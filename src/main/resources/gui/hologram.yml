@@ -150,6 +150,11 @@ symbols:
     tourcamera: "<sprite:items:item/glow_item_frame>"
     tournpc: "<sprite:items:item/raw_copper>"
     tourwatch: "<sprite:items:item/ghast_tear>"
+    tourextra: "<sprite:items:item/golden_carrot>"
+    tourpathadd: "<sprite:items:item/brick>"
+    tourpathclear: "<sprite:items:item/bucket>"
+    tourflyadd: "<sprite:items:item/clay_ball>"
+    tourflyclear: "<sprite:items:item/gunpowder>"
     emotes: "<sprite:items:item/ender_pearl>"
     useemote: "<sprite:items:item/emerald>"
     attachnew: "<sprite:items:item/oak_hanging_sign>"
@@ -326,6 +331,15 @@ tooltips:
   tourwatch:
     - "<gray>Plays the tour for you, from this station on"
     - "<white>Saves your changes first"
+  tourextra:
+    - "<gray>Flight and stay time, sounds, chat lines and paths"
+    - "<white>Saves your changes first"
+  tourpath:
+    - "<gray>Points the guide walks through on its way to the station"
+    - "<white>Stand on the way, then add a point"
+  tourfly:
+    - "<gray>Points the camera flies through on its way to the station"
+    - "<white>Fly to the spot, then add a point"
   tourmove:
     - "<gray>Changes the order of the stations"
     - "<white>Saves your changes first"

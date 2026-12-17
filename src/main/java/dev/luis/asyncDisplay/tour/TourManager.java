@@ -1,5 +1,10 @@
 package dev.luis.asyncDisplay.tour;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.npc.SkinService;
 import org.bukkit.Bukkit;
@@ -40,6 +45,7 @@ public final class TourManager implements Listener {
         BEDROCK,
         BUSY,
         WORLD,
+        FAR,
         DEAD
     }
 
@@ -50,6 +56,7 @@ public final class TourManager implements Listener {
     private final Path file;
     private final SeenStore seen;
     private final NamespacedKey marker;
+    private PacketListenerCommon clicks;
     private final Map<UUID, TourSession> sessions = new ConcurrentHashMap<>();
     private volatile TourConfig config = TourConfig.empty();
     private volatile Tuning tuning;
@@ -67,6 +74,16 @@ public final class TourManager implements Listener {
     }
 
     public void enable() {
+        clicks = PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract() {
+            @Override
+            public void onPacketReceive(PacketReceiveEvent event) {
+                boolean swing = event.getPacketType() == PacketType.Play.Client.ANIMATION;
+                if (!swing && event.getPacketType() != PacketType.Play.Client.USE_ITEM) return;
+                if (!(event.getPlayer() instanceof Player player)) return;
+                TourSession session = sessions.get(player.getUniqueId());
+                if (session != null) player.getScheduler().run(plugin, task -> session.click(), null);
+            }
+        });
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         load();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
@@ -76,11 +93,15 @@ public final class TourManager implements Listener {
 
     public void load() {
         if (!Files.exists(file)) plugin.saveResource(FILE, false);
-        tuning = Tuning.read(plugin.getConfig());
         seen.load();
         config = TourConfig.parse(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()),
                 note -> plugin.getLogger().warning(Messages.fill(messages.get().raw("tour.log-invalid"),
                         "file", FILE, "problem", note)));
+        tuning = Tuning.read(plugin.getConfig(), config.bubble());
+    }
+
+    public Tuning tuning() {
+        return tuning;
     }
 
     public TourConfig config() {
@@ -94,6 +115,7 @@ public final class TourManager implements Listener {
     public void save(TourConfig next) throws IOException {
         Files.writeString(file, next.write().saveToString());
         config = next;
+        tuning = Tuning.read(plugin.getConfig(), next.bubble());
     }
 
     public boolean running(UUID player) {
@@ -114,6 +136,7 @@ public final class TourManager implements Listener {
         if (!player.isOnline() || player.isDead()) return Start.DEAD;
         if (sessions.containsKey(uuid) || player.isInsideVehicle() || player.isSleeping()) return Start.BUSY;
         if (!current.world().isBlank() && !player.getWorld().getName().equals(current.world())) return Start.WORLD;
+        if (tooFar(player, current)) return Start.FAR;
         TourSession session = new TourSession(plugin, this, player, current, tuning, messages, skins,
                 Math.max(0, Math.min(first, current.stations().size() - 1)));
         if (sessions.putIfAbsent(uuid, session) != null) return Start.BUSY;
@@ -128,6 +151,15 @@ public final class TourManager implements Listener {
             return Start.BUSY;
         }
         return Start.OK;
+    }
+
+    private static boolean tooFar(Player player, TourConfig tour) {
+        org.bukkit.Location at = player.getLocation();
+        double farthest = 0.0D;
+        for (Station station : tour.stations()) {
+            farthest = Math.max(farthest, Math.hypot(station.camera().x() - at.getX(), station.camera().z() - at.getZ()));
+        }
+        return Approach.far(farthest, Math.min(player.getClientViewDistance(), player.getSendViewDistance()));
     }
 
     public boolean skip(Player player) {
@@ -147,6 +179,7 @@ public final class TourManager implements Listener {
     }
 
     public void shutdown() {
+        if (clicks != null) PacketEvents.getAPI().getEventManager().unregisterListener(clicks);
         for (TourSession session : List.copyOf(sessions.values())) session.end(TourSession.Reason.DISABLE);
         sessions.clear();
     }

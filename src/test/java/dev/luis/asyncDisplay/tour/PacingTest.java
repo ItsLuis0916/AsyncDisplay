@@ -25,10 +25,21 @@ class PacingTest {
     }
 
     @Test
+    void wrapBreaksAtWordsOnceTheLineIsFullAndKeepsTags() {
+        assertEquals("Hello there", Pacing.wrap("Hello there", 160));
+        assertEquals("aaaaa aaaaa\naaaaa", Pacing.wrap("aaaaa aaaaa aaaaa", 70));
+        assertEquals("aaaaa\naaaaa\naaaaa", Pacing.wrap("aaaaa aaaaa aaaaa", 40));
+        assertEquals("<red>aaaaa\naaaaa</red>", Pacing.wrap("<red>aaaaa aaaaa</red>", 40));
+        assertEquals("one\ntwo", Pacing.wrap("one\ntwo", 160));
+        assertEquals(3, Pacing.lines("a\nb\nc"));
+        assertEquals(1, Pacing.lines(""));
+    }
+
+    @Test
     void theGuideWalksThroughTheViaPointsAtConstantSpeed() {
         Station station = new Station("s", new Station.Spot(0, 0, 0, 0, 0), new Station.Spot(10, 0, 10, 0, 0),
                 java.util.List.of(new Station.Spot(10, 0, 0, 0, 0)), java.util.List.of(), java.util.List.of(),
-                java.util.List.of(), "", "",
+                java.util.List.of(),
                 java.util.List.of(), null, 1000, 1000);
         double[][] route = Pacing.route(0, 0, 0, station);
         assertEquals(3, route.length);
