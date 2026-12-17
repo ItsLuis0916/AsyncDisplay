@@ -86,6 +86,11 @@ on-first-join: true
 join-delay-ticks: 60     # wait after joining so the client has its chunks
 world: world             # the tour only runs in this world, empty = any
 walk-speed: 4.3          # the guide's speed in blocks per second (about a player's walk)
+bubble:                  # optional, set in the editor; each value wins over config.yml tour.bubble
+  height: 0.25
+  scale: 1.7
+  scale-per-block: 0.2
+  background: "55000000"
 stations:
   - name: Spawn overview
     camera: "0.5 -52 34 180 14"     # x y z yaw pitch, the camera's eye position
@@ -134,14 +139,18 @@ walking animation is the normal player walk the client plays for a moving player
 
 `/display tour`, or the **Tour** button on the main dialog, opens the Tour page. Esc goes back to the previous dialog.
 
-- Tour on or off, show on first join, seconds after joining, the world, the guide's speed.
+- **Tour page:** on or off, show on first join, seconds after joining, the world, the guide's speed, and the look of the
+  speech bubble (height above the feet, smallest size, extra size per block of camera distance, backdrop colour). The
+  bubble values are saved in `tour.yml` under `bubble:` and win over `config.yml`.
 - One button per station, **Add station here** (camera at your eyes and direction, the guide three blocks in front of
   you), **Watch now**.
-- On a station: name, speech bubble (one page per line), arrival sounds (one per line, **Choose sound** uses the sound
-  picker), chat lines (one per line), speaking sound (`default`, `off` or a sound), flight and stay in
-  seconds. `via` points are only edited by hand. **Camera: my position** takes your eye position and direction, **Guide: stand here** takes your
-  feet and your yaw. **Move up** and **Move down** change the order, **Delete** removes it, **Watch now** saves and plays the tour
-  for you from this station on.
+- **Station page:** name and the speech bubble pages. A line with `---` starts the next page, so one page can have
+  as many lines and empty lines as you like. Buttons: **Camera: my position**, **Guide: stand here**, **Extras**,
+  **Watch now** (saves and plays the tour from this station on), **Move up** / **Move down**, **Delete**.
+- **Extras page:** flight and stay in seconds, arrival sounds (one per line, **Choose sound** uses the sound picker),
+  speaking sound (`default`, `off` or a sound), chat lines (one per line), and the paths: **Guide path: add my spot**
+  and **Camera path: add my eyes** append a point where you stand (the guide walks / the camera flies through the
+  points on the way to this station), the **clear** buttons empty them.
 
 Every button saves what is in the form first. The file `tour.yml` is written at once and applies at once.
 

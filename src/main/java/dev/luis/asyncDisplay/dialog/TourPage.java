@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.dialog;
 
+import dev.luis.asyncDisplay.tour.Bubble;
 import dev.luis.asyncDisplay.tour.Station;
 import dev.luis.asyncDisplay.tour.TourConfig;
 
@@ -14,6 +15,34 @@ public final class TourPage {
 
     public static String lines(List<String> values) {
         return String.join("\n", values);
+    }
+
+    public static final String BREAK = "---";
+
+    public static String pages(List<String> values) {
+        return String.join("\n" + BREAK + "\n", values);
+    }
+
+    public static List<String> unpages(String raw) {
+        List<String> pages = new ArrayList<>();
+        if (raw == null) return pages;
+        StringBuilder page = new StringBuilder();
+        for (String line : raw.replace("\r", "").split("\n", -1)) {
+            if (line.strip().equals(BREAK)) {
+                flush(pages, page);
+            } else {
+                if (page.length() > 0) page.append('\n');
+                page.append(line);
+            }
+        }
+        flush(pages, page);
+        return pages;
+    }
+
+    private static void flush(List<String> pages, StringBuilder page) {
+        String text = page.toString().strip();
+        if (!text.isEmpty()) pages.add(text);
+        page.setLength(0);
     }
 
     public static List<String> split(String raw) {
@@ -45,7 +74,8 @@ public final class TourPage {
         Station next = base;
         String label = name == null ? "" : name.replace("\n", " ").strip();
         if (!label.isEmpty()) next = next.named(label);
-        next = next.withText(split(text)).withSounds(split(sounds));
+        if (text != null) next = next.withText(unpages(text));
+        if (sounds != null) next = next.withSounds(split(sounds));
         if (chat != null || voice != null) {
             next = next.withChannels(
                     chat == null ? base.chat() : split(chat), voice == null ? base.voice() : voice(voice));
@@ -77,7 +107,34 @@ public final class TourPage {
         Double value = Dialogs.number(speed == null ? "" : speed);
         if (value == null || value < 0.5D || value > 20.0D) return base;
         return new TourConfig(base.enabled(), base.onFirstJoin(), base.joinDelayTicks(), base.world(), value,
-                base.stations());
+                base.stations(), base.bubble());
+    }
+
+    public static TourConfig bubble(TourConfig base, String height, String scale, String perBlock, String background) {
+        Bubble now = base.bubble();
+        return base.withBubble(new Bubble(ranged(height, 0.0D, 10.0D, now.height()),
+                ranged(scale, 0.5D, 10.0D, now.scale()), ranged(perBlock, 0.0D, 2.0D, now.perBlock()),
+                argb(background, now.background())));
+    }
+
+    private static Double ranged(String raw, double min, double max, Double fallback) {
+        Double value = Dialogs.number(raw == null ? "" : raw);
+        return value == null || value < min || value > max ? fallback : value;
+    }
+
+    private static String argb(String raw, String fallback) {
+        String value = raw == null ? "" : raw.replace("#", "").strip();
+        return value.matches("[0-9a-fA-F]{8}") ? value.toUpperCase(Locale.ROOT) : fallback;
+    }
+
+    public static Station addPoint(Station base, Station.Spot spot, boolean camera) {
+        List<Station.Spot> next = new ArrayList<>(camera ? base.flyVia() : base.via());
+        next.add(spot);
+        return camera ? base.withFlyVia(next) : base.withVia(next);
+    }
+
+    public static Station clearPoints(Station base, boolean camera) {
+        return camera ? base.withFlyVia(List.of()) : base.withVia(List.of());
     }
 
     public static String withFirst(List<String> cues, String picked) {

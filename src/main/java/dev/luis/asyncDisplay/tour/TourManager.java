@@ -93,11 +93,15 @@ public final class TourManager implements Listener {
 
     public void load() {
         if (!Files.exists(file)) plugin.saveResource(FILE, false);
-        tuning = Tuning.read(plugin.getConfig());
         seen.load();
         config = TourConfig.parse(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()),
                 note -> plugin.getLogger().warning(Messages.fill(messages.get().raw("tour.log-invalid"),
                         "file", FILE, "problem", note)));
+        tuning = Tuning.read(plugin.getConfig(), config.bubble());
+    }
+
+    public Tuning tuning() {
+        return tuning;
     }
 
     public TourConfig config() {
@@ -111,6 +115,7 @@ public final class TourManager implements Listener {
     public void save(TourConfig next) throws IOException {
         Files.writeString(file, next.write().saveToString());
         config = next;
+        tuning = Tuning.read(plugin.getConfig(), next.bubble());
     }
 
     public boolean running(UUID player) {
