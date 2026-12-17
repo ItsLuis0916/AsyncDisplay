@@ -14,17 +14,15 @@ public final class Narrator {
     private final List<Integer> lengths = new ArrayList<>();
     private final TextEffect effect;
     private final long step;
-    private final long gap;
     private int page;
     private double elapsed;
     private int spoken;
     private int words;
     private boolean finished;
 
-    public Narrator(List<String> pages, long stepMillis, long gapMillis) {
+    public Narrator(List<String> pages, long stepMillis) {
         this.pages = List.copyOf(pages);
         this.step = Math.max(1L, stepMillis);
-        this.gap = Math.max(0L, gapMillis);
         TextEffect base = TextEffect.defaults(TextEffect.Type.TYPEWRITER);
         this.effect = new TextEffect(base.type(), step, base.width(), base.first(), base.second(),
                 base.durationMillis(), base.charset(), "", base.gap(), base.updateMillis(), base.colorSteps());
@@ -34,12 +32,24 @@ public final class Narrator {
 
     public void tick(double millis, double speed) {
         if (finished) return;
-        elapsed += Math.max(0.0D, millis) * Math.max(0.0D, speed);
-        int total = lengths.get(page);
-        long typed = (long) total * step;
-        if (elapsed < typed + gap) return;
+        elapsed = Math.min(elapsed + Math.max(0.0D, millis) * Math.max(0.0D, speed), typed());
+    }
+
+    private double typed() {
+        return (double) lengths.get(page) * step;
+    }
+
+    public boolean waiting() {
+        return !finished && !pages.isEmpty() && elapsed >= typed();
+    }
+
+    public void click() {
+        if (finished || pages.isEmpty()) return;
+        if (!waiting()) {
+            elapsed = typed();
+            return;
+        }
         if (page + 1 >= pages.size()) {
-            elapsed = typed + gap;
             finished = true;
             return;
         }
@@ -57,11 +67,22 @@ public final class Narrator {
         return pages.isEmpty() ? "" : effect.apply(pages.get(page), (long) elapsed);
     }
 
-    public String padded(String color) {
+    public String padded() {
         if (pages.isEmpty()) return "";
         String plain = plain(pages.get(page));
         int from = Math.min(plain.length(), shown());
-        return text() + "<" + color + ">" + plain.substring(from);
+        StringBuilder out = new StringBuilder(text());
+        int line = 0;
+        for (int i = from; i < plain.length(); i++) {
+            char at = plain.charAt(i);
+            if (at == '\n') {
+                out.append(" ".repeat(Math.round(line / 4.0F))).append('\n');
+                line = 0;
+            } else {
+                line += Pacing.advance(at);
+            }
+        }
+        return out.append(" ".repeat(Math.round(line / 4.0F))).toString();
     }
 
     public String plainPage() {

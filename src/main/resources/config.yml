@@ -875,9 +875,7 @@ profile:
 tour:
   hint-interval-ticks: 30
   fast-factor: 3.0
-  exit-hold-millis: 600
   exit-fly-millis: 900
-  exit-bar-length: 8
   look-return-millis: 450
   look-ahead-millis: 700
   talk-start: 0.6
@@ -886,22 +884,14 @@ tour:
   camera-view: true
   start-forward: 0.0
   type-step-millis: 40
-  page-gap-millis: 700
-  title:
-    fade-in-ticks: 8
-    stay-ticks: 100
-    fade-out-ticks: 12
   bubble:
-    height: 3.0
-    tail-offset: 1
-    tail-text: "▼"
-    scale: 2.0
+    height: 0.25
+    scale: 1.7
     scale-per-block: 0.2
     line-width: 160
-    max-width: 420
+    max-width: 220
+    background: "55000000"
     char-width: 5.6
-    linger-millis: 3000
-    background: "FF16212B"
   npc:
     skin: "MHF_Steve"
   sounds:

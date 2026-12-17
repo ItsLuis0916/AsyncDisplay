@@ -37,17 +37,17 @@ public final class TourPage {
     }
 
     public static Station apply(Station base, String name, String text, String sounds, String fly, String hold) {
-        return apply(base, name, text, sounds, null, null, null, null, fly, hold);
+        return apply(base, name, text, sounds, null, null, fly, hold);
     }
 
-    public static Station apply(Station base, String name, String text, String sounds, String title, String subtitle,
+    public static Station apply(Station base, String name, String text, String sounds,
                                 String chat, String voice, String fly, String hold) {
         Station next = base;
         String label = name == null ? "" : name.replace("\n", " ").strip();
         if (!label.isEmpty()) next = next.named(label);
         next = next.withText(split(text)).withSounds(split(sounds));
-        if (title != null || subtitle != null || chat != null || voice != null) {
-            next = next.withChannels(line(title, base.title()), line(subtitle, base.subtitle()),
+        if (chat != null || voice != null) {
+            next = next.withChannels(
                     chat == null ? base.chat() : split(chat), voice == null ? base.voice() : voice(voice));
         }
         Integer flyMillis = millis(fly);
@@ -102,7 +102,7 @@ public final class TourPage {
         double radians = Math.toRadians(yaw);
         Station.Spot npc = new Station.Spot(x - Math.sin(radians) * 3.0D, feetY, z + Math.cos(radians) * 3.0D,
                 yaw + 180.0F, 0.0F);
-        return new Station(name, camera, npc, List.of(), List.of(), List.of(), List.of(), "", "", List.of(),
+        return new Station(name, camera, npc, List.of(), List.of(), List.of(), List.of(), List.of(),
                 null, TourConfig.DEFAULT_FLY,
                 TourConfig.DEFAULT_HOLD);
     }

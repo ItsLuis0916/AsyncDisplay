@@ -56,42 +56,20 @@ class FlowTest {
     }
 
     @Test
-    void theTextRunsWhileTheGuideWalksAndTheStationOnlyWaitsForTheRest() {
-        Flow flow = new Flow(1, 0, index -> 4000, index -> 1500, 500);
-        Narrator narrator = new Narrator(java.util.List.of("Twenty five characters.."), 40, 700);
-        flow.take();
-        double millis = 0.0D;
-        while (flow.phase() == Flow.Phase.FLY) {
-            flow.tick(50, 1, narrator.done());
-            narrator.tick(50, 1);
-            millis += 50;
-        }
-        assertTrue(narrator.done());
-        assertEquals(4000.0D, millis, 50.0D);
-        assertEquals(Flow.HOLDING, flow.take());
-        flow.tick(1499, 1, narrator.done());
-        assertEquals(Flow.Phase.HOLD, flow.phase());
-        flow.tick(1, 1, narrator.done());
-        assertEquals(Flow.Phase.FLY, flow.phase());
-    }
-
-    @Test
-    void aLongTextMakesTheStationWaitOnlyForTheRest() {
+    void theStationWaitsUntilTheTextIsClickedAway() {
         Flow flow = new Flow(1, 0, index -> 1000, index -> 500, 500);
-        Narrator narrator = new Narrator(java.util.List.of("x".repeat(100)), 40, 0);
+        Narrator narrator = new Narrator(java.util.List.of("abc"), 40);
         flow.take();
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 40; i++) {
             flow.tick(50, 1, narrator.done());
             narrator.tick(50, 1);
         }
         assertEquals(Flow.Phase.HOLD, flow.phase());
-        double waited = 0.0D;
-        while (flow.phase() == Flow.Phase.HOLD) {
-            flow.tick(50, 1, narrator.done());
-            narrator.tick(50, 1);
-            waited += 50;
-        }
-        assertEquals(3000.0D, waited, 100.0D);
+        assertTrue(narrator.waiting());
+        narrator.click();
+        assertTrue(narrator.done());
+        flow.tick(50, 1, narrator.done());
+        assertEquals(Flow.Phase.FLY, flow.phase());
     }
 
     @Test

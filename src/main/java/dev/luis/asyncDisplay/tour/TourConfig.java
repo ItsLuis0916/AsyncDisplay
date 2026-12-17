@@ -56,7 +56,7 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
         }
         return new Station(name, camera, npc, spots(map.get("via"), index, name, note),
                 spots(map.get("camera-via"), index, name, note), lines(map.get("text")), lines(map.get("sounds")),
-                text(map.get("title")), text(map.get("subtitle")), lines(map.get("chat")),
+                lines(map.get("chat")),
                 map.get("voice") == null ? null : String.valueOf(map.get("voice")),
                 millis(map.get("fly-ms"), DEFAULT_FLY, Station.MIN_FLY), millis(map.get("hold-ms"), DEFAULT_HOLD, 0));
     }
@@ -112,8 +112,6 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
                 map.put("camera-via", station.flyVia().stream().map(spot -> spot.write(false)).toList());
             }
             map.put("text", station.text());
-            if (!station.title().isEmpty()) map.put("title", station.title());
-            if (!station.subtitle().isEmpty()) map.put("subtitle", station.subtitle());
             if (!station.chat().isEmpty()) map.put("chat", station.chat());
             if (!station.sounds().isEmpty()) map.put("sounds", station.sounds());
             if (station.voice() != null) map.put("voice", station.voice());

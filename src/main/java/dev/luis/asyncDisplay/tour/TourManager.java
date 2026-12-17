@@ -1,5 +1,10 @@
 package dev.luis.asyncDisplay.tour;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.npc.SkinService;
 import org.bukkit.Bukkit;
@@ -51,6 +56,7 @@ public final class TourManager implements Listener {
     private final Path file;
     private final SeenStore seen;
     private final NamespacedKey marker;
+    private PacketListenerCommon clicks;
     private final Map<UUID, TourSession> sessions = new ConcurrentHashMap<>();
     private volatile TourConfig config = TourConfig.empty();
     private volatile Tuning tuning;
@@ -68,6 +74,16 @@ public final class TourManager implements Listener {
     }
 
     public void enable() {
+        clicks = PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract() {
+            @Override
+            public void onPacketReceive(PacketReceiveEvent event) {
+                boolean swing = event.getPacketType() == PacketType.Play.Client.ANIMATION;
+                if (!swing && event.getPacketType() != PacketType.Play.Client.USE_ITEM) return;
+                if (!(event.getPlayer() instanceof Player player)) return;
+                TourSession session = sessions.get(player.getUniqueId());
+                if (session != null) player.getScheduler().run(plugin, task -> session.click(), null);
+            }
+        });
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         load();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
@@ -158,6 +174,7 @@ public final class TourManager implements Listener {
     }
 
     public void shutdown() {
+        if (clicks != null) PacketEvents.getAPI().getEventManager().unregisterListener(clicks);
         for (TourSession session : List.copyOf(sessions.values())) session.end(TourSession.Reason.DISABLE);
         sessions.clear();
     }

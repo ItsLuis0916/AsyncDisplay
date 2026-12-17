@@ -78,7 +78,7 @@ Holograms with live placeholders such as keys and countdowns.
 - NPC skins from a name, the viewer, a stored MineSkin skin (`mineskin:`) or a PNG link (`url:`)
 - Menus in the world: text, item and block buttons in a grid or list, hover glow, click actions, pages per player with a fold between them, a Back button, `if:` per button, in front of an NPC
 - Seats on models, stairs and slabs
-- Welcome tour for new players: a smooth camera flight over the spawn with a guide NPC that walks and talks, titles, chat lines and sounds per station, and keys to skip, go back or pause, edited in game
+- Welcome tour for new players: a smooth camera flight over the spawn with a guide NPC that walks and talks in a hologram-style speech bubble you click through, chat lines and sounds per station, Space to exit and W for faster, edited in game
 - Editor mode with Move, Rotate, Size, Create, Edit, Delete, Undo and Grid tools; your inventory is saved and restored
 - Dialogs with a line-by-line text editor, colour swatches, an emote picker sorted by kind, sound and skin preview, version history, and `/npc` and `/hologram` shortcuts
 - Copy the style or reactions of one object to others with `/display copy`
