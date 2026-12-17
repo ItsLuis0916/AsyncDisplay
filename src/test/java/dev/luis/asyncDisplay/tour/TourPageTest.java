@@ -16,9 +16,10 @@ class TourPageTest {
 
     @Test
     void formValuesBecomeTheStation() {
-        Station next = TourPage.apply(BASE, " New name ", "one\n\ntwo \r\n", "a.b 1 1\nc.d", "2.5", "0");
+        Station next = TourPage.apply(BASE, " New name ", "one\nmore\n---\n\ntwo \r\n", "a.b 1 1\nc.d", "2.5", "0");
         assertEquals("New name", next.name());
-        assertEquals(List.of("one", "two"), next.text());
+        assertEquals(List.of("one\nmore", "two"), next.text());
+        assertEquals("one\nmore\n---\ntwo", TourPage.pages(next.text()));
         assertEquals(List.of("a.b 1 1", "c.d"), next.sounds());
         assertEquals(2500, next.flyMillis());
         assertEquals(0, next.holdMillis());

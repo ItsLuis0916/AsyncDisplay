@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTicks, String world, double walkSpeed,
-                         List<Station> stations) {
+                         List<Station> stations, Bubble bubble) {
 
     public static final int DEFAULT_FLY = 2500;
     public static final int DEFAULT_HOLD = 1500;
@@ -18,10 +18,11 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
 
     public TourConfig {
         stations = List.copyOf(stations);
+        bubble = bubble == null ? Bubble.NONE : bubble;
     }
 
     public static TourConfig empty() {
-        return new TourConfig(false, true, 60, "", DEFAULT_WALK, List.of());
+        return new TourConfig(false, true, 60, "", DEFAULT_WALK, List.of(), Bubble.NONE);
     }
 
     public static TourConfig parse(ConfigurationSection root, Consumer<String> note) {
@@ -36,7 +37,8 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
         }
         return new TourConfig(root.getBoolean("enabled", false), root.getBoolean("on-first-join", true),
                 Math.max(0, root.getInt("join-delay-ticks", 60)), root.getString("world", ""),
-                Math.max(0.5D, Math.min(20.0D, root.getDouble("walk-speed", DEFAULT_WALK))), stations);
+                Math.max(0.5D, Math.min(20.0D, root.getDouble("walk-speed", DEFAULT_WALK))), stations,
+                Bubble.parse(root.getConfigurationSection("bubble")));
     }
 
     private static Station station(Object entry, int index, Consumer<String> note) {
@@ -101,6 +103,7 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
         yaml.set("join-delay-ticks", joinDelayTicks);
         yaml.set("world", world);
         yaml.set("walk-speed", walkSpeed);
+        bubble.write(yaml);
         List<Map<String, Object>> list = new ArrayList<>();
         for (Station station : stations) {
             Map<String, Object> map = new java.util.LinkedHashMap<>();
@@ -124,11 +127,15 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
     }
 
     public TourConfig with(boolean enabled, boolean onFirstJoin, int joinDelayTicks, String world) {
-        return new TourConfig(enabled, onFirstJoin, Math.max(0, joinDelayTicks), world, walkSpeed, stations);
+        return new TourConfig(enabled, onFirstJoin, Math.max(0, joinDelayTicks), world, walkSpeed, stations, bubble);
+    }
+
+    public TourConfig withBubble(Bubble next) {
+        return new TourConfig(enabled, onFirstJoin, joinDelayTicks, world, walkSpeed, stations, next);
     }
 
     public TourConfig with(List<Station> next) {
-        return new TourConfig(enabled, onFirstJoin, joinDelayTicks, world, walkSpeed, next);
+        return new TourConfig(enabled, onFirstJoin, joinDelayTicks, world, walkSpeed, next, bubble);
     }
 
     public TourConfig add(Station station) {

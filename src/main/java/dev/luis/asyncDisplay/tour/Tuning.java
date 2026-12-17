@@ -11,6 +11,10 @@ public record Tuning(int hintTicks, double fastFactor, int exitFlyMillis,
                      double lookBreakDegrees) {
 
     public static Tuning read(ConfigurationSection root) {
+        return read(root, Bubble.NONE);
+    }
+
+    public static Tuning read(ConfigurationSection root, Bubble over) {
         ConfigurationSection tour = root == null ? null : root.getConfigurationSection("tour");
         if (tour == null) tour = new org.bukkit.configuration.file.YamlConfiguration();
         return new Tuning(Math.max(5, tour.getInt("hint-interval-ticks", 30)),
@@ -19,11 +23,11 @@ public record Tuning(int hintTicks, double fastFactor, int exitFlyMillis,
                 Math.max(1.0D, tour.getDouble("look-return-millis", 450.0D)),
                 tour.getDouble("start-forward", 0.0D),
                 Math.max(5L, tour.getLong("type-step-millis", 45L)),
-                tour.getDouble("bubble.height", 0.25D),
-                (float) Math.max(0.1D, tour.getDouble("bubble.scale", 1.7D)),
-                Math.max(0.0D, tour.getDouble("bubble.scale-per-block", 0.2D)),
+                pick(over.height(), tour.getDouble("bubble.height", 0.25D)),
+                (float) Math.max(0.1D, pick(over.scale(), tour.getDouble("bubble.scale", 1.7D))),
+                Math.max(0.0D, pick(over.perBlock(), tour.getDouble("bubble.scale-per-block", 0.2D))),
                 Math.max(20, tour.getInt("bubble.line-width", 160)),
-                argb(tour.getString("bubble.background", "55000000")),
+                argb(over.background() != null ? over.background() : tour.getString("bubble.background", "55000000")),
                 tour.getString("npc.skin", ""), tour.getString("sounds.word", ""),
                 Math.max(0.0D, tour.getDouble("look-ahead-millis", 700.0D)),
                 Math.max(1.0D, tour.getDouble("bubble.char-width", 5.6D)),
@@ -34,6 +38,10 @@ public record Tuning(int hintTicks, double fastFactor, int exitFlyMillis,
                 Math.max(0.5D, tour.getDouble("look-break-degrees", 4.0D)));
     }
 
+
+    private static double pick(Double over, double base) {
+        return over == null ? base : over;
+    }
 
     static int argb(String raw) {
         try {
