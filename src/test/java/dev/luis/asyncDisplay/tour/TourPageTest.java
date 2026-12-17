@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TourPageTest {
 
     private static final Station BASE = new Station("Hub", new Station.Spot(1, 2, 3, 4, 5), null, List.of(), List.of(),
-            List.of("old"), List.of("block.bell.use 1 1"), "T", "S", List.of("c"), null, 3000, 5000);
+            List.of("old"), List.of("block.bell.use 1 1"), List.of("c"), null, 3000, 5000);
 
     @Test
     void formValuesBecomeTheStation() {
@@ -27,17 +27,14 @@ class TourPageTest {
 
     @Test
     void channelsAreEditableAndOffWhenEmpty() {
-        Station next = TourPage.apply(BASE, "", "x", "", "<bold>NEW", "", "l1\n\nl2", "off", "3", "1");
-        assertEquals("<bold>NEW", next.title());
-        assertEquals("", next.subtitle());
+        Station next = TourPage.apply(BASE, "", "x", "", "l1\n\nl2", "off", "3", "1");
         assertEquals(List.of("l1", "l2"), next.chat());
         assertEquals("", next.voice());
-        assertNull(TourPage.apply(BASE, "", "x", "", "a", "b", "c", "default", "3", "1").voice());
+        assertNull(TourPage.apply(BASE, "", "x", "", "c", "default", "3", "1").voice());
         assertEquals("block.bell.use 1 1",
-                TourPage.apply(BASE, "", "x", "", "a", "b", "c", "block.bell.use 1 1", "3", "1").voice());
+                TourPage.apply(BASE, "", "x", "", "c", "block.bell.use 1 1", "3", "1").voice());
         assertEquals("default", TourPage.voiceText(null));
         assertEquals("off", TourPage.voiceText(""));
-        assertEquals("T", TourPage.apply(BASE, "", "x", "", "3", "1").title());
     }
 
     @Test

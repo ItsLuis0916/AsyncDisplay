@@ -37,7 +37,6 @@ import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.title.Title;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -45,7 +44,6 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -97,15 +95,17 @@ final class TourSession {
     private Flow flow;
     private Narrator narrator;
     private boolean talkReady;
+    private long lastClick;
     private ScheduledTask task;
     private ItemDisplay seat;
     private World world;
     private Location origin;
     private Station.Spot home;
     private PacketDisplay bubble;
-    private PacketDisplay tail;
     private int bubbleLines = 1;
     private boolean bubbleShown;
+    private boolean bubbleEnter;
+    private long bubbleLeave;
     private float bubbleSize;
     private double[] bubbleAt = new double[3];
     private boolean invisibleBefore;
@@ -115,11 +115,7 @@ final class TourSession {
     private boolean npcOn;
     private long last;
     private long lastHint;
-    private long lastBar;
-    private boolean barShown;
     private boolean decay;
-    private boolean titled;
-    private double doneFor;
     private boolean reached;
     private boolean frozen;
     private LookBreak lookBreak;
@@ -169,7 +165,7 @@ final class TourSession {
         this.messages = messages;
         this.skins = skins;
         this.first = first;
-        this.keys = new Keys(tuning.exitHoldMillis());
+        this.keys = new Keys();
         this.wordSound = SoundCue.parse(tuning.wordSound());
         this.hint = messages.get().text("tour.hint");
     }
@@ -241,7 +237,15 @@ final class TourSession {
 
     void input(Input input) {
         if (closed.get() || flow == null) return;
-        apply(keys.update(input.isForward(), input.isSneak(), System.currentTimeMillis()));
+        apply(keys.update(input.isForward(), input.isJump(), System.currentTimeMillis()));
+    }
+
+    void click() {
+        if (closed.get() || flow == null || narrator == null || !talkReady) return;
+        long now = System.currentTimeMillis();
+        if (now - lastClick < 150L) return;
+        lastClick = now;
+        narrator.click();
     }
 
     void skip() {
@@ -278,10 +282,10 @@ final class TourSession {
         last = nanos;
         Input input = player.getCurrentInput();
         long now = System.currentTimeMillis();
-        apply(keys.update(input.isForward(), input.isSneak(), now));
+        apply(keys.update(input.isForward(), input.isJump(), now));
         if (closed.get()) return;
         double speed = keys.fast() ? tuning.fastFactor() : 1.0D;
-        flow.tick(millis, speed, narrator == null || (narrator.done() && doneFor >= tuning.bubbleLingerMillis()));
+        flow.tick(millis, speed, narrator == null || narrator.done());
         int events = flow.take();
         if ((events & Flow.FLIGHT) != 0) beginFlight();
         if ((events & Flow.HOLDING) != 0) beginHold();
@@ -342,9 +346,8 @@ final class TourSession {
             String page = expand(raw);
             pages.add(Pacing.wrap(page, bubbleWidth(Narrator.plain(page).length())));
         }
-        narrator = pages.isEmpty() ? null : new Narrator(pages, tuning.typeStepMillis(), tuning.pageGapMillis());
+        narrator = pages.isEmpty() ? null : new Narrator(pages, tuning.typeStepMillis());
         voice = station.voice() == null ? wordSound : SoundCue.parse(station.voice());
-        doneFor = 0.0D;
         lastShown = -1;
         lastPage = -1;
         talkReady = false;
@@ -385,14 +388,6 @@ final class TourSession {
     }
 
     private void announce(Station station) {
-        if (!station.title().isBlank() || !station.subtitle().isBlank()) {
-            titled = true;
-            player.showTitle(Title.title(TextFormat.parse(expand(station.title())),
-                    TextFormat.parse(expand(station.subtitle())),
-                    Title.Times.times(Duration.ofMillis(tuning.titleInTicks() * 50L),
-                            Duration.ofMillis(tuning.titleStayTicks() * 50L),
-                            Duration.ofMillis(tuning.titleOutTicks() * 50L))));
-        }
         String format = messages.get().raw("tour.chat").replace("{prefix}", messages.get().raw("prefix"));
         for (String line : station.chat()) {
             player.sendMessage(TextFormat.parse(Messages.fill(format, "line", expand(line))));
@@ -531,11 +526,8 @@ final class TourSession {
     private void speak(double millis) {
         if (narrator == null || bubble == null || !bubbleShown) return;
         if (narrator.done()) {
-            doneFor += millis;
-            if (doneFor >= tuning.bubbleLingerMillis()) {
-                hideBubble();
-                return;
-            }
+            dismissBubble();
+            return;
         }
         int words = narrator.words();
         if (words > 0 && voice != null) cue(voice, nx, ny + 1.6D, nz);
@@ -546,12 +538,12 @@ final class TourSession {
             lastShown = shown;
             bubbleLines = Pacing.lines(narrator.plainPage());
             bubbleAt[0] = Double.NaN;
-            bubble.sendMetadata(player, TextFormat.parse(narrator.padded(fill())), false);
+            bubble.sendMetadata(player, TextFormat.parse(narrator.padded()), false);
             return;
         }
         if (shown == lastShown) return;
         lastShown = shown;
-        bubble.sendTextTo(player, TextFormat.parse(narrator.padded(fill())));
+        bubble.sendTextTo(player, TextFormat.parse(narrator.padded()));
     }
 
     private int bubbleWidth(int length) {
@@ -559,99 +551,85 @@ final class TourSession {
     }
 
     private float bubbleSize() {
-        double away = Math.sqrt((cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) + (cz - nz) * (cz - nz));
-        return (float) Math.max(tuning.bubbleScale(), away * tuning.bubblePerBlock());
-    }
-
-    private String fill() {
-        return String.format("#%06X", tuning.bubbleBackground() & 0xFFFFFF);
+        int index = flow.target();
+        if (index >= tour.stations().size()) return tuning.bubbleScale();
+        Station station = tour.stations().get(index);
+        if (station.camera() == null || station.npc() == null) return tuning.bubbleScale();
+        double dx = station.camera().x() - station.npc().x();
+        double dy = station.camera().y() - station.npc().y();
+        double dz = station.camera().z() - station.npc().z();
+        double away = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return (float) Math.min(5.0D, Math.max(tuning.bubbleScale(), away * tuning.bubblePerBlock()));
     }
 
     private double bubbleY(float size) {
         return ny + tuning.bubbleHeight() + (bubbleLines * 9 + 2) * size / 80.0D;
     }
 
-    private double tailY(float size) {
-        return ny + tuning.bubbleHeight() + tuning.bubbleTail() * size / 40.0D;
-    }
-
     private void showBubble() {
         if (bubbleShown) return;
+        hideBubble();
         if (bubble == null) {
             bubble = new PacketDisplay(new Location(world, nx, ny + tuning.bubbleHeight(), nz));
-            bubble.billboard((byte) 3);
-            bubble.backgroundArgb(tuning.bubbleBackground() | 0xFF000000);
-            bubble.textFlags(PacketDisplay.FLAG_SEE_THROUGH);
+            bubble.billboard((byte) 1);
+            bubble.backgroundArgb(tuning.bubbleBackground());
+            bubble.textFlags(PacketDisplay.FLAG_SHADOW);
             bubble.lineWidth(WRAP_OFF);
             bubble.viewRange(4.0F);
-            tail = new PacketDisplay(new Location(world, nx, ny + tuning.bubbleHeight(), nz));
-            tail.billboard((byte) 3);
-            tail.backgroundArgb(0);
-            tail.textFlags(PacketDisplay.FLAG_SEE_THROUGH);
-            tail.viewRange(4.0F);
-            tail.text(TextFormat.parse("<" + fill() + ">" + tuning.bubbleTailText()));
         }
         bubbleLines = narrator == null ? 1 : Pacing.lines(narrator.plainPage());
         float size = bubbleSize();
         bubbleSize = size;
-        bubble.scale(new Vector3f(size, size, size));
+        bubble.interpolation(0, 5);
+        bubble.scale(new Vector3f(0.01F, 0.01F, 0.01F));
+        bubble.translation(new Vector3f(0.0F, -0.4F, 0.0F));
         bubble.location(new Location(world, nx, bubbleY(size), nz));
-        tail.scale(new Vector3f(size, size, size));
-        tail.location(new Location(world, nx, tailY(size), nz));
         bubbleAt = new double[]{nx, ny, nz};
         lastShown = -1;
         lastPage = -1;
         bubble.text(Component.empty());
         bubble.spawn(player);
-        tail.spawn(player);
+        bubbleEnter = true;
         bubbleShown = true;
     }
 
     private void followBubble() {
+        if (bubbleLeave > 0L && System.currentTimeMillis() >= bubbleLeave) hideBubble();
         if (!bubbleShown || bubble == null) return;
-        float size = bubbleSize();
-        boolean grown = Math.abs(size - bubbleSize) > bubbleSize * 0.04F;
-        if (grown) {
-            bubbleSize = size;
+        float size = bubbleSize;
+        if (bubbleEnter) {
+            bubbleEnter = false;
             bubble.scale(new Vector3f(size, size, size));
-            tail.scale(new Vector3f(size, size, size));
+            bubble.translation(new Vector3f());
+            bubble.sendTransform(player, false);
         }
-        boolean moved = nx != bubbleAt[0] || ny != bubbleAt[1] || nz != bubbleAt[2] || grown;
+        boolean moved = nx != bubbleAt[0] || ny != bubbleAt[1] || nz != bubbleAt[2];
         if (moved) {
             bubbleAt = new double[]{nx, ny, nz};
             bubble.location(new Location(world, nx, bubbleY(size), nz));
             bubble.sendTeleport(player);
-            tail.location(new Location(world, nx, tailY(size), nz));
-            tail.sendTeleport(player);
         }
-        if (grown) {
-            bubble.sendTransform(player, false);
-            tail.sendTransform(player, false);
-        }
+    }
+
+    private void dismissBubble() {
+        if (!bubbleShown || bubbleLeave > 0L) return;
+        bubble.interpolation(0, 6);
+        bubble.scale(new Vector3f(0.01F, 0.01F, 0.01F));
+        bubble.translation(new Vector3f(0.0F, 0.5F, 0.0F));
+        bubble.sendTransform(player, false);
+        bubbleLeave = System.currentTimeMillis() + 350L;
     }
 
     private void hideBubble() {
         if (!bubbleShown) return;
         bubble.despawn(player);
-        tail.despawn(player);
         bubbleShown = false;
+        bubbleLeave = 0L;
     }
 
     private void hints() {
         long nanos = System.nanoTime();
-        double progress = keys.exitProgress(System.currentTimeMillis());
-        if (progress > 0.0D) {
-            if (nanos - lastBar < 50_000_000L) return;
-            lastBar = nanos;
-            barShown = true;
-            int filled = (int) Math.round(progress * tuning.exitBarLength());
-            player.sendActionBar(messages.get().text("tour.exit-bar", "bar",
-                    "■".repeat(filled) + "□".repeat(Math.max(0, tuning.exitBarLength() - filled))));
-            return;
-        }
-        boolean changed = barShown;
-        barShown = false;
-        if (!changed && nanos - lastHint < tuning.hintTicks() * 50_000_000L) return;
+        if (nanos - lastHint < tuning.hintTicks() * 50_000_000L) return;
         lastHint = nanos;
         player.sendActionBar(hint);
     }
@@ -746,7 +724,6 @@ final class TourSession {
                 player.setAllowFlight(player.getAllowFlight());
                 player.updateInventory();
                 player.sendActionBar(Component.empty());
-                if (titled) player.clearTitle();
             }
         } catch (RuntimeException exception) {
             plugin.getLogger().warning("Tour cleanup for " + player.getName() + ": " + exception);
@@ -757,7 +734,6 @@ final class TourSession {
     private void cleanPackets() {
         if (bubble != null && bubbleShown) {
             bubble.despawn(player);
-            tail.despawn(player);
         }
         bubbleShown = false;
         if (npcOn) {

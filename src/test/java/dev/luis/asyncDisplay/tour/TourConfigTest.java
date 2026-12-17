@@ -37,8 +37,6 @@ class TourConfigTest {
                     camera-via: ["5 80 5"]
                     text: ["a", "b"]
                     sounds: ["block.bell.use 1 1"]
-                    title: "<bold>HUB"
-                    subtitle: "Start here"
                     chat: ["one", "two"]
                     voice: ""
                     fly-ms: 2000
@@ -59,8 +57,6 @@ class TourConfigTest {
         assertEquals(List.of(new Station.Spot(5, 80, 5, 0, 0)), hub.flyVia());
         assertEquals(1, notes.size());
         assertEquals(2000, hub.flyMillis());
-        assertEquals("<bold>HUB", hub.title());
-        assertEquals("Start here", hub.subtitle());
         assertEquals(List.of("one", "two"), hub.chat());
         assertEquals("", hub.voice());
         assertEquals(TourConfig.DEFAULT_WALK, config.walkSpeed());
@@ -70,7 +66,6 @@ class TourConfigTest {
         assertEquals(List.of("single page"), second.text());
         assertEquals(TourConfig.DEFAULT_FLY, second.flyMillis());
         assertEquals(TourConfig.DEFAULT_HOLD, second.holdMillis());
-        assertEquals("", second.title());
         assertTrue(second.chat().isEmpty());
         assertNull(second.voice());
         assertEquals(1, notes.size());
@@ -129,8 +124,6 @@ class TourConfigTest {
                     via: ["1 2 3 0", "4 5 6 0"]
                     camera-via: ["7 8 9 0"]
                     text: ["x"]
-                    title: "T"
-                    subtitle: "S"
                     chat: ["c"]
                     voice: "block.note_block.pling 1 1"
                     sounds: ["block.bell.use 1 1"]
@@ -151,7 +144,7 @@ class TourConfigTest {
     @Test
     void editsKeepTheOrderAndBounds() {
         TourConfig config = TourConfig.empty();
-        Station a = new Station("a", new Station.Spot(0, 0, 0, 0, 0), null, List.of(), List.of(), List.of(), List.of(), "", "", List.of(),
+        Station a = new Station("a", new Station.Spot(0, 0, 0, 0, 0), null, List.of(), List.of(), List.of(), List.of(), List.of(),
                 null,
                 1000, 1000);
         config = config.add(a).add(a.named("b")).add(a.named("c"));

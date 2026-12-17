@@ -1028,8 +1028,7 @@ hide:
   not-hidden: "{prefix}<#FF0000>{name} is not hidden."
 
 tour:
-  hint: "<#00B0FF>W <gray>faster <dark_gray>∙ <#00B0FF>Shift <gray>hold to exit"
-  exit-bar: "<gray>Leaving the tour {bar}"
+  hint: "<#00B0FF>Click <gray>continue <dark_gray>∙ <#00B0FF>W <gray>faster <dark_gray>∙ <#00B0FF>Space <gray>exit"
   chat: "{prefix}{line}"
   log-invalid: "{file}: {problem}"
   not-running: "{prefix}<#FF0000>You are not on a tour."
@@ -1056,8 +1055,6 @@ tour:
     name: "Name"
     text: "Speech bubble, one page per line"
     sounds: "Arrival sounds, one per line"
-    title-line: "Title"
-    subtitle: "Subtitle"
     chat: "Chat lines, one per line"
     voice: "Speaking sound (default, off or a sound)"
     walk: "Guide speed in blocks per second"
