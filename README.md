@@ -51,6 +51,12 @@ Domino, ticker, rise, conveyor, popcorn, fan, cascade and scatter move every row
 
 A short label above an NPC stretches into the full text while a player looks at it.
 
+**Server guide tour**
+
+![Guided camera tour with a speech bubble](assets/guide.gif)
+
+A camera flight over your spawn: the guide talks in a speech bubble, a click moves on, Space ends the tour.
+
 **Seasonal scenes**
 
 ![Christmas spawn with NPCs](assets/spawn.jpg)
