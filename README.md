@@ -4,7 +4,7 @@ Holograms, NPCs and display-entity models for Paper and Folia. Everything is dra
 to your world as a real entity. Objects are built in game with dialogs and an editor mode, and each one is a plain
 YAML file.
 
-<img src="assets/hero.jpg" alt="NPCs with linked holograms, glow on look" width="720">
+<img src="assets/hero.jpg" alt="NPCs with linked holograms, glow on look" width="640">
 
 ## Highlights
 
@@ -15,7 +15,7 @@ YAML file.
 - A welcome tour with a camera flight and a talking guide
 - Built in game with an editor, built for crowds, Bedrock support through Floodgate
 
-<img src="assets/guide.gif" alt="Guided camera tour with a speech bubble" width="720">
+<img src="assets/guide.gif" alt="Guided camera tour with a speech bubble" width="640">
 
 More: [Showcase](documentation/showcase.md) with all pictures, the full [feature list](documentation/features.md).
 
