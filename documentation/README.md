@@ -9,6 +9,8 @@ This documentation describes the current release. The short overview with pictur
 
 | Page | What you find there |
 |---|---|
+| [Showcase](showcase.md) | All pictures and recordings |
+| [Feature list](features.md) | Everything the plugin can do, in one list |
 | [Getting started](getting-started.md) | Requirements, install, your first hologram and NPC |
 | [Editor](editor.md) | Editor mode, the nine tools, dialogs, grid, undo and trash |
 | [Objects](objects.md) | Hologram, NPC and model keys, frames as one block, attach and link, `/display set` |
