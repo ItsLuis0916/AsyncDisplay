@@ -15,7 +15,7 @@ YAML file.
 - A welcome tour with a camera flight and a talking guide
 - Built in game with an editor, built for crowds, Bedrock support through Floodgate
 
-<img src="assets/guide.gif" alt="Guided camera tour with a speech bubble" width="640">
+<img src="assets/guide.webp" alt="Guided camera tour with a speech bubble" width="640">
 
 More: [Showcase](documentation/showcase.md) with all pictures, the full [feature list](documentation/features.md).
 

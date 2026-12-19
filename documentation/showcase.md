@@ -68,7 +68,7 @@ A short label above an NPC stretches into the full text while a player looks at 
 
 ## Server guide tour
 
-<img src="../assets/guide.gif" alt="Server guide tour" width="640">
+<img src="../assets/guide.webp" alt="Server guide tour" width="640">
 
 The guide walks across the spawn and talks in a speech bubble, a click moves on, Space ends the tour.
 
