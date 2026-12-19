@@ -17,7 +17,6 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityAnimation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityHeadLook;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRelativeMoveAndRotation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfoRemove;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfoUpdate;
@@ -71,7 +70,6 @@ final class TourSession {
     private static final int IDX_SKIN_PARTS = 16;
     private static final byte FLAG_INVISIBLE = 0x20;
     private static final byte ARMOR_MARKER = 0x10;
-    private static final double MAX_STEP = 7.0D;
     private static final int WRAP_OFF = 1000;
 
     private final Plugin plugin;
@@ -499,11 +497,7 @@ final class TourSession {
         double dz = nz - npcSentZ;
         if (dx == 0.0D && dy == 0.0D && dz == 0.0D && nyaw == lastNpcYaw) return;
         lastNpcYaw = nyaw;
-        if (Math.abs(dx) > MAX_STEP || Math.abs(dy) > MAX_STEP || Math.abs(dz) > MAX_STEP) {
-            send(new WrapperPlayServerEntityTeleport(npcId, new Vector3d(nx, ny, nz), nyaw, 0.0F, true));
-        } else {
-            send(new WrapperPlayServerEntityRelativeMoveAndRotation(npcId, dx, dy, dz, nyaw, 0.0F, true));
-        }
+        send(new WrapperPlayServerEntityTeleport(npcId, new Vector3d(nx, ny, nz), nyaw, 0.0F, true));
         send(new WrapperPlayServerEntityHeadLook(npcId, nyaw));
         npcSentX = nx;
         npcSentY = ny;
