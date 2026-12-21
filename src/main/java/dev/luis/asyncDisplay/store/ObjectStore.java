@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import org.bukkit.configuration.InvalidConfigurationException;
 
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
@@ -162,7 +163,16 @@ public final class ObjectStore {
                     Seen known = seen.get(name);
                     if (known != null && known.modified() == modified && known.size() == size) continue;
 
-                    String content = Files.readString(file, StandardCharsets.UTF_8);
+                    String content;
+                    try {
+                        content = Files.readString(file, StandardCharsets.UTF_8);
+                    } catch (CharacterCodingException exception) {
+                        String lossy = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                        if (known == null || !lossy.equals(known.content())) changes.add(new Change(name, true));
+                        seen.put(name, new Seen(lossy, modified, size));
+                        broken.add(name);
+                        continue;
+                    }
                     String migrated = OldKeys.migrate(content);
                     if (!migrated.equals(content)) {
                         try {
@@ -286,7 +296,7 @@ public final class ObjectStore {
     private Undone undone(UndoStack.Entry entry) {
         if (entry == null) return null;
         Undone result = entry.group().isEmpty()
-                ? step(entry, entry.after(), entry.before(), () -> undo.undone(entry))
+                ? step(entry, entry.after(), entry.before(), () -> undo.undone(entry), () -> undo.redone(entry))
                 : group(entry, true);
         saveHistory();
         return result;
@@ -308,18 +318,23 @@ public final class ObjectStore {
     private Undone redone(UndoStack.Entry entry) {
         if (entry == null) return null;
         Undone result = entry.group().isEmpty()
-                ? step(entry, entry.before(), entry.after(), () -> undo.redone(entry))
+                ? step(entry, entry.before(), entry.after(), () -> undo.redone(entry), () -> undo.undone(entry))
                 : group(entry, false);
         saveHistory();
         return result;
     }
 
-    private Undone step(UndoStack.Entry entry, String expected, String target, Runnable done) {
+    private Undone step(UndoStack.Entry entry, String expected, String target, Runnable done, Runnable retry) {
         Kind kind = entry.before() == null ? Kind.CREATE : entry.after() == null ? Kind.DELETE : Kind.CHANGE;
         Result result = settle(entry.name(), expected, target);
         if (result == Result.OK) done.run();
+        else if (retryable(entry.name(), result)) retry.run();
         return new Undone(entry.name(), result, kind, List.of(), List.of(),
                 Versions.parts(Versions.changed(entry.before(), entry.after())));
+    }
+
+    private boolean retryable(String name, Result result) {
+        return result == Result.FAILED || broken.contains(name);
     }
 
     private Result settle(String name, String expected, String target) {
@@ -334,21 +349,29 @@ public final class ObjectStore {
         List<String> moved = new ArrayList<>();
         List<String> kept = new ArrayList<>();
         List<UndoStack.Entry> done = new ArrayList<>();
+        List<UndoStack.Entry> left = new ArrayList<>();
         for (UndoStack.Entry change : changes) {
             String expected = back ? change.after() : change.before();
             String target = back ? change.before() : change.after();
             String now = knownContent(change.name());
             if (now == null && target == null) continue;
-            if (settle(change.name(), expected, target) == Result.OK) {
+            Result result = settle(change.name(), expected, target);
+            if (result == Result.OK) {
                 moved.add(change.name());
                 done.add(change);
             } else {
                 kept.add(change.name());
+                if (retryable(change.name(), result)) left.add(change);
             }
         }
         if (!done.isEmpty()) {
             if (back) undo.undone(UndoStack.Entry.group(entry.source(), done));
             else undo.redone(UndoStack.Entry.group(entry.source(), done));
+        }
+        if (!left.isEmpty()) {
+            UndoStack.Entry rest = new UndoStack.Entry(null, null, null, List.copyOf(left), entry.at(), entry.source());
+            if (back) undo.redone(rest);
+            else undo.undone(rest);
         }
         Kind kind = changes.stream().allMatch(change -> change.before() == null) ? Kind.IMPORT : Kind.GROUP;
         return new Undone("", Result.OK, kind, moved, kept, List.of());

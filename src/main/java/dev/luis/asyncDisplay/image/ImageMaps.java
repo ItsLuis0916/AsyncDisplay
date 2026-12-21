@@ -10,8 +10,8 @@ import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -28,8 +28,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
@@ -246,21 +249,36 @@ public final class ImageMaps {
         if (!urls || !scheme.equals("https") && !scheme.equals("http")) throw new Failure("image.bad-url", url);
         HttpClient client = HttpClient.newBuilder().connectTimeout(timeout)
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
-        HttpRequest request = HttpRequest.newBuilder(uri).timeout(timeout).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(uri).GET().build();
+        CompletableFuture<HttpResponse<byte[]>> pending = client.sendAsync(request,
+                info -> info.statusCode() / 100 == 2 ? capped(url)
+                        : HttpResponse.BodySubscribers.replacing(new byte[0]));
         try {
-            HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
-                if (response.statusCode() / 100 != 2) throw new Failure("image.download-failed", url);
-                byte[] bytes = body.readNBytes((int) Math.min(Integer.MAX_VALUE - 8L, maxBytes + 1L));
-                if (bytes.length > maxBytes) throw new Failure("image.too-large", url);
-                return bytes;
+            HttpResponse<byte[]> response = pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            if (response.statusCode() / 100 != 2) throw new Failure("image.download-failed", url);
+            return response.body();
+        } catch (ExecutionException exception) {
+            for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
+                if (cause instanceof Failure failure) throw failure;
             }
-        } catch (IOException exception) {
+            throw new Failure("image.download-failed", url);
+        } catch (TimeoutException exception) {
+            pending.cancel(true);
             throw new Failure("image.download-failed", url);
         } catch (InterruptedException exception) {
+            pending.cancel(true);
             Thread.currentThread().interrupt();
             throw new Failure("image.download-failed", url);
         }
+    }
+
+    private HttpResponse.BodySubscriber<byte[]> capped(String url) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        return HttpResponse.BodySubscribers.mapping(HttpResponse.BodySubscribers.ofByteArrayConsumer(chunk ->
+                chunk.ifPresent(part -> {
+                    if (bytes.size() + (long) part.length > maxBytes) throw new Failure("image.too-large", url);
+                    bytes.writeBytes(part);
+                })), done -> bytes.toByteArray());
     }
 
     static int[] fit(BufferedImage source, int width, int height) {

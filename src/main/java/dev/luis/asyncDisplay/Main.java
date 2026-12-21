@@ -168,6 +168,7 @@ public final class Main extends JavaPlugin implements Listener {
         dialogs = new Dialogs(this, () -> settings, () -> messages, () -> forms, () -> engine, service, editor,
                 templates, () -> skins);
         editor.dialogs(dialogs);
+        grabber.onDropped(editor::released);
         bde = new BdeClient();
         modelImport = new ModelImport(this, () -> settings, () -> messages, service, dialogs, library, bde);
         capture = new Capture(this, () -> settings, () -> messages, service, library);
@@ -235,16 +236,19 @@ public final class Main extends JavaPlugin implements Listener {
         stop();
         ClientCost.clear();
         grabber.clear();
-        Map<String, YamlMerge.Broken> broken = load();
-        service.poll();
-        seats.reload();
-        templates.reload();
-        library.clear();
-        skins.forgetFailures();
-        tours.reload();
-        start();
-        getServer().getOnlinePlayers().forEach(this::reach);
-        return broken;
+        try {
+            Map<String, YamlMerge.Broken> broken = load();
+            service.poll();
+            seats.reload();
+            templates.reload();
+            library.clear();
+            skins.forgetFailures();
+            tours.reload();
+            return broken;
+        } finally {
+            start();
+            getServer().getOnlinePlayers().forEach(this::reach);
+        }
     }
 
     private Map<String, YamlMerge.Broken> load() {

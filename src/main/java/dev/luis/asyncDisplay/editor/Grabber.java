@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class Grabber {
@@ -35,6 +36,7 @@ public final class Grabber {
     }
 
     private static final class Grab {
+        private final Player player;
         private final String name;
         private Position position;
         private double distance;
@@ -50,7 +52,8 @@ public final class Grabber {
         private int ticks;
         private ScheduledTask task;
 
-        private Grab(String name, Position position, DisplayStyle style, double center) {
+        private Grab(Player player, String name, Position position, DisplayStyle style, double center) {
+            this.player = player;
             this.name = name;
             this.position = position;
             this.scale = style.scale();
@@ -73,6 +76,8 @@ public final class Grabber {
     private final NamespacedKey angleKey;
     private final Map<UUID, Grab> grabs = new ConcurrentHashMap<>();
     private final Map<UUID, String> recording = new ConcurrentHashMap<>();
+    private volatile Consumer<Player> dropped = player -> {
+    };
 
     public Grabber(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<HologramEngine> engine, ObjectService service) {
@@ -84,6 +89,10 @@ public final class Grabber {
         this.snapKey = new NamespacedKey(plugin, "snap");
         this.moveKey = new NamespacedKey(plugin, "snap_move");
         this.angleKey = new NamespacedKey(plugin, "snap_angle");
+    }
+
+    public void onDropped(Consumer<Player> hook) {
+        dropped = hook;
     }
 
     public Snap snap(Player player) {
@@ -129,7 +138,7 @@ public final class Grabber {
         release(player, true, null);
 
         double center = (bounds.top() + bounds.bottom()) / 2.0D;
-        Grab grab = new Grab(object.name(), at, style, center);
+        Grab grab = new Grab(player, object.name(), at, style, center);
         grab.mode = mode;
         grab.model = object.type() != ObjectType.HOLOGRAM;
         grab.snap = snap(player);
@@ -146,7 +155,7 @@ public final class Grabber {
 
     private void update(Player player, Grab grab) {
         if (service.store().get(grab.name) == null) {
-            discard(player.getUniqueId());
+            drop(player);
             return;
         }
         if (grab.mode == Mode.MOVE) {
@@ -211,6 +220,11 @@ public final class Grabber {
     public void cancel(Player player) {
         discard(player.getUniqueId());
         messages.get().send(player, "editor.cancelled");
+    }
+
+    private void drop(Player player) {
+        discard(player.getUniqueId());
+        dropped.accept(player);
     }
 
     private void discard(UUID uuid) {
@@ -322,7 +336,7 @@ public final class Grabber {
     }
 
     public void clear() {
-        for (UUID uuid : grabs.keySet()) discard(uuid);
+        for (Grab grab : grabs.values()) drop(grab.player);
     }
 
     private static double clamp(double value, double min, double max) {

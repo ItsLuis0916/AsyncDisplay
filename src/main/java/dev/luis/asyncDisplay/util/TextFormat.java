@@ -13,14 +13,24 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class TextFormat {
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
+    private static final Pattern SECTION = Pattern.compile(
+            "§(?:[xX]((?:§[0-9a-fA-F]){6})|#([0-9a-fA-F]{6})|([0-9a-zA-Z]))?");
+    private static final List<String> COLORS = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red",
+            "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow",
+            "white");
+    private static final String DECORATIONS = "klmno";
     private static final int PARSED_MAX = 4096;
     private static final Map<String, Component> PARSED = new ConcurrentHashMap<>();
     private static final Map<Component, Component> BEDROCK = new ConcurrentHashMap<>();
@@ -57,9 +67,36 @@ public final class TextFormat {
 
     private static Component read(String raw) {
         Component component = looksLikeMiniMessage(raw)
-                ? MINI.deserialize(raw)
+                ? MINI.deserialize(tags(raw))
                 : LEGACY.deserialize(raw);
         return component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    }
+
+    private static String tags(String raw) {
+        if (raw.indexOf('§') < 0) return raw;
+        Matcher code = SECTION.matcher(raw);
+        StringBuilder out = new StringBuilder(raw.length());
+        Set<TextDecoration> active = EnumSet.noneOf(TextDecoration.class);
+        while (code.find()) {
+            String hex = code.group(1) != null ? code.group(1).replace("§", "") : code.group(2);
+            char key = code.group(3) == null ? ' ' : Character.toLowerCase(code.group(3).charAt(0));
+            int decoration = DECORATIONS.indexOf(key);
+            int color = Character.digit(key, 16);
+            StringBuilder tag = new StringBuilder();
+            if (decoration >= 0) {
+                TextDecoration added = TextDecoration.values()[decoration];
+                active.add(added);
+                tag.append('<').append(added).append('>');
+            } else if (hex != null || color >= 0 || key == 'r') {
+                for (TextDecoration old : active) tag.append("<!").append(old).append('>');
+                active.clear();
+                tag.append('<').append(hex != null ? "#" + hex : COLORS.get(color >= 0 ? color : COLORS.size() - 1))
+                        .append('>');
+            }
+            code.appendReplacement(out, Matcher.quoteReplacement(tag.toString()));
+        }
+        code.appendTail(out);
+        return out.toString();
     }
 
     public static Component parseFlat(String raw) {
