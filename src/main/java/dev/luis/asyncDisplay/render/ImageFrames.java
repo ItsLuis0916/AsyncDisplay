@@ -70,6 +70,10 @@ final class ImageFrames {
         return content.isCompletedExceptionally();
     }
 
+    Map<UUID, Player> players() {
+        return players;
+    }
+
     int tileCount() {
         return ids.length;
     }

@@ -294,6 +294,8 @@ final class ModelEngine {
         } else if (text && entry.replacement == null) {
             entry.replacement = new PacketBoard(plugin, entry.source.name() + BEDROCK_SUFFIX, entry.origin, true,
                     settings.bedrockSpacing());
+            String admitted = entry.source.name();
+            entry.replacement.admit(uuid -> ApiHooks.sees(uuid, admitted));
             entry.replacement.counter(packets);
             entry.replacement.bedrockPop(BedrockPop.read(settings.file()));
             entry.replacement.style(entry.spec.style()

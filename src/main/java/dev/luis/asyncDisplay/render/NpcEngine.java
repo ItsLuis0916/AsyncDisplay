@@ -521,6 +521,7 @@ final class NpcEngine {
             entry.flat = new PacketBoard(plugin, object.name() + BEDROCK_SUFFIX, origin, true,
                     settings.bedrockSpacing());
             entry.flat.style(spec.style());
+            entry.flat.admit(uuid -> ApiHooks.sees(uuid, admitted));
             entry.flat.counter(packets);
             entry.flat.bedrockPop(BedrockPop.read(settings.file()));
         }

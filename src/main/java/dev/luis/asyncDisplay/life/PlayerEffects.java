@@ -51,6 +51,7 @@ public final class PlayerEffects implements Effects {
 
     private final Map<BarKey, BossBar> bars = new ConcurrentHashMap<>();
     private final AtomicLong popups = new AtomicLong();
+    private volatile boolean closed;
 
     private final Plugin plugin;
     private final Actions actions;
@@ -104,12 +105,23 @@ public final class PlayerEffects implements Effects {
         }
         BossBar.Color color = barColor(reaction.color(), plugin.getConfig().getString(HUD + "bossbar-color", "white"));
         player.getScheduler().run(plugin, task -> {
+            if (closed) return;
             Component name = text(player, reaction.value());
             BossBar bar = bars.computeIfAbsent(id, ignored -> BossBar.bossBar(name, 1.0F, color, BossBar.Overlay.PROGRESS));
             bar.name(name);
             bar.color(color);
             player.showBossBar(bar);
+            if (closed) player.hideBossBar(bar);
         }, null);
+    }
+
+    public void shutdown() {
+        closed = true;
+        bars.forEach((id, bar) -> {
+            Player player = plugin.getServer().getPlayer(id.player());
+            if (player != null) player.hideBossBar(bar);
+        });
+        bars.clear();
     }
 
     static BossBar.Color barColor(String raw, String fallback) {

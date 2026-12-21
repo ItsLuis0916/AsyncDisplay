@@ -1011,12 +1011,14 @@ public final class PacketBoard {
         overlays.keySet().removeIf(uuid -> !viewers.contains(uuid));
         own.keySet().removeIf(uuid -> !viewers.contains(uuid));
         settling.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        written.keySet().removeIf(uuid -> !viewers.contains(uuid));
     }
 
     private void pruneOffline(Map<UUID, Viewer> online) {
         if (!lifts.isEmpty()) lifts.keySet().removeIf(uuid -> !online.containsKey(uuid));
         if (!factors.isEmpty()) factors.keySet().removeIf(uuid -> !online.containsKey(uuid));
         if (!retimed.isEmpty()) retimed.removeIf(uuid -> !online.containsKey(uuid));
+        if (!carried.isEmpty()) carried.removeIf(uuid -> !online.containsKey(uuid));
     }
 
     private boolean resolve(Map<UUID, Viewer> online) {

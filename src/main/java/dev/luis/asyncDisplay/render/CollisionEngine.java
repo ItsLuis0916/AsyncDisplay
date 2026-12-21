@@ -138,7 +138,7 @@ final class CollisionEngine implements Listener {
             BoundingBox bounds = entry.bounds;
             if (shape == null || bounds == null || eye.getWorld() != shape.world()
                     || distanceSquared(bounds, eye) > range * range
-                    || found.getKey().equals(ghosts.get(uuid))) continue;
+                    || found.getKey().equals(ghosts.get(uuid)) || !ApiHooks.sees(uuid, found.getKey())) continue;
             List<Cell> cells = entry.cells.stream().filter(which).toList();
             if (cells.isEmpty()) continue;
             entry.arrivals.put(uuid, new Arrival(player, until));
@@ -220,6 +220,7 @@ final class CollisionEngine implements Listener {
             if (entry.bounds == null || viewer.eye().getWorld() != shape.world()
                     || distanceSquared(entry.bounds, viewer.eye()) > range * range
                     || name.equals(ghosts.get(viewing.getKey()))
+                    || !ApiHooks.sees(viewing.getKey(), name)
                     || !link.connected(viewer.player())) continue;
             if (!viewer.bedrock()) java.put(viewing.getKey(), viewer.player());
             else if (settings.collisionBedrock()) bedrock.put(viewing.getKey(), viewer.player());
@@ -227,7 +228,7 @@ final class CollisionEngine implements Listener {
         Map<UUID, Arrival> arrivals = entry.arrivals;
         arrivals.forEach((uuid, arrival) -> {
             if (arrival.until() <= now || !arrival.player().isOnline() || !link.connected(arrival.player())
-                    || name.equals(ghosts.get(uuid))) arrivals.remove(uuid);
+                    || name.equals(ghosts.get(uuid)) || !ApiHooks.sees(uuid, name)) arrivals.remove(uuid);
             else bedrock.putIfAbsent(uuid, arrival.player());
         });
         entry.shell.view(java, outbox);

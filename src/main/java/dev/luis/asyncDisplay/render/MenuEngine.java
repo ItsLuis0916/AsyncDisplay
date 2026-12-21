@@ -8,6 +8,7 @@ import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickAction;
 import dev.luis.asyncDisplay.interact.ClickCommand;
 import dev.luis.asyncDisplay.interact.Plane;
+import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.menu.MenuFold;
 import dev.luis.asyncDisplay.menu.MenuLayout;
 import dev.luis.asyncDisplay.menu.MenuNavigator;
@@ -182,7 +183,8 @@ final class MenuEngine {
     }
 
     private boolean wanted(Menu menu, Viewer viewer, Screen screen) {
-        if (menu.spec.empty() || !HologramEngine.real(viewer.player())) return false;
+        if (menu.spec.empty() || !HologramEngine.real(viewer.player())
+                || !ApiHooks.sees(viewer.player().getUniqueId(), menu.source.name())) return false;
         Location eye = viewer.eye();
         if (eye.getWorld() != menu.origin.getWorld()) return false;
         double range = menu.style.viewDistance();
@@ -551,6 +553,12 @@ final class MenuEngine {
 
     boolean active() {
         return !menus.isEmpty();
+    }
+
+    synchronized Target target(String name, UUID viewer) {
+        Menu menu = menus.get(name);
+        if (menu == null || menu.origin == null || !menu.screens.containsKey(viewer)) return null;
+        return new Target(menu.origin.getWorld(), box(name), menu.style.viewDistance());
     }
 
     synchronized BoundingBox box(String name) {

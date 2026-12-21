@@ -48,6 +48,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -144,6 +146,7 @@ public final class HologramEngine implements Stage {
     private final PacketCounter reactions = new PacketCounter();
     private final LifeSettings lifeSettings;
     private final LifeEngine life;
+    private final PlayerEffects effects;
     private final EditorMarks marks = new EditorMarks();
     private final CollisionEngine collisions;
     private final EntityBudget budget;
@@ -153,6 +156,7 @@ public final class HologramEngine implements Stage {
     private final Map<UUID, Viewer> online = new ConcurrentHashMap<>();
     private final Map<String, Preview> previews = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<UUID> resets = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<UUID> quits = new ConcurrentLinkedQueue<>();
     private final Map<String, World> worlds = new HashMap<>();
     private volatile Map<String, List<Live>> children = Map.of();
     private final Map<String, HintSource> hintSpecs = new HashMap<>();
@@ -184,7 +188,8 @@ public final class HologramEngine implements Stage {
         this.renderer.cacheFolds(settings.foldCache());
         this.budget = new EntityBudget(settings.budgetRules());
         Sounds.install(plugin, settings.file(), HologramEngine::real);
-        this.life = new LifeEngine(lifeSettings, this, new PlayerEffects(plugin, actions));
+        this.effects = new PlayerEffects(plugin, actions);
+        this.life = new LifeEngine(lifeSettings, this, effects);
         this.profiles = new ProfileBoards(plugin, outbox, store, life, ProfileSettings.read(settings.file()),
                 lineHeight(), settings.textCenter(), settings.moveTicks(), targets, lifeSettings.glyphWidths(), skins, npcs);
         this.collisions = new CollisionEngine(plugin, settings, store, targets);
@@ -237,7 +242,7 @@ public final class HologramEngine implements Stage {
         Sounds.get().forget(uuid);
         menus.quit(uuid);
         buttons.forget(uuid);
-        profiles.forget(uuid);
+        quits.add(uuid);
     }
 
     public void reset(Viewer viewer) {
@@ -412,7 +417,7 @@ public final class HologramEngine implements Stage {
         double limit = block == null ? reach : block.getHitPosition().distance(eye.toVector());
         LifeEngine.Aim aim = life.aim(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
                 eye.getPitch(), leftClick, limit);
-        if (aim == null) return false;
+        if (aim == null || !viewing(player.getUniqueId(), aim.name())) return false;
         if (ApiHooks.clicked(player, aim.name(), leftClick)) return true;
         return life.click(aim.name(), player.getUniqueId(), leftClick, aim.distance());
     }
@@ -426,6 +431,7 @@ public final class HologramEngine implements Stage {
         DisplayObject object = store.get(name);
         if (object == null) return false;
         String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
+        if (!reachable(player, name) || carrier != null && !ApiHooks.sees(player.getUniqueId(), carrier)) return false;
         if (ApiHooks.clicked(player, carrier == null ? name : carrier, leftClick)) return true;
         SeatManager seats = SeatManager.get();
         if (!leftClick && seats != null && seats.sitOn(player, name)) return true;
@@ -436,6 +442,31 @@ public final class HologramEngine implements Stage {
         Location eye = player.getEyeLocation();
         double distance = life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ());
         return life.click(name, player.getUniqueId(), leftClick, distance) || handled;
+    }
+
+    private boolean viewing(UUID viewer, String name) {
+        return ApiHooks.sees(viewer, name) && (handle(name, viewer) != null || menus.target(name, viewer) != null);
+    }
+
+    private boolean reachable(Player player, String name) {
+        UUID uuid = player.getUniqueId();
+        if (!viewing(uuid, name)) return false;
+        Target target = menus.target(name, uuid);
+        if (target == null) target = target(name);
+        AttributeInstance own = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        double limit = Math.max(Math.max(lifeSettings.clickRange(), life.swingReach(name)),
+                Math.max(Math.max(settings.clickReach(), settings.clientReach()), own == null ? 0.0D : own.getValue()));
+        Location eye = player.getEyeLocation();
+        return inReach(target, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), limit);
+    }
+
+    static boolean inReach(Target target, World world, double x, double y, double z, double limit) {
+        if (target == null || target.world() != world) return false;
+        BoundingBox box = target.box();
+        double dx = Math.max(0.0D, Math.max(box.getMinX() - x, x - box.getMaxX()));
+        double dy = Math.max(0.0D, Math.max(box.getMinY() - y, y - box.getMaxY()));
+        double dz = Math.max(0.0D, Math.max(box.getMinZ() - z, z - box.getMaxZ()));
+        return dx * dx + dy * dy + dz * dz <= limit * limit;
     }
 
     String carrier(String name) {
@@ -667,6 +698,7 @@ public final class HologramEngine implements Stage {
     private void run() {
         long now = System.currentTimeMillis();
         ticks += settings.tickPeriod();
+        for (UUID left : ViewerReset.drain(quits)) ViewerReset.guard(() -> profiles.forget(left));
         List<UUID> reborn = ViewerReset.drain(resets);
         Map<UUID, Viewer> snapshot = ViewerReset.snapshot(online, reborn);
         for (UUID reset : reborn) {
@@ -933,6 +965,7 @@ public final class HologramEngine implements Stage {
                 entry.image.counter(packets);
             }
             if (entry.image != null) entry.image.sync(snapshot, check, position, world, style);
+            interaction(entry, name, position, style, check || preview != null || attach != null);
             entry.dirty = false;
             return;
         }
@@ -966,13 +999,17 @@ public final class HologramEngine implements Stage {
             if (still != null) still.sync(snapshot, check);
             if (entry.flat != null) entry.flat.sync(snapshot, check);
         }
+        interaction(entry, name, position, style, check || preview != null || attach != null);
+        entry.dirty = false;
+    }
+
+    private void interaction(Live entry, String name, Position position, DisplayStyle style, boolean sync) {
         boolean linked = life.clicks(name) || carrierClicks(name) || ApiHooks.clickable(name);
         if (linked != entry.linked) {
             entry.linked = linked;
             touch(entry, name);
         }
-        if (entry.hit != null && (check || preview != null || attach != null)) hitbox(entry, position, style);
-        entry.dirty = false;
+        if (entry.hit != null && sync) hitbox(entry, position, style);
     }
 
     private Position menuAt(DisplayObject object, Attach attach) {
@@ -1047,11 +1084,15 @@ public final class HologramEngine implements Stage {
         if (entry.flat != null) {
             entry.flat.viewers().forEach(viewer -> players.put(viewer.player().getUniqueId(), viewer.player()));
         }
+        if (entry.image != null) players.putAll(entry.image.players());
         BoundingBox box = entry.target.box();
         double bottom = joined(box.getMinY(), entry);
-        entry.hit.sync(players, position.x(), bottom, position.z(),
-                (float) Math.min(settings.maxHitboxWidth(), box.getWidthX()), (float) (box.getMaxY() - bottom),
-                outbox);
+        entry.hit.sync(players, box.getCenterX(), bottom, box.getCenterZ(),
+                hitWidth(box, settings.maxHitboxWidth()), (float) (box.getMaxY() - bottom), outbox);
+    }
+
+    static float hitWidth(BoundingBox box, double max) {
+        return (float) Math.min(max, Math.max(box.getWidthX(), box.getWidthZ()));
     }
 
     private double joined(double bottom, Live entry) {
@@ -1381,6 +1422,7 @@ public final class HologramEngine implements Stage {
     private void cleanup() {
         if (cleaned) return;
         cleaned = true;
+        effects.shutdown();
         marks.clear();
         collisions.shutdown();
         profiles.shutdown();

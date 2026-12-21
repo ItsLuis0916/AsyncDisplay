@@ -210,6 +210,20 @@ class CollisionEngineBedrockTest {
     }
 
     @Test
+    void onlyApiViewersGetCollision() {
+        model("cargo", "{mode: SIMPLIFIED}");
+        ApiHooks.audience("cargo", Set.of(UUID.randomUUID()));
+        try {
+            tick(12.5D, 1000L);
+            engine.arrive(player, new Location(world, 12.5D, -58.4D, -86.5D), cell -> true);
+            tick(12.5D, 2000L);
+            assertTrue(barriers().isEmpty());
+        } finally {
+            ApiHooks.audience("cargo", null);
+        }
+    }
+
+    @Test
     void unreachablePlayersGetNothing() {
         model("cargo", "{mode: SIMPLIFIED}");
         connected = false;
