@@ -1043,6 +1043,8 @@ tour:
   start-disabled: "{prefix}<#FF0000>The tour is switched off."
   start-empty: "{prefix}<#FF0000>The tour has no stations yet."
   start-busy: "{prefix}<#FF0000>The tour cannot start right now."
+  start-combat: "{prefix}<#FF0000>The tour cannot start while you are fighting."
+  start-unsafe: "{prefix}<#FF0000>Stand somewhere safe first, then start the tour."
   start-world: "{prefix}<#FF0000>The tour only runs in its own world."
   start-far: "{prefix}<#FF0000>You are too far from the tour area. Go to the spawn and try again."
   start-dead: "{prefix}<#FF0000>The tour cannot start right now."

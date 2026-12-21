@@ -8,7 +8,7 @@ public record Tuning(int hintTicks, double fastFactor, int exitFlyMillis,
                      String npcSkin, String wordSound, double lookAheadMillis,
                      double bubbleCharWidth, int bubbleMaxWidth, boolean cameraView,
                      double talkStart, double maxFlyDistance,
-                     double lookBreakDegrees) {
+                     double lookBreakDegrees, int idleSeconds) {
 
     public static Tuning read(ConfigurationSection root) {
         return read(root, Bubble.NONE);
@@ -35,7 +35,8 @@ public record Tuning(int hintTicks, double fastFactor, int exitFlyMillis,
                 tour.getBoolean("camera-view", true),
                 Math.max(0.0D, Math.min(1.0D, tour.getDouble("talk-start", 0.6D))),
                 Math.max(0.0D, tour.getDouble("max-fly-distance", 80.0D)),
-                Math.max(0.5D, tour.getDouble("look-break-degrees", 4.0D)));
+                Math.max(0.5D, tour.getDouble("look-break-degrees", 4.0D)),
+                Math.max(10, tour.getInt("idle-seconds", 120)));
     }
 
 

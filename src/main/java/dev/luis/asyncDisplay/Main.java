@@ -179,9 +179,9 @@ public final class Main extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(editor, this);
         getServer().getPluginManager().registerEvents(new EditorGuard(editor, gate, capture), this);
         getServer().getPluginManager().registerEvents(
-                new InteractListener(editor, () -> engine, gate), this);
+                new InteractListener(editor, () -> engine, gate, this::touring), this);
         packets = PacketEvents.getAPI().getEventManager()
-                .registerListener(new ClickPackets(this, () -> engine, editor, gate, uses));
+                .registerListener(new ClickPackets(this, () -> engine, editor, gate, uses, this::touring));
         perf = PacketEvents.getAPI().getEventManager().registerListener(new Perf());
         clientReach = new ClientReach(this, () -> settings, uuid -> bedrock != null && bedrock.is(uuid));
         getServer().getPluginManager().registerEvents(clientReach, this);
@@ -512,6 +512,10 @@ public final class Main extends JavaPlugin implements Listener {
 
     public EditorMode editor() {
         return editor;
+    }
+
+    private boolean touring(UUID uuid) {
+        return tours != null && tours.running(uuid);
     }
 
     public TourManager tours() {

@@ -9,7 +9,10 @@ import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.npc.SkinService;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -40,6 +43,8 @@ public final class TourManager implements Listener {
 
     public enum Start {
         OK,
+        COMBAT,
+        UNSAFE,
         DISABLED,
         EMPTY,
         BEDROCK,
@@ -58,6 +63,7 @@ public final class TourManager implements Listener {
     private final NamespacedKey marker;
     private PacketListenerCommon clicks;
     private final Map<UUID, TourSession> sessions = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> fought = new ConcurrentHashMap<>();
     private volatile TourConfig config = TourConfig.empty();
     private volatile Tuning tuning;
 
@@ -135,6 +141,8 @@ public final class TourManager implements Listener {
         if (current.stations().isEmpty()) return Start.EMPTY;
         if (!player.isOnline() || player.isDead()) return Start.DEAD;
         if (sessions.containsKey(uuid) || player.isInsideVehicle() || player.isSleeping()) return Start.BUSY;
+        if (inCombat(uuid)) return Start.COMBAT;
+        if (player.getFallDistance() > 1.0F || player.isGliding() || player.getFireTicks() > 0) return Start.UNSAFE;
         if (!current.world().isBlank() && !player.getWorld().getName().equals(current.world())) return Start.WORLD;
         if (tooFar(player, current)) return Start.FAR;
         TourSession session = new TourSession(plugin, this, player, current, tuning, messages, skins,
@@ -151,6 +159,22 @@ public final class TourManager implements Listener {
             return Start.BUSY;
         }
         return Start.OK;
+    }
+
+    private boolean inCombat(UUID uuid) {
+        Long last = fought.get(uuid);
+        return last != null && System.currentTimeMillis() - last
+                < plugin.getConfig().getInt("tour.combat-seconds", 10) * 1000L;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFight(EntityDamageByEntityEvent event) {
+        Object attacker = event.getDamager() instanceof Projectile shot ? shot.getShooter() : event.getDamager();
+        long now = System.currentTimeMillis();
+        if (event.getEntity() instanceof Player victim) fought.put(victim.getUniqueId(), now);
+        if (attacker instanceof Player player && event.getEntity() instanceof LivingEntity) {
+            fought.put(player.getUniqueId(), now);
+        }
     }
 
     private static boolean tooFar(Player player, TourConfig tour) {
@@ -243,6 +267,7 @@ public final class TourManager implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         end(event.getPlayer(), TourSession.Reason.QUIT);
+        fought.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

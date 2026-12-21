@@ -94,6 +94,7 @@ final class TourSession {
     private Narrator narrator;
     private boolean talkReady;
     private long lastClick;
+    private long lastActive;
     private ScheduledTask task;
     private ItemDisplay seat;
     private World world;
@@ -243,6 +244,7 @@ final class TourSession {
         long now = System.currentTimeMillis();
         if (now - lastClick < 150L) return;
         lastClick = now;
+        lastActive = now;
         narrator.click();
     }
 
@@ -287,6 +289,11 @@ final class TourSession {
         int events = flow.take();
         if ((events & Flow.FLIGHT) != 0) beginFlight();
         if ((events & Flow.HOLDING) != 0) beginHold();
+        if (events != 0) lastActive = now;
+        if (flow.phase() == Flow.Phase.HOLD && now - lastActive > tuning.idleSeconds() * 1000L) {
+            end(Reason.INTERRUPTED);
+            return;
+        }
         if ((events & Flow.FINISHED) != 0) {
             end(skipped ? Reason.SKIPPED : Reason.FINISHED);
             return;

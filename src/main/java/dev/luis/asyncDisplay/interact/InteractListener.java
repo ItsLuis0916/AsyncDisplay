@@ -9,6 +9,8 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
+import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class InteractListener implements Listener {
@@ -17,10 +19,12 @@ public final class InteractListener implements Listener {
     private final Supplier<HologramEngine> engine;
 
     private final ClickGate gate;
+    private final Predicate<UUID> touring;
 
     public InteractListener(EditorMode editor, Supplier<HologramEngine> engine,
-                            ClickGate gate) {
+                            ClickGate gate, Predicate<UUID> touring) {
         this.gate = gate;
+        this.touring = touring;
         this.engine = engine;
         this.editor = editor;
     }
@@ -30,6 +34,10 @@ public final class InteractListener implements Listener {
         if (event.getHand() == EquipmentSlot.OFF_HAND
                 && !event.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
         if (editor.active(event.getPlayer().getUniqueId())) return;
+        if (touring.test(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
 
         Action action = event.getAction();
         boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;

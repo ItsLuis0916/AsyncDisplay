@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class ClickPackets extends PacketListenerAbstract {
@@ -22,9 +23,11 @@ public final class ClickPackets extends PacketListenerAbstract {
     private final EditorMode editor;
     private final ClickGate gate;
     private final ClickGate uses;
+    private final Predicate<UUID> touring;
 
     public ClickPackets(Plugin plugin, Supplier<HologramEngine> engine, EditorMode editor, ClickGate gate,
-                        ClickGate uses) {
+                        ClickGate uses, Predicate<UUID> touring) {
+        this.touring = touring;
         this.plugin = plugin;
         this.engine = engine;
         this.editor = editor;
@@ -34,6 +37,7 @@ public final class ClickPackets extends PacketListenerAbstract {
 
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
+        if (event.getPlayer() instanceof Player touringPlayer && touring.test(touringPlayer.getUniqueId())) return;
         if (event.getPacketType() == PacketType.Play.Client.ANIMATION) {
             swing(event);
             return;
