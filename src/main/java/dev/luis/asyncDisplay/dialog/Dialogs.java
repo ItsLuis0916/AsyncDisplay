@@ -160,6 +160,7 @@ public final class Dialogs implements Listener {
     private final Map<UUID, ItemStack> skinHeads = new ConcurrentHashMap<>();
     private final Map<UUID, EmotePick> emotePicks = new ConcurrentHashMap<>();
     private final Map<UUID, SoundPick> soundPicks = new ConcurrentHashMap<>();
+    private final Map<UUID, Station> tourPicks = new ConcurrentHashMap<>();
     private final Map<UUID, Fresh> fresh = new ConcurrentHashMap<>();
     private final Map<UUID, CountdownInsert.Values> countdownDrafts = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
@@ -645,6 +646,7 @@ public final class Dialogs implements Listener {
         lineSpecs.remove(event.getPlayer().getUniqueId());
         emotePicks.remove(event.getPlayer().getUniqueId());
         soundPicks.remove(event.getPlayer().getUniqueId());
+        tourPicks.remove(event.getPlayer().getUniqueId());
         skinHeads.remove(event.getPlayer().getUniqueId());
         fresh.remove(event.getPlayer().getUniqueId());
         countdownDrafts.remove(event.getPlayer().getUniqueId());
@@ -718,6 +720,7 @@ public final class Dialogs implements Listener {
                 DialogInput.text("delay", messages.get().text("tour.editor.delay")).width(width)
                         .initial(TourPage.seconds(tour.joinDelayTicks() * 50L)).build(),
                 DialogInput.text("world", messages.get().text("tour.editor.world")).width(width)
+                        .maxLength(room(settings.get().dialogTextLength(), tour.world()))
                         .initial(tour.world()).build(),
                 DialogInput.text("walk", messages.get().text("tour.editor.walk")).width(width)
                         .initial(TourPage.seconds(Math.round(tour.walkSpeed() * 1000.0D))).build(),
@@ -785,39 +788,44 @@ public final class Dialogs implements Listener {
         }
         Station station = tour.stations().get(index);
         int width = settings.get().dialogWidth();
+        String text = TourPage.pages(station.text());
         List<DialogInput> inputs = List.of(
                 DialogInput.text("name", messages.get().text("tour.editor.name")).width(width)
+                        .maxLength(room(settings.get().dialogTextLength(), station.name()))
                         .initial(station.name()).build(),
                 DialogInput.text("text", messages.get().text("tour.editor.text")).width(width)
-                        .maxLength(Math.max(settings.get().dialogTextLength(), 4000))
-                        .initial(TourPage.pages(station.text()))
+                        .maxLength(room(Math.max(settings.get().dialogTextLength(), 4000), text))
+                        .initial(text)
                         .multiline(TextDialogInput.MultilineOptions.create(null,
                                 Math.max(settings.get().dialogTextHeight(), 160)))
                         .build());
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button(player, label("save"), tip("tourstation", "pages", String.valueOf(station.text().size())),
-                view -> tourEdit(player, page, view, spot -> spot, "tour.editor.saved")));
+                view -> tourEdit(player, page, station, view, spot -> spot, "tour.editor.saved")));
         buttons.add(button(player, label("tourcamera"), tip("tourcamera"), view -> {
             Location eye = player.getEyeLocation();
-            tourEdit(player, page, view, spot -> spot.withCamera(new Station.Spot(eye.getX(), eye.getY(), eye.getZ(),
-                    eye.getYaw(), eye.getPitch())), "tour.editor.camera-set");
+            tourEdit(player, page, station, view, spot -> spot.withCamera(new Station.Spot(eye.getX(), eye.getY(),
+                    eye.getZ(), eye.getYaw(), eye.getPitch())), "tour.editor.camera-set");
         }));
         buttons.add(button(player, label("tournpc"), tip("tournpc"), view -> {
             Location feet = player.getLocation();
-            tourEdit(player, page, view, spot -> spot.withNpc(new Station.Spot(feet.getX(), feet.getY(), feet.getZ(),
-                    feet.getYaw(), 0.0F)), "tour.editor.npc-set");
+            tourEdit(player, page, station, view, spot -> spot.withNpc(new Station.Spot(feet.getX(), feet.getY(),
+                    feet.getZ(), feet.getYaw(), 0.0F)), "tour.editor.npc-set");
         }));
         buttons.add(button(player, label("tourextra"), tip("tourextra"), view -> {
-            tourEdit(player, page, view, spot -> spot, null);
+            if (!tourEdit(player, page, station, view, spot -> spot, null)) return;
             render(player, Page.push(page, new Page(page.object(), Page.TOUR_EXTRA, "", false, index, null)));
         }));
         buttons.add(button(player, label("tourwatch"), tip("tourwatch"), view -> {
-            tourEdit(player, page, view, spot -> spot, null);
-            watchTour(player, index);
+            if (tourEdit(player, page, station, view, spot -> spot, null)) watchTour(player, index);
         }));
-        buttons.add(button(player, label("up"), tip("tourmove"), view -> tourMove(player, page, view, -1)));
-        buttons.add(button(player, label("down"), tip("tourmove"), view -> tourMove(player, page, view, 1)));
+        buttons.add(button(player, label("up"), tip("tourmove"), view -> tourMove(player, page, station, view, -1)));
+        buttons.add(button(player, label("down"), tip("tourmove"), view -> tourMove(player, page, station, view, 1)));
         buttons.add(button(player, label("delete"), tip("tourdelete"), view -> {
+            if (!TourPage.same(tours.config(), index, station)) {
+                tourChanged(player, page);
+                return;
+            }
             boolean saved = tourSave(tours.config().remove(index));
             render(player, page.parent() == null ? Page.of(Page.TOUR_OBJECT, Page.TOUR) : page.parent(),
                     tourStatus(saved, "tour.editor.deleted"));
@@ -843,43 +851,51 @@ public final class Dialogs implements Listener {
         Station station = tour.stations().get(index);
         int width = settings.get().dialogWidth();
         Map<String, Object> picked = drafts.remove(player.getUniqueId());
-        String sound = TourPage.withFirst(station.sounds(),
-                picked != null && picked.get(TOUR_SOUND) instanceof String cue ? cue : null);
+        Station picking = tourPicks.remove(player.getUniqueId());
+        String pickedCue = picked != null && picked.get(TOUR_SOUND) instanceof String cue ? cue : null;
+        if (pickedCue != null && picking != null && !TourPage.same(tour, index, picking)) {
+            tourChanged(player, page);
+            return;
+        }
+        String sound = TourPage.withFirst(station.sounds(), pickedCue);
+        String voice = TourPage.voiceText(station.voice());
+        String chat = TourPage.lines(station.chat());
         List<DialogInput> inputs = List.of(
                 DialogInput.text("fly", messages.get().text("tour.editor.fly")).width(width)
                         .initial(TourPage.seconds(station.flyMillis())).build(),
                 DialogInput.text("hold", messages.get().text("tour.editor.hold")).width(width)
                         .initial(TourPage.seconds(station.holdMillis())).build(),
                 DialogInput.text("sounds", messages.get().text("tour.editor.sounds")).width(width)
-                        .maxLength(500).initial(sound)
+                        .maxLength(room(500, sound)).initial(sound)
                         .multiline(TextDialogInput.MultilineOptions.create(null, 40)).build(),
                 DialogInput.text("voice", messages.get().text("tour.editor.voice")).width(width)
-                        .maxLength(200).initial(TourPage.voiceText(station.voice())).build(),
+                        .maxLength(room(200, voice)).initial(voice).build(),
                 DialogInput.text("chat", messages.get().text("tour.editor.chat")).width(width)
-                        .maxLength(1000).initial(TourPage.lines(station.chat()))
+                        .maxLength(room(1000, chat)).initial(chat)
                         .multiline(TextDialogInput.MultilineOptions.create(null, 60)).build());
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button(player, label("save"), tip("tourstation", "pages", String.valueOf(station.text().size())),
-                view -> tourEdit(player, page, view, spot -> spot, "tour.editor.saved")));
+                view -> tourEdit(player, page, station, view, spot -> spot, "tour.editor.saved")));
         buttons.add(button(player, label("sounds"), tip("button.sounds"), view -> {
-            tourEdit(player, page, view, spot -> spot, null);
+            if (!tourEdit(player, page, station, view, spot -> spot, null)) return;
+            tourPicks.put(player.getUniqueId(), tours.config().stations().get(index));
             soundPicks.put(player.getUniqueId(), new SoundPick(TOUR_SOUND, TourPage.firstCue(text(view, "sounds"))));
             render(player, Page.push(page, new Page(page.object(), Page.SOUNDS, TOUR_SOUND, false, 0, null)));
         }));
         buttons.add(button(player, label("tourpathadd"), tip("tourpath"), view -> {
             Location feet = player.getLocation();
-            tourEdit(player, page, view, spot -> TourPage.addPoint(spot, new Station.Spot(feet.getX(), feet.getY(),
-                    feet.getZ(), 0.0F, 0.0F), false), "tour.editor.path-added");
+            tourEdit(player, page, station, view, spot -> TourPage.addPoint(spot, new Station.Spot(feet.getX(),
+                    feet.getY(), feet.getZ(), 0.0F, 0.0F), false), "tour.editor.path-added");
         }));
-        buttons.add(button(player, label("tourpathclear"), tip("tourpath"),
-                view -> tourEdit(player, page, view, spot -> TourPage.clearPoints(spot, false), "tour.editor.path-cleared")));
+        buttons.add(button(player, label("tourpathclear"), tip("tourpath"), view -> tourEdit(player, page, station,
+                view, spot -> TourPage.clearPoints(spot, false), "tour.editor.path-cleared")));
         buttons.add(button(player, label("tourflyadd"), tip("tourfly"), view -> {
             Location eye = player.getEyeLocation();
-            tourEdit(player, page, view, spot -> TourPage.addPoint(spot, new Station.Spot(eye.getX(), eye.getY(),
-                    eye.getZ(), 0.0F, 0.0F), true), "tour.editor.path-added");
+            tourEdit(player, page, station, view, spot -> TourPage.addPoint(spot, new Station.Spot(eye.getX(),
+                    eye.getY(), eye.getZ(), 0.0F, 0.0F), true), "tour.editor.path-added");
         }));
-        buttons.add(button(player, label("tourflyclear"), tip("tourfly"),
-                view -> tourEdit(player, page, view, spot -> TourPage.clearPoints(spot, true), "tour.editor.path-cleared")));
+        buttons.add(button(player, label("tourflyclear"), tip("tourfly"), view -> tourEdit(player, page, station,
+                view, spot -> TourPage.clearPoints(spot, true), "tour.editor.path-cleared")));
         List<DialogBody> body = new ArrayList<>();
         if (status != null) body.add(DialogBody.plainMessage(status, width));
         body.add(DialogBody.plainMessage(messages.get().text("tour.editor.extra-intro",
@@ -887,20 +903,32 @@ public final class Dialogs implements Listener {
         send(player, page, tourTitle(page), body, inputs, buttons, columns("dialog.browse.columns"));
     }
 
-    private void tourEdit(Player player, Page page, DialogResponseView view, java.util.function.UnaryOperator<Station> then,
-                          String done) {
+    static int room(int limit, String value) {
+        return Math.max(limit, value.length());
+    }
+
+    private void tourChanged(Player player, Page page) {
+        render(player, TourPage.overview(page), messages.get().text("tour.editor.changed"));
+    }
+
+    private boolean tourEdit(Player player, Page page, Station shown, DialogResponseView view,
+                             java.util.function.UnaryOperator<Station> then, String done) {
         TourConfig tour = tours.config();
         int index = page.index();
-        if (index < 0 || index >= tour.stations().size()) return;
+        if (!TourPage.same(tour, index, shown)) {
+            tourChanged(player, page);
+            return false;
+        }
         Station form = TourPage.apply(tour.stations().get(index), view.getText("name"), view.getText("text"),
                 view.getText("sounds"), view.getText("chat"),
                 view.getText("voice"), view.getText("fly"), view.getText("hold"));
         boolean saved = tourSave(tour.replace(index, then.apply(form)));
         if (done != null) render(player, page, tourStatus(saved, done));
+        return true;
     }
 
-    private void tourMove(Player player, Page page, DialogResponseView view, int direction) {
-        tourEdit(player, page, view, spot -> spot, null);
+    private void tourMove(Player player, Page page, Station shown, DialogResponseView view, int direction) {
+        if (!tourEdit(player, page, shown, view, spot -> spot, null)) return;
         int index = page.index();
         TourConfig tour = tours.config();
         TourConfig moved = tour.move(index, direction);
@@ -1429,6 +1457,7 @@ public final class Dialogs implements Listener {
         List<DialogInput> inputs = new ArrayList<>();
         if (!other && CountdownInsert.KINDS.get(kind) == Countdown.Target.DATE) {
             inputs.add(DialogInput.text("date", TextFormat.parse(layout.getString("date", ""))).width(width)
+                    .maxLength(room(settings.get().dialogTextLength(), stored.date()))
                     .initial(stored.date()).build());
         }
         if (!other && CountdownInsert.KINDS.get(kind) == Countdown.Target.WEEKLY) {
@@ -1443,11 +1472,12 @@ public final class Dialogs implements Listener {
                     .width(width).build());
         }
         if (!other) {
+            String time = stored.time().isEmpty() ? layout.getString("time-default", "") : stored.time();
             inputs.add(DialogInput.text("time", TextFormat.parse(layout.getString("time", ""))).width(width)
-                    .initial(stored.time().isEmpty() ? layout.getString("time-default", "") : stored.time()).build());
+                    .maxLength(room(settings.get().dialogTextLength(), time)).initial(time).build());
         }
         inputs.add(DialogInput.text("end", TextFormat.parse(layout.getString("end", ""))).width(width)
-                .initial(stored.end()).build());
+                .maxLength(room(settings.get().dialogTextLength(), stored.end())).initial(stored.end()).build());
         if (repeats) {
             float max = (float) layout.getDouble("stay-max", 60.0D);
             inputs.add(DialogInput.numberRange("stay", TextFormat.parse(layout.getString("stay", "")), 0.0F, max)
@@ -3010,6 +3040,7 @@ public final class Dialogs implements Listener {
         Location target = position.toLocation(world);
         target.setPitch(player.getPitch());
         target.setYaw(player.getYaw());
+        editor.leave(player, target);
         player.teleportAsync(target);
     }
 

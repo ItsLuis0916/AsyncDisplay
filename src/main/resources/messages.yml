@@ -1084,3 +1084,4 @@ tour:
     camera-set: "<#8BF808>Camera point set to where you stand"
     npc-set: "<#8BF808>Guide point set to where you stand"
     failed: "<#FF0000>Could not write tour.yml"
+    changed: "<#FF0000>That station was changed or moved, nothing done"

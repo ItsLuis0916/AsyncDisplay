@@ -23,6 +23,17 @@ public final class TourPage {
         return String.join("\n" + BREAK + "\n", values);
     }
 
+    public static boolean same(TourConfig config, int index, Station shown) {
+        return index >= 0 && index < config.stations().size() && config.stations().get(index).equals(shown);
+    }
+
+    public static Page overview(Page page) {
+        for (Page at = page; at != null; at = at.parent()) {
+            if (at.form().equals(Page.TOUR)) return at;
+        }
+        return Page.of(Page.TOUR_OBJECT, Page.TOUR);
+    }
+
     public static List<String> unpages(String raw) {
         List<String> pages = new ArrayList<>();
         if (raw == null) return pages;

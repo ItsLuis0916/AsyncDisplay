@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +37,15 @@ class TourPageTest {
                 TourPage.apply(BASE, "", "x", "", "c", "block.bell.use 1 1", "3", "1").voice());
         assertEquals("default", TourPage.voiceText(null));
         assertEquals("off", TourPage.voiceText(""));
+    }
+
+    @Test
+    void aMovedOrDeletedStationIsNoLongerTheShownOne() {
+        TourConfig tour = TourConfig.empty().add(BASE).add(BASE.named("Shop"));
+        assertTrue(TourPage.same(tour, 0, BASE));
+        assertFalse(TourPage.same(tour.move(0, 1), 0, BASE));
+        assertFalse(TourPage.same(tour.remove(0), 0, BASE));
+        assertFalse(TourPage.same(tour, 2, BASE));
     }
 
     @Test
