@@ -9,11 +9,18 @@
 - Floodgate, usually together with Geyser (optional, Bedrock support, see [Bedrock](bedrock.md))
 - A [MineSkin](https://mineskin.org) API key (optional, only for rig NPCs, see [NPC emotes and rig](emotes.md))
 
+## Get the jar
+
+Build it from the source with JDK 25 and Maven: run `mvn package` in the project folder, the jar is
+`target/AsyncDisplay-<version>.jar`. Download packetevents (the `spigot` jar, 2.13.0 or newer) from its
+[releases](https://github.com/retrooper/packetevents/releases).
+
 ## Install
 
 1. Put packetevents and the AsyncDisplay jar into `plugins/`.
 2. Start the server. `plugins/AsyncDisplay/` is created with its default files.
-3. Give editors the permission `asyncdisplay.admin` (operators have it by default).
+3. Give editors the permission `asyncdisplay.admin`. Operators have it by default: on a new server type
+   `op <your name>` into the console.
 
 When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml`, `gui/editor.yml`
 and `templates.yml` on load. Values and lists you never changed follow the update, see [Files](files.md#updates).
@@ -21,7 +28,8 @@ and `templates.yml` on load. Values and lists you never changed follow the updat
 ## Your first hologram
 
 1. `/display create welcome` creates a text hologram in front of you.
-2. `/display edit welcome` opens its dialog. Under **Text**, write one line per row (MiniMessage works) and save.
+2. `/display edit welcome` opens its dialog. Choose **Look**, write one line per row (MiniMessage works) and press
+   **Save**.
 3. `/display editor` puts the editor tools into your hotbar.
 4. With the Move tool, right click the hologram to grab it, look where you want it, left click to place it.
 5. `/display undo` reverts the last change if needed. `/display editor` again leaves the mode.
@@ -58,8 +66,8 @@ Files are watched, so saving the file shows the change at once (see [Files](file
 /display set guide reactions.0.value wave
 ```
 
-The NPC stands where you stood. It looks at players within `look.radius`, and waves when someone comes near. Skin
-names are player names; `viewer` shows every player their own skin, `none` the default skin.
+The NPC appears a few blocks in front of you and faces you. It looks at players within `look.radius`, and waves when
+someone comes near. Skin names are player names; `viewer` shows every player their own skin, `none` the default skin.
 
 For smooth arms and legs (waving, dancing, bowing) the NPC needs a rig, which needs a MineSkin key, see
 [NPC emotes and rig](emotes.md). Without a rig the NPC still plays the simple fallback motions.

@@ -27,13 +27,14 @@ More: [Showcase](documentation/showcase.md) with all pictures, the full [feature
 
 ## Install
 
-1. Put packetevents and the AsyncDisplay jar into `plugins/` and start the server.
+1. Build the jar with `mvn package` (JDK 25), put it into `plugins/` together with packetevents and start the server.
+   Step by step: [Getting started](documentation/getting-started.md).
 2. Give editors `asyncdisplay.admin` (operators have it by default).
 
 ## Quick start
 
 1. `/display create welcome` creates a text hologram in front of you.
-2. `/display edit welcome` opens its dialog. Write one line per row under **Text** and save.
+2. `/display edit welcome` opens its dialog. Choose **Look**, write one line per row and press **Save**.
 3. `/display editor` puts the editor tools into your hotbar. Right click grabs, left click places.
 4. `/display create guide npc` makes an NPC; `/display set guide skin Notch` gives it a skin.
 5. `/display undo` reverts the last change.
