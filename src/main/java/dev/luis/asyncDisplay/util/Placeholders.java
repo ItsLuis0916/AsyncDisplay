@@ -3,6 +3,7 @@ package dev.luis.asyncDisplay.util;
 import dev.luis.asyncDisplay.render.Perf;
 import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -85,6 +86,10 @@ public final class Placeholders {
     private static String resolve(Player viewer, String token) {
         Perf.placeholder();
         return PlaceholderAPI.setPlaceholders(viewer, token);
+    }
+
+    public static String offline(OfflinePlayer owner, String token) {
+        return available ? PlaceholderAPI.setPlaceholders(owner, token) : null;
     }
 
     public static boolean has(String raw) {

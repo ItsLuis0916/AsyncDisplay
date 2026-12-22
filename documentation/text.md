@@ -80,7 +80,8 @@ profile:
 - The profile rows come from the `profile.lines` list in `config.yml`, the same for every board. `{name}` is the
   player's name. Every `%placeholder%` is resolved for the profile player as an offline player through PlaceholderAPI, so
   only placeholders that work for offline players show values. A placeholder that gives nothing shows
-  `profile.empty` instead. Check one with `/papi parse <offline player> %placeholder%`.
+  `profile.empty` instead. Check one with `/papi parse <offline player> %placeholder%`. Without PlaceholderAPI every
+  one of them shows `profile.empty`.
 - The NPC takes the skin of that player (same lookup and cache as other NPCs), looks at the viewer and exists only for
   the viewer. It is a temporary object named `profile-<id>`, gone when the profile closes.
 - List and profile turn into each other in one move, no fades: the clicked row flies up and becomes the title, the

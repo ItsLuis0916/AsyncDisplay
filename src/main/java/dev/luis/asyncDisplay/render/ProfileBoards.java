@@ -21,7 +21,6 @@ import dev.luis.asyncDisplay.profile.RowTargets;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
-import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
@@ -630,7 +629,7 @@ final class ProfileBoards {
         OfflinePlayer owner = Bukkit.getOfflinePlayerIfCached(name);
         if (owner == null) owner = Bukkit.getOfflinePlayer(name);
         OfflinePlayer target = owner;
-        return ProfileText.lines(settings.lines(), name, token -> PlaceholderAPI.setPlaceholders(target, token),
+        return ProfileText.lines(settings.lines(), name, token -> Placeholders.offline(target, token),
                 settings.empty());
     }
 
