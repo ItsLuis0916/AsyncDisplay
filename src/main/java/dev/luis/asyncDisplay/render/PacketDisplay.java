@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.netty.buffer.UnpooledByteBufAllocationH
 import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import dev.luis.asyncDisplay.life.GlowColors;
 import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
@@ -523,6 +524,11 @@ public final class PacketDisplay {
 
     public void counter(PacketCounter counter) {
         this.counter = counter;
+    }
+
+    static void onConnection(Player player, Runnable send) {
+        if (PacketEvents.getAPI() == null || !reachable(player)) send.run();
+        else ChannelHelper.runInEventLoop(PacketEvents.getAPI().getPlayerManager().getChannel(player), send);
     }
 
     static boolean reachable(Player player) {

@@ -839,7 +839,7 @@ public final class PacketBoard {
         first.getScheduler().run(plugin, Perf.main(task -> {
             if (!current(index, rawLine)) return;
             String line = Placeholders.applyShared(first, rawLine);
-            for (Player viewer : near) sendResolved(viewer, index, display, line);
+            for (Player viewer : near) sendResolved(viewer, index, display, rawLine, line);
         }), null);
     }
 
@@ -849,21 +849,25 @@ public final class PacketBoard {
 
     private void sendCurrent(Player viewer, int index, PacketDisplay display, String rawLine) {
         viewer.getScheduler().run(plugin, Perf.main(task -> {
-            if (current(index, rawLine)) deliver(viewer, index, display, Placeholders.apply(viewer, rawLine));
+            if (current(index, rawLine)) arrive(viewer, index, display, rawLine, Placeholders.apply(viewer, rawLine));
         }), null);
     }
 
-    public void sendViewerText(Player viewer, int index, String rawLine) {
-        sendResolved(viewer, index, row(index), rawLine);
-    }
-
-    private void sendResolved(Player viewer, int index, PacketDisplay display, String rawLine) {
-        if (!Placeholders.has(rawLine)) {
-            deliver(viewer, index, display, rawLine);
+    private void sendResolved(Player viewer, int index, PacketDisplay display, String source, String line) {
+        if (!Placeholders.has(line)) {
+            arrive(viewer, index, display, source, line);
             return;
         }
-        viewer.getScheduler().run(plugin,
-                Perf.main(task -> deliver(viewer, index, display, Placeholders.apply(viewer, rawLine))), null);
+        viewer.getScheduler().run(plugin, Perf.main(task ->
+                arrive(viewer, index, display, source, Placeholders.apply(viewer, line))), null);
+    }
+
+    private void arrive(Player viewer, int index, PacketDisplay display, String source, String text) {
+        Map<Integer, String> sent = sentText.get(viewer.getUniqueId());
+        if (sent != null && text.equals(sent.get(index)) && !lod.on()) return;
+        PacketDisplay.onConnection(viewer, () -> {
+            if (current(index, source)) deliver(viewer, index, display, text);
+        });
     }
 
     private void deliver(Player viewer, int index, PacketDisplay display, String text) {
