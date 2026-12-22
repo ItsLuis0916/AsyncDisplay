@@ -297,9 +297,15 @@ public final class TourManager implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onDismount(EntityDismountEvent event) {
-        if (event.getEntity() instanceof Player player && sessions.containsKey(player.getUniqueId())) {
-            event.setCancelled(true);
-        }
+        if (!(event.getEntity() instanceof Player player)) return;
+        TourSession session = sessions.get(player.getUniqueId());
+        if (session == null) return;
+        if (keepsSeat(player)) event.setCancelled(true);
+        else session.end(TourSession.Reason.WORLD);
+    }
+
+    static boolean keepsSeat(Player player) {
+        return player.getCurrentInput().isSneak();
     }
 
     private void end(Player player, TourSession.Reason reason) {

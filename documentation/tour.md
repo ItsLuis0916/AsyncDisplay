@@ -35,7 +35,8 @@ Java players only. Bedrock players (Floodgate) skip the tour silently, see [Bedr
 | Editor | **Watch now** in the Tour page starts it for you from the station you are editing |
 
 A player who ends the tour early (Space, `/tour skip`) and a player who watches it to the end are both saved as seen.
-Quitting, dying and changing world end it without saving, so it starts again on the next join.
+Quitting, dying, changing world and being teleported (a command, another plugin) end it without saving, so it starts
+again on the next join.
 
 The tour does not start while the player rides something, sleeps, is dead, falls, glides, burns, was in a fight in the last
 `tour.combat-seconds` seconds, or is in another world than `world`.
