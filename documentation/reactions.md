@@ -100,9 +100,9 @@ one that is within that reach. The second part
 makes the first click after turning to an object count: the look reaches the server a moment after the turn, and a
 click before that would otherwise be lost. Once neither holds, the client gets back exactly the server's value
 (modifiers such as creative included), so mobs and players are targeted at normal range. Packets go out only on a change. The
-client then hits the hitbox with both buttons, also with an empty hand. The server keeps the vanilla value: attacks and
-interactions with real entities further away than that value plus `life.click.entity-guard-slack` are cancelled. Bedrock
-players are left out. A click on a hitbox still has to be within the reaction's `range`.
+client then hits the hitbox with both buttons, also with an empty hand. The server keeps the vanilla value: while the
+range is raised, and for a second after, attacks and interactions with real entities further away than that value plus
+`life.click.entity-guard-slack` are cancelled. Bedrock players are left out. A click on a hitbox still has to be within the reaction's `range`.
 
 ## Messages
 

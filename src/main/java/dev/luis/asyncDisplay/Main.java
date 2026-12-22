@@ -392,8 +392,9 @@ public final class Main extends JavaPlugin implements Listener {
                     FluidCollisionMode.NEVER, true);
             if (block != null) sight = block.getHitPosition().distance(eye.toVector());
         }
-        if (click > 0.0D) clientReach.aim(player, engine.facing(eye, settings.clientReachCone(), click)
-                || engine.aimed(eye, Math.min(sight, click)) || engine.menuAimed(player.getUniqueId()));
+        if (clientReach != null) clientReach.aim(player, click > 0.0D
+                && (engine.facing(eye, settings.clientReachCone(), click)
+                || engine.aimed(eye, Math.min(sight, click)) || engine.menuAimed(player.getUniqueId())));
         return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight);
     }
 

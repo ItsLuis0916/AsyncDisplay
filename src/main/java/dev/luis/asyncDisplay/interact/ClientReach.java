@@ -31,6 +31,7 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -39,11 +40,13 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
 
     private static final WrapperPlayServerUpdateAttributes.PropertyModifier.Operation[] OPERATIONS =
             WrapperPlayServerUpdateAttributes.PropertyModifier.Operation.values();
+    private static final long NARROW_GRACE_MILLIS = 1000L;
 
     private final Plugin plugin;
     private final Supplier<Settings> settings;
     private final Predicate<UUID> bedrock;
     private final Set<UUID> widened = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> narrowed = new ConcurrentHashMap<>();
 
     public ClientReach(Plugin plugin, Supplier<Settings> settings, Predicate<UUID> bedrock) {
         this.plugin = plugin;
@@ -87,22 +90,35 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
     }
 
     boolean flip(UUID player, boolean on) {
-        return on ? widened.add(player) : widened.remove(player);
+        if (on) return widened.add(player);
+        if (!widened.remove(player)) return false;
+        narrowed.put(player, System.currentTimeMillis());
+        return true;
+    }
+
+    boolean guarded(UUID player) {
+        Long since = narrowed.get(player);
+        return widened.contains(player) || since != null && System.currentTimeMillis() - since < NARROW_GRACE_MILLIS;
+    }
+
+    private void forget(UUID player) {
+        widened.remove(player);
+        narrowed.remove(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerPostRespawnEvent event) {
-        widened.remove(event.getPlayer().getUniqueId());
+        forget(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorld(PlayerChangedWorldEvent event) {
-        widened.remove(event.getPlayer().getUniqueId());
+        forget(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
-        widened.remove(event.getPlayer().getUniqueId());
+        forget(event.getPlayer().getUniqueId());
     }
 
     public void shutdown(Collection<? extends Player> online) {
@@ -142,7 +158,8 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
     }
 
     private boolean beyond(Player player, Entity target) {
-        if (settings.get().clientReach() <= 0.0D || bedrock.test(player.getUniqueId())) return false;
+        if (!guarded(player.getUniqueId()) || settings.get().clientReach() <= 0.0D
+                || bedrock.test(player.getUniqueId())) return false;
         AttributeInstance own = player.getAttribute(org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE);
         if (own == null) return false;
         Location eye = player.getEyeLocation();

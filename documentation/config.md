@@ -210,7 +210,7 @@ Reactions. See [Reactions](reactions.md).
 | `click.range` | `12.0` | Default click range of reactions |
 | `click.client-reach` | `6.0` | Client interaction range while looking at a clickable object (0 = off) |
 | `click.client-reach-cone` | `30` | Degrees around the look within which a clickable object in click reach already lifts the range, so a click right after turning to it counts (0 = only the exact look) |
-| `click.entity-guard-slack` | `0.0` | Extra blocks allowed before real entity interactions are cancelled |
+| `click.entity-guard-slack` | `0.0` | Extra blocks allowed before real entity interactions are cancelled. Only checked while, or within a second after, the client reach is raised |
 | `page-bar.symbols`, `icon`, `color`, `idle-color` | `5`, `●`, `#FFFFFF`, `#808080` | Symbols of the [page bar](text.md#page-bar) |
 | `page-bar.previous`, `next`, `bedrock.previous`, `bedrock.next` | `◀`, `▶`, `<`, `>` | Button symbols, on Bedrock inside the bar |
 | `page-bar.button.size`, `gap`, `below` | `2.0`, `0.25`, `0.5` | Button size against the text, space between each button and the separator in blocks, and rows of space under the bar (all times `style.scale`) |

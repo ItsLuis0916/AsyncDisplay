@@ -1,8 +1,14 @@
 package dev.luis.asyncDisplay.interact;
 
+import dev.luis.asyncDisplay.config.Settings;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,6 +36,27 @@ class ClientReachTest {
         assertTrue(ClientReach.beyond(0.0D, 1.62D, 0.0D, five, 3.0D + 1.0D));
         assertFalse(ClientReach.beyond(0.0D, 1.62D, 0.0D, three, 3.0D + 1.0D));
         assertFalse(ClientReach.beyond(0.0D, 1.62D, 0.0D, five, 5.0D + 1.0D));
+    }
+
+    private static <T> T fake(Class<T> type, UUID uuid) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (self, method, args) -> method.getName().equals("getUniqueId") ? uuid : null));
+    }
+
+    @Test
+    void onlyAWidenedClientIsGuarded() {
+        Settings settings = new Settings(new YamlConfiguration());
+        ClientReach reach = new ClientReach(null, () -> settings, uuid -> false);
+        UUID uuid = UUID.randomUUID();
+        PlayerInteractEntityEvent event = new PlayerInteractEntityEvent(fake(Player.class, uuid),
+                fake(Entity.class, UUID.randomUUID()));
+        reach.onInteract(event);
+        assertFalse(event.isCancelled());
+        assertFalse(reach.guarded(uuid));
+        reach.flip(uuid, true);
+        assertTrue(reach.guarded(uuid));
+        reach.flip(uuid, false);
+        assertTrue(reach.guarded(uuid));
     }
 
     @Test
