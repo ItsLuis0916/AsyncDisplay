@@ -507,6 +507,10 @@ final class MenuEngine {
         menu.box = null;
     }
 
+    String hovered(UUID uuid) {
+        return hovering.get(uuid);
+    }
+
     synchronized boolean click(Player player, boolean leftClick) {
         String name = hovering.get(player.getUniqueId());
         return name != null && click(name, player, leftClick);

@@ -569,6 +569,11 @@ final class ProfileBoards {
         unhover(view);
     }
 
+    synchronized String hovered(UUID uuid) {
+        View view = views.get(uuid);
+        return view == null || view.flow == null && (view.hotName == null || view.row < 0) ? null : view.board;
+    }
+
     synchronized boolean click(Player player) {
         View view = views.get(player.getUniqueId());
         if (view == null) return false;

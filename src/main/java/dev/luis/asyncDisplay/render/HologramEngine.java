@@ -321,7 +321,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean click(Player player, boolean leftClick) {
-        if (menus.click(player, leftClick) || buttons.click(player, life::turn) || profiles.click(player)) return true;
+        if (widget(player, leftClick, menus.hovered(player.getUniqueId()))) return true;
         String barrier = collisions.aimed(player, settings.clickReach());
         return barrier != null && clickTarget(player, barrier, leftClick);
     }
@@ -408,7 +408,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean aim(Player player, boolean leftClick) {
-        if (menus.click(player, leftClick) || buttons.click(player, life::turn) || profiles.click(player)) return true;
+        if (widget(player, leftClick, menus.hovered(player.getUniqueId()))) return true;
         double reach = life.reach(leftClick);
         if (reach <= 0.0D) return false;
         Location eye = player.getEyeLocation();
@@ -427,7 +427,7 @@ public final class HologramEngine implements Stage {
     }
 
     public boolean clickTarget(Player player, String name, boolean leftClick) {
-        if (buttons.click(player, life::turn) || profiles.click(player)) return true;
+        if (widget(player, leftClick, null)) return true;
         DisplayObject object = store.get(name);
         if (object == null) return false;
         String carrier = object.type() == ObjectType.HOLOGRAM ? carrier(name) : null;
@@ -442,6 +442,17 @@ public final class HologramEngine implements Stage {
         Location eye = player.getEyeLocation();
         double distance = life.distance(name, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ());
         return life.click(name, player.getUniqueId(), leftClick, distance) || handled;
+    }
+
+    private boolean widget(Player player, boolean leftClick, String menu) {
+        UUID uuid = player.getUniqueId();
+        PageButtons.Hint arrow = buttons.hint(uuid);
+        String name = menu != null ? menu : arrow != null && arrow.sign() != 0 ? arrow.name() : profiles.hovered(uuid);
+        if (name == null) return false;
+        String carrier = carrier(name);
+        if (ApiHooks.clicked(player, carrier == null ? name : carrier, leftClick)) return true;
+        return menu != null && menus.click(player, leftClick) || buttons.click(player, life::turn)
+                || profiles.click(player);
     }
 
     private boolean viewing(UUID viewer, String name) {
