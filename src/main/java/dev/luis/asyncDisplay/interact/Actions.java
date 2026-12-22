@@ -1,6 +1,7 @@
 package dev.luis.asyncDisplay.interact;
 
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.sound.SoundCue;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import io.papermc.paper.dialog.Dialog;
@@ -114,18 +115,8 @@ public final class Actions {
     }
 
     private static void sound(Player player, String value) {
-        String[] parts = value.trim().split("\\s+");
-        if (parts[0].isEmpty()) return;
-        player.playSound(player.getLocation(), parts[0], number(parts, 1), number(parts, 2));
-    }
-
-    private static float number(String[] parts, int index) {
-        if (index >= parts.length) return 1.0F;
-        try {
-            return Float.parseFloat(parts[index]);
-        } catch (NumberFormatException exception) {
-            return 1.0F;
-        }
+        SoundCue cue = SoundCue.parse(value);
+        if (cue != null) player.playSound(player.getLocation(), cue.key(), cue.volume(), cue.pitch());
     }
 
     private void dialog(Player player, String id) {
