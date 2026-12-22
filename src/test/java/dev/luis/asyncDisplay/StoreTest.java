@@ -67,6 +67,17 @@ class StoreTest {
     }
 
     @Test
+    void aRaisedUndoLimitAppliesWithoutARestart() throws IOException {
+        ObjectStore store = new ObjectStore(root, 1);
+        store.undoLimit(3);
+        store.put("a", yaml("one"));
+        store.put("a", yaml("two"));
+        store.put("a", yaml("three"));
+        for (int i = 0; i < 3; i++) assertNotNull(store.undo(UndoStack.API));
+        assertNull(store.get("a"));
+    }
+
+    @Test
     void undoRestoresChangesAndDeletes() throws IOException {
         ObjectStore store = new ObjectStore(root, 50);
         store.put("a", yaml("one"));

@@ -83,6 +83,10 @@ public final class ObjectStore {
         this.brokenHistory = loadHistory();
     }
 
+    public void undoLimit(int limit) {
+        undo.limit(limit);
+    }
+
     public String brokenHistory() {
         return brokenHistory;
     }

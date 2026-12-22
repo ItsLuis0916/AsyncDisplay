@@ -44,11 +44,15 @@ public final class UndoStack {
         }
     }
 
-    private final int limit;
+    private volatile int limit;
     private final Deque<Entry> entries = new ArrayDeque<>();
     private final Deque<Entry> undone = new ArrayDeque<>();
 
     public UndoStack(int limit) {
+        this.limit = Math.max(1, limit);
+    }
+
+    public void limit(int limit) {
         this.limit = Math.max(1, limit);
     }
 

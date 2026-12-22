@@ -239,6 +239,7 @@ public final class Main extends JavaPlugin implements Listener {
         grabber.clear();
         try {
             Map<String, YamlMerge.Broken> broken = load();
+            service.store().undoLimit(settings.undoLimit());
             service.poll();
             seats.reload();
             templates.reload();
