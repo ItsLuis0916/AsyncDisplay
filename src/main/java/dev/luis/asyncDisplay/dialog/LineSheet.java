@@ -26,6 +26,10 @@ public final class LineSheet {
         return lines;
     }
 
+    public static boolean changed(Object stored, String split, Object opened) {
+        return !read(stored, split).equals(opened);
+    }
+
     public static int clamp(List<String> lines, int index) {
         return lines.isEmpty() ? 0 : Math.max(0, Math.min(lines.size() - 1, index));
     }

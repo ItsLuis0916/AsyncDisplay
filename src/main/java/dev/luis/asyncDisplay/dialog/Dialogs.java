@@ -183,6 +183,7 @@ public final class Dialogs implements Listener {
     private static final String NO_TARGET = "-";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
+    private static final String SHOWN = "shown-lines";
     private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool", "number", "int");
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
@@ -2770,6 +2771,8 @@ public final class Dialogs implements Listener {
         Map<String, Object> draft = drafts.remove(player.getUniqueId());
         List<String> lines = LineSheet.read(draft != null && draft.containsKey(page.path())
                 ? draft.get(page.path()) : YamlPaths.get(object.config(), page.path()), sheet.split());
+        Object opened = draft != null && draft.containsKey(SHOWN) ? draft.get(SHOWN)
+                : LineSheet.read(YamlPaths.get(object.config(), page.path()), sheet.split());
         int index = LineSheet.clamp(lines, page.index());
         int width = settings.get().dialogWidth();
 
@@ -2804,25 +2807,31 @@ public final class Dialogs implements Listener {
         LineSpec used = sheet;
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button(player, label("save"), tip("button.lines-save"), view -> {
+            DisplayObject now = service.store().get(page.object());
+            if (now != null && LineSheet.changed(YamlPaths.get(now.config(), page.path()), used.split(), opened)) {
+                render(player, page.parent() == null ? Page.home() : page.parent(),
+                        messages.get().text("dialog.status.moved"));
+                return;
+            }
             List<String> work = new ArrayList<>(lines);
             LineSheet.put(work, index, text(view, "line").replace(CARRIAGE, ""));
             change(player, page, config -> YamlPaths.set(config, page.path(), new ArrayList<>(work)),
                     (result, saved) -> render(player, page.parent() == null ? Page.home() : page.parent(), saved));
         }));
-        buttons.add(lineButton(player, page, lines, index, choose, "add", LineSheet::add));
+        buttons.add(lineButton(player, page, lines, opened, index, choose, "add", LineSheet::add));
         if (!lines.isEmpty()) {
-            buttons.add(lineButton(player, page, lines, index, choose, "remove", LineSheet::remove));
-            buttons.add(lineButton(player, page, lines, index, choose, "up", (work, at) -> LineSheet.move(work, at, -1)));
-            buttons.add(lineButton(player, page, lines, index, choose, "down", (work, at) -> LineSheet.move(work, at, 1)));
+            buttons.add(lineButton(player, page, lines, opened, index, choose, "remove", LineSheet::remove));
+            buttons.add(lineButton(player, page, lines, opened, index, choose, "up", (work, at) -> LineSheet.move(work, at, -1)));
+            buttons.add(lineButton(player, page, lines, opened, index, choose, "down", (work, at) -> LineSheet.move(work, at, 1)));
         }
-        if (choose) buttons.add(lineButton(player, page, lines, index, true, "selectline", (work, at) -> at));
+        if (choose) buttons.add(lineButton(player, page, lines, opened, index, true, "selectline", (work, at) -> at));
         send(player, page, iconed("button.lines", messages.get().text("dialog.lines.title",
                 "name", page.object(), "label", StateLine.escape(LineSheet.title(TextFormat.plain(used.label()))))),
                 body, inputs, buttons);
     }
 
-    private ActionButton lineButton(Player player, Page page, List<String> lines, int index, boolean choose,
-                                    String key, LineOp op) {
+    private ActionButton lineButton(Player player, Page page, List<String> lines, Object opened, int index,
+                                    boolean choose, String key, LineOp op) {
         return button(player, label(key), tip("button.line-" + key), view -> {
             List<String> work = new ArrayList<>(lines);
             LineSheet.put(work, index, text(view, "line").replace(CARRIAGE, ""));
@@ -2831,6 +2840,7 @@ public final class Dialogs implements Listener {
             int next = op.apply(work, selected);
             Map<String, Object> draft = new HashMap<>();
             draft.put(page.path(), work);
+            draft.put(SHOWN, opened);
             drafts.put(player.getUniqueId(), draft);
             render(player, page.at(next));
         });

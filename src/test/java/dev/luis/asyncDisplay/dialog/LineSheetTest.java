@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LineSheetTest {
 
@@ -16,6 +18,15 @@ class LineSheetTest {
         assertEquals(List.of("a", " ", "b"), LineSheet.read("a<newline> <newline>b", "<newline>"));
         assertEquals(List.of("one"), LineSheet.read("one", ""));
         assertEquals(List.of(), LineSheet.read(null, ""));
+    }
+
+    @Test
+    void noticesLinesChangedWhileTheEditorWasOpen() {
+        List<String> opened = LineSheet.read(List.of("a", "b"), "");
+        assertFalse(LineSheet.changed(List.of("a", "b"), "", opened));
+        assertTrue(LineSheet.changed(List.of("a", "console"), "", opened));
+        assertTrue(LineSheet.changed(List.of("a"), "", opened));
+        assertFalse(LineSheet.changed(null, "", List.of()));
     }
 
     @Test
