@@ -167,12 +167,12 @@ public final class Capture {
 
     private void store(Player player, String requested, String json, Position position, List<Display> taken) {
         String name = requested != null ? requested
-                : service.store().get(BASE_NAME) == null ? BASE_NAME : service.freeName(BASE_NAME);
+                : service.taken(BASE_NAME) ? service.freeName(BASE_NAME) : BASE_NAME;
         if (!DisplayObject.validName(name)) {
             messages.get().send(player, "object.bad-name", "name", name);
             return;
         }
-        if (service.store().get(name) != null || service.store().broken(name)) {
+        if (service.taken(name)) {
             messages.get().send(player, "object.exists", "name", name);
             return;
         }

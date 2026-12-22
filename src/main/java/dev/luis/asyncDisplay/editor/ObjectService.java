@@ -455,7 +455,7 @@ public final class ObjectService {
                 messages.get().send(sender, "object.bad-name", "name", name);
                 return ObjectStore.Result.REJECTED;
             }
-            if (store.get(name) != null || store.broken(name)) {
+            if (taken(name)) {
                 messages.get().send(sender, "object.exists", "name", name);
                 return ObjectStore.Result.REJECTED;
             }
@@ -487,8 +487,12 @@ public final class ObjectService {
     public String freeName(String base) {
         String stem = base.length() > 44 ? base.substring(0, 44) : base;
         int number = 2;
-        while (store.get(stem + "-" + number) != null) number++;
+        while (taken(stem + "-" + number)) number++;
         return stem + "-" + number;
+    }
+
+    public boolean taken(String name) {
+        return store.get(name) != null || store.broken(name);
     }
 
     public void delete(CommandSender sender, String name, Consumer<ObjectStore.Result> then) {
