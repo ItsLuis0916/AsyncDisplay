@@ -1,5 +1,7 @@
 package dev.luis.asyncDisplay.profile;
 
+import dev.luis.asyncDisplay.util.TextFormat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -27,7 +29,7 @@ public final class ProfileText {
             }
             boolean missing = value == null || value.isBlank() || value.equals(token.group())
                     || value.equalsIgnoreCase("null");
-            token.appendReplacement(out, Matcher.quoteReplacement(missing ? empty : value));
+            token.appendReplacement(out, Matcher.quoteReplacement(missing ? empty : TextFormat.placed(raw, value)));
         }
         token.appendTail(out);
         return out.toString();

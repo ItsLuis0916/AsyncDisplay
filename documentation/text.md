@@ -18,6 +18,8 @@ text:
 - `<click:open_url:https://example.net>text</click>` and the other click events work in chat messages of `MESSAGE`
   reactions (hologram rows are not clickable, use [pages](animations.md#clickable-pages-old-format) for that).
 - Text that contains no `<...>` tag is read as legacy text with `&` codes and `&#RRGGBB`.
+- A placeholder that returns `&` codes (a rank prefix with `&c&l` for example) is coloured next to MiniMessage tags
+  too. An `&` you type into such a row yourself stays an `&`.
 - As in a static hologram, a MiniMessage tag left open continues into the next row.
 - Symbols and emoji render with the client font. Test a symbol in game before you build on it: some characters show
   as a box or a blob.

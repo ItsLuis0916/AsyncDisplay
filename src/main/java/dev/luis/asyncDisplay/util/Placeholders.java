@@ -17,6 +17,7 @@ public final class Placeholders {
 
     private static final String PLAYER = "%player%";
     private static final Pattern TOKEN = Pattern.compile("%([^%\\s]+)%");
+    private static final Pattern PAPI = Pattern.compile("%[^%\\s_]+_[^%]*%");
     private static volatile boolean available;
     private static volatile Pattern shared;
     private static volatile String standIn = "xxxxxxxx";
@@ -66,7 +67,7 @@ public final class Placeholders {
     }
 
     public static String applyShared(Player viewer, String raw) {
-        return available ? substitute(raw, token -> resolve(viewer, token)) : raw;
+        return available ? substitute(raw, token -> TextFormat.placed(raw, resolve(viewer, token))) : raw;
     }
 
     public static String substitute(String raw, UnaryOperator<String> resolver) {
@@ -105,6 +106,14 @@ public final class Placeholders {
         Perf.placeholder();
         String value = Countdowns.fill(Conditions.filter(viewer, raw).replace(PLAYER, viewer.getName()),
                 token -> available ? PlaceholderAPI.setPlaceholders(viewer, token) : null);
-        return available ? PlaceholderAPI.setPlaceholders(viewer, value) : value;
+        if (!available) return value;
+        return TextFormat.looksLikeMiniMessage(value)
+                ? inMiniMessage(value, token -> PlaceholderAPI.setPlaceholders(viewer, token))
+                : PlaceholderAPI.setPlaceholders(viewer, value);
+    }
+
+    static String inMiniMessage(String row, UnaryOperator<String> resolver) {
+        return PAPI.matcher(row).replaceAll(token ->
+                Matcher.quoteReplacement(TextFormat.placed(row, resolver.apply(token.group()))));
     }
 }

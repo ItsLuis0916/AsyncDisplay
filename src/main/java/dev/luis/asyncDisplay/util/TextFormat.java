@@ -27,6 +27,8 @@ public final class TextFormat {
 
     private static final Pattern SECTION = Pattern.compile(
             "§(?:[xX]((?:§[0-9a-fA-F]){6})|#([0-9a-fA-F]{6})|([0-9a-zA-Z]))?");
+    private static final Pattern AMPERSAND = Pattern.compile(
+            "&(?=#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR]|[xX](?:&[0-9a-fA-F]){6})");
     private static final List<String> COLORS = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red",
             "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow",
             "white");
@@ -145,7 +147,12 @@ public final class TextFormat {
         return MINI.serialize(LEGACY.deserialize(raw));
     }
 
-    private static boolean looksLikeMiniMessage(String raw) {
+    public static String placed(String row, String value) {
+        if (value == null || value.indexOf('&') < 0 || !looksLikeMiniMessage(row)) return value;
+        return AMPERSAND.matcher(value).replaceAll("§");
+    }
+
+    static boolean looksLikeMiniMessage(String raw) {
         int open = raw.indexOf('<');
         return open >= 0 && raw.indexOf('>', open) > open;
     }
