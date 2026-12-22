@@ -4,7 +4,7 @@ Holograms, NPCs and display-entity models for Paper and Folia. Everything is dra
 to your world as a real entity. Objects are built in game with dialogs and an editor mode, and each one is a plain
 YAML file.
 
-<img src="assets/hero.jpg" alt="NPCs with linked holograms, glow on look" width="640">
+<img src="assets/hero.jpg" alt="Two NPCs with linked holograms at a spawn" width="640">
 
 ## Highlights
 
