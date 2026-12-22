@@ -1,15 +1,27 @@
 package dev.luis.asyncDisplay.image;
 
 import com.sun.net.httpserver.HttpServer;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import sun.reflect.ReflectionFactory;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ImageDownloadTest {
 
@@ -37,6 +49,45 @@ class ImageDownloadTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void aHangingDownloadHoldsBackNeitherOtherDownloadsNorFiles(@TempDir Path folder) throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(Executors.newCachedThreadPool());
+        server.createContext("/", exchange -> {
+            if (exchange.getRequestURI().getPath().startsWith("/hang")) {
+                try {
+                    release.await();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            exchange.sendResponseHeaders(404, -1);
+            exchange.close();
+        });
+        server.start();
+        ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png", folder.resolve("a.png").toFile());
+        ImageMaps maps = new ImageMaps(folder, new YamlConfiguration(), (object, failure) -> {
+        });
+        String base = "http://127.0.0.1:" + server.getAddress().getPort();
+        try {
+            CompletableFuture<?> hanging = maps.load("a", url(base + "/hang.png"));
+            CompletableFuture<?> other = maps.load("b", url(base + "/gone.png"));
+            maps.load("c", new ImageSpec(ImageSpec.Source.FILE, "a.png", "", "", 1, 1, false))
+                    .get(5, TimeUnit.SECONDS);
+            assertThrows(ExecutionException.class, () -> other.get(5, TimeUnit.SECONDS));
+            assertFalse(hanging.isDone());
+        } finally {
+            maps.shutdown();
+            release.countDown();
+            server.stop(0);
+        }
+    }
+
+    private static ImageSpec url(String url) {
+        return new ImageSpec(ImageSpec.Source.URL, "", url, "", 1, 1, false);
     }
 
     private static void set(Object target, String name, Object value) throws Exception {

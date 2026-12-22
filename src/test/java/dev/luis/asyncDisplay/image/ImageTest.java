@@ -8,6 +8,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.concurrent.CompletionException;
 
@@ -67,6 +68,27 @@ class ImageTest {
         assertEquals(0, out[0]);
         assertEquals(0, out[3]);
         assertNotEquals(out[1], out[2]);
+    }
+
+    @Test
+    void aReplacedFileUnderTheSameNameShowsTheNewPicture() throws Exception {
+        Path file = folder.resolve("a.png");
+        BufferedImage picture = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+        ImageIO.write(picture, "png", file.toFile());
+        ImageMaps maps = new ImageMaps(folder, new YamlConfiguration(), (object, failure) -> {
+        });
+        ImageSpec spec = new ImageSpec(ImageSpec.Source.FILE, "a.png", "", "", 1, 1, false);
+        ImageMaps.Tiles first = maps.load("a", spec).join();
+        assertEquals(first, maps.load("a", spec).join());
+        for (int x = 0; x < 8; x++) {
+            for (int y = 0; y < 8; y++) picture.setRGB(x, y, 0xFFFFFF);
+        }
+        ImageIO.write(picture, "png", file.toFile());
+        Files.setLastModifiedTime(file, FileTime.fromMillis(Files.getLastModifiedTime(file).toMillis() + 5000L));
+        ImageMaps.Tiles second = maps.load("a", spec).join();
+        assertNotEquals(first.ids()[0], second.ids()[0]);
+        assertNotEquals(first.pixels().get(0)[0], second.pixels().get(0)[0]);
+        maps.shutdown();
     }
 
     @Test

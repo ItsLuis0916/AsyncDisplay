@@ -84,6 +84,9 @@ The picture is tried again by itself: after 30 seconds, then 1, 2, 4 and 8 minut
 (`images.retry-seconds` and `images.retry-max-seconds`). As soon as it loads, players in range see it, without a
 reload and without joining again. The message and the console warning appear once, not on every try.
 
+A file in `images/` that is replaced by one with the same name shows after `/display reload`. Downloads run a few at a
+time, a slow address does not hold back other pictures.
+
 ## Settings in `config.yml`
 
 | Key | Default | Meaning |

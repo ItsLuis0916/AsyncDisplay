@@ -17,7 +17,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -64,6 +66,8 @@ public final class ImageMaps {
 
     private static final Set<String> TYPES = Set.of("png", "jpg", "jpeg", "gif", "bmp");
 
+    private static final int DOWNLOADS = 4;
+
     private final Path folder;
     private final int maxBlocks;
     private final int maxSide;
@@ -71,10 +75,15 @@ public final class ImageMaps {
     private final boolean urls;
     private final Duration timeout;
     private final AtomicInteger nextId;
-    private final Map<String, CompletableFuture<Tiles>> cache = new ConcurrentHashMap<>();
+    private final Map<String, Cached> cache = new ConcurrentHashMap<>();
     private final Map<UUID, Set<Integer>> sent = new ConcurrentHashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "AsyncDisplay-images");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final ExecutorService downloads = Executors.newFixedThreadPool(DOWNLOADS, task -> {
+        Thread thread = new Thread(task, "AsyncDisplay-image-download");
         thread.setDaemon(true);
         return thread;
     });
@@ -83,6 +92,9 @@ public final class ImageMaps {
     private final long retryMillis;
     private final long retryMaxMillis;
     private final LongSupplier clock;
+
+    private record Cached(String stamp, CompletableFuture<Tiles> tiles) {
+    }
 
     private record Retry(int attempts, long at) {
     }
@@ -109,8 +121,8 @@ public final class ImageMaps {
         String key = wanted.limit(maxBlocks).key();
         Retry retry = failures.get(key);
         if (retry == null) {
-            CompletableFuture<Tiles> other = cache.get(key);
-            return other != null && !other.isCompletedExceptionally();
+            Cached other = cache.get(key);
+            return other != null && !other.tiles().isCompletedExceptionally();
         }
         return retryMillis > 0L
                 && clock.getAsLong() - retry.at() >= wait(retry.attempts(), retryMillis, retryMaxMillis);
@@ -141,8 +153,20 @@ public final class ImageMaps {
 
     public CompletableFuture<Tiles> load(String object, ImageSpec wanted) {
         ImageSpec spec = wanted.limit(maxBlocks);
-        return cache.compute(spec.key(), (key, before) -> before != null && !before.isCompletedExceptionally() ? before
-                : CompletableFuture.supplyAsync(() -> attempt(object, key, spec), worker));
+        String stamp = spec.source() == ImageSpec.Source.FILE ? stamp(spec.file()) : "";
+        return cache.compute(spec.key(), (key, before) -> before != null && before.stamp().equals(stamp)
+                && !before.tiles().isCompletedExceptionally() ? before
+                : new Cached(stamp, CompletableFuture.supplyAsync(() -> attempt(object, key, spec),
+                        spec.source() == ImageSpec.Source.URL ? downloads : worker))).tiles();
+    }
+
+    private String stamp(String name) {
+        try {
+            BasicFileAttributes found = Files.readAttributes(folder.resolve(name), BasicFileAttributes.class);
+            return found.lastModifiedTime().toMillis() + "/" + found.size();
+        } catch (IOException | InvalidPathException exception) {
+            return "";
+        }
     }
 
     private Tiles attempt(String object, String key, ImageSpec spec) {
@@ -154,7 +178,7 @@ public final class ImageMaps {
             Retry before = failures.get(key);
             int attempts = before == null ? 1 : before.attempts() + 1;
             failures.put(key, new Retry(attempts, clock.getAsLong()));
-            if (attempts == 1) {
+            if (attempts == 1 && !downloads.isShutdown()) {
                 failed.accept(object, error instanceof Failure failure ? failure
                         : new Failure("image.unreadable", String.valueOf(error.getMessage())));
             }
@@ -307,6 +331,7 @@ public final class ImageMaps {
     }
 
     public void shutdown() {
+        downloads.shutdownNow();
         worker.shutdownNow();
         cache.clear();
         sent.clear();

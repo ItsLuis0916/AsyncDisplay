@@ -109,7 +109,7 @@ class CoreFixTest {
         YamlConfiguration config = new YamlConfiguration();
         config.set("images.download-timeout-seconds", 1);
         config.set("images.max-download-kb", 4);
-        List<String> warned = new ArrayList<>();
+        List<String> warned = new java.util.concurrent.CopyOnWriteArrayList<>();
         ImageMaps maps = new ImageMaps(root, config, (name, failure) -> warned.add(name + ":" + failure.key()));
         try {
             String base = "http://127.0.0.1:" + server.getAddress().getPort();
@@ -122,8 +122,8 @@ class CoreFixTest {
                     assertThrows(ExecutionException.class, stalled::get).getCause());
             assertThrows(CompletionException.class, big::join);
             assertThrows(CompletionException.class, missing::join);
-            assertEquals(List.of("stall:image.download-failed", "big:image.too-large", "gone:image.download-failed"),
-                    warned);
+            assertEquals(List.of("big:image.too-large", "gone:image.download-failed", "stall:image.download-failed"),
+                    warned.stream().sorted().toList());
         } finally {
             release.countDown();
             maps.shutdown();
