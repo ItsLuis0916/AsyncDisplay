@@ -197,7 +197,7 @@ Hints and messages are in `messages.yml` under `tour:` (`tour.chat` is the forma
 | File | Content |
 |---|---|
 | `tour.yml` | Stations and trigger options, edited by hand or in the editor |
-| `tour-seen.yml` | UUIDs of players who have seen it. Delete a line, or use `/tour reset <player>`, to show it again |
+| `tour-seen.yml` | UUIDs of players who have seen it. Delete a line, or use `/tour reset <player>`, to show it again. A broken file is reported in the console and left untouched |
 
 ## Limits
 

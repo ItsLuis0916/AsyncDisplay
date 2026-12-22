@@ -175,4 +175,14 @@ class TourConfigTest {
         next.store(file);
         assertTrue(Files.readString(file).contains("enabled: true"));
     }
+
+    @Test
+    void aFailedWriteKeepsTheOldFile(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("tour.yml");
+        Files.writeString(file, "enabled: false\n");
+        Files.createDirectory(folder.resolve("tour.yml.tmp"));
+        TourConfig next = parse("enabled: true", new ArrayList<>());
+        assertThrows(IOException.class, () -> next.store(file));
+        assertEquals("enabled: false\n", Files.readString(file));
+    }
 }

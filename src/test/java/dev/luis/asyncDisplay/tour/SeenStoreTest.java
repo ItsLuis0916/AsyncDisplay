@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SeenStoreTest {
@@ -53,5 +54,32 @@ class SeenStoreTest {
         store.load();
         assertEquals(1, store.size());
         assertTrue(store.has(good));
+    }
+
+    @Test
+    void brokenFileIsNeverOverwritten() throws Exception {
+        Path file = folder.resolve("tour-seen.yml");
+        String broken = "seen:\n  - \"abc\n";
+        Files.writeString(file, broken);
+        SeenStore store = new SeenStore(file);
+        assertFalse(store.load());
+        assertTrue(store.mark(UUID.randomUUID()));
+        assertEquals(broken, Files.readString(file));
+        Files.writeString(file, "seen: []\n");
+        assertTrue(store.load());
+        UUID id = UUID.randomUUID();
+        store.mark(id);
+        assertTrue(Files.readString(file).contains(id.toString()));
+    }
+
+    @Test
+    void aFailedWriteKeepsTheOldFile() throws Exception {
+        Path file = folder.resolve("tour-seen.yml");
+        SeenStore store = new SeenStore(file);
+        store.mark(UUID.randomUUID());
+        String before = Files.readString(file);
+        Files.createDirectory(folder.resolve("tour-seen.yml.tmp"));
+        assertThrows(java.io.UncheckedIOException.class, () -> store.mark(UUID.randomUUID()));
+        assertEquals(before, Files.readString(file));
     }
 }

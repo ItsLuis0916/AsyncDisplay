@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import dev.luis.asyncDisplay.config.Messages;
+import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.npc.SkinService;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -107,7 +108,7 @@ public final class TourManager implements Listener {
 
     public void load() {
         if (!Files.exists(file)) plugin.saveResource(FILE, false);
-        seen.load();
+        if (!seen.load()) ObjectService.log(plugin.getLogger(), messages.get().raw("log.broken"), "tour-seen");
         config = TourConfig.parse(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile()),
                 note -> plugin.getLogger().warning(Messages.fill(messages.get().raw("tour.log-invalid"),
                         "file", FILE, "problem", note)));
