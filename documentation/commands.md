@@ -13,7 +13,7 @@ command output (at most `commands.console-wait-millis`, 1500).
 | `/display create` | Create dialog | no |
 | `/display copy <from> <to...> [reactions\|style\|all]` | Copy the reactions, the style or both of one object to others (default `all`) | yes |
 | `/npc create [name]` | Create an NPC in front of you; without a name the create dialog opens | no |
-| `/display create <name> [text\|item\|block]` | Create a hologram | no |
+| `/display create <name> [text\|item\|block\|image]` | Create a hologram | no |
 | `/display create <name> npc [entity]` | Create an NPC | no |
 | `/display create <name> menu` | Create a [menu](menus.md) with a starter page | no |
 | `/display edit [name]` | Open the object's dialog; without a name the object you look at, else the nearest one (`dialog.edit-radius`) | no |

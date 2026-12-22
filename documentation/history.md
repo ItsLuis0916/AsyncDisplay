@@ -1,7 +1,6 @@
 # Development history
 
-AsyncDisplay was built between 2 and 6 December 2026. The repository history is complete; every merge commit
-names the pull request it came from. The pull requests of the earlier private repository, in order:
+AsyncDisplay was started on 2 December 2026. The pull requests of the earlier private repository, in order:
 
 | PR | Merged | Title |
 |---|---|---|
@@ -54,7 +53,7 @@ names the pull request it came from. The pull requests of the earlier private re
 | #54 | 2026-12-06 | Reuse encoded text packets |
 | #55 | 2026-12-06 | Smoother GIFs and documentation gaps |
 
-Pull requests of this repository:
+Pull requests of this repository until 8 December 2026:
 
 | PR | Merged | Title |
 |---|---|---|

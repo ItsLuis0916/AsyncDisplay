@@ -79,7 +79,7 @@ countdown's placeholder into the text and it keeps counting while it shows (acti
 Further keys: `if` (see below), `range` (0 = the standard range of the trigger, the dialog names it in blocks), `delay-millis`, `duration-millis`, `cooldown-millis`, `cancel-on-end` (drop a
 delayed reaction if the condition ends first), and for `IDLE` `every-millis` and `when` (`ALWAYS`, or `ALONE` to pause
 while a player is in range). `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` always have at least `life.command-cooldown-millis` of cooldown.
-The dialog shows the `-millis` values in seconds (**Delay**, **Duration, 0 = automatic**, **Cooldown**, **Idle every, 0 = nonstop**)
+The dialog shows the `-millis` values in seconds (**Waits before it starts**, **Lasts, 0 = automatic**, **Pause before it can happen again**, **Repeats every, 0 = nonstop**)
 and writes them back in milliseconds. Defaults are under `life` in `config.yml`, accepted ranges under `limits.reactions` (see [Config](config.md#limits)).
 
 `COMMAND` and `CONSOLE` values work with or without the leading slash, `kit` and `/kit` run the same command. `%player%`

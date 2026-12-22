@@ -43,7 +43,7 @@ This documentation describes the current release. The short overview with pictur
 | [Importing](importing.md) | BDEngine models, capture, FancyNpcs, FancyHolograms, AsyncHoloAnim |
 | [Bedrock](bedrock.md) | What Bedrock players see and how to tune it |
 | [Commands](commands.md) | Every `/display` subcommand |
-| [Permissions](permissions.md) | The one permission |
+| [Permissions](permissions.md) | Every permission and its default |
 | [Developer API](api.md) | Objects, temporary per-player objects and events from your own plugin |
 | [Config reference](config.md) | Every `config.yml` option with its default |
 | [Files](files.md) | The plugin folder, what is reloaded live, what is merged on update |

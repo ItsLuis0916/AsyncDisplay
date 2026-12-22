@@ -71,7 +71,7 @@ An object's page has at most six big areas:
 
 A hologram that follows an NPC or model opens **Follows** from **Position**. Every button has
 a hover tooltip with what it does and the current value. The **Text** page of a text hologram links to its **Pages**
-and **Text effect** (typewriter, rainbow and the others) and has **Insert countdown**. **Play effect** there saves, hides the menu for
+and **Text effect** (typewriter, rainbow and the others) and has **Countdowns**. **Play effect** there saves, hides the menu for
 `dialog.effect-preview-ticks` (80) so you see the effect from its start, then opens the page again; **Play sound** only
 plays the typed sound. Everything that happens on look, near or click is on **Reactions**, sorted by when it happens
 (see [Reactions](reactions.md#in-the-editor)). The **Style** page of an item or block hides the fields that

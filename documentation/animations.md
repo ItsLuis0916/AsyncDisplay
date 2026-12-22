@@ -43,8 +43,7 @@ is kept in `backups/migrate-<time>/`.
 
 ## Transitions
 
-`animation.transition.type`: `NONE` (default), `SLIDE`, `FLIP`, `ZOOM`, `ROLL`, `BLINDS`, `CUBE`, `SWING`, `DROP`, `PUSH`,
-`BOUNCE_IN`, `SPIN_IN`.
+`animation.transition.type`: `NONE` (default), `SLIDE` or one of the [fold transitions](#fold-transitions).
 
 The editor (**Look ▷ Pages ▷ Transition**) offers `NONE` and the [fold transitions](#fold-transitions) with type,
 duration, direction and sound, the speed curve under **More**. `SLIDE`, `enter-*`, `distance` and the fade keys still
@@ -80,11 +79,33 @@ their shadow stay solid and the client interpolates every step at its own frame 
 | `ROLL` | The page rolls up into its top edge and the new one unrolls from the bottom edge (`transition.direction: DOWN` turns it around) |
 | `BLINDS` | Every row folds on its own, `lines.row-delay-millis` apart, the old page is gone before the first new row opens |
 | `CUBE` | The page turns away around its vertical axis like the side of a cube, the new one turns in from the other side (`transition.direction: LEFT` mirrors it) |
-| `SWING` | The board swings open on its left edge like a door and closes with the new page (`RIGHT`: right edge) |
+| `SWING` | The board swings open on its left edge like a door and closes with the new page (`transition.direction: LEFT`: right edge) |
 | `DROP` | The old page tips forward and falls by `transition.distance`, the new one drops in from above |
 | `PUSH` | The old page is squeezed out to one side, the new one grows in from the other |
 | `BOUNCE_IN` | The page shrinks away, the new one pops up with an overshoot |
 | `SPIN_IN` | The page spins half a turn while it shrinks, the new one spins in |
+| `STRETCH` | The page squeezes sideways to a line in its middle |
+| `UNFOLD` | The page folds up into its top edge, the new one unfolds downwards |
+| `TILT` | The page tips back onto its bottom edge, the new one stands up |
+| `TWIST` | The page turns in place while it shrinks |
+| `POP` | The page snaps away, the new one springs in |
+| `FLAP` | The page turns over its middle line like a flap board |
+| `CALENDAR` | The page flips back over its top edge |
+| `LIFT` | The page floats up and shrinks, the new one rises from below |
+| `SQUISH` | The page squashes flat and wide, the new one springs up |
+| `WHIRL` | One full turn in place while the page shrinks |
+| `WOBBLE` | The page shakes while it shrinks, the new one shakes in |
+| `DIAGONAL` | The page turns over a slanted axis |
+| `SCATTER` | Every row flies off its own way, the new rows fly into place |
+| `SHUFFLE` | Rows slide out left and right in turn, the new ones slide back in |
+| `CASCADE` | Rows fall away one by one, the new ones drop in from above |
+| `SPREAD` | Rows drift apart and shrink, the new ones come together |
+| `DOMINO` | Every row turns on its own like a card, one after another |
+| `TICKER` | Every row flips over like a split-flap board |
+| `RISE` | Rows float up one by one, the new ones rise from below |
+| `CONVEYOR` | Rows run off to the side one by one, the new ones run in |
+| `POPCORN` | Rows pop away one by one, the new ones pop up |
+| `FAN` | Rows swing down from one edge like a fan, the new ones swing up |
 
 Turning types end edge-on and shrink in the last quarter, so two pages are never visible at once.
 

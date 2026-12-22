@@ -14,6 +14,9 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `gui/hologram.yml` | Dialog layout, labels, icons and tooltips | `/display reload` |
 | `gui/editor.yml` | Editor tool names and lore | `/display reload` |
 | `seats.yml` | Stairs and slabs made sittable | `/display seat` or `/display reload` |
+| `tour.yml` | Welcome tour stations, see [Welcome tour](tour.md) | `/display reload` |
+| `tour-seen.yml` | Players who have seen the tour | |
+| `backups/` | Object files from before an automatic conversion | |
 | `mineskin.key` | Your MineSkin API key (alone in the file, keep it private) | restart or `/display reload` |
 | `skins/` | Skin cache, rig parts in `skins/rig/` | |
 | `editor/` | Inventories of players in editor mode | Do not edit |

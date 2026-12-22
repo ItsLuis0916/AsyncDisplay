@@ -16,7 +16,7 @@
 3. Give editors the permission `asyncdisplay.admin` (operators have it by default).
 
 When an update adds new keys, they are merged into `config.yml`, `messages.yml`, `gui/hologram.yml`, `gui/editor.yml`
-and `templates.yml` on load. Lists are not merged, see [Files](files.md).
+and `templates.yml` on load. Values and lists you never changed follow the update, see [Files](files.md#updates).
 
 ## Your first hologram
 

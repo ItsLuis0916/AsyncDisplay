@@ -37,7 +37,8 @@ Java players only. Bedrock players (Floodgate) skip the tour silently, see [Bedr
 A player who ends the tour early (Space, `/tour skip`) and a player who watches it to the end are both saved as seen.
 Quitting, dying and changing world end it without saving, so it starts again on the next join.
 
-The tour does not start while the player rides something, sleeps, is dead, or is in another world than `world`.
+The tour does not start while the player rides something, sleeps, is dead, falls, glides, burns, was in a fight in the last
+`tour.combat-seconds` seconds, or is in another world than `world`.
 
 The player is never moved. If the player stands farther than `tour.max-fly-distance` blocks from the first station camera, or a wall is in the way (house, roof), the camera cuts to the first station instead of flying there, and the guide appears there at once. The way back works the same: the camera cuts to the player when the last station is too far away or the line is blocked.
 
@@ -62,7 +63,8 @@ The player sits, so the keys arrive as normal input.
 The camera flies back to the exact spot and direction where the player stood, then the client is given its own view, game
 mode, inventory and abilities again. Quit, death, a world change, `/display reload`, plugin disable and a server stop clean up
 the same way (camera, seat, guide, bubble, hidden state, invulnerable and invisible flags) without the flight home.
-If anything throws during the tour it ends and logs the error; a player never stays in the camera.
+A station where nothing happens for `tour.idle-seconds` seconds, for example pages nobody clicks through, also ends the
+tour. If anything throws during the tour it ends and logs the error; a player never stays in the camera.
 
 ## What a station shows
 
@@ -118,6 +120,7 @@ stations:
 | `stations[].camera` | required | `x y z yaw pitch` |
 | `stations[].npc` | none | `x y z yaw`. Without it the guide stays where it is |
 | `stations[].via` | none | Points `x y z` the guide walks through before it reaches `npc`, to get around trees and houses |
+| `stations[].camera-via` | none | Points `x y z` the camera flies through on the way to this station |
 | `stations[].text` | none | A list of pages or one string. `%placeholders%` and `{player}` work, MiniMessage colours work |
 | `stations[].chat` | none | Chat lines, same placeholders. The format is `tour.chat` in `messages.yml` |
 | `stations[].sounds` | none | List of `sound volume pitch` |
@@ -166,6 +169,8 @@ tour:
   max-fly-distance: 80         # farther than this from the first station (or a wall in between) the camera cuts instead of flying; same on the way back
   look-break-degrees: 4        # turning the mouse this far against the automatic turn freezes the view until the next station
   look-ahead-millis: 700       # objects load for the spot the camera reaches this much later
+  idle-seconds: 120            # a station where nothing happens this long ends the tour
+  combat-seconds: 10           # no tour start this long after a fight
   camera-view: true            # false = the player's head stays the viewer, only for comparing
   start-forward: 0.0           # start the camera this many blocks in front of the eyes
   type-step-millis: 40         # typing speed, the typewriter text effect

@@ -192,7 +192,8 @@ the rows above shows no hint, so the action bar never covers a row of the board.
 The transition under `animation.transition` plays for that player only and looks the same as when all players see the
 pages turn (see [Fold transitions](animations.md#fold-transitions)), in `animation.transition.duration-millis` with
 its `easing`. Types with a side follow the button: ▶ moves the old page out to the left and brings the new one in from
-the right, ◀ the other way (`PUSH`, `CUBE`, `SWING`); `FLIP` turns the card away from the button and `ROLL` rolls up
+the right, ◀ the other way (`PUSH`, `CUBE`, `SWING`; `SPIN_IN`, `TWIST`, `WHIRL`,
+`DIAGONAL`, `SHUFFLE`, `DOMINO`, `CONVEYOR` and `FAN` are mirrored for ◀); `FLIP` turns the card away from the button and `ROLL` rolls up
 for ▶ and down for ◀. `transition.direction` does not count here. `SLIDE` and fades play as `FLIP`. A click while a
 page is still turning waits: the board closes, then opens with the page asked last. Bedrock players get no turn, the
 page changes at once.

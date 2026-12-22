@@ -116,7 +116,8 @@ the cooldown goes to each reaction. The old file is kept in `backups/migrate-<ti
 ### Click hint
 
 While a player looks at a clickable object and is close enough to click it, a short standard text shows above the
-hotbar (the action bar, `look-hint.standard` in `messages.yml`). The ray and the reach are the same as for the click
+hotbar (the action bar, the texts under `look-hint` in `messages.yml`: `talk` for click reactions that send a message,
+`page` and `page-bar` for pages, `standard` for the rest). The ray and the reach are the same as for the click
 itself, never through blocks. Clickable means click reactions or pages that turn on click. `look-hint.enabled` in `config.yml`
 turns it off for all objects. The Reactions page shows it under **When looked at** as *Actionbar: Right click to talk
 (automatic)*; a click offers **Change the text** (it becomes a normal `ACTIONBAR` reaction) or **Turn off**. An object
@@ -161,7 +162,7 @@ same curve. The label's own reactions join the group: a `TEXT` reaction still ch
 A linked label is part of the carrier's hitbox: its interaction box reaches down to the top of the carrier, and a left
 or right click on it runs the carrier's click reactions or click animation (model), the same as a click on the
 carrier. `attach` is read from YAML and JSON object files alike. On Bedrock, where labels cannot grow, a label takes
-the pop tint (`bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
+the pop tint (`life.bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
 
 Deleting a carrier keeps what hangs on it: the attached objects stay exactly where they were shown and no longer follow
 anything. Delete and detach are one step, so `/display undo` brings the carrier back with its labels attached. An

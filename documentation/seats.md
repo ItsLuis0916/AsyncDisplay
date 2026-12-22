@@ -50,7 +50,7 @@ seat: sofa#1
 | `seats.require-empty-hand` | `true` | The player must not hold an item |
 | `seats.mount-offset` | `0.0` | Moves the mount up or down |
 | `seats.max-per-object` | `16` | Most seats per object |
-| `seats.target-range` | `6` | Range for choosing the seat you aim at |
+| `seats.target-range` | `6` | How far away the block can be that `/display seat add` and `remove` use |
 | `seats.check-ticks` | `10` | How often seated players are checked |
 | `seats.max-drift` | `0.05` | How far a seat may move before the player is stood up |
 | `seats.bedrock` | `true` | Allow Bedrock players |

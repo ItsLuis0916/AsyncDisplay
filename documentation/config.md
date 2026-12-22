@@ -1,12 +1,13 @@
 # Config reference
 
 `plugins/AsyncDisplay/config.yml`. Updates add new keys and refresh values you never changed on load; your own values are kept, see [Updates](files.md#updates). Apply changes
-with `/display reload`. Values shown are the defaults. Sections appear in file order.
+with `/display reload`. Values shown are the defaults.
 
 - [render](#render) · [store](#store) · [bedrock](#bedrock) · [images](#images) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
   [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [tour](#tour) · [life](#life) · [create](#create) ·
-  [interact](#interact) · [collision](#collision) · [npc](#npc) · [limits](#limits) · [editor](#editor) ·
-  [dialog](#dialog) · [defaults](#defaults) · [import](#import)
+  [conditions](#conditions) · [actions](#actions) · [look-hint](#look-hint) · [interact](#interact) · [collision](#collision) ·
+  [npc](#npc) · [limits](#limits) · [editor](#editor) ·
+  [dialog](#dialog) · [menus](#menus) · [defaults](#defaults) · [profile](#profile) · [import](#import)
 
 ## render
 
@@ -163,7 +164,7 @@ See [Sounds](sounds.md).
 | `reactions.max-per-second` | `8` | Same for reaction sounds |
 | `emotes` | `true` | Play emote sounds |
 | `transitions.enabled` | `true` | Play transition sounds |
-| `transitions.types.<TYPE>` | SLIDE `ui.toast.in 0.35 1.2`, FLIP `item.book.page_turn 0.45 1.1`, ZOOM `item.spyglass.use 0.4 1.3`, ROLL `item.book.page_turn 0.4 0.8`, BLINDS `block.bamboo_wood_trapdoor.close 0.25 1.5`, CUBE `block.copper_bulb.turn_on 0.3 1.2`, SWING `entity.player.attack.sweep 0.15 1.7`, DROP `block.wool.fall 0.6 0.9`, PUSH `block.piston.extend 0.12 1.7`, BOUNCE_IN `entity.slime.jump_small 0.3 1.4`, SPIN_IN `entity.player.attack.sweep 0.15 1.9` | Sound per transition type |
+| `transitions.types.<TYPE>` | one per type, see `config.yml` | Sound per transition type (`SLIDE` and every [fold transition](animations.md#fold-transitions)) |
 | `text-effects.enabled` | `true` | Play text effect sounds |
 | `text-effects.typewriter.sound`, `.every` | `block.bamboo_wood_button.click_on 0.2 1.8`, `2` | Sound and every n-th step |
 | `text-effects.counter.sound`, `.every` | `block.note_block.hat 0.15 1.6`, `2` | |
@@ -200,7 +201,7 @@ Reactions. See [Reactions](reactions.md).
 | `motion.float.height`, `.angle`, `.period-millis` | `0.12`, `3`, `4400` | `FLOAT` defaults |
 | `motion.shake.angle`, `.period-millis`, `.duration-millis` | `9`, `300`, `600` | `SHAKE` defaults |
 | `motion.bounce.height`, `.period-millis`, `.duration-millis` | `0.25`, `450`, `1350` | `BOUNCE` defaults |
-| `command-cooldown-millis` | `1000` | Least cooldown of `COMMAND` and `CONSOLE` |
+| `command-cooldown-millis` | `1000` | Least cooldown of `COMMAND`, `CONSOLE`, `SERVER`, `TELEPORT` and `GIVE` |
 | `hud.show-millis` | `3000` | How long `ACTIONBAR` and `BOSSBAR` stay after a click or walking away |
 | `hud.refresh-millis` | `2000` | Send the action bar text again after this time while it holds |
 | `hud.bossbar-color` | `white` | Bossbar colour when the reaction has none |
@@ -298,6 +299,7 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `look.max-head-yaw` | `60` | Most the head turns away from the body (degrees) |
 | `look.body-turn-per-tick` | `10` | Degrees per tick in `BODY` look mode |
 | `path-speed` | `2.0` | Default walk speed |
+| `skin.mineskin-skin-url` | `https://api.mineskin.org/v2/skins/` | Where `mineskin:<uuid>` skins are read |
 | `skin.cache-hours` | `24` | How long a skin lookup is kept |
 | `skin.retry-minutes` | `10` | Wait before a failed lookup is tried again |
 | `skin.timeout-seconds` | `30` | Lookup timeout |
@@ -361,8 +363,8 @@ Ranges `/display set` accepts. Edit them to tighten or widen what can be set.
 | `seats.*.offset.*`, `seats.*.yaw` | `[-5, 5]`, `[-180, 360]` |
 | `hitbox.width`, `hitbox.height` | `[0.05, 32]` |
 | `look.radius` | `[0.5, 128]` |
-| `actions.cooldown-millis` | `[0, 600000]` |
 | `path.speed` | `[0.05, 40]` |
+| `image.width`, `image.height` | `[1, 16]` |
 | `emote.idle-seconds` | `[1, 3600]` |
 | `reactions.*.range` | `[0, 128]` |
 | `reactions.*.scale` | `[0.05, 10]` |
@@ -482,6 +484,7 @@ defaults:
 | `text` | Two rows (`New hologram`, `/display edit`), `billboard: CENTER`, `scale: 1.0`, `view-distance: 128`, `background: transparent`, `shadow: true` |
 | `item` | `item: minecraft:diamond`, `item-transform: NONE`, `billboard: VERTICAL` |
 | `block` | `block: minecraft:stone`, `billboard: FIXED` |
+| `image` | `image.source: QR`, `image.qr: AsyncDisplay`, `width: 1`, `height: 1`, `dither: true`, `billboard: FIXED`, `view-distance: 64` |
 | `model` | `scale: 1.0`, `view-distance: 128`, `animation.trigger: NONE`, `bedrock.mode: SIMPLIFIED` |
 
 ## profile
