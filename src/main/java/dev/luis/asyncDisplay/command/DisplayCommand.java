@@ -108,7 +108,9 @@ public final class DisplayCommand implements TabExecutor {
         boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture", "tour")
                 .contains(sub);
         if (sub.equals("import") && "fancy".equals(name)) {
-            fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
+            Boolean dry = dryRun(args);
+            if (dry == null) messages.send(sender, "help-fancy");
+            else fancy.run(sender, dry);
             return;
         }
         if (needsPlayer && player == null) {
@@ -223,7 +225,8 @@ public final class DisplayCommand implements TabExecutor {
                 Player target = args.length > 3 ? Bukkit.getPlayerExact(args[2]) : null;
                 String key = target == null ? null : Seats.normalize(args[3]);
                 if (key == null) {
-                    messages.send(sender, "help-seat");
+                    if (args.length > 3 && target == null) messages.send(sender, "npc.no-player", "name", args[2]);
+                    else messages.send(sender, "help-seat");
                     return;
                 }
                 seats.force(sender, target, key);
@@ -231,7 +234,8 @@ public final class DisplayCommand implements TabExecutor {
             case "stand" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : player;
                 if (target == null) {
-                    messages.send(sender, "help-seat");
+                    if (args.length > 2) messages.send(sender, "npc.no-player", "name", args[2]);
+                    else messages.send(sender, "help-seat");
                     return;
                 }
                 boolean sitting = seats.seatOf(target.getUniqueId()) != null;
@@ -387,6 +391,16 @@ public final class DisplayCommand implements TabExecutor {
         return List.of(value instanceof String text ? text : raw);
     }
 
+    static Boolean dryRun(String[] args) {
+        if (args.length < 3) return Boolean.FALSE;
+        return args.length == 3 && args[2].equalsIgnoreCase("--dry") ? Boolean.TRUE : null;
+    }
+
+    static String secondsProblem(Double seconds, int limit) {
+        if (seconds == null) return "object.bad-number";
+        return seconds < 1.0D || seconds > limit ? "perf-range" : null;
+    }
+
     static Integer waypoint(Double number) {
         if (number == null) return -1;
         return number < 1.0D ? null : number.intValue() - 1;
@@ -428,7 +442,7 @@ public final class DisplayCommand implements TabExecutor {
             plugin.service().clearPoints(sender, name, null);
         } else if (action.equals("remove")) {
             Integer index = waypoint(number);
-            if (index == null) plugin.messages().send(sender, "object.bad-number", "value", args[3]);
+            if (index == null) plugin.messages().send(sender, "object.bad-waypoint", "value", args[3]);
             else plugin.service().removePoint(sender, name, index, null);
         } else if (!(sender instanceof Player player)) {
             plugin.messages().send(sender, "players-only");
@@ -487,8 +501,9 @@ public final class DisplayCommand implements TabExecutor {
         int fallback = plugin.getConfig().getInt("debug.perf-seconds", 30);
         int limit = plugin.getConfig().getInt("debug.perf-max-seconds", 600);
         Double parsed = raw == null ? Double.valueOf(fallback) : Dialogs.number(raw);
-        if (parsed == null || parsed < 1.0D || parsed > limit) {
-            plugin.messages().send(sender, "object.bad-number", "value", String.valueOf(raw));
+        String problem = secondsProblem(parsed, limit);
+        if (problem != null) {
+            plugin.messages().send(sender, problem, "value", String.valueOf(raw), "max", String.valueOf(limit));
             return;
         }
         if (Perf.on()) {

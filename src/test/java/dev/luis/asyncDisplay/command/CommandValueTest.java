@@ -19,6 +19,23 @@ class CommandValueTest {
     }
 
     @Test
+    void aMistypedFancyFlagNeverImports() {
+        assertEquals(false, DisplayCommand.dryRun(new String[]{"import", "fancy"}));
+        assertEquals(true, DisplayCommand.dryRun(new String[]{"import", "fancy", "--DRY"}));
+        assertNull(DisplayCommand.dryRun(new String[]{"import", "fancy", "--bogus"}));
+        assertNull(DisplayCommand.dryRun(new String[]{"import", "fancy", "dry"}));
+        assertNull(DisplayCommand.dryRun(new String[]{"import", "fancy", "--dry", "x"}));
+    }
+
+    @Test
+    void numbersOutsideTheMeasuringRangeAreNotCalledNonNumbers() {
+        assertEquals("object.bad-number", DisplayCommand.secondsProblem(null, 600));
+        assertEquals("perf-range", DisplayCommand.secondsProblem(-1.0D, 600));
+        assertEquals("perf-range", DisplayCommand.secondsProblem(601.0D, 600));
+        assertNull(DisplayCommand.secondsProblem(1.0D, 600));
+    }
+
+    @Test
     void waypointsBelowOneRemoveNothing() {
         assertNull(DisplayCommand.waypoint(0.0D));
         assertNull(DisplayCommand.waypoint(-3.0D));

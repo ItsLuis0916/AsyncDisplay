@@ -30,6 +30,8 @@ help-template:
   - "<#00B0FF>/display template save|apply <template> <object>"
   - "<#00B0FF>/display template delete <template>"
 
+help-fancy: "{prefix}<#FF0000>Use /display import fancy [--dry]. Nothing was imported."
+
 help-seat:
   - "<#00B0FF>/display seat add [x y z] [yaw] <white>- make stairs or a slab sittable"
   - "<#00B0FF>/display seat remove [x y z]"
@@ -86,6 +88,9 @@ perf-busy:
 
 perf-record-failed:
   - "{prefix}<#FF0000>The recording could not start. Check debug.perf-recording-settings and debug.perf-recording-file."
+
+perf-range:
+  - "{prefix}<#FF0000>Measure 1 to {max} seconds, not {value}."
 
 perf:
   - "{prefix}Perf <#00B0FF>{seconds} s <white>server ticks <#00B0FF>{ticks} <white>render ticks <#00B0FF>{our-ticks}"
@@ -192,6 +197,7 @@ object:
   exists: "{prefix}<#FF0000>{name} already exists."
   bad-name: "{prefix}<#FF0000>Names use a-z, 0-9, _ and -, up to 48 characters."
   bad-number: "{prefix}<#FF0000>{value} is not a number."
+  bad-waypoint: "{prefix}<#FF0000>Waypoints are numbered from 1, {value} is none of them."
   no-item: "{prefix}<#FF0000>Hold the item first."
   no-block: "{prefix}<#FF0000>Hold a block first."
   no-world: "{prefix}<#FF0000>World {world} is not loaded."
@@ -1048,6 +1054,7 @@ tour:
   log-invalid: "{file}: {problem}"
   not-running: "{prefix}<#FF0000>You are not on a tour."
   unknown-player: "{prefix}<#FF0000>{player} is not online."
+  usage: '{prefix}<#FF0000>Use /tour {sub} \<player>.'
   reset: "{prefix}{player} will see the tour again."
   started-for: "{prefix}Tour started for {player}."
   start-disabled: "{prefix}<#FF0000>The tour is switched off."

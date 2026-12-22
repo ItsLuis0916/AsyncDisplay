@@ -57,7 +57,8 @@ public final class TourCommand extends Command {
         }
         Player target = args.length > 1 ? Bukkit.getPlayerExact(args[1]) : null;
         if (target == null) {
-            texts.send(sender, "tour.unknown-player", "player", args.length > 1 ? args[1] : "");
+            if (args.length > 1) texts.send(sender, "tour.unknown-player", "player", args[1]);
+            else texts.send(sender, "tour.usage", "sub", sub);
             return;
         }
         if (sub.equals("reset")) {
