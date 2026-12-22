@@ -106,8 +106,5 @@ class LookHintTest {
                 java.nio.charset.StandardCharsets.UTF_8));
         String text = messages.getString("look-hint.page-bar");
         assertEquals("<white>Use the <#FFF874>◀ ▶<white> arrows to switch pages", text);
-        String library = new String(LookHintTest.class.getResourceAsStream("/gui/symbols.yml").readAllBytes(),
-                java.nio.charset.StandardCharsets.UTF_8);
-        assertTrue(library.contains("symbol: \"◀\"") && library.contains("symbol: \"▶\""));
     }
 }

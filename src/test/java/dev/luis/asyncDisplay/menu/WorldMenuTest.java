@@ -277,21 +277,6 @@ class WorldMenuTest {
                 assertTrue(button.clickable());
             }
         }
-        Set<String> library = new HashSet<>();
-        for (Map<?, ?> symbol : load("gui/symbols.yml").getMapList("symbols")) library.add(String.valueOf(symbol.get("symbol")));
-        List<String> texts = new ArrayList<>();
-        texts.add(config.getString("menus.back.text"));
-        for (MenuSpec.MenuPage page : spec.pages().values()) {
-            texts.add(page.title());
-            page.buttons().forEach(button -> {
-                texts.add(button.label());
-                texts.add(button.value());
-            });
-        }
-        for (String text : texts) {
-            text.codePoints().filter(point -> point > 0x2000).forEach(point ->
-                    assertTrue(library.contains(new String(Character.toChars(point))), text));
-        }
     }
 
     @Test

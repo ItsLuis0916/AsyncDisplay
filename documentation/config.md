@@ -445,7 +445,6 @@ See [Editor](editor.md).
 | `list.chat-per-page` | `10` | Rows per page of `/display list` |
 | `callback-minutes` | `30` | How long a dialog answer is accepted |
 | `edit-radius` | `8` | `/display edit` without a name opens the object you look at, else the nearest one within this many blocks |
-| `max-inputs` | `12` | Limit the shipped dialog pages are built for, changing it has no effect |
 
 ## menus
 
