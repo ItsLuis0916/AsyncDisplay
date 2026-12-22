@@ -150,7 +150,7 @@ public final class LifeEngine {
                 }
                 reach = Math.max(reach, reaction.range());
             }
-            if (pages != null && pages.click()) {
+            if (pages != null && pages.clickable()) {
                 clicks = true;
             }
         }
@@ -210,7 +210,7 @@ public final class LifeEngine {
         String root = roots.getOrDefault(name, name);
         Subject subject = subjects.get(root);
         if (subject == null) return false;
-        if (subject.pages != null && subject.pages.click() && distance <= settings.clickRange()) {
+        if (subject.pages != null && subject.pages.clickable() && distance <= settings.clickRange()) {
             clicks.add(new Click(root, viewer, left, distance, 0));
             return true;
         }
@@ -342,7 +342,7 @@ public final class LifeEngine {
     public double swingReach(String name) {
         Subject subject = subjects.get(roots.getOrDefault(name, name));
         if (subject == null) return 0.0D;
-        double reach = subject.pages != null && subject.pages.click() ? settings.clickRange() : 0.0D;
+        double reach = subject.pages != null && subject.pages.clickable() ? settings.clickRange() : 0.0D;
         for (Reaction reaction : subject.reactions) {
             if (reaction.trigger().clicks(true)) reach = Math.max(reach, reaction.range());
         }
@@ -612,7 +612,7 @@ public final class LifeEngine {
                 if (reaction.trigger().clicks(true)) leftRange = Math.max(leftRange, reaction.range());
                 if (reaction.trigger().clicks(false)) rightRange = Math.max(rightRange, reaction.range());
             }
-            if (subject.pages != null && subject.pages.click()) {
+            if (subject.pages != null && subject.pages.clickable()) {
                 leftRange = Math.max(leftRange, settings.clickRange());
                 rightRange = Math.max(rightRange, settings.clickRange());
             }

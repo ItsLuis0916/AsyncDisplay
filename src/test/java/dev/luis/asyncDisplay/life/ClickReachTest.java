@@ -104,6 +104,29 @@ class ClickReachTest {
             - {trigger: LEFT_CLICK, effect: SOUND, value: minecraft:entity.experience_orb.pickup, cooldown-millis: 3000}
             """;
 
+    private static LifeEngine hologram(String body) throws Exception {
+        Fake stage = new Fake();
+        stage.targets.put("sign", new Target(fake(World.class, Map.of()), BOX, 48.0F));
+        LifeEngine engine = new LifeEngine(SETTINGS, stage, (player, reaction, target) -> {
+        });
+        engine.tick(List.of(DisplayObject.parse("sign",
+                "type: HOLOGRAM\nposition: {world: w, x: 0, y: 0, z: 5}\n" + body)), Map.of(), List.of(), 0L, 1);
+        return engine;
+    }
+
+    @Test
+    void aBoardWithOnePageAndNothingToDoIsNotClickable() throws Exception {
+        for (String body : List.of("pages:\n- [one]\n", "page-bar: true\npages:\n- [one]\n")) {
+            LifeEngine engine = hologram(body);
+            assertFalse(engine.clicks("sign"), body);
+            assertEquals(0.0D, engine.swingReach("sign"), body);
+            assertFalse(engine.click("sign", UUID.randomUUID(), false), body);
+            assertEquals(0.0D, engine.reach(false), body);
+        }
+        assertTrue(hologram("pages:\n- [one]\n- [two]\n").clicks("sign"));
+        assertTrue(hologram("pages:\n- {text: [one], profile: {1: Steve}}\n").clicks("sign"));
+    }
+
     @Test
     void sightRayReportsTheDistanceToTheBox() {
         assertEquals(4.5D, Sight.hit(0.0D, 1.0D, 0.0D, 0.0F, 0.0F, BOX, 0.0D, 12.0D), 1.0E-9D);

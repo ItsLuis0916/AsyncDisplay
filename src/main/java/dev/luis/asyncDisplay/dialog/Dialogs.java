@@ -1300,7 +1300,8 @@ public final class Dialogs implements Listener {
     private void autoHint(Player player, Page page, DisplayObject object, ConfigurationSection layout, int width,
                           List<ActionButton> buttons) {
         if (!settings.get().lookHint() || !ReactionsPage.automatic(object.config().getMapList(Reaction.KEY),
-                object.yaml().contains(Pages.KEY + ":"))) return;
+                object.yaml().contains(Pages.KEY + ":")
+                && Pages.read(object.config()) instanceof Pages pages && pages.clickable())) return;
         String text = TextFormat.plain(autoHintText(object));
         Page next = Page.push(page, new Page(page.object(), Page.AUTO_HINT, "", false, 0, null));
         buttons.add(button(player, TextFormat.parse(Messages.fill(layout.getString("automatic", "{text}"),

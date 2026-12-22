@@ -272,6 +272,10 @@ public final class Pages {
         return click;
     }
 
+    public boolean clickable() {
+        return click && (size() > 1 || hasTargets());
+    }
+
     public boolean turnsByItself() {
         return everyMillis > 0L || shownMillis.stream().anyMatch(millis -> millis > 0L);
     }

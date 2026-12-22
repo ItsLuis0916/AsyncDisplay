@@ -138,7 +138,7 @@ themselves, or both:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. With a transition under `animation.transition` that player sees it on their own, see [Page bar](#page-bar) |
+| `page-click` | `true` | A click on the hologram (left or right, within `life.click.range`) turns to the next page for that player only. With a transition under `animation.transition` that player sees it on their own, see [Page bar](#page-bar). With a single page a click does nothing: no click box, no look hint |
 | `page-every-seconds` | `0` | Turns the pages by itself (0 = never). With `page-click: false` all players see the same page and the transition under `animation.transition` plays (FLIP, SLIDE and the others, see [Animations](animations.md#transitions)) |
 | `seconds` (on one page) | - | This page stays longer or shorter than `page-every-seconds` |
 | `click-command` (on one page) | - | Command a click runs while this page shows (only with `page-click: false`) |
