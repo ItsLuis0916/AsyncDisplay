@@ -96,16 +96,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class Dialogs implements Listener {
 
-    private record Field(String id, String path, String base, String type, Object initial) {
+    record Field(String id, String path, String base, String type, Object initial) {
     }
 
     private record SoundPick(String path, String typed) {
@@ -164,6 +166,7 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Station> tourPicks = new ConcurrentHashMap<>();
     private final Map<UUID, Fresh> fresh = new ConcurrentHashMap<>();
     private final Map<UUID, CountdownInsert.Values> countdownDrafts = new ConcurrentHashMap<>();
+    private final Map<UUID, Object> shownItems = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
     private static final String TEXTURES = "textures";
     private static final Object DRAFT = new Object();
@@ -180,7 +183,7 @@ public final class Dialogs implements Listener {
     private static final String NO_TARGET = "-";
     private static final String SOUND_PREVIEW = "sound";
     private static final String CARRIAGE = "\r";
-    private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool");
+    private static final List<String> DRAFTED = List.of("option", "text", "lines", "bool", "number", "int");
 
     public Dialogs(JavaPlugin plugin, Supplier<Settings> settings, Supplier<Messages> messages,
                    Supplier<Messages> forms, Supplier<HologramEngine> engine, ObjectService service, EditorMode editor,
@@ -651,6 +654,7 @@ public final class Dialogs implements Listener {
         skinHeads.remove(event.getPlayer().getUniqueId());
         fresh.remove(event.getPlayer().getUniqueId());
         countdownDrafts.remove(event.getPlayer().getUniqueId());
+        shownItems.remove(event.getPlayer().getUniqueId());
     }
 
     private void showCreate(Player player, Page page, Component status) {
@@ -1092,6 +1096,7 @@ public final class Dialogs implements Listener {
     }
 
     private void show(Player player, Page page, Component status) {
+        Map<String, Object> draft = drafts.remove(player.getUniqueId());
         DisplayObject object = service.store().get(page.object());
         if (object == null) {
             messages.get().send(player, "object.unknown", "name", page.object());
@@ -1123,6 +1128,9 @@ public final class Dialogs implements Listener {
             render(player, page.parent());
             return;
         }
+        Object shownItem = indexed(page.path()) ? YamlPaths.get(config, page.path()) : null;
+        if (shownItem == null) shownItems.remove(player.getUniqueId());
+        else shownItems.put(player.getUniqueId(), shownItem);
 
         List<Field> fields = new ArrayList<>();
         List<DialogInput> inputs = new ArrayList<>();
@@ -1131,7 +1139,6 @@ public final class Dialogs implements Listener {
         String target = reaction(config, page, "target");
         String kind = buttonKind(config, page);
         String clickAction = buttonAction(config, page);
-        Map<String, Object> draft = drafts.remove(player.getUniqueId());
         List<Field> previews = new ArrayList<>();
         EmotePicker.Mode pickMode = EmotePicker.Mode.REACTION;
         List<Field> sounds = new ArrayList<>();
@@ -1500,12 +1507,12 @@ public final class Dialogs implements Listener {
                 render(player, page, TextFormat.parse(layout.getString("bad", "")));
                 return;
             }
-            String key = fresh ? CountdownInsert.key(object.config().getConfigurationSection(Countdowns.KEY),
-                    layout.getString("prefix", "timer")) : YamlPaths.last(page.path());
-            change(player, page, config -> config.set(Countdowns.KEY + "." + key, countdown), (result, outcome) -> {
+            AtomicReference<String> key = new AtomicReference<>(fresh ? null : YamlPaths.last(page.path()));
+            change(player, page, config -> key.set(CountdownInsert.put(config, key.get(),
+                    layout.getString("prefix", "timer"), countdown)), (result, outcome) -> {
                 if (result == ObjectStore.Result.OK) {
                     countdownDrafts.remove(player.getUniqueId());
-                    messages.get().send(player, "countdown.copy", "token", Countdowns.token(page.object(), key));
+                    messages.get().send(player, "countdown.copy", "token", Countdowns.token(page.object(), key.get()));
                 }
                 render(player, list, result == ObjectStore.Result.OK
                         ? TextFormat.parse(layout.getString(fresh ? "done" : "changed", "")) : outcome);
@@ -1743,11 +1750,11 @@ public final class Dialogs implements Listener {
                        List<Field> fields, List<DialogInput> inputs, Map<String, Object> draft) {
         String type = String.valueOf(spec.get("type"));
         String path = YamlPaths.join(page.path(), String.valueOf(spec.get("key")));
-        boolean drafted = draft != null && draft.containsKey(path) && DRAFTED.contains(type)
-                && !(spec.get("range") instanceof List<?>);
+        Object typed = draft == null ? null : draft.get(path);
+        boolean drafted = typed != null && DRAFTED.contains(type) && !(spec.get("range") instanceof List<?>);
         int before = fields.size();
         input(object, config, page, spec, id, fields, inputs, type, path,
-                drafted ? draft.get(path) : YamlPaths.get(config, path));
+                drafted ? typed : YamlPaths.get(config, path), drafted ? null : typed);
         if (drafted && fields.size() > before) {
             Field field = fields.get(before);
             fields.set(before, new Field(field.id(), field.path(), field.base(), field.type(), DRAFT));
@@ -1755,7 +1762,8 @@ public final class Dialogs implements Listener {
     }
 
     private void input(DisplayObject object, YamlConfiguration config, Page page, Map<?, ?> spec, String id,
-                       List<Field> fields, List<DialogInput> inputs, String type, String path, Object given) {
+                       List<Field> fields, List<DialogInput> inputs, String type, String path, Object given,
+                       Object typed) {
         Object current = given;
         if (current == null) current = spec.get("default");
         String hint = forms.get().yaml()
@@ -1765,7 +1773,8 @@ public final class Dialogs implements Listener {
         int width = settings.get().dialogWidth();
 
         if (spec.get("range") instanceof List<?> range && range.size() == 3) {
-            slider(spec, range, id, path, page.path(), type, label, YamlPaths.get(config, path), fields, inputs);
+            slider(spec, range, id, path, page.path(), type, label, YamlPaths.get(config, path),
+                    typed instanceof Float moved ? moved : null, fields, inputs);
             return;
         }
         switch (type) {
@@ -1775,7 +1784,8 @@ public final class Dialogs implements Listener {
                 fields.add(new Field(id, path, page.path(), type, value));
             }
             case "color" -> color(id, path, page.path(), label, stringify(current), fields, inputs,
-                    spec.get("presets") instanceof String set ? "-" + set : "");
+                    spec.get("presets") instanceof String set ? "-" + set : "",
+                    typed instanceof ColorChoice picked ? picked : null);
             case "option" -> {
                 List<String> values = new ArrayList<>();
                 boolean emoting = spec.containsKey("emotes");
@@ -1836,7 +1846,8 @@ public final class Dialogs implements Listener {
                 Object initial = !emoting || matched ? selected : current;
                 fields.add(new Field(id, path, page.path(), type, initial));
             }
-            case "choice" -> choice(spec, id, path, page.path(), label, current, fields, inputs);
+            case "choice" -> choice(spec, id, path, page.path(), label, current,
+                    typed instanceof String picked ? picked : null, fields, inputs);
             default -> {
                 String format = String.valueOf(spec.get("format"));
                 String value = switch (format) {
@@ -1862,7 +1873,7 @@ public final class Dialogs implements Listener {
     }
 
     private void slider(Map<?, ?> spec, List<?> range, String id, String path, String base, String type,
-                        Component label, Object current, List<Field> fields, List<DialogInput> inputs) {
+                        Component label, Object current, Float moved, List<Field> fields, List<DialogInput> inputs) {
         ConfigurationSection unit = forms.get().yaml().getConfigurationSection("units." + spec.get("unit"));
         double factor = unit == null ? 1.0D : unit.getDouble("factor", 1.0D);
         Double stored = current == null ? null : number(String.valueOf(current));
@@ -1871,14 +1882,16 @@ public final class Dialogs implements Listener {
         Slider slider = Slider.of(number(String.valueOf(range.get(0))), number(String.valueOf(range.get(1))),
                 number(String.valueOf(range.get(2))), factor, empty, stored, fallback == null ? 0.0D : fallback);
         var builder = DialogInput.numberRange(id, label, slider.start(), slider.end())
-                .step(slider.step()).initial(slider.initial()).width(settings.get().dialogWidth());
+                .step(slider.step())
+                .initial(moved == null ? slider.initial() : Math.clamp(moved, slider.start(), slider.end()))
+                .width(settings.get().dialogWidth());
         if (unit != null) builder.labelFormat(unit.getString("format"));
         inputs.add(builder.build());
         fields.add(new Field(id, path, base, type, slider));
     }
 
     private void choice(Map<?, ?> spec, String id, String path, String base, Component label, Object current,
-                        List<Field> fields, List<DialogInput> inputs) {
+                        String picked, List<Field> fields, List<DialogInput> inputs) {
         double factor = forms.get().yaml().getDouble("units." + spec.get("unit") + ".factor", 1.0D);
         Double stored = current == null ? null : number(String.valueOf(current));
         String selected = Slider.shown(stored == null ? 0.0D : stored * factor);
@@ -1894,22 +1907,23 @@ public final class Dialogs implements Listener {
                     : Messages.fill(forms.get().yaml().getString("choices." + spec.get("unit"), "{value}"),
                     "value", key);
             entries.add(SingleOptionDialogInput.OptionEntry.create(key, TextFormat.parse(text),
-                    key.equals(selected)));
+                    key.equals(picked == null ? selected : picked)));
         }
         inputs.add(DialogInput.singleOption(id, label, entries).width(settings.get().dialogWidth()).build());
         fields.add(new Field(id, path, base, "choice", new Choice(selected, factor)));
     }
 
     private void color(String id, String path, String base, Component label, String current,
-                       List<Field> fields, List<DialogInput> inputs, String set) {
+                       List<Field> fields, List<DialogInput> inputs, String set, ColorChoice typed) {
         List<Map<?, ?>> presets = forms.get().yaml().getMapList("colors.presets" + set);
         List<String> values = presets.stream().map(preset -> String.valueOf(preset.get("value"))).toList();
         ColorChoice choice = ColorChoice.of(current, values);
+        ColorChoice seen = typed == null ? choice : typed;
         List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
         for (Map<?, ?> preset : presets) {
             String value = String.valueOf(preset.get("value"));
             entries.add(SingleOptionDialogInput.OptionEntry.create(value,
-                    TextFormat.parse(swatch(value) + preset.get("label")), value.equals(choice.choice())));
+                    TextFormat.parse(swatch(value) + preset.get("label")), value.equals(seen.choice())));
         }
         int width = settings.get().dialogWidth();
         String shown = swatch(current);
@@ -1918,7 +1932,7 @@ public final class Dialogs implements Listener {
                 .width(width).build());
         String own = forms.get().yaml().isString("colors.own" + set) ? "colors.own" + set : "colors.own";
         inputs.add(DialogInput.text(id + OWN, forms.get().text(own))
-                .width(width).maxLength(Math.max(COLOR_LENGTH, choice.own().length())).initial(choice.own()).build());
+                .width(width).maxLength(Math.max(COLOR_LENGTH, seen.own().length())).initial(seen.own()).build());
         fields.add(new Field(id, path, base, "color", choice));
     }
 
@@ -2071,9 +2085,26 @@ public final class Dialogs implements Listener {
         }
         buttons.add(button(player, label("remove"),
                 tip("button.remove", "key", key.matches("\\d+") ? String.valueOf(Integer.parseInt(key) + 1) : key),
-                view -> change(player, page,
-                config -> YamlPaths.set(config, page.path(), null),
-                (result, status) -> render(player, page.parent(), status))));
+                view -> {
+            if (!moved(player, page)) change(player, page, config -> YamlPaths.set(config, page.path(), null),
+                    (result, status) -> render(player, page.parent(), status));
+        }));
+    }
+
+    private boolean moved(Player player, Page page) {
+        DisplayObject object = service.store().get(page.object());
+        if (object == null || !indexed(page.path())
+                || sameItem(object.config(), page.path(), shownItems.get(player.getUniqueId()))) return false;
+        render(player, page.parent(), messages.get().text("dialog.status.moved"));
+        return true;
+    }
+
+    static boolean indexed(String path) {
+        return path.matches(".*\\.\\d+");
+    }
+
+    static boolean sameItem(YamlConfiguration config, String path, Object shown) {
+        return Objects.equals(YamlPaths.get(config, path), shown);
     }
 
     private ActionButton move(Player player, Page page, List<Field> fields, String name, String parent,
@@ -2946,18 +2977,33 @@ public final class Dialogs implements Listener {
         });
     }
 
-    private static Map<String, Object> draft(DialogResponseView view, List<Field> fields) {
+    static Map<String, Object> draft(DialogResponseView view, List<Field> fields) {
         Map<String, Object> values = new HashMap<>();
         for (Field field : fields) {
-            Object value = switch (field.type()) {
-                case "bool" -> view.getBoolean(field.id());
-                case "option", "text", "lines", "name", "id" -> view.getText(field.id());
-                default -> null;
-            };
+            Object value;
+            if (field.initial() instanceof Slider) {
+                value = view.getFloat(field.id());
+            } else if (field.initial() instanceof ColorChoice) {
+                String picked = view.getText(field.id());
+                String own = view.getText(field.id() + OWN);
+                value = picked == null || own == null ? null : new ColorChoice(picked, own);
+            } else {
+                value = field.type().equals("bool") ? view.getBoolean(field.id()) : view.getText(field.id());
+            }
             if (value instanceof String text) value = text.replace(CARRIAGE, "");
-            if (value != null) values.put(field.path(), value);
+            if (value != null && !untouched(field.initial(), value)) values.put(field.path(), value);
         }
         return values;
+    }
+
+    private static boolean untouched(Object initial, Object value) {
+        if (initial instanceof Slider slider) return slider.unchanged((Float) value);
+        if (initial instanceof ColorChoice choice) {
+            ColorChoice typed = (ColorChoice) value;
+            return choice.changed(typed.choice(), typed.own()) == null;
+        }
+        if (initial instanceof Choice choice) return choice.selected().equals(value);
+        return value.equals(initial);
     }
 
     private void undo(Player player, Page page) {
@@ -3091,11 +3137,13 @@ public final class Dialogs implements Listener {
                       Consumer<YamlConfiguration> extra, Consumer<Component> then) {
         List<Consumer<YamlConfiguration>> changes = new ArrayList<>();
         Fresh made = fresh(player, page);
+        if (made == null && moved(player, page)) return;
         if (made != null) changes.add(config -> adds(config, made));
         for (Field field : fields) {
             if (field.initial() instanceof ColorChoice choice) {
                 String value = choice.changed(view.getText(field.id()), view.getText(field.id() + OWN));
                 if (value != null && !ColorChoice.usable(value)) {
+                    drafts.put(player.getUniqueId(), draft(view, fields));
                     show(player, page, bad(TextFormat.plain(Messages.fill(messages.get().raw("invalid.tint"),
                             "prefix", "", "key", field.path(), "value", value))));
                     return;
@@ -3114,6 +3162,7 @@ public final class Dialogs implements Listener {
                 if (made != null) fresh.remove(player.getUniqueId(), made);
                 then.accept(status);
             } else {
+                drafts.put(player.getUniqueId(), draft(view, fields));
                 show(player, page, status);
             }
         });

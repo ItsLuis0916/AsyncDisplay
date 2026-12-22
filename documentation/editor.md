@@ -104,7 +104,8 @@ to* the view distance (an object without its own value uses `render.default-view
 **Esc** closes a dialog the same way its exit button does: on a sub page it goes back one level, on the first page it
 closes. The exit button says where it leads (**Back: Main menu**, **Back: List**, **Back: npc_shop**), so an object
 opened from the list goes back to that list, and one opened with `/display edit` or the Edit tool closes. Input that was
-not saved is discarded. The main menu always has **Close**. Titles show the path: lists *AsyncDisplay ▷ NPC*,
+not saved is discarded. Buttons that open the same page again, like the previews, and a refused **Save** keep what you
+typed. The main menu always has **Close**. Titles show the path: lists *AsyncDisplay ▷ NPC*,
 objects *NPC ▷ npc_shop ▷ Style*. Results of a search go back to the list the search started from, with its filter.
 **Previous page** and **Next page** only show where there is a page to go to.
 
@@ -228,4 +229,5 @@ under `dialog` in `config.yml`, see [Config reference](config.md#dialog).
 ## Changing a file while you edit it
 
 A broken object file is reported and left untouched. If a file was changed by hand while you edit the same object in
-game, it is reloaded and nothing is overwritten.
+game, it is reloaded and nothing is overwritten. If somebody else moved or changed the reaction or page you have open,
+**Save**, **Up**, **Down** and **Remove** do nothing and say so.

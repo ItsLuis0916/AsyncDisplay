@@ -319,10 +319,6 @@ public final class Settings {
         return Math.max(1, integer("dialog.columns", 2));
     }
 
-    public int dialogPageSize() {
-        return Math.max(1, integer("dialog.objects-per-page", 20));
-    }
-
     public long dialogCloseDelayTicks() {
         return Math.max(1, integer("dialog.close-delay-ticks", 4));
     }

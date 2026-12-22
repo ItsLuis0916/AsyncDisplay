@@ -2,7 +2,9 @@ package dev.luis.asyncDisplay.dialog;
 
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.util.Countdown;
+import dev.luis.asyncDisplay.util.Countdowns;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -117,6 +119,12 @@ public final class CountdownInsert {
         int number = 1;
         while (countdowns != null && countdowns.contains(prefix + number)) number++;
         return prefix + number;
+    }
+
+    public static String put(YamlConfiguration config, String key, String prefix, Map<String, Object> countdown) {
+        String used = key != null ? key : key(config.getConfigurationSection(Countdowns.KEY), prefix);
+        config.set(Countdowns.KEY + "." + used, countdown);
+        return used;
     }
 
     public static List<String> strip(List<String> lines, String token) {
