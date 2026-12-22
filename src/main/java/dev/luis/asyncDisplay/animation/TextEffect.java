@@ -213,7 +213,7 @@ public record TextEffect(Type type, long stepMillis, int width, String first, St
         if (line == null || !line.startsWith(PREFIX)) return new Line(fallback, line);
         int end = line.indexOf('>');
         if (end < 0) return new Line(fallback, line);
-        String[] args = line.substring(PREFIX.length(), end).split(SPLIT);
+        String[] args = line.substring(PREFIX.length(), end).split(SPLIT, -1);
         Type type = type(args[0]);
         String body = line.substring(end + 1);
         if (type == null) return new Line(fallback, body);
