@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.interact;
 
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.render.HologramEngine;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -59,6 +60,15 @@ public final class InteractListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onUsedEntityAt(PlayerInteractAtEntityEvent event) {
         onUsedEntity(event);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHit(PrePlayerAttackEntityEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        HologramEngine current = engine.get();
+        if (current != null && current.menuAimed(uuid)) return;
+        uses.mark(uuid, false);
+        uses.mark(uuid, true);
     }
 
     @EventHandler(priority = EventPriority.NORMAL)

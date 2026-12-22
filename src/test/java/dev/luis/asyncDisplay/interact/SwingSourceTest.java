@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.interact;
 
 import com.github.retrooper.packetevents.protocol.player.DiggingAction;
 import dev.luis.asyncDisplay.render.EntityIds;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -49,6 +50,18 @@ class SwingSourceTest {
                 new PlayerInteractEvent(player, Action.RIGHT_CLICK_AIR, null, null, BlockFace.SELF)));
         assertThrows(NullPointerException.class, () -> listener.onInteract(
                 new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, null, BlockFace.SELF)));
+    }
+
+    @Test
+    void aSpearThatHitsSomebodyDoesNotReachBehindThem() {
+        ClickGate uses = new ClickGate(() -> 1000L);
+        Player player = stub(Player.class, UUID.randomUUID());
+        InteractListener listener = new InteractListener(null, () -> null, null, uses, uuid -> false);
+        assertTrue(ClickPackets.swingCounts(new ClickGate(() -> 1000L), uses, player.getUniqueId()));
+        listener.onHit(new PrePlayerAttackEntityEvent(player, stub(Entity.class, UUID.randomUUID()), true));
+        assertFalse(ClickPackets.swingCounts(new ClickGate(() -> 1000L), uses, player.getUniqueId()));
+        assertDoesNotThrow(() -> listener.onInteract(
+                new PlayerInteractEvent(player, Action.LEFT_CLICK_AIR, null, null, BlockFace.SELF)));
     }
 
     @Test

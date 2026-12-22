@@ -102,7 +102,12 @@ public final class ClickPackets extends PacketListenerAbstract {
         if (current == null || !current.aims(true)) return;
         if (new WrapperPlayClientAnimation(event).getHand() != InteractionHand.MAIN_HAND) return;
         if (uses.recent(player.getUniqueId(), false)) return;
-        player.getScheduler().run(plugin, task -> aim(player), null);
+        player.getScheduler().run(plugin, task -> {
+            if (!ClientReach.ownRange(player)) aim(player);
+            else if (swingCounts(gate, uses, player.getUniqueId())) {
+                player.getScheduler().runDelayed(plugin, later -> aim(player), null, 1L);
+            }
+        }, null);
     }
 
     private void aim(Player player) {

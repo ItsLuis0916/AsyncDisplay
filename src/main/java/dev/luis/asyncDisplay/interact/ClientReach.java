@@ -9,6 +9,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.resources.ResourceLocation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import dev.luis.asyncDisplay.config.Settings;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import org.bukkit.Location;
@@ -144,6 +145,7 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent event) {
+        if (ownRange(event.getPlayer())) return;
         if (beyond(event.getPlayer(), event.getAttacked())) event.setCancelled(true);
     }
 
@@ -155,6 +157,11 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onInteractAt(PlayerInteractAtEntityEvent event) {
         if (beyond(event.getPlayer(), event.getRightClicked())) event.setCancelled(true);
+    }
+
+    static boolean ownRange(Player player) {
+        return player.getInventory().getItemInMainHand().hasData(DataComponentTypes.ATTACK_RANGE)
+                || player.getActiveItem().hasData(DataComponentTypes.ATTACK_RANGE);
     }
 
     private boolean beyond(Player player, Entity target) {
