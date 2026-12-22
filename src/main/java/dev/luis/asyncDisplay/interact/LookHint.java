@@ -71,7 +71,7 @@ public final class LookHint {
             if (object == null) continue;
             if (object.yaml().contains("pages:")) {
                 Pages read = Pages.read(object.config());
-                if (read != null && read.click()) pages = true;
+                if (read != null && read.click() && read.size() > 1) pages = true;
                 if (read != null && read.barRow() >= 0) bar = true;
             }
             for (Map<?, ?> reaction : object.config().getMapList("reactions")) {

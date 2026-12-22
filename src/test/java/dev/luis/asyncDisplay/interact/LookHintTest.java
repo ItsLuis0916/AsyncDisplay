@@ -81,6 +81,13 @@ class LookHintTest {
         assertSame(carrier, LookHint.Spec.pick(null, carrier));
     }
 
+    @Test
+    void aBoardWithOnePageDoesNotOfferTheNextOne() throws Exception {
+        DisplayObject single = DisplayObject.parse("board", "type: HOLOGRAM\nposition: {world: w, x: 0, y: 0, z: 0}\n"
+                + "pages:\n  - [ \"a\" ]\n");
+        assertEquals(LookHint.kind(List.of()), LookHint.kind(List.of(single)));
+    }
+
     private static DisplayObject board(String extra) throws Exception {
         return DisplayObject.parse("board", "type: HOLOGRAM\nposition: {world: w, x: 0, y: 0, z: 0}\n" + extra
                 + "pages:\n  - [ \"a\" ]\n  - [ \"b\" ]\n");
