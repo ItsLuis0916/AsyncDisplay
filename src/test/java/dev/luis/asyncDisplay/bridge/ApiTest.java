@@ -283,4 +283,17 @@ class ApiTest {
         assertFalse(new ObjectLookEvent(null, view, false).isLooking());
         assertNotNull(ObjectClickEvent.getHandlerList());
     }
+
+    @Test
+    void recreatedNameIsNotLeftHidden() throws IOException {
+        ObjectStore store = new ObjectStore(root, 10);
+        store.listen((before, after) -> ApiBridge.unhide(store, before, after));
+        ApiHooks.audience("again", Set.of());
+        assertEquals(ObjectStore.Result.OK, store.put("again", hologram("a")));
+        assertNull(ApiHooks.audience("again"));
+        ApiHooks.audience("own", Set.of());
+        assertEquals(ObjectStore.Result.OK, store.putTemporary("own", hologram("b")));
+        assertEquals(Set.of(), ApiHooks.audience("own"));
+        ApiHooks.reset();
+    }
 }

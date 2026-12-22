@@ -240,6 +240,7 @@ public final class ApiBridge implements AsyncDisplayAPI, Listener, DisplayView.A
     }
 
     private void changed(DisplayObject before, DisplayObject after) {
+        unhide(store(), before, after);
         boolean temporary = before != null && owners.containsKey(before.name());
         if (after == null) gone(before.name());
         Event event;
@@ -254,6 +255,10 @@ public final class ApiBridge implements AsyncDisplayAPI, Listener, DisplayView.A
             event = new ObjectChangeEvent(view(before), view(after));
         }
         service.run(() -> plugin.getServer().getPluginManager().callEvent(event));
+    }
+
+    static void unhide(ObjectStore store, DisplayObject before, DisplayObject after) {
+        if (before == null && !store.temporary(after.name())) ApiHooks.audience(after.name(), null);
     }
 
     private void gone(String name) {
