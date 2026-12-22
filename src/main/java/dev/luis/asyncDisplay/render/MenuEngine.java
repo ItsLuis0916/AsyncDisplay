@@ -116,6 +116,8 @@ final class MenuEngine {
         this.wire = wire;
     }
 
+    private volatile double reach;
+
     synchronized void tick(Iterable<DisplayObject> objects, Map<UUID, Viewer> snapshot, long now,
                            BiFunction<DisplayObject, Attach, Position> where) {
         Set<String> present = new HashSet<>();
@@ -135,6 +137,12 @@ final class MenuEngine {
             drop(entry.getValue());
             iterator.remove();
         }
+        reach = menus.values().stream().mapToDouble(menu -> menu.spec == null ? 0.0D : menu.spec.reach())
+                .max().orElse(0.0D);
+    }
+
+    double reach() {
+        return reach;
     }
 
     private void tickOne(DisplayObject object, Map<UUID, Viewer> snapshot, long now,
@@ -461,7 +469,7 @@ final class MenuEngine {
         Plane plane = Plane.hit(eye.getDirection(), menu.origin.toVector().subtract(eye.toVector()),
                 menu.style.billboard(), menu.origin.getYaw());
         if (plane == null || plane.distance() <= 0.0D || plane.distance() > menu.spec.reach()
-                || plane.distance() > viewer.sight()) return -1;
+                || plane.distance() > viewer.front()) return -1;
         double scale = menu.style.scale();
         return clickable(screen.buttons, MenuLayout.hit(screen.layout.cells(), plane.x() / scale, plane.y() / scale));
     }

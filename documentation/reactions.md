@@ -94,6 +94,10 @@ and neither is using an item on one. A click that already hit the object counts 
 (for example `MESSAGE` and `SOUND` together), each with its own `range` and `cooldown-millis`. The client only reports a
 right click in the air while an item is in the hand, so far right clicks with an empty hand only work within the client reach below.
 
+Menu buttons, page arrows and profile boards are covered by whatever stands in front of them: behind a solid block,
+or behind a mob or player you can see, they do not light up, and the click goes to the block or the mob. Somebody
+standing behind them changes nothing.
+
 `life.click.client-reach` (6.0, 0 = off) raises the player's entity interaction range on the Java client only, and only
 while the player looks at a clickable NPC, model or hologram within its click `range` and that reach (same ray as
 `LOOK`, solid blocks stop it), or while the look points within `life.click.client-reach-cone` (30 degrees, 0 = off) of

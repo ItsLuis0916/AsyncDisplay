@@ -63,6 +63,10 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.GameMode;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -385,7 +389,9 @@ public final class Main extends JavaPlugin implements Listener {
         if (camera != null) return new Viewer(player, camera, bedrock.is(player.getUniqueId()), Double.MAX_VALUE);
         Location eye = player.getEyeLocation();
         double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
-        double reach = engine == null ? 0.0D : Math.max(Math.max(engine.lookReach(), engine.hintReach()), click);
+        double widgets = engine == null ? 0.0D : engine.widgetReach();
+        double reach = engine == null ? 0.0D
+                : Math.max(Math.max(engine.lookReach(), engine.hintReach()), Math.max(click, widgets));
         double sight = Double.MAX_VALUE;
         if (reach > 0.0D) {
             RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
@@ -395,7 +401,21 @@ public final class Main extends JavaPlugin implements Listener {
         if (clientReach != null) clientReach.aim(player, click > 0.0D
                 && (engine.facing(eye, settings.clientReachCone(), click)
                 || engine.aimed(eye, Math.min(sight, click)) || engine.menuAimed(player.getUniqueId())));
-        return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight);
+        return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight, front(player, eye, sight, widgets));
+    }
+
+    static double front(Player player, Location eye, double sight, double reach) {
+        if (reach <= 0.0D) return sight;
+        RayTraceResult body = player.getWorld().rayTraceEntities(eye, eye.getDirection(), Math.min(sight, reach),
+                entity -> covers(player, entity));
+        return body == null ? sight : body.getHitPosition().distance(eye.toVector());
+    }
+
+    static boolean covers(Player player, Entity entity) {
+        return entity != player && entity != player.getVehicle() && entity instanceof LivingEntity living
+                && !(living instanceof ArmorStand) && !living.isInvisible()
+                && !(living instanceof Player other && other.getGameMode() == GameMode.SPECTATOR)
+                && player.canSee(living);
     }
 
     private void track(Player player) {

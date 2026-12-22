@@ -398,6 +398,10 @@ public final class HologramEngine implements Stage {
         return life.reach(leftClick) > 0.0D || menus.active();
     }
 
+    public double widgetReach() {
+        return Math.max(menus.reach(), Math.max(buttons.reach(), profiles.reach()));
+    }
+
     public boolean menuAimed(UUID uuid) {
         return menus.aimed(uuid) || buttons.aimed(uuid) || profiles.aimed(uuid);
     }

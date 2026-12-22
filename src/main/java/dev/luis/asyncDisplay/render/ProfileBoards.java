@@ -113,6 +113,7 @@ final class ProfileBoards {
     private final NpcEngine npcs;
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
     private final Map<String, Board> boards = new HashMap<>();
+    private volatile double reach;
 
     ProfileBoards(Plugin plugin, Outbox wire, ObjectStore store, LifeEngine life, ProfileSettings config,
                   double lineHeight, double center, int moveTicks, Map<Integer, String> targets,
@@ -139,6 +140,7 @@ final class ProfileBoards {
             return;
         }
         boards.put(name, board);
+        reach = settings.reach();
         Set<UUID> present = new HashSet<>();
         for (Viewer viewer : snapshot.values()) {
             UUID uuid = viewer.player().getUniqueId();
@@ -172,7 +174,7 @@ final class ProfileBoards {
         if (eye.getWorld() != board.origin().getWorld()) return null;
         Plane plane = Plane.hit(eye.getDirection(), board.origin().toVector().subtract(eye.toVector()),
                 board.style().billboard(), board.origin().getYaw());
-        if (plane == null || plane.distance() <= 0.0D || plane.distance() > reach || plane.distance() > viewer.sight()) {
+        if (plane == null || plane.distance() <= 0.0D || plane.distance() > reach || plane.distance() > viewer.front()) {
             return null;
         }
         return plane;
@@ -484,7 +486,7 @@ final class ProfileBoards {
         Plane plane = Plane.hit(eye.getDirection(), view.at.toVector().subtract(eye.toVector()), FIXED,
                 eye.getYaw() + 180.0F);
         if (plane == null || plane.distance() <= 0.0D || plane.distance() > settings.reach()
-                || plane.distance() > viewer.sight()) return null;
+                || plane.distance() > viewer.front()) return null;
         return plane;
     }
 
@@ -646,6 +648,10 @@ final class ProfileBoards {
         return view != null && view.flow != null;
     }
 
+    double reach() {
+        return reach;
+    }
+
     boolean aimed(UUID uuid) {
         View view = views.get(uuid);
         return view != null && (view.flow != null ? view.backHot : view.hotName != null);
@@ -653,6 +659,7 @@ final class ProfileBoards {
 
     synchronized boolean remove(String name) {
         boards.remove(name);
+        if (boards.isEmpty()) reach = 0.0D;
         ProfileSettings settings = config;
         boolean shown = false;
         for (View view : views.values()) {

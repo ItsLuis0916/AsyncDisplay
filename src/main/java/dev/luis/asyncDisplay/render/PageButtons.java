@@ -114,6 +114,8 @@ final class PageButtons {
     private final Map<String, Board> boards = new HashMap<>();
     private final Map<UUID, Hint> hovers = new ConcurrentHashMap<>();
 
+    private volatile double reach;
+
     PageButtons(Plugin plugin, Outbox wire, int moveTicks) {
         this.plugin = plugin;
         this.wire = wire;
@@ -147,6 +149,7 @@ final class PageButtons {
             }
         }
         PageBar.Buttons settings = board.pages.buttons();
+        reach = Math.max(reach, settings.reach());
         for (Iterator<Map.Entry<UUID, View>> iterator = board.views.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<UUID, View> entry = iterator.next();
             Viewer viewer = snapshot.get(entry.getKey());
@@ -232,7 +235,7 @@ final class PageButtons {
         Plane plane = Plane.hit(eye.getDirection(), board.origin.toVector().subtract(eye.toVector()),
                 board.style.billboard(), board.origin.getYaw());
         if (plane == null || plane.distance() <= 0.0D || plane.distance() > settings.reach()
-                || plane.distance() > viewer.sight()) return null;
+                || plane.distance() > viewer.front()) return null;
         return plane;
     }
 
@@ -254,6 +257,10 @@ final class PageButtons {
         return true;
     }
 
+    double reach() {
+        return reach;
+    }
+
     Hint hint(UUID uuid) {
         return hovers.get(uuid);
     }
@@ -265,6 +272,7 @@ final class PageButtons {
     synchronized void remove(String name) {
         Board board = boards.remove(name);
         if (board != null) clear(board);
+        if (boards.isEmpty()) reach = 0.0D;
         hovers.values().removeIf(hint -> hint.name().equals(name));
     }
 
