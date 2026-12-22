@@ -65,10 +65,14 @@ public final class ClickPackets extends PacketListenerAbstract {
         String name = current == null ? null : current.target(id);
         if (name == null || !(event.getPlayer() instanceof Player player)) return;
         event.setCancelled(true);
-        if (offHand || gate.recent(player.getUniqueId(), left)) return;
-        gate.mark(player.getUniqueId(), left);
+        if (offHand || gate.repeated(player.getUniqueId(), left)) return;
+        long since = gate.hold(player.getUniqueId(), left);
         boolean leftClick = left;
-        player.getScheduler().run(plugin, task -> handle(player, name, leftClick), null);
+        player.getScheduler().run(plugin, task -> {
+            handle(player, name, leftClick);
+            player.getScheduler().runDelayed(plugin,
+                    later -> gate.release(player.getUniqueId(), leftClick, since), null, 1L);
+        }, null);
     }
 
     private void used(PacketReceiveEvent event) {
