@@ -4,7 +4,7 @@
 with `/display reload`. Values shown are the defaults. Sections appear in file order.
 
 - [render](#render) · [store](#store) · [bedrock](#bedrock) · [images](#images) · [copy](#copy) · [commands](#commands) · [debug](#debug) · [models](#models) ·
-  [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [tour](#tour) · [life](#life) · [stats](#stats) · [create](#create) ·
+  [text-effects](#text-effects) · [sounds](#sounds) · [seats](#seats) · [tour](#tour) · [life](#life) · [create](#create) ·
   [interact](#interact) · [collision](#collision) · [npc](#npc) · [limits](#limits) · [editor](#editor) ·
   [dialog](#dialog) · [defaults](#defaults) · [import](#import)
 

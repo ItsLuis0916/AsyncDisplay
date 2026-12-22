@@ -16,7 +16,7 @@ text:
 - Colours: named (`<red>`), hex (`<#RRGGBB>`), gradients (`<gradient:#00B0FF:#B24BF3>`), rainbow (`<rainbow>`).
 - Styles: `<b>`, `<i>`, `<u>`, `<st>`, `<obf>`; `<reset>` ends everything.
 - `<click:open_url:https://example.net>text</click>` and the other click events work in chat messages of `MESSAGE`
-  reactions (hologram rows are not clickable, use [pages](animations.md#clickable-pages) for that).
+  reactions (hologram rows are not clickable, use [pages](animations.md#clickable-pages-old-format) for that).
 - Text that contains no `<...>` tag is read as legacy text with `&` codes and `&#RRGGBB`.
 - As in a static hologram, a MiniMessage tag left open continues into the next row.
 - Symbols and emoji render with the client font. Test a symbol in game before you build on it: some characters show
