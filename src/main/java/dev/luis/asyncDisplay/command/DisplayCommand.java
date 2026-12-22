@@ -105,7 +105,7 @@ public final class DisplayCommand implements TabExecutor {
             }
         }
 
-        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture")
+        boolean needsPlayer = List.of("create", "edit", "movehere", "tp", "grab", "editor", "import", "capture", "tour")
                 .contains(sub);
         if (sub.equals("import") && "fancy".equals(name)) {
             fancy.run(sender, args.length > 2 && args[2].equalsIgnoreCase("--dry"));
