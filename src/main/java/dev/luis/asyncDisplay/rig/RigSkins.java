@@ -87,7 +87,14 @@ public final class RigSkins implements AutoCloseable {
         created.name = name;
         if (job != null && !jobs.replace(key, job, created)) return null;
         if (job == null && jobs.putIfAbsent(key, created) != null) return null;
-        submit(() -> load(created, model, name));
+        submit(() -> {
+            try {
+                load(created, model, name);
+            } catch (RuntimeException exception) {
+                created.retryAt = clock.getAsLong() + settings.get().retryMillis();
+                throw exception;
+            }
+        });
         return null;
     }
 
