@@ -228,6 +228,17 @@ class LifeTest {
         assertEquals(List.of("a", "b"), applied.get(1).text());
     }
 
+    @Test
+    void aBrokenTemplateFileIsNeverOverwritten(@TempDir Path root) throws Exception {
+        Path file = root.resolve("templates").resolve("mine.yml");
+        Files.createDirectories(file.getParent());
+        String broken = "reactions:\n  - trigger: \"LOOK\n";
+        Files.writeString(file, broken);
+        Templates templates = new Templates(root);
+        assertFalse(templates.save("mine", List.of(Map.of("trigger", "NEAR", "effect", "GLOW"))));
+        assertEquals(broken, Files.readString(file));
+    }
+
     private static <T> T fake(Class<T> type, Map<String, Object> answers) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) ->
                 switch (method.getName()) {

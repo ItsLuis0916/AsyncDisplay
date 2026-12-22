@@ -105,6 +105,7 @@ public final class Templates {
         yaml.set(Reaction.KEY, copy(reactions));
         Files.createDirectories(folder);
         Path file = folder.resolve(name + SUFFIX);
+        if (Files.isRegularFile(file) && load(file) == null) return false;
         Path temp = folder.resolve(name + SUFFIX + ".tmp");
         Files.writeString(temp, yaml.saveToString(), StandardCharsets.UTF_8);
         Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);

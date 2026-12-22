@@ -185,8 +185,8 @@ A template is a named set of reactions. Applying a template adds its reactions t
 | `greet-chain` | NPC waves, then bows |
 
 Use **Add from template** and **Save as template** in the reactions dialog, or the `/display template` commands. Your
-own templates are saved in `templates/`; only those can be deleted with the command. The built-in ones live in
-`templates.yml` and are merged on update:
+own templates are saved in `templates/`; only those can be deleted with the command. Saving never overwrites a broken
+template file. The built-in ones live in `templates.yml` and are merged on update:
 
 ```yaml
 templates:
