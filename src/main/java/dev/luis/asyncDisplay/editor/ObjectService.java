@@ -143,12 +143,6 @@ public final class ObjectService {
         return true;
     }
 
-    private Map<String, String> freed(Set<String> gone) {
-        Map<String, String> freed = Attach.freed(store.all(), gone, store::get);
-        freed.keySet().removeIf(store::broken);
-        return freed;
-    }
-
     private void detached(CommandSender sender, Set<String> names) {
         if (!names.isEmpty()) messages.get().send(sender, "object.detached", "names", String.join(", ", names));
     }
@@ -498,16 +492,8 @@ public final class ObjectService {
     public void delete(CommandSender sender, String name, Consumer<ObjectStore.Result> then) {
         submit(sender, () -> {
             scan();
-            Map<String, String> freed = store.get(name) == null ? Map.of() : freed(Set.of(name));
-            ObjectStore.Result result;
-            if (freed.isEmpty()) {
-                result = store.delete(source(sender), name);
-            } else {
-                Map<String, String> contents = new LinkedHashMap<>();
-                contents.put(name, null);
-                contents.putAll(freed);
-                result = store.putAll(source(sender), contents);
-            }
+            Map<String, String> freed = store.get(name) == null ? Map.of() : store.freed(name);
+            ObjectStore.Result result = store.delete(source(sender), name);
             if (result == ObjectStore.Result.OK) {
                 messages.get().send(sender, "object.deleted", "name", name);
                 detached(sender, freed.keySet());

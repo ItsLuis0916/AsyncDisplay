@@ -58,7 +58,7 @@ AsyncDisplay is not enabled.
 | `api.create(kind, name, location, setup)` | A saved object in `objects/<name>.yml`, exactly like one made in the editor |
 | `api.createTemporary(owner, kind, name, location, viewers, setup)` | An object that lives in memory only |
 | `display.edit(changes)` | Changes the object in one step |
-| `display.delete()` | Removes it; saved objects go to `trash/` |
+| `display.delete()` | Removes it; saved objects go to `trash/`, and saved objects attached to a saved one are [detached and stay in place](objects.md#attach-and-link) |
 
 `kind` is `DisplayKind.HOLOGRAM`, `NPC` or `MODEL` (a model also needs `set("model", "<name>")`). Names are
 lowercase letters, digits, `_` and `-`, at most 48 characters, and are shared by saved and temporary objects.

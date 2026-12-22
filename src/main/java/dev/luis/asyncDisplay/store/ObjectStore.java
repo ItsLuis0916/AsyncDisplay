@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.store;
 
+import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import org.bukkit.configuration.InvalidConfigurationException;
 
@@ -17,6 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -284,9 +286,22 @@ public final class ObjectStore {
         return delete(UndoStack.API, name);
     }
 
+    public synchronized Map<String, String> freed(String gone) {
+        Map<String, String> freed = Attach.freed(objects.values(), Set.of(gone), this::get);
+        freed.keySet().removeIf(name -> broken.contains(name) || temporary.contains(name));
+        return freed;
+    }
+
     public synchronized Result delete(String source, String name) {
         String before = knownContent(name);
         if (before == null) return Result.MISSING;
+        Map<String, String> freed = freed(name);
+        if (!freed.isEmpty()) {
+            Map<String, String> contents = new LinkedHashMap<>();
+            contents.put(name, null);
+            contents.putAll(freed);
+            return putAll(source, contents);
+        }
         Result result = apply(name, null);
         if (result == Result.OK) {
             undo.push(new UndoStack.Entry(name, before, null).by(source));
