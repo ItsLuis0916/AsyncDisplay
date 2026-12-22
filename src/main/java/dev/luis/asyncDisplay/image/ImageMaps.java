@@ -249,7 +249,7 @@ public final class ImageMaps {
         if (!urls || !scheme.equals("https") && !scheme.equals("http")) throw new Failure("image.bad-url", url);
         HttpClient client = HttpClient.newBuilder().connectTimeout(timeout)
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
-        HttpRequest request = HttpRequest.newBuilder(uri).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(uri).header("User-Agent", "AsyncDisplay").GET().build();
         CompletableFuture<HttpResponse<byte[]>> pending = client.sendAsync(request,
                 info -> info.statusCode() / 100 == 2 ? capped(url)
                         : HttpResponse.BodySubscribers.replacing(new byte[0]));
