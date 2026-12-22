@@ -133,6 +133,7 @@ public final class Dialogs implements Listener {
     private static final String MENU = "MENU";
     private static final String MENU_PAGES = "menu.pages";
     private static final String OWN = "c";
+    private static final int COLOR_LENGTH = 64;
 
     private final JavaPlugin plugin;
     private final Supplier<Settings> settings;
@@ -1917,7 +1918,7 @@ public final class Dialogs implements Listener {
                 .width(width).build());
         String own = forms.get().yaml().isString("colors.own" + set) ? "colors.own" + set : "colors.own";
         inputs.add(DialogInput.text(id + OWN, forms.get().text(own))
-                .width(width).maxLength(settings.get().dialogTextLength()).initial(choice.own()).build());
+                .width(width).maxLength(Math.max(COLOR_LENGTH, choice.own().length())).initial(choice.own()).build());
         fields.add(new Field(id, path, base, "color", choice));
     }
 
@@ -3092,6 +3093,14 @@ public final class Dialogs implements Listener {
         Fresh made = fresh(player, page);
         if (made != null) changes.add(config -> adds(config, made));
         for (Field field : fields) {
+            if (field.initial() instanceof ColorChoice choice) {
+                String value = choice.changed(view.getText(field.id()), view.getText(field.id() + OWN));
+                if (value != null && !ColorChoice.usable(value)) {
+                    show(player, page, bad(TextFormat.plain(Messages.fill(messages.get().raw("invalid.tint"),
+                            "prefix", "", "key", field.path(), "value", value))));
+                    return;
+                }
+            }
             Consumer<YamlConfiguration> change = changed(field, view);
             if (change != null) changes.add(change);
         }
