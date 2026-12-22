@@ -86,11 +86,24 @@ public final class Placeholders {
 
     private static String resolve(Player viewer, String token) {
         Perf.placeholder();
-        return PlaceholderAPI.setPlaceholders(viewer, token);
+        return set(viewer, token);
     }
 
     public static String offline(OfflinePlayer owner, String token) {
-        return available ? PlaceholderAPI.setPlaceholders(owner, token) : null;
+        if (!available) return null;
+        try {
+            return PlaceholderAPI.setPlaceholders(owner, token);
+        } catch (RuntimeException | LinkageError exception) {
+            return null;
+        }
+    }
+
+    private static String set(Player viewer, String text) {
+        try {
+            return PlaceholderAPI.setPlaceholders(viewer, text);
+        } catch (RuntimeException | LinkageError exception) {
+            return text;
+        }
     }
 
     public static boolean has(String raw) {
@@ -105,11 +118,11 @@ public final class Placeholders {
         if (raw == null || raw.isEmpty()) return "";
         Perf.placeholder();
         String value = Countdowns.fill(Conditions.filter(viewer, raw).replace(PLAYER, viewer.getName()),
-                token -> available ? PlaceholderAPI.setPlaceholders(viewer, token) : null);
+                token -> available ? set(viewer, token) : null);
         if (!available) return value;
         return TextFormat.looksLikeMiniMessage(value)
-                ? inMiniMessage(value, token -> PlaceholderAPI.setPlaceholders(viewer, token))
-                : PlaceholderAPI.setPlaceholders(viewer, value);
+                ? inMiniMessage(value, token -> set(viewer, token))
+                : set(viewer, value);
     }
 
     static String inMiniMessage(String row, UnaryOperator<String> resolver) {
