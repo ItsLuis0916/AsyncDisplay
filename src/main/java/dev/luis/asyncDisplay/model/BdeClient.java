@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.model;
 
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -8,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 public final class BdeClient implements AutoCloseable {
@@ -52,13 +54,37 @@ public final class BdeClient implements AutoCloseable {
         } catch (IllegalArgumentException exception) {
             return CompletableFuture.completedFuture(new Reply(Status.FAILED, null, 0L, "url"));
         }
-        return http.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray())
-                .thenApply(response -> reply(response, maxBytes))
-                .exceptionally(error -> new Reply(Status.FAILED, null, 0L,
-                        (error.getCause() == null ? error : error.getCause()).getClass().getSimpleName()));
+        CompletableFuture<HttpResponse<byte[]>> pending = http.sendAsync(request,
+                info -> info.statusCode() == 200 ? capped(maxBytes)
+                        : HttpResponse.BodySubscribers.replacing(new byte[0]));
+        return pending.copy()
+                .orTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                .whenComplete((response, error) -> pending.cancel(true))
+                .thenApply(this::reply)
+                .exceptionally(BdeClient::failed);
     }
 
-    private Reply reply(HttpResponse<byte[]> response, int maxBytes) {
+    private static HttpResponse.BodySubscriber<byte[]> capped(int maxBytes) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        return HttpResponse.BodySubscribers.mapping(HttpResponse.BodySubscribers.ofByteArrayConsumer(chunk ->
+                chunk.ifPresent(part -> {
+                    if (bytes.size() + (long) part.length > maxBytes) throw new TooLarge();
+                    bytes.writeBytes(part);
+                })), done -> bytes.toByteArray());
+    }
+
+    private static Reply failed(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TooLarge) return new Reply(Status.FAILED, null, 0L, "size");
+        }
+        Throwable root = error.getCause() == null ? error : error.getCause();
+        return new Reply(Status.FAILED, null, 0L, root.getClass().getSimpleName());
+    }
+
+    private static final class TooLarge extends RuntimeException {
+    }
+
+    private Reply reply(HttpResponse<byte[]> response) {
         int code = response.statusCode();
         if (code == 429) {
             long wait = response.headers().firstValue("Retry-After").map(BdeClient::seconds).orElse(DEFAULT_WAIT);
@@ -67,7 +93,6 @@ public final class BdeClient implements AutoCloseable {
         }
         if (code == 404) return new Reply(Status.NOT_FOUND, null, 0L, "");
         if (code != 200) return new Reply(Status.FAILED, null, 0L, "HTTP " + code);
-        if (response.body().length > maxBytes) return new Reply(Status.FAILED, null, 0L, "size");
         return new Reply(Status.OK, new String(response.body(), StandardCharsets.UTF_8), 0L, "");
     }
 

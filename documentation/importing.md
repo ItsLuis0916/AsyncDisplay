@@ -31,7 +31,7 @@ Clips inside the model file can have a sound track, see `animation.sound` in [Ob
 ## Capture
 
 `/display capture [radius] [name]` turns the block, item and text display entities around you into a model (default
-radius 3, maximum 16 blocks, `models.capture.*` in `config.yml`). **The captured entities are removed from the world.**
+radius 3, maximum 16 blocks, `models.capture.*` in `config.yml`). **The captured entities are removed from the world.** `/display undo` removes the model but does not bring them back.
 On Folia only entities in your current region are taken. In editor mode the Create tool does the same with sneak + swap
 hands.
 

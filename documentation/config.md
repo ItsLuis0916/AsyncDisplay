@@ -303,6 +303,7 @@ See [Collision](collision.md): `range` 16, `max-boxes` 24, `min-size` 0.25, `min
 | `skin.timeout-seconds` | `30` | Lookup timeout |
 | `skin.texture-host` | `textures.minecraft.net` | Allowed texture host |
 | `skin.profile-url`, `skin.profile-fallback-url`, `skin.session-url` | Mojang API addresses | Where names are resolved |
+| `skin.mineskin-url` | `https://api.mineskin.org/v2/generate` | MineSkin API for `url:` skins |
 | `rig.mineskin-key-file` | `mineskin.key` | File with the MineSkin key (relative to the plugin folder) |
 | `rig.mineskin-url` | `https://api.mineskin.org/v2/generate` | MineSkin API |
 | `rig.user-agent` | `AsyncDisplay` | User agent of rig uploads |
@@ -442,7 +443,7 @@ See [Editor](editor.md).
 | `list.chat-per-page` | `10` | Rows per page of `/display list` |
 | `callback-minutes` | `30` | How long a dialog answer is accepted |
 | `edit-radius` | `8` | `/display edit` without a name opens the object you look at, else the nearest one within this many blocks |
-| `max-inputs` | `12` | Most inputs on a dialog page |
+| `max-inputs` | `12` | Limit the shipped dialog pages are built for, changing it has no effect |
 
 ## menus
 

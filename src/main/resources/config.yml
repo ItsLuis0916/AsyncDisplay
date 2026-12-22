@@ -424,6 +424,7 @@ npc:
     profile-fallback-url: "https://api.minecraftservices.com/minecraft/profile/lookup/name/"
     session-url: "https://sessionserver.mojang.com/session/minecraft/profile/"
     mineskin-skin-url: "https://api.mineskin.org/v2/skins/"
+    mineskin-url: "https://api.mineskin.org/v2/generate"
   rig:
     mineskin-key-file: mineskin.key
     mineskin-url: "https://api.mineskin.org/v2/generate"
