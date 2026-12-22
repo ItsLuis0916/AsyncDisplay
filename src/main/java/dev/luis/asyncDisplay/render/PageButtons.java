@@ -6,6 +6,7 @@ import dev.luis.asyncDisplay.interact.Plane;
 import dev.luis.asyncDisplay.life.PageBar;
 import dev.luis.asyncDisplay.life.Pages;
 import dev.luis.asyncDisplay.menu.MenuFold;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.util.TextFormat;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -190,7 +191,7 @@ final class PageButtons {
                 int ticks = ticks(settings.hoverMillis());
                 if (!bedrock && before != 0) highlight(board, view, before, ticks);
                 if (!bedrock && hit != 0) highlight(board, view, hit, ticks);
-                if (hit != 0) sound(view.player, settings.hoverSound(), board.origin);
+                if (hit != 0) Sounds.direct(plugin, view.player, settings.hoverSound(), board.origin);
             }
             Hint current = hovers.get(uuid);
             if (hit == 0 && !near) {
@@ -248,7 +249,7 @@ final class PageButtons {
         view.pressed = view.hovered;
         view.pressSent = false;
         view.pressedAt = now;
-        sound(player, settings.clickSound(), board.origin);
+        Sounds.direct(plugin, player, settings.clickSound(), board.origin);
         turner.turn(hint.name(), uuid, view.hovered);
         return true;
     }
@@ -372,25 +373,6 @@ final class PageButtons {
     private void unhover(UUID uuid, String name) {
         Hint hint = hovers.get(uuid);
         if (hint != null && hint.name().equals(name)) hovers.remove(uuid);
-    }
-
-    private void sound(Player player, String raw, Location at) {
-        if (raw == null || raw.isBlank()) return;
-        String[] parts = raw.trim().split("\\s+");
-        float volume = parts.length > 1 ? number(parts[1]) : 1.0F;
-        float pitch = parts.length > 2 ? number(parts[2]) : 1.0F;
-        Location where = at.clone();
-        player.getScheduler().run(plugin, task -> {
-            if (player.isOnline()) player.playSound(where, parts[0], volume, pitch);
-        }, null);
-    }
-
-    private static float number(String raw) {
-        try {
-            return Float.parseFloat(raw);
-        } catch (NumberFormatException exception) {
-            return 1.0F;
-        }
     }
 
     private static int ticks(long millis) {

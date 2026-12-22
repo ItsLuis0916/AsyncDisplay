@@ -17,6 +17,7 @@ import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.util.Conditions;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -215,7 +216,7 @@ final class MenuEngine {
                 if (screen.phaseAt < 0L) {
                     screen.phaseAt = now;
                     pose(menu, screen, 0.0D, ticks(half));
-                    sound(screen.player, menu.spec.pageSound(), menu.origin);
+                    Sounds.direct(plugin, screen.player, menu.spec.pageSound(), menu.origin);
                     return false;
                 }
                 if (now - screen.phaseAt < half) return false;
@@ -259,7 +260,7 @@ final class MenuEngine {
         if (hit >= 0) {
             highlight(menu, screen, hit, true, ticks);
             hovering.put(screen.player.getUniqueId(), menu.source.name());
-            sound(screen.player, menu.spec.hoverSound(), menu.origin);
+            Sounds.direct(plugin, screen.player, menu.spec.hoverSound(), menu.origin);
         } else {
             unhover(screen.player.getUniqueId(), menu.source.name());
         }
@@ -520,7 +521,7 @@ final class MenuEngine {
         if (now - screen.lastClick < menu.spec.cooldownMillis()) return true;
         screen.lastClick = now;
         MenuSpec.MenuButton button = screen.buttons.get(slot);
-        sound(player, menu.spec.clickSound(), menu.origin);
+        Sounds.direct(plugin, player, menu.spec.clickSound(), menu.origin);
         switch (button.action()) {
             case PAGE -> turn(screen, screen.navigator.open(button.value(), menu.spec));
             case BACK -> turn(screen, screen.navigator.back());
@@ -601,24 +602,6 @@ final class MenuEngine {
 
     private void unhover(UUID uuid, String name) {
         if (name == null || name.equals(hovering.get(uuid))) hovering.remove(uuid);
-    }
-
-    private void sound(Player player, String raw, Location at) {
-        if (raw == null || raw.isBlank()) return;
-        String[] parts = raw.trim().split("\\s+");
-        float volume = parts.length > 1 ? number(parts[1]) : 1.0F;
-        float pitch = parts.length > 2 ? number(parts[2]) : 1.0F;
-        player.getScheduler().run(plugin, task -> {
-            if (player.isOnline()) player.playSound(at, parts[0], volume, pitch);
-        }, null);
-    }
-
-    private static float number(String raw) {
-        try {
-            return Float.parseFloat(raw);
-        } catch (NumberFormatException exception) {
-            return 1.0F;
-        }
     }
 
     private static long halfMillis(MenuSpec spec) {

@@ -117,7 +117,7 @@ in the file).
 | `hover.color` | `#FFDF25` | Text colour of a looked at button. `none` = off |
 | `hover.millis` | `120` | Time of the hover change |
 | `back.auto`, `back.text` | `true`, `<gray>◀ Back` | Back button on every page after the first, and its text |
-| `sounds.hover`, `sounds.click`, `sounds.page` | see config | `sound volume pitch` for looking at a button, a click and a page turn. `none` = silent |
+| `sounds.hover`, `sounds.click`, `sounds.page` | see config | `sound volume pitch` for looking at a button, a click and a page turn. `none` = silent; an invalid sound key plays nothing |
 
 The two hover colours take a colour name or `#RRGGBB`, `none`, `off` or nothing; `hover.color` also a colour tag like
 `<gold>`. Other words are refused.

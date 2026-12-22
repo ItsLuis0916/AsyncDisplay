@@ -18,6 +18,7 @@ import dev.luis.asyncDisplay.profile.ProfileSettings;
 import dev.luis.asyncDisplay.profile.ProfileText;
 import dev.luis.asyncDisplay.profile.RowGeometry;
 import dev.luis.asyncDisplay.profile.RowTargets;
+import dev.luis.asyncDisplay.sound.Sounds;
 import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
@@ -244,7 +245,7 @@ final class ProfileBoards {
         if (hot == null) return;
         if (pop == null) {
             view.pop = spawn(view, board, settings, shown, row, hot.lit());
-            sound(view.player, settings.hoverSound(), board.origin());
+            Sounds.direct(plugin, view.player, settings.hoverSound(), board.origin());
         } else {
             if (!hot.lit().equals(pop.display.text())) {
                 pop.display.text(hot.lit());
@@ -549,7 +550,7 @@ final class ProfileBoards {
         view.backHot = hit;
         view.morph.light(!hit ? null : RowTint.tint(view.morph.backText(), 0,
                 TextColor.fromHexString(settings.backHoverColor())));
-        if (hit) sound(view.player, settings.hoverSound(), board.origin());
+        if (hit) Sounds.direct(plugin, view.player, settings.hoverSound(), board.origin());
     }
 
     private void finish(View view, ProfileSettings settings) {
@@ -577,7 +578,7 @@ final class ProfileBoards {
         if (view.flow != null) {
             if (now - view.clickedAt < settings.cooldownMillis()) return true;
             view.clickedAt = now;
-            if (view.backHot && view.flow.back(now)) sound(player, settings.clickSound(), board.origin());
+            if (view.backHot && view.flow.back(now)) Sounds.direct(plugin, player, settings.clickSound(), board.origin());
             return true;
         }
         String name = view.hotName;
@@ -589,7 +590,7 @@ final class ProfileBoards {
     }
 
     private void open(View view, Board board, ProfileSettings settings, String name, long now) {
-        sound(view.player, settings.clickSound(), board.origin());
+        Sounds.direct(plugin, view.player, settings.clickSound(), board.origin());
         view.clicked = view.row;
         view.flow = new ProfileFlow(view.board, name, view.page, now, TICK_MILLIS);
         view.seen = ProfileFlow.Phase.LIST_OUT;
@@ -673,24 +674,5 @@ final class ProfileBoards {
         }
         views.clear();
         boards.clear();
-    }
-
-    private void sound(Player player, String raw, Location at) {
-        if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("none")) return;
-        String[] parts = raw.trim().split("\\s+");
-        float volume = parts.length > 1 ? number(parts[1]) : 1.0F;
-        float pitch = parts.length > 2 ? number(parts[2]) : 1.0F;
-        Location where = at.clone();
-        player.getScheduler().run(plugin, task -> {
-            if (player.isOnline()) player.playSound(where, parts[0], volume, pitch);
-        }, null);
-    }
-
-    private static float number(String raw) {
-        try {
-            return Float.parseFloat(raw);
-        } catch (NumberFormatException exception) {
-            return 1.0F;
-        }
     }
 }

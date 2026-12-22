@@ -59,6 +59,15 @@ public final class Sounds {
         return sounds;
     }
 
+    public static void direct(Plugin plugin, Player player, String raw, Location at) {
+        SoundCue cue = SoundCue.parse(raw);
+        if (cue == null) return;
+        Location where = at.clone();
+        player.getScheduler().run(plugin, task -> {
+            if (player.isOnline()) player.playSound(where, cue.key(), cue.volume(), cue.pitch());
+        }, null);
+    }
+
     public static Sounds testing(ConfigurationSection section) {
         Sounds sounds = new Sounds(null);
         sounds.read(section);
