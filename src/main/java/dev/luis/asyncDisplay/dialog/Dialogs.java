@@ -1128,7 +1128,7 @@ public final class Dialogs implements Listener {
             render(player, page.parent());
             return;
         }
-        Object shownItem = indexed(page.path()) ? YamlPaths.get(config, page.path()) : null;
+        Object shownItem = indexed(page.path()) ? item(config, page.path()) : null;
         if (shownItem == null) shownItems.remove(player.getUniqueId());
         else shownItems.put(player.getUniqueId(), shownItem);
 
@@ -2104,7 +2104,11 @@ public final class Dialogs implements Listener {
     }
 
     static boolean sameItem(YamlConfiguration config, String path, Object shown) {
-        return Objects.equals(YamlPaths.get(config, path), shown);
+        return Objects.equals(item(config, path), shown);
+    }
+
+    static Object item(YamlConfiguration config, String path) {
+        return YamlPaths.plain(YamlPaths.get(config, path));
     }
 
     private ActionButton move(Player player, Page page, List<Field> fields, String name, String parent,

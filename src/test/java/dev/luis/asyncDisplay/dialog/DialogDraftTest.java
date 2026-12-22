@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.dialog;
 
 import io.papermc.paper.dialog.DialogResponseView;
 import net.kyori.adventure.nbt.api.BinaryTagHolder;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,22 @@ class DialogDraftTest {
         YamlPaths.set(now, "reactions.0", null);
 
         assertFalse(Dialogs.sameItem(now, "reactions.0", item));
+    }
+
+    @Test
+    void menuPageNamedWithDigitsIsNotTakenAsMoved() throws InvalidConfigurationException {
+        String yaml = "menu:\n  pages:\n    '1':\n      title: Shop\n      buttons:\n      - label: a\n";
+        YamlConfiguration shown = new YamlConfiguration();
+        shown.loadFromString(yaml);
+        YamlConfiguration now = new YamlConfiguration();
+        now.loadFromString(yaml);
+        Object item = Dialogs.item(shown, "menu.pages.1");
+
+        assertTrue(Dialogs.sameItem(now, "menu.pages.1", item));
+
+        now.set("menu.pages.1.title", "Other");
+
+        assertFalse(Dialogs.sameItem(now, "menu.pages.1", item));
     }
 
     @Test

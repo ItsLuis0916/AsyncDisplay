@@ -135,26 +135,26 @@ public final class YamlPaths {
     @SuppressWarnings("unchecked")
     private static List<Object> asList(Object current) {
         if (current == null) return new ArrayList<>();
-        if (current instanceof List<?> list) return (List<Object>) copy(list);
+        if (current instanceof List<?> list) return (List<Object>) plain(list);
         if (!(current instanceof ConfigurationSection section)) return new ArrayList<>(List.of(current));
         List<String> keys = new ArrayList<>(section.getKeys(false));
         if (!keys.stream().allMatch(key -> key.matches("\\d{1,9}"))) return null;
         keys.sort(Comparator.comparingInt(Integer::parseInt));
         List<Object> list = new ArrayList<>(keys.size());
-        for (String key : keys) list.add(copy(section.get(key)));
+        for (String key : keys) list.add(plain(section.get(key)));
         return list;
     }
 
-    private static Object copy(Object value) {
-        if (value instanceof ConfigurationSection section) return copy(section.getValues(false));
+    public static Object plain(Object value) {
+        if (value instanceof ConfigurationSection section) return plain(section.getValues(false));
         if (value instanceof Map<?, ?> map) {
             Map<String, Object> result = new LinkedHashMap<>();
-            for (Map.Entry<?, ?> entry : map.entrySet()) result.put(String.valueOf(entry.getKey()), copy(entry.getValue()));
+            for (Map.Entry<?, ?> entry : map.entrySet()) result.put(String.valueOf(entry.getKey()), plain(entry.getValue()));
             return result;
         }
         if (value instanceof List<?> list) {
             List<Object> result = new ArrayList<>(list.size());
-            for (Object entry : list) result.add(copy(entry));
+            for (Object entry : list) result.add(plain(entry));
             return result;
         }
         return value;
