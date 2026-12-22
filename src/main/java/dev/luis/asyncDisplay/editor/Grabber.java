@@ -7,6 +7,7 @@ import dev.luis.asyncDisplay.object.ObjectType;
 import dev.luis.asyncDisplay.object.Position;
 import dev.luis.asyncDisplay.render.DisplayStyle;
 import dev.luis.asyncDisplay.render.HologramEngine;
+import dev.luis.asyncDisplay.store.ObjectStore;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -212,7 +213,7 @@ public final class Grabber {
         }, result -> {
             engine.get().unghost(player.getUniqueId(), grab.name);
             engine.get().preview(grab.name, null);
-            messages.get().send(player, "editor.released", "name", grab.name);
+            if (result == ObjectStore.Result.OK) messages.get().send(player, "editor.released", "name", grab.name);
             if (then != null) then.run();
         });
     }
