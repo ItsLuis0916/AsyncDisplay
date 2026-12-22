@@ -18,7 +18,8 @@ free one; sneak to stand up. One player per seat. Teleport, death, world change,
 
 `/display seat add [x y z] [yaw]` makes stairs or a bottom slab sittable (default: the block you look at; stairs face
 away from their back, slabs take your direction), `/display seat remove [x y z]` takes it away again. Block seats are
-stored in `seats.yml`.
+stored in `seats.yml`. If the file has a mistake, the console says so, the seats already loaded stay and `add`/`remove`
+are refused until it is repaired and `/display reload` ran; the file is never overwritten.
 
 `/display seat sit <player> <object[#n]>` and `/display seat stand [player]` do it by command; `n` counts the seats of an
 object from 0.

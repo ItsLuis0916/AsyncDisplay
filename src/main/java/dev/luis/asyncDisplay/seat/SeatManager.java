@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.seat;
 
+import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -86,7 +87,7 @@ public final class SeatManager implements Listener {
         this.bedrock = bedrock;
         this.owned = owned;
         this.blocks = new SeatBlocks(folder.resolve("seats.yml"));
-        blocks.load();
+        loadBlocks();
         current = this;
     }
 
@@ -393,8 +394,12 @@ public final class SeatManager implements Listener {
         else later(mount.stand());
     }
 
+    private void loadBlocks() {
+        if (!blocks.load()) ObjectService.log(plugin.getLogger(), messages.get().raw("log.broken"), "seats");
+    }
+
     public void reload() {
-        blocks.load();
+        loadBlocks();
         cache.clear();
         Set<UUID> pending = new HashSet<>(book.sitters());
         pending.removeAll(mounts.keySet());

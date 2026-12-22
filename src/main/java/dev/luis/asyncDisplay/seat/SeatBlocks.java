@@ -1,5 +1,6 @@
 package dev.luis.asyncDisplay.seat;
 
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
@@ -27,14 +28,23 @@ public final class SeatBlocks {
     private final Path file;
     private final Map<String, Entry> blocks = new ConcurrentHashMap<>();
 
+    private volatile boolean broken;
+
     public SeatBlocks(Path file) {
         this.file = file;
     }
 
-    public synchronized void load() {
+    public synchronized boolean load() {
         Map<String, Entry> next = new LinkedHashMap<>();
         if (Files.isRegularFile(file)) {
-            for (Map<?, ?> map : YamlConfiguration.loadConfiguration(file.toFile()).getMapList(ROOT)) {
+            YamlConfiguration yaml = new YamlConfiguration();
+            try {
+                yaml.load(file.toFile());
+            } catch (IOException | InvalidConfigurationException exception) {
+                broken = true;
+                return false;
+            }
+            for (Map<?, ?> map : yaml.getMapList(ROOT)) {
                 if (!(map.get("world") instanceof String world) || !(map.get("x") instanceof Number x)
                         || !(map.get("y") instanceof Number y) || !(map.get("z") instanceof Number z)) continue;
                 float yaw = map.get("yaw") instanceof Number number ? number.floatValue() : Float.NaN;
@@ -44,9 +54,16 @@ public final class SeatBlocks {
         }
         blocks.keySet().retainAll(next.keySet());
         blocks.putAll(next);
+        broken = false;
+        return true;
+    }
+
+    public boolean broken() {
+        return broken;
     }
 
     public synchronized void save() throws IOException {
+        if (broken) throw new IOException(file.getFileName() + " is not readable");
         List<Map<String, Object>> list = new ArrayList<>(blocks.size());
         for (Entry entry : new TreeMap<>(blocks).values()) {
             Map<String, Object> map = new LinkedHashMap<>();
