@@ -155,7 +155,8 @@ walking animation is the normal player walk the client plays for a moving player
   and **Camera path: add my eyes** append a point where you stand (the guide walks / the camera flies through the
   points on the way to this station), the **clear** buttons empty them.
 
-Every button saves what is in the form first. The file `tour.yml` is written at once and applies at once.
+Every button saves what is in the form first. The file `tour.yml` is written at once and applies at once. A `tour.yml`
+with a YAML error is not overwritten: saving fails until the file is fixed and reloaded.
 
 ## config.yml
 

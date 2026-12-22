@@ -5,11 +5,16 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.io.TempDir;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TourConfigTest {
 
@@ -156,5 +161,18 @@ class TourConfigTest {
         assertEquals(List.of("b", "c"), config.stations().stream().map(Station::name).toList());
         assertEquals("station-3", config.freshName());
         assertEquals(config, config.replace(7, a));
+    }
+
+    @Test
+    void brokenFileIsNeverOverwritten(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("tour.yml");
+        String broken = "stations:\n  - name: \"spawn\n";
+        Files.writeString(file, broken);
+        TourConfig next = parse("enabled: true", new ArrayList<>());
+        assertThrows(IOException.class, () -> next.store(file));
+        assertEquals(broken, Files.readString(file));
+        Files.writeString(file, "enabled: false");
+        next.store(file);
+        assertTrue(Files.readString(file).contains("enabled: true"));
     }
 }

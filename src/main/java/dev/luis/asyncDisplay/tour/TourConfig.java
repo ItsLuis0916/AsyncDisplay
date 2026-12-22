@@ -1,8 +1,12 @@
 package dev.luis.asyncDisplay.tour;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -94,6 +98,17 @@ public record TourConfig(boolean enabled, boolean onFirstJoin, int joinDelayTick
     private static int millis(Object raw, int fallback, int min) {
         if (!(raw instanceof Number number)) return fallback;
         return (int) Math.max(min, Math.min(Station.MAX_MILLIS, number.longValue()));
+    }
+
+    public void store(Path file) throws IOException {
+        if (Files.isRegularFile(file)) {
+            try {
+                new YamlConfiguration().load(file.toFile());
+            } catch (InvalidConfigurationException exception) {
+                throw new IOException(file.getFileName() + " is not readable", exception);
+            }
+        }
+        Files.writeString(file, write().saveToString());
     }
 
     public YamlConfiguration write() {

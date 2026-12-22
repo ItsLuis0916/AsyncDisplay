@@ -127,7 +127,7 @@ public final class TourManager implements Listener {
     }
 
     public void save(TourConfig next) throws IOException {
-        Files.writeString(file, next.write().saveToString());
+        next.store(file);
         config = next;
         tuning = Tuning.read(plugin.getConfig(), next.bubble());
     }
