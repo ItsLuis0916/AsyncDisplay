@@ -25,6 +25,13 @@ class ProfileTest {
     private static final long TIMEOUT = 30_000L;
 
     @Test
+    void emptyTagDoesNotTurnAmpersandCodesIntoText() {
+        assertEquals("§#8BF808$ §8- <dark_gray>-",
+                ProfileText.line("&#8BF808$ &8- %missing%", "A", token -> null, "<dark_gray>-"));
+        assertEquals("&7value", ProfileText.line("&7%a%", "A", token -> "value", "<dark_gray>-"));
+    }
+
+    @Test
     void rowTargetsUseOneBasedLinesAndIgnoreBlanks() {
         RowTargets rows = RowTargets.read(Map.of(4, "%top_1%", "5", " %top_2% ", 0, "x", 7, "", -1, "y", "text", "z"));
         assertEquals("%top_1%", rows.at(3));

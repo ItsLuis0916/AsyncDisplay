@@ -32,7 +32,8 @@ public final class ProfileText {
             token.appendReplacement(out, Matcher.quoteReplacement(missing ? empty : TextFormat.placed(raw, value)));
         }
         token.appendTail(out);
-        return out.toString();
+        String line = out.toString();
+        return raw.indexOf('<') < 0 ? TextFormat.placed(line, line) : line;
     }
 
     public static List<String> lines(List<String> raw, String name, UnaryOperator<String> resolver, String empty) {
