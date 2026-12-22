@@ -310,7 +310,7 @@ final class MenuEngine {
         menu.top = top;
         for (Screen screen : menu.screens.values()) {
             screen.navigator.validate(menu.spec);
-            if (screen.phase == Phase.OPEN) screen.rebuild = true;
+            if (screen.phase == Phase.OPEN || screen.phase == Phase.OPENING) screen.rebuild = true;
         }
     }
 
@@ -338,6 +338,7 @@ final class MenuEngine {
         screen.buttons = buttons;
         screen.signature = signature(menu, screen);
         screen.hovered = -1;
+        unhover(screen.player.getUniqueId(), menu.source.name());
         for (MenuLayout.Element element : screen.layout.elements()) {
             MenuSpec.MenuButton button = element.slot() == MenuLayout.TITLE ? null : buttons.get(element.slot());
             String raw = switch (element.part()) {
