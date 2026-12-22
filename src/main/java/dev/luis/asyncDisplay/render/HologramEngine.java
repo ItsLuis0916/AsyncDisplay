@@ -1205,7 +1205,7 @@ public final class HologramEngine implements Stage {
         entry.rowPixels = entry.rows == null ? 0.0D : widest(entry.rows) / 2.0D;
         entry.texts = texts(spec, pages);
         if (entry.pages == null) buttons.remove(name);
-        if (entry.rows == null) profiles.remove(name);
+        if (entry.rows == null) unprofile(name);
         entry.attach = attach;
         entry.java.pausable(spec.animated());
         attachments = true;
@@ -1356,7 +1356,7 @@ public final class HologramEngine implements Stage {
     private void drop(String name, Live entry) {
         attachments = true;
         buttons.remove(name);
-        profiles.remove(name);
+        unprofile(name);
         entry.java.remove();
         if (entry.flat != null) entry.flat.remove();
         if (entry.hit != null) entry.hit.remove(outbox);
@@ -1365,6 +1365,12 @@ public final class HologramEngine implements Stage {
         entry.image = null;
         renderer.forget(name);
         renderer.forget(name + BEDROCK_SUFFIX);
+    }
+
+    private void unprofile(String name) {
+        if (!profiles.remove(name)) return;
+        packets.add(outbox.flush());
+        wire.flush();
     }
 
     public synchronized Stats stats() {

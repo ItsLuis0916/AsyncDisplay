@@ -644,17 +644,20 @@ final class ProfileBoards {
         return view != null && (view.flow != null ? view.backHot : view.hotName != null);
     }
 
-    synchronized void remove(String name) {
+    synchronized boolean remove(String name) {
         boards.remove(name);
         ProfileSettings settings = config;
+        boolean shown = false;
         for (View view : views.values()) {
             if (!name.equals(view.board)) continue;
+            shown = true;
             if (view.flow != null) finish(view, settings);
             else {
                 unhover(view);
                 drop(view);
             }
         }
+        return shown;
     }
 
     synchronized void forget(UUID uuid) {
