@@ -11,6 +11,8 @@ type-command:
     hologram: "hologram"
     menu: "menu"
 reloaded: "{prefix}Configuration reloaded."
+reloading: "{prefix}Reloading, the result is in the console."
+reload-failed: "{prefix}<#FF0000>The reload failed, see the console."
 
 help:
   - "{prefix}<#00B0FF>/display <white>- menu"
@@ -226,6 +228,7 @@ invalid:
   tint: "{prefix}<#FF0000>{key}: {value} is not a colour. Use a colour name like aqua or #RRGGBB. Nothing saved."
 
 log:
+  reload-failed: "The reload failed:"
   merged: "{count} keys added or updated in {name} (values you changed stay)"
   broken: "{name}.yml is not readable. The file stays untouched."
   yml-broken: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."

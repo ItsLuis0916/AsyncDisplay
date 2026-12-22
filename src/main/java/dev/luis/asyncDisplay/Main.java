@@ -62,6 +62,7 @@ import org.bukkit.Location;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.GameMode;
 import org.bukkit.entity.ArmorStand;
@@ -94,9 +95,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 
 public final class Main extends JavaPlugin implements Listener {
 
+    private volatile FileConfiguration config;
     private volatile Settings settings;
     private volatile Messages messages;
     private volatile Messages forms;
@@ -108,7 +111,7 @@ public final class Main extends JavaPlugin implements Listener {
     private EditorMode editor;
     private volatile Messages toolTexts;
     private Dialogs dialogs;
-    private Bedrock bedrock;
+    private volatile Bedrock bedrock;
     private SeatManager seats;
     private ModelLibrary library;
     private BdeClient bde;
@@ -141,7 +144,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        load();
+        apply(read());
         templates = new Templates(getDataFolder().toPath());
         templates.reload();
         Placeholders.detect();
@@ -219,6 +222,7 @@ public final class Main extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (service != null) service.await(settings.shutdownWaitMillis());
         if (tours != null) tours.shutdown();
         if (api != null) api.disable();
         if (editor != null) editor.shutdown();
@@ -237,12 +241,31 @@ public final class Main extends JavaPlugin implements Listener {
         if (bde != null) bde.close();
     }
 
-    public Map<String, YamlMerge.Broken> reload() {
+    @Override
+    public FileConfiguration getConfig() {
+        FileConfiguration current = config;
+        return current == null ? super.getConfig() : current;
+    }
+
+    public void reload(Consumer<Map<String, YamlMerge.Broken>> then, Consumer<RuntimeException> failed) {
+        service.run(() -> {
+            if (!isEnabled()) return;
+            try {
+                then.accept(reload());
+            } catch (RuntimeException exception) {
+                getLogger().log(Level.SEVERE, messages.raw("log.reload-failed"), exception);
+                failed.accept(exception);
+            }
+        });
+    }
+
+    private Map<String, YamlMerge.Broken> reload() {
+        Loaded next = read();
         stop();
         ClientCost.clear();
         grabber.clear();
         try {
-            Map<String, YamlMerge.Broken> broken = load();
+            apply(next);
             service.store().undoLimit(settings.undoLimit());
             service.poll();
             seats.reload();
@@ -251,42 +274,55 @@ public final class Main extends JavaPlugin implements Listener {
             skins.forgetFailures();
             tours.reload();
             getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
-            return broken;
+            return next.broken();
         } finally {
             start();
             getServer().getOnlinePlayers().forEach(this::reach);
         }
     }
 
-    private Map<String, YamlMerge.Broken> load() {
+    private record Loaded(boolean running, Map<String, Integer> merged, Map<String, YamlMerge.Broken> broken,
+                          FileConfiguration config, Messages messages, Messages forms, Messages toolTexts) {
+    }
+
+    private Loaded read() {
         saveDefaultConfig();
         Map<String, Integer> merged = new LinkedHashMap<>();
         Map<String, YamlMerge.Broken> broken = new LinkedHashMap<>();
         for (String resource : MERGED) merge(resource, merged, broken);
         boolean running = settings != null;
-        if (!(running && broken.containsKey("config.yml"))) reloadConfig();
-        getConfig().set(MineSkinKey.KEY, mineSkinKey());
+        FileConfiguration next = config;
+        if (!(running && broken.containsKey("config.yml"))) {
+            reloadConfig();
+            next = super.getConfig();
+        }
+        next.set(MineSkinKey.KEY, mineSkinKey(next));
+        return new Loaded(running, merged, broken, next, Messages.load(this, "messages.yml"),
+                Messages.load(this, "gui/hologram.yml"), Messages.load(this, "gui/editor.yml"));
+    }
+
+    private void apply(Loaded next) {
+        config = next.config();
         settings = new Settings(getConfig());
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
         Placeholders.measureAs(getConfig().getInt("render.placeholder-measure-chars", 8));
         Conditions.configure(getConfig().getLong("conditions.cache-millis", 1000L));
         PacketDisplay.textCache(getConfig().getInt("render.text-packet-cache", 4096));
         TextFormat.objectSymbol(settings.bedrockObjectSymbol());
-        messages = Messages.load(this, "messages.yml");
+        messages = next.messages();
         Countdowns.configure(new Countdown.Units(messages.raw("countdown.days"), messages.raw("countdown.hours"),
                 messages.raw("countdown.minutes"), messages.raw("countdown.seconds"), messages.raw("countdown.invalid"),
                 messages.raw("countdown.waiting")), ZoneId.systemDefault());
-        forms = Messages.load(this, "gui/hologram.yml");
-        toolTexts = Messages.load(this, "gui/editor.yml");
-        merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
+        forms = next.forms();
+        toolTexts = next.toolTexts();
+        next.merged().forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
-        broken.forEach((resource, error) -> getLogger().warning(TextFormat.plain(Messages.fill(
-                messages.raw(brokenKey("log.yml-", resource, error, running)), brokenValues(resource, error)))));
+        next.broken().forEach((resource, error) -> getLogger().warning(TextFormat.plain(Messages.fill(
+                messages.raw(brokenKey("log.yml-", resource, error, next.running())), brokenValues(resource, error)))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
                 raw -> HologramEngine.entity(raw) != null, this::attachable, false)
                 .similarItems(raw -> Similar.closest(Labels.shortId(raw), ITEMS.get(), 3));
-        return broken;
     }
 
     public static String brokenKey(String prefix, String resource, YamlMerge.Broken error, boolean running) {
@@ -298,11 +334,11 @@ public final class Main extends JavaPlugin implements Listener {
         return new String[]{"name", resource, "line", String.valueOf(error.line()), "problem", error.problem()};
     }
 
-    private String mineSkinKey() {
+    private String mineSkinKey(FileConfiguration config) {
         try {
-            return MineSkinKey.load(getDataFolder().toPath(), getConfig());
+            return MineSkinKey.load(getDataFolder().toPath(), config);
         } catch (IOException exception) {
-            return getConfig().getString(MineSkinKey.KEY, "");
+            return config.getString(MineSkinKey.KEY, "");
         }
     }
 

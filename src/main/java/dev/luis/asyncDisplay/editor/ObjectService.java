@@ -72,7 +72,7 @@ public final class ObjectService {
     }
 
     public void poll() {
-        if (!io.isShutdown()) io.execute(this::scan);
+        run(this::scan);
     }
 
     private void scan() {

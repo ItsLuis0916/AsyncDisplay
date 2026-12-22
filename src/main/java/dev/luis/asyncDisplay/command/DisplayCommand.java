@@ -27,6 +27,7 @@ import dev.luis.asyncDisplay.store.ObjectStore;
 import dev.luis.asyncDisplay.store.YamlPaths;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -66,7 +67,7 @@ public final class DisplayCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         dispatch(sender, args);
-        if (!(sender instanceof Player)) {
+        if (!(sender instanceof Player) && !(args.length > 0 && args[0].equalsIgnoreCase("reload"))) {
             plugin.service().await(plugin.getConfig().getLong("commands.console-wait-millis", 1500L));
         }
         return true;
@@ -188,10 +189,13 @@ public final class DisplayCommand implements TabExecutor {
             case "tour" -> dialogs.tour(player);
             case "undo" -> service.undo(sender, null);
             case "reload" -> {
-                Map<String, YamlMerge.Broken> broken = plugin.reload();
-                plugin.messages().send(sender, "reloaded");
-                broken.forEach((file, error) -> plugin.messages().send(sender, Main.brokenKey("yml.", file, error, true),
-                        Main.brokenValues(file, error)));
+                CommandSender reader = sender instanceof RemoteConsoleCommandSender ? Bukkit.getConsoleSender() : sender;
+                if (reader != sender) messages.send(sender, "reloading");
+                plugin.reload(broken -> {
+                    plugin.messages().send(reader, "reloaded");
+                    broken.forEach((file, error) -> plugin.messages().send(reader,
+                            Main.brokenKey("yml.", file, error, true), Main.brokenValues(file, error)));
+                }, failure -> plugin.messages().send(reader, "reload-failed"));
             }
             case "debug" -> {
                 if ("perf".equals(name)) perf(sender, args.length > 2 ? args[2] : null, args.length > 3);

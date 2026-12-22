@@ -3,7 +3,8 @@
 `/display` (alias `/ad`) is the main command. `/npc` and `/hologram` are shortcuts into the editor, see below. All need
 `asyncdisplay.admin`, see [Permissions](permissions.md).
 From the console and RCON, `/display` waits for the change to finish before it returns, so the answer is part of the
-command output (at most `commands.console-wait-millis`, 1500).
+command output (at most `commands.console-wait-millis`, 1500). `/display reload` is the exception: it runs beside the
+server tick and prints its result to the console.
 
 | Command | Description | Console |
 |---|---|---|
