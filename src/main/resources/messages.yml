@@ -84,6 +84,9 @@ perf-started:
 perf-busy:
   - "{prefix}<#FF0000>A measurement is already running."
 
+perf-record-failed:
+  - "{prefix}<#FF0000>The recording could not start. Check debug.perf-recording-settings and debug.perf-recording-file."
+
 perf:
   - "{prefix}Perf <#00B0FF>{seconds} s <white>server ticks <#00B0FF>{ticks} <white>render ticks <#00B0FF>{our-ticks}"
   - "{prefix}Main thread <#00B0FF>{main} µs/tick <white>alloc <#00B0FF>{main-kb} KB/tick <white>tasks <#00B0FF>{tasks}"
@@ -526,6 +529,7 @@ dialog:
     unchanged: "<gray>Nothing changed."
     failed: "<#FF0000>{reason}"
     failed-unknown: "<#FF0000>Nothing saved."
+    moved: "<#FF0000>That entry was changed or moved meanwhile, nothing done."
   editor:
     title: "<#00B0FF>Editor settings"
     snap: "Grid snapping"

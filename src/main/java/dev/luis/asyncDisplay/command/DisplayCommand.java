@@ -277,6 +277,10 @@ public final class DisplayCommand implements TabExecutor {
     private void seatStore(Player player, boolean add, SeatBlocks.Entry entry, org.bukkit.block.Block block) {
         SeatManager seats = plugin.seats();
         String at = entry.x() + " " + entry.y() + " " + entry.z();
+        if (seats.blocks().broken()) {
+            plugin.messages().send(player, "store.damaged", "name", "seats");
+            return;
+        }
         if (add && seats.shape(block, 0.0F) == null) {
             plugin.messages().send(player, "seat.wrong-block", "at", at);
             return;
@@ -370,12 +374,22 @@ public final class DisplayCommand implements TabExecutor {
         }
         String path = args[2];
         String raw = args.length > 3 ? String.join(" ", Arrays.copyOfRange(args, 3, args.length)) : null;
-        Object value = raw == null ? null : value(raw);
         plugin.service().edit(sender, name, config -> {
             boolean lines = LINE_KEYS.contains(path) || YamlPaths.get(config, path) instanceof List<?>;
-            Object stored = lines && value != null && !(value instanceof List<?>) ? List.of(String.valueOf(value)) : value;
+            Object stored = stored(raw, lines);
             if (!YamlPaths.set(config, path, stored)) throw new YamlPaths.Rejected(path);
         }, result -> saved(result, sender, name));
+    }
+
+    static Object stored(String raw, boolean lines) {
+        Object value = raw == null ? null : value(raw);
+        if (!lines || value == null || value instanceof List<?>) return value;
+        return List.of(value instanceof String text ? text : raw);
+    }
+
+    static Integer waypoint(Double number) {
+        if (number == null) return -1;
+        return number < 1.0D ? null : number.intValue() - 1;
     }
 
     private void copy(CommandSender sender, String[] args) {
@@ -413,7 +427,9 @@ public final class DisplayCommand implements TabExecutor {
         if (action.equals("clear")) {
             plugin.service().clearPoints(sender, name, null);
         } else if (action.equals("remove")) {
-            plugin.service().removePoint(sender, name, number == null ? -1 : number.intValue() - 1, null);
+            Integer index = waypoint(number);
+            if (index == null) plugin.messages().send(sender, "object.bad-number", "value", args[3]);
+            else plugin.service().removePoint(sender, name, index, null);
         } else if (!(sender instanceof Player player)) {
             plugin.messages().send(sender, "players-only");
         } else if (action.equals("add")) {
@@ -486,6 +502,7 @@ public final class DisplayCommand implements TabExecutor {
         long misses = PacketDisplay.textCache().misses();
         Perf.start();
         jdk.jfr.Recording recording = record ? record() : null;
+        if (record && recording == null) plugin.messages().send(sender, "perf-record-failed");
         plugin.messages().send(sender, "perf-started", "seconds", String.valueOf(seconds));
         Bukkit.getGlobalRegionScheduler().runDelayed(plugin, task -> {
             Perf.Report report = Perf.stop(Bukkit.getCurrentTick() - first);
