@@ -25,7 +25,7 @@ class TourInteractTest {
 
     @Test
     void entitiesAreOutOfReachDuringATour() {
-        InteractListener listener = new InteractListener(null, null, null, TOURING::equals);
+        InteractListener listener = new InteractListener(null, null, null, null, TOURING::equals);
         Player touring = stub(Player.class, TOURING);
         Entity villager = stub(Entity.class, UUID.randomUUID());
 

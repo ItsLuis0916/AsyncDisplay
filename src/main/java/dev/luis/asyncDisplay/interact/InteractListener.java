@@ -6,6 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -21,11 +22,13 @@ public final class InteractListener implements Listener {
     private final Supplier<HologramEngine> engine;
 
     private final ClickGate gate;
+    private final ClickGate uses;
     private final Predicate<UUID> touring;
 
     public InteractListener(EditorMode editor, Supplier<HologramEngine> engine,
-                            ClickGate gate, Predicate<UUID> touring) {
+                            ClickGate gate, ClickGate uses, Predicate<UUID> touring) {
         this.gate = gate;
+        this.uses = uses;
         this.touring = touring;
         this.engine = engine;
         this.editor = editor;
@@ -41,10 +44,16 @@ public final class InteractListener implements Listener {
         onEntity(event);
     }
 
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDrop(PlayerDropItemEvent event) {
+        uses.mark(event.getPlayer().getUniqueId(), true);
+    }
+
     @EventHandler(priority = EventPriority.NORMAL)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() == EquipmentSlot.OFF_HAND
                 && !event.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
+        if (event.getAction() == Action.LEFT_CLICK_AIR && uses.recent(event.getPlayer().getUniqueId(), true)) return;
         if (editor.active(event.getPlayer().getUniqueId())) return;
         if (touring.test(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);

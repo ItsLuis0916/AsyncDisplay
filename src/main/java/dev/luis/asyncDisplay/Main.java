@@ -181,7 +181,7 @@ public final class Main extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(editor, this);
         getServer().getPluginManager().registerEvents(new EditorGuard(editor, gate, capture), this);
         getServer().getPluginManager().registerEvents(
-                new InteractListener(editor, () -> engine, gate, this::touring), this);
+                new InteractListener(editor, () -> engine, gate, uses, this::touring), this);
         packets = PacketEvents.getAPI().getEventManager()
                 .registerListener(new ClickPackets(this, () -> engine, editor, gate, uses, this::touring));
         perf = PacketEvents.getAPI().getEventManager().registerListener(new Perf());

@@ -3,11 +3,14 @@ package dev.luis.asyncDisplay.interact;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.DiggingAction;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAnimation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerDigging;
 import dev.luis.asyncDisplay.editor.EditorMode;
+import dev.luis.asyncDisplay.render.EntityIds;
 import dev.luis.asyncDisplay.render.HologramEngine;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -47,6 +50,10 @@ public final class ClickPackets extends PacketListenerAbstract {
             used(event);
             return;
         }
+        if (event.getPacketType() == PacketType.Play.Client.PLAYER_DIGGING) {
+            if (drops(new WrapperPlayClientPlayerDigging(event).getAction())) used(event);
+            return;
+        }
         int id;
         boolean left = true;
         boolean offHand = false;
@@ -57,12 +64,12 @@ public final class ClickPackets extends PacketListenerAbstract {
             id = packet.getEntityId();
             left = packet.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
             offHand = !left && packet.getHand() == InteractionHand.OFF_HAND;
-            if (!left) used(event);
         } else {
             return;
         }
         HologramEngine current = engine.get();
         String name = current == null ? null : current.target(id);
+        if (spends(left, id, name)) used(event);
         if (name == null || !(event.getPlayer() instanceof Player player)) return;
         event.setCancelled(true);
         if (offHand || gate.repeated(player.getUniqueId(), left)) return;
@@ -73,6 +80,14 @@ public final class ClickPackets extends PacketListenerAbstract {
             player.getScheduler().runDelayed(plugin,
                     later -> gate.release(player.getUniqueId(), leftClick, since), null, 1L);
         }, null);
+    }
+
+    static boolean spends(boolean left, int id, String target) {
+        return !left || target == null && !EntityIds.ours(id);
+    }
+
+    static boolean drops(DiggingAction action) {
+        return action == DiggingAction.DROP_ITEM || action == DiggingAction.DROP_ITEM_STACK;
     }
 
     private void used(PacketReceiveEvent event) {

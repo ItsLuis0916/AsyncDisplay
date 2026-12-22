@@ -18,6 +18,10 @@ public final class EntityIds {
         if (value > 0 && !reserved && !fancy && end <= Integer.MAX_VALUE) start = value;
     }
 
+    public static boolean ours(int id) {
+        return id >= start && id - start < SPAN;
+    }
+
     public static int next() {
         return start + Math.floorMod(OFFSET.getAndIncrement(), SPAN);
     }
