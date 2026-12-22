@@ -606,7 +606,7 @@ limits:
 
 editor:
   tools:
-    move: { material: BLAZE_ROD, model: "" }
+    move: { material: BREEZE_ROD, model: "" }
     rotate: { material: CLOCK, model: "" }
     scale: { material: SLIME_BALL, model: "" }
     create: { material: NETHER_STAR, model: "" }

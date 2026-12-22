@@ -44,7 +44,7 @@ Tool materials and item models are under `editor.tools` in `config.yml`, names a
 ```yaml
 editor:
   tools:
-    move: { material: BLAZE_ROD, model: "" }
+    move: { material: BREEZE_ROD, model: "" }
     rotate: { material: CLOCK, model: "" }
 ```
 
