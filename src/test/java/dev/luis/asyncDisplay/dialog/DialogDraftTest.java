@@ -41,6 +41,29 @@ class DialogDraftTest {
     }
 
     @Test
+    void aReshownPageKnowsItsEntryMovedUnderTheTypedValues() {
+        Dialogs.Shown shown = new Dialogs.Shown("shop", "reactions.1", Map.of("effect", "POP"));
+
+        assertTrue(shown.stale("shop", "reactions.1", Map.of("effect", "GLOW")));
+        assertTrue(shown.stale("shop", "reactions.1", null));
+        assertFalse(shown.stale("shop", "reactions.1", Map.of("effect", "POP")));
+        assertFalse(shown.stale("shop", "reactions.2", null));
+        assertFalse(shown.stale("spawn", "reactions.1", null));
+    }
+
+    @Test
+    void anUnsavedNewReactionDoesNotTakeTheSlotSomebodyElseFilled() throws InvalidConfigurationException {
+        Dialogs.Fresh made = new Dialogs.Fresh("shop", "reactions.1", Map.of("effect", "POP"));
+        YamlConfiguration free = new YamlConfiguration();
+        free.loadFromString("reactions:\n- effect: GLOW\n");
+        YamlConfiguration taken = new YamlConfiguration();
+        taken.loadFromString("reactions:\n- effect: GLOW\n- effect: SPIN\n");
+
+        assertFalse(Dialogs.overtaken(free, "reactions.1", made, null));
+        assertTrue(Dialogs.overtaken(taken, "reactions.1", made, null));
+    }
+
+    @Test
     void draftKeepsEveryKindOfInput() {
         Slider slider = Slider.of(0.0D, 100.0D, 1.0D, 1.0D, null, 10.0D, 0.0D);
         List<Dialogs.Field> fields = List.of(

@@ -119,7 +119,13 @@ public final class Dialogs implements Listener {
     private record LineSpec(String path, String label, boolean mini, String split) {
     }
 
-    private record Fresh(String object, String path, Map<String, Object> reaction) {
+    record Shown(String object, String path, Object item) {
+        boolean stale(String current, String at, Object now) {
+            return object.equals(current) && path.equals(at) && !Objects.equals(item, now);
+        }
+    }
+
+    record Fresh(String object, String path, Map<String, Object> reaction) {
 
         boolean covers(Page page) {
             return object.equals(page.object()) && (page.path().equals(path) || page.path().startsWith(path + "."));
@@ -166,7 +172,7 @@ public final class Dialogs implements Listener {
     private final Map<UUID, Station> tourPicks = new ConcurrentHashMap<>();
     private final Map<UUID, Fresh> fresh = new ConcurrentHashMap<>();
     private final Map<UUID, CountdownInsert.Values> countdownDrafts = new ConcurrentHashMap<>();
-    private final Map<UUID, Object> shownItems = new ConcurrentHashMap<>();
+    private final Map<UUID, Shown> shownItems = new ConcurrentHashMap<>();
     private static final String SKIN_PREVIEW = "skin";
     private static final String TEXTURES = "textures";
     private static final Object DRAFT = new Object();
@@ -1130,8 +1136,13 @@ public final class Dialogs implements Listener {
             return;
         }
         Object shownItem = indexed(page.path()) ? item(config, page.path()) : null;
+        Shown earlier = shownItems.get(player.getUniqueId());
+        if (draft != null && made == null && earlier != null && earlier.stale(page.object(), page.path(), shownItem)) {
+            render(player, page.parent(), messages.get().text("dialog.status.moved"));
+            return;
+        }
         if (shownItem == null) shownItems.remove(player.getUniqueId());
-        else shownItems.put(player.getUniqueId(), shownItem);
+        else shownItems.put(player.getUniqueId(), new Shown(page.object(), page.path(), shownItem));
 
         List<Field> fields = new ArrayList<>();
         List<DialogInput> inputs = new ArrayList<>();
@@ -2094,10 +2105,17 @@ public final class Dialogs implements Listener {
 
     private boolean moved(Player player, Page page) {
         DisplayObject object = service.store().get(page.object());
-        if (object == null || !indexed(page.path())
-                || sameItem(object.config(), page.path(), shownItems.get(player.getUniqueId()))) return false;
+        if (object == null || !indexed(page.path())) return false;
+        Shown shown = shownItems.get(player.getUniqueId());
+        if (!overtaken(object.config(), page.path(), fresh(player, page), shown == null ? null : shown.item())) {
+            return false;
+        }
         render(player, page.parent(), messages.get().text("dialog.status.moved"));
         return true;
+    }
+
+    static boolean overtaken(YamlConfiguration config, String path, Fresh made, Object shown) {
+        return made == null ? !sameItem(config, path, shown) : !adds(config, made);
     }
 
     static boolean indexed(String path) {
@@ -2638,9 +2656,11 @@ public final class Dialogs implements Listener {
             return;
         }
         if (stored != null) {
+            if (moved(player, back)) return;
             change(player, back, config -> YamlPaths.set(config, pick.path(), emote.key()), (result, status) -> {
                 Map<String, Object> draft = drafts.get(player.getUniqueId());
                 if (draft != null) draft.remove(pick.path());
+                if (result == ObjectStore.Result.OK) shownItems.remove(player.getUniqueId());
                 render(player, back, result == ObjectStore.Result.OK
                         ? messages.get().text("dialog.preview.saved", "emote", shown) : status);
             });
@@ -3151,7 +3171,7 @@ public final class Dialogs implements Listener {
                       Consumer<YamlConfiguration> extra, Consumer<Component> then) {
         List<Consumer<YamlConfiguration>> changes = new ArrayList<>();
         Fresh made = fresh(player, page);
-        if (made == null && moved(player, page)) return;
+        if (moved(player, page)) return;
         if (made != null) changes.add(config -> adds(config, made));
         for (Field field : fields) {
             if (field.initial() instanceof ColorChoice choice) {
