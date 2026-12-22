@@ -236,6 +236,30 @@ class RenderStateTest {
         assertEquals(Set.of(), CLIENT);
     }
 
+    @Test
+    void aProfileRemovedWhileTheCardOpensLeavesTheRowReadable() throws Exception {
+        World world = stub(World.class, null);
+        UUID uuid = UUID.randomUUID();
+        Player player = stub(Player.class, uuid);
+        Outbox wire = new Outbox((viewer, packets) -> {
+        });
+        LifeEngine life = bare(LifeEngine.class);
+        set(life, "roots", new HashMap<>());
+        set(life, "hides", new ConcurrentLinkedQueue<>());
+        ProfileBoards profiles = new ProfileBoards(null, wire, null, life, null, 0.25D, 0.1D, 0, new HashMap<>(),
+                null, null, null);
+        PacketBoard board = new PacketBoard(null, "list", new Location(world, 0.0D, 64.0D, 0.0D), false, 0.25D);
+        board.blank(player, Set.of(0), wire::add);
+        Object view = make(ProfileBoards.class, "View", player);
+        set(view, "board", "list");
+        set(view, "covered", board);
+        set(view, "flow", new ProfileFlow("list", "name", 0, 0L, 1L));
+
+        call(profiles, "finish", view, null);
+
+        assertTrue(map(board, "blanked").isEmpty());
+    }
+
     private static Object screen(MenuEngine engine, Object menu, Player player) throws ReflectiveOperationException {
         Object screen = make(MenuEngine.class, "Screen", player, "main");
         RenderStateTest.<UUID, Object>map(menu, "screens").put(player.getUniqueId(), screen);

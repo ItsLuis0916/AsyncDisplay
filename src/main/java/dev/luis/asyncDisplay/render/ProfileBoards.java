@@ -556,6 +556,7 @@ final class ProfileBoards {
     private void finish(View view, ProfileSettings settings) {
         removeNpc(view);
         destroyMorph(view);
+        if (view.covered != null) view.covered.blank(view.player, Set.of(), wire::add);
         uncover(view);
         if (view.flow != null) life.hide(view.board, view.player.getUniqueId(), false);
         drop(view);
