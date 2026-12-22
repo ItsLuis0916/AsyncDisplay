@@ -245,6 +245,7 @@ public final class Main extends JavaPlugin implements Listener {
             library.clear();
             skins.forgetFailures();
             tours.reload();
+            getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
             return broken;
         } finally {
             start();
