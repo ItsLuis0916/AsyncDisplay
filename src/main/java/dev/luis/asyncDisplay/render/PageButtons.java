@@ -267,6 +267,14 @@ final class PageButtons {
         hovers.values().removeIf(hint -> hint.name().equals(name));
     }
 
+    synchronized void reset(UUID uuid) {
+        for (Board board : boards.values()) {
+            View view = board.views.get(uuid);
+            if (view != null) despawn(board, view);
+        }
+        forget(uuid);
+    }
+
     synchronized void forget(UUID uuid) {
         for (Board board : boards.values()) board.views.remove(uuid);
         hovers.remove(uuid);

@@ -495,6 +495,7 @@ public final class PacketBoard {
 
     private void drop(UUID uuid) {
         written.remove(uuid);
+        blanked.remove(uuid);
         overlays.remove(uuid);
         own.remove(uuid);
         settling.remove(uuid);
@@ -1012,6 +1013,7 @@ public final class PacketBoard {
         own.keySet().removeIf(uuid -> !viewers.contains(uuid));
         settling.keySet().removeIf(uuid -> !viewers.contains(uuid));
         written.keySet().removeIf(uuid -> !viewers.contains(uuid));
+        blanked.keySet().removeIf(uuid -> !viewers.contains(uuid));
     }
 
     private void pruneOffline(Map<UUID, Viewer> online) {
@@ -1114,6 +1116,7 @@ public final class PacketBoard {
         away.clear();
         distant.clear();
         written.clear();
+        blanked.clear();
         overlays.clear();
         own.clear();
         settling.clear();

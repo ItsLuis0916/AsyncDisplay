@@ -713,7 +713,7 @@ public final class HologramEngine implements Stage {
             }
             images.forget(reset);
             menus.reset(reset);
-            buttons.forget(reset);
+            buttons.reset(reset);
             profiles.forget(reset);
         }
 

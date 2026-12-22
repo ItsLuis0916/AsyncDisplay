@@ -574,7 +574,7 @@ final class MenuEngine {
     synchronized void reset(UUID uuid) {
         for (Menu menu : menus.values()) {
             Screen screen = menu.screens.remove(uuid);
-            if (screen != null) screen.parts.clear();
+            if (screen != null) despawn(screen);
         }
         hovering.remove(uuid);
     }
