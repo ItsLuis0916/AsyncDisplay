@@ -121,6 +121,13 @@ types:
   waypoint:
     - path.points
     - path.points.*
+  tint:
+    - menu.hover.glow
+    - menu.hover.color
+    - page-bar-button.color
+    - page-bar-button.hover-color
+    - page-bar-button.separator-color
+    - pages.*.color
   text:
     - countdowns.*.date
     - countdowns.*.time
@@ -132,12 +139,7 @@ types:
     - image.qr
     - menu.start
     - menu.back.text
-    - menu.hover.glow
-    - menu.hover.color
-    - page-bar-button.color
-    - page-bar-button.hover-color
     - page-bar-button.separator
-    - page-bar-button.separator-color
     - menu.sounds.hover
     - menu.sounds.click
     - menu.sounds.page

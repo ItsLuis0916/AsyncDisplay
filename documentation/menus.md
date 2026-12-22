@@ -119,6 +119,9 @@ in the file).
 | `back.auto`, `back.text` | `true`, `<gray>◀ Back` | Back button on every page after the first, and its text |
 | `sounds.hover`, `sounds.click`, `sounds.page` | see config | `sound volume pitch` for looking at a button, a click and a page turn. `none` = silent |
 
+The two hover colours take a colour name or `#RRGGBB`, `none`, `off` or nothing; `hover.color` also a colour tag like
+`<gold>`. Other words are refused.
+
 Every key that is missing in the menu file comes from the `menus` section of `config.yml`, so the server can set its
 own default look for all menus. `style.scale` grows the whole menu, `style.billboard` is `FIXED` (faces one way, turns
 with the Rotate tool), `VERTICAL` (turns sideways to every player) or `CENTER`. `style.background` is the background of

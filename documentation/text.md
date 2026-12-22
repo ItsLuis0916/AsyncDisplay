@@ -218,6 +218,9 @@ while the page bar is on). Every key left out takes the value from `config.yml`,
 | `separator`, `separator-color` | Separator, Separator colour | Sign between the two buttons |
 | `cooldown-millis` | Wait between clicks | Least time between two clicks of one player |
 
+The three colours, like the `color` of a page, take a colour name, `#RRGGBB`, `default` or nothing. Other words are
+refused; a value already in the file stays until you change it.
+
 ```yaml
 page-bar-button:
   size: 2.5

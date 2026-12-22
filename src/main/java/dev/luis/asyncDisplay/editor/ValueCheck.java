@@ -94,6 +94,7 @@ public final class ValueCheck {
             case "model" -> model.test(text) ? null : new Problem("invalid.model", path, text, "");
             case "color" -> COLOR.matcher(text.trim().toLowerCase(Locale.ROOT)).matches()
                     ? null : new Problem("invalid.color", path, text, "");
+            case "tint" -> tint(path, text) ? null : new Problem("invalid.tint", path, text, "");
             case "option" -> option(rule, path, text);
             case "emote" -> emote(path, text);
             case "entity" -> entity.test(text) ? null : new Problem("invalid.entity", path, text, "");
@@ -125,6 +126,14 @@ public final class ValueCheck {
         List<String> allowed = Emote.choices("NONE", List.of(Emote.values()));
         return allowed.get(0).equalsIgnoreCase(text) || !Emote.chain(text).isEmpty()
                 ? null : new Problem("invalid.option", path, text, String.join(", ", allowed));
+    }
+
+    private static boolean tint(String path, String text) {
+        String word = text.trim().toLowerCase(Locale.ROOT);
+        if (word.isEmpty() || GlowColors.valid(word)) return true;
+        if (!path.startsWith("menu.")) return word.equals("default");
+        return word.equals("none") || word.equals("off")
+                || path.endsWith(".color") && word.startsWith("<") && word.endsWith(">");
     }
 
     private Problem skin(String path, String text) {
