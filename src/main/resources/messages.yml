@@ -220,6 +220,8 @@ log:
   merged: "{count} keys added or updated in {name} (values you changed stay)"
   broken: "{name}.yml is not readable. The file stays untouched."
   yml-broken: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
+  yml-kept: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the settings loaded before stay active."
+  yml-kept-unreadable: "{name} could not be read (save it as UTF-8). The file stays as it is and nothing in it is updated. Until you fix it, the settings loaded before stay active."
   yml-unreadable: "{name} could not be read (save it as UTF-8). The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   scan-failed: "Could not read the objects folder: {name}"
   history-broken: "history.yml is not readable. It is kept as {name} and the undo history starts empty."
@@ -228,6 +230,8 @@ log:
 
 yml:
   broken: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Nothing was changed, the built-in values are used until you fix it and reload."
+  kept: "{prefix}<#FF0000>{name} has a mistake in line {line}: <white>{problem}<#FF0000>. Your previous settings stay active until you fix it and reload."
+  kept-unreadable: "{prefix}<#FF0000>{name} could not be read, save it as UTF-8. Your previous settings stay active until you fix it and reload."
   unreadable: "{prefix}<#FF0000>{name} could not be read, save it as UTF-8. Nothing was changed, the built-in values are used until you fix it and reload."
 
 store:

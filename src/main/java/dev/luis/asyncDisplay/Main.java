@@ -257,7 +257,8 @@ public final class Main extends JavaPlugin implements Listener {
         Map<String, Integer> merged = new LinkedHashMap<>();
         Map<String, YamlMerge.Broken> broken = new LinkedHashMap<>();
         for (String resource : MERGED) merge(resource, merged, broken);
-        reloadConfig();
+        boolean running = settings != null;
+        if (!(running && broken.containsKey("config.yml"))) reloadConfig();
         getConfig().set(MineSkinKey.KEY, mineSkinKey());
         settings = new Settings(getConfig());
         Placeholders.shared(getConfig().getStringList("render.shared-placeholders"));
@@ -274,7 +275,7 @@ public final class Main extends JavaPlugin implements Listener {
         merged.forEach((resource, count) -> getLogger().info(Messages.fill(messages.raw("log.merged"),
                 "name", resource, "count", String.valueOf(count))));
         broken.forEach((resource, error) -> getLogger().warning(TextFormat.plain(Messages.fill(
-                messages.raw(brokenKey("log.yml-", error)), brokenValues(resource, error)))));
+                messages.raw(brokenKey("log.yml-", resource, error, running)), brokenValues(resource, error)))));
         check = new ValueCheck(schema(), getConfig().getConfigurationSection("limits"),
                 raw -> !HologramEngine.item(raw).isEmpty(), Main::blockData, name -> library.exists(name),
                 raw -> HologramEngine.entity(raw) != null, this::attachable, false)
@@ -282,7 +283,8 @@ public final class Main extends JavaPlugin implements Listener {
         return broken;
     }
 
-    public static String brokenKey(String prefix, YamlMerge.Broken error) {
+    public static String brokenKey(String prefix, String resource, YamlMerge.Broken error, boolean running) {
+        if (running && resource.equals("config.yml")) return prefix + (error.line() > 0 ? "kept" : "kept-unreadable");
         return prefix + (error.line() > 0 ? "broken" : "unreadable");
     }
 

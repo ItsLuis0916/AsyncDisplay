@@ -188,7 +188,7 @@ public final class DisplayCommand implements TabExecutor {
             case "reload" -> {
                 Map<String, YamlMerge.Broken> broken = plugin.reload();
                 plugin.messages().send(sender, "reloaded");
-                broken.forEach((file, error) -> plugin.messages().send(sender, Main.brokenKey("yml.", error),
+                broken.forEach((file, error) -> plugin.messages().send(sender, Main.brokenKey("yml.", file, error, true),
                         Main.brokenValues(file, error)));
             }
             case "debug" -> {

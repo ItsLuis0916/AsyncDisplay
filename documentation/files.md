@@ -48,7 +48,8 @@ texts until you delete it once (it is written again). Back up your edits first.
 
 - A file you deleted is written again on the next start or `/display reload`.
 - A file with a YAML mistake is not touched and not updated. The console, and the player who ran `/display reload`,
-  get the file name, the line and the problem. Until you fix it, the plugin uses the built-in values for that file.
+  get the file name, the line and the problem. Until you fix it, the plugin uses the built-in values for that file;
+  a broken `config.yml` on `/display reload` keeps the settings that were loaded before.
 - An updated file keeps your comments and the one-line rows of the shipped file (for example the
   `- { key: ..., type: ..., label: ... }` fields of a dialog page). Quotes can change, the values do not.
 
