@@ -126,8 +126,8 @@ together or only for the hologram. Details: [Attach in the editor](objects.md#in
 
 `/npc` opens the menu straight in the NPC list and `/hologram` in the hologram list. `/npc <name>` and
 `/hologram <name>` open the editor of that object; the name completes with Tab (only objects of that type). Both need
-`asyncdisplay.admin`, like `/display`. They are switched with `commands.npc` and `commands.hologram` in `config.yml` (a
-restart applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and
+`asyncdisplay.admin`, like `/display`. They are switched with `commands.npc` and `commands.hologram` in `config.yml`
+(`/display reload` applies it). If another plugin already owns the label (FancyNpcs, FancyHolograms), that plugin keeps it and
 AsyncDisplay's command stays reachable as `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
 
 ### Copy to...

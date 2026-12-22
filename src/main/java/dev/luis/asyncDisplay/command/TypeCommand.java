@@ -5,12 +5,15 @@ import dev.luis.asyncDisplay.editor.ObjectService;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
 import org.bukkit.command.Command;
+import org.bukkit.command.CommandMap;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class TypeCommand extends Command {
 
@@ -24,6 +27,20 @@ public final class TypeCommand extends Command {
         this.plugin = plugin;
         this.type = type;
         setPermission(ObjectService.PERMISSION);
+    }
+
+    public static boolean sync(CommandMap map, String prefix, String label, boolean wanted, Supplier<Command> make) {
+        Map<String, Command> known = map.getKnownCommands();
+        String own = prefix + ":" + label;
+        if (wanted == known.get(own) instanceof TypeCommand) return false;
+        if (wanted) {
+            map.register(prefix, make.get());
+            return true;
+        }
+        for (String key : List.of(label, own)) {
+            if (known.get(key) instanceof TypeCommand) known.remove(key);
+        }
+        return true;
     }
 
     @Override

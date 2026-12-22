@@ -274,10 +274,13 @@ public final class Main extends JavaPlugin implements Listener {
             skins.forgetFailures();
             tours.reload();
             getServer().getMessenger().registerOutgoingPluginChannel(this, Actions.proxyChannel(settings));
+            if (isEnabled()) getServer().getGlobalRegionScheduler().execute(this, this::typeCommands);
             return next.broken();
         } finally {
-            start();
-            getServer().getOnlinePlayers().forEach(this::reach);
+            if (isEnabled()) {
+                start();
+                getServer().getOnlinePlayers().forEach(this::reach);
+            }
         }
     }
 
@@ -414,10 +417,16 @@ public final class Main extends JavaPlugin implements Listener {
         ticking.set(false);
     }
 
-    private void typeCommand(String label, ObjectType type) {
-        if (!getConfig().getBoolean("commands." + label, true)) return;
-        getServer().getCommandMap().register(getName().toLowerCase(Locale.ROOT),
-                new TypeCommand(this, label, type, messages.raw("type-command.description-" + label)));
+    private boolean typeCommand(String label, ObjectType type) {
+        return TypeCommand.sync(getServer().getCommandMap(), getName().toLowerCase(Locale.ROOT), label,
+                getConfig().getBoolean("commands." + label, true),
+                () -> new TypeCommand(this, label, type, messages.raw("type-command.description-" + label)));
+    }
+
+    private void typeCommands() {
+        if (!(typeCommand("npc", ObjectType.NPC) | typeCommand("hologram", ObjectType.HOLOGRAM))) return;
+        getServer().getOnlinePlayers().forEach(
+                player -> player.getScheduler().run(this, task -> player.updateCommands(), null));
     }
 
     private Viewer view(Player player) {

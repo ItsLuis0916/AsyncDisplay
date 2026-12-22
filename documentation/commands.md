@@ -79,7 +79,7 @@ The [welcome tour](tour.md). `/tour` needs `asyncdisplay.tour` (default: everyon
 
 `/npc` and `/hologram` open the object list filtered to NPCs or holograms. With a name they open the editor of that
 object; an unknown name, or an object of the other type, answers with a message. Console cannot use them. Switch them
-with `commands.npc` and `commands.hologram` in `config.yml` (default `true`, a restart applies it). When FancyNpcs or
+with `commands.npc` and `commands.hologram` in `config.yml` (default `true`, `/display reload` applies it). When FancyNpcs or
 FancyHolograms already registered the label, that plugin keeps it and AsyncDisplay's command is
 `/asyncdisplay:npc` and `/asyncdisplay:hologram`.
 
