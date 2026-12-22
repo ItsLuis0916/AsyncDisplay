@@ -6,6 +6,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
@@ -27,6 +29,16 @@ public final class InteractListener implements Listener {
         this.touring = touring;
         this.engine = engine;
         this.editor = editor;
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onEntity(PlayerInteractEntityEvent event) {
+        if (touring.test(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onEntityAt(PlayerInteractAtEntityEvent event) {
+        onEntity(event);
     }
 
     @EventHandler(priority = EventPriority.NORMAL)

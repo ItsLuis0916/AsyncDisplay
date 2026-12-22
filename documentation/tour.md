@@ -51,7 +51,7 @@ The player sits, so the keys arrive as normal input.
 | Key | Effect |
 |---|---|
 | Mouse | Look around freely. The camera turns by how far the player turned the mouse and drifts back to the station's direction when the next flight starts |
-| Left or right click | Next: finishes the typing, then turns the page; after the last page the tour moves on |
+| Left click, or right click on a block | Next: finishes the typing, then turns the page; after the last page the tour moves on |
 | W (held) | Faster: the walk, the typing and the wait are shortened by `tour.fast-factor` |
 | Space | End the tour at once; the camera then glides home |
 

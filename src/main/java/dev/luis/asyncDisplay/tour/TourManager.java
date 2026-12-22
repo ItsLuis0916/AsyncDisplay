@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import dev.luis.asyncDisplay.config.Messages;
 import dev.luis.asyncDisplay.npc.SkinService;
 import org.bukkit.Bukkit;
@@ -79,12 +80,19 @@ public final class TourManager implements Listener {
         this.tuning = Tuning.read(plugin.getConfig());
     }
 
+    static boolean clicked(PacketTypeCommon type) {
+        return type == PacketType.Play.Client.SPECTATE_ENTITY
+                || type == PacketType.Play.Client.ANIMATION
+                || type == PacketType.Play.Client.USE_ITEM
+                || type == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT
+                || type == PacketType.Play.Client.INTERACT_ENTITY;
+    }
+
     public void enable() {
         clicks = PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract() {
             @Override
             public void onPacketReceive(PacketReceiveEvent event) {
-                boolean swing = event.getPacketType() == PacketType.Play.Client.ANIMATION;
-                if (!swing && event.getPacketType() != PacketType.Play.Client.USE_ITEM) return;
+                if (!clicked(event.getPacketType())) return;
                 if (!(event.getPlayer() instanceof Player player)) return;
                 TourSession session = sessions.get(player.getUniqueId());
                 if (session != null) player.getScheduler().run(plugin, task -> session.click(), null);
