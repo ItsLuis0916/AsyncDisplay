@@ -69,7 +69,9 @@ public final class ClickPackets extends PacketListenerAbstract {
         }
         HologramEngine current = engine.get();
         String name = current == null ? null : current.target(id);
-        if (spends(left, id, name)) used(event);
+        boolean widget = current != null && event.getPlayer() instanceof Player looking
+                && current.menuAimed(looking.getUniqueId());
+        if (spends(left, id, name, widget)) used(event);
         if (name == null || !(event.getPlayer() instanceof Player player)) return;
         event.setCancelled(true);
         if (offHand || gate.repeated(player.getUniqueId(), left)) return;
@@ -82,8 +84,8 @@ public final class ClickPackets extends PacketListenerAbstract {
         }, null);
     }
 
-    static boolean spends(boolean left, int id, String target) {
-        return !left || target == null && !EntityIds.ours(id);
+    static boolean spends(boolean left, int id, String target, boolean widget) {
+        return !left || target == null && !widget && !EntityIds.ours(id);
     }
 
     static boolean drops(DiggingAction action) {

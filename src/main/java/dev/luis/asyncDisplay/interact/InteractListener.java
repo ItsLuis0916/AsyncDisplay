@@ -49,11 +49,24 @@ public final class InteractListener implements Listener {
         uses.mark(event.getPlayer().getUniqueId(), true);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onUsedEntity(PlayerInteractEntityEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        HologramEngine current = engine.get();
+        if (current == null || !current.menuAimed(uuid)) uses.mark(uuid, true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onUsedEntityAt(PlayerInteractAtEntityEvent event) {
+        onUsedEntity(event);
+    }
+
     @EventHandler(priority = EventPriority.NORMAL)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() == EquipmentSlot.OFF_HAND
                 && !event.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
-        if (event.getAction() == Action.LEFT_CLICK_AIR && uses.recent(event.getPlayer().getUniqueId(), true)) return;
+        if ((event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_AIR)
+                && uses.recent(event.getPlayer().getUniqueId(), true)) return;
         if (editor.active(event.getPlayer().getUniqueId())) return;
         if (touring.test(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);

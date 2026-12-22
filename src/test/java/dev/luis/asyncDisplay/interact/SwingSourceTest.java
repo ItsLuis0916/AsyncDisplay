@@ -3,11 +3,14 @@ package dev.luis.asyncDisplay.interact;
 import com.github.retrooper.packetevents.protocol.player.DiggingAction;
 import dev.luis.asyncDisplay.render.EntityIds;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
@@ -28,10 +31,24 @@ class SwingSourceTest {
     @Test
     void aSwingAtARealEntityDoesNotReachBehindIt() {
         int ours = EntityIds.next();
-        assertTrue(ClickPackets.spends(true, 42, null));
-        assertFalse(ClickPackets.spends(true, ours, "shop"));
-        assertFalse(ClickPackets.spends(true, ours, null));
-        assertTrue(ClickPackets.spends(false, ours, "shop"));
+        assertTrue(ClickPackets.spends(true, 42, null, false));
+        assertFalse(ClickPackets.spends(true, 42, null, true));
+        assertFalse(ClickPackets.spends(true, ours, "shop", false));
+        assertFalse(ClickPackets.spends(true, ours, null, false));
+        assertTrue(ClickPackets.spends(false, ours, "shop", true));
+    }
+
+    @Test
+    void usingAnItemOnARealEntityDoesNotReachBehindIt() {
+        Player player = stub(Player.class, UUID.randomUUID());
+        Entity mob = stub(Entity.class, UUID.randomUUID());
+        InteractListener listener = new InteractListener(null, () -> null, null, new ClickGate(() -> 1000L), uuid -> false);
+        listener.onUsedEntity(new PlayerInteractEntityEvent(player, mob, EquipmentSlot.HAND));
+
+        assertDoesNotThrow(() -> listener.onInteract(
+                new PlayerInteractEvent(player, Action.RIGHT_CLICK_AIR, null, null, BlockFace.SELF)));
+        assertThrows(NullPointerException.class, () -> listener.onInteract(
+                new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, null, BlockFace.SELF)));
     }
 
     @Test

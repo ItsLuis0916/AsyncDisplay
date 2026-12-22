@@ -89,10 +89,10 @@ is replaced with the name of the player who triggered it.
 
 `LEFT_CLICK`, `RIGHT_CLICK` and `CLICK` work from further away than vanilla reach: a swing or use in the air checks the
 line of sight against the object up to `range` blocks (default `life.click.range`, 12), and a solid block in between
-stops it. The arm swing from dropping an item or from hitting a real mob, player or other entity is no click. A click that
-already hit the object counts once, and every reaction of that click runs (for example `MESSAGE` and `SOUND` together), each
-with its own `range` and `cooldown-millis`. The client only reports a right click in the air
-while an item is in the hand, so far right clicks with an empty hand only work within the client reach below.
+stops it. The arm swing from dropping an item or from hitting a real mob, player or other entity is no click,
+and neither is using an item on one. A click that already hit the object counts once, and every reaction of that click runs
+(for example `MESSAGE` and `SOUND` together), each with its own `range` and `cooldown-millis`. The client only reports a
+right click in the air while an item is in the hand, so far right clicks with an empty hand only work within the client reach below.
 
 `life.click.client-reach` (6.0, 0 = off) raises the player's entity interaction range on the Java client only, and only
 while the player looks at a clickable NPC, model or hologram within its click `range` and that reach (same ray as

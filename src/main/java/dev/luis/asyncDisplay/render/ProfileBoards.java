@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
@@ -110,7 +111,7 @@ final class ProfileBoards {
     private final Map<Integer, Integer> glyphs;
     private final SkinService skins;
     private final NpcEngine npcs;
-    private final Map<UUID, View> views = new HashMap<>();
+    private final Map<UUID, View> views = new ConcurrentHashMap<>();
     private final Map<String, Board> boards = new HashMap<>();
 
     ProfileBoards(Plugin plugin, Outbox wire, ObjectStore store, LifeEngine life, ProfileSettings config,
