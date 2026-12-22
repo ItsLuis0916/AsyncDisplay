@@ -140,17 +140,20 @@ public final class UndoStack {
         return list;
     }
 
-    public void load(String text) {
+    public boolean load(String text) {
         entries.clear();
         undone.clear();
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.loadFromString(text);
-        } catch (InvalidConfigurationException exception) {
-            return;
+            load(yaml.getMapList("entries"), entries);
+            load(yaml.getMapList("redo"), undone);
+            return true;
+        } catch (InvalidConfigurationException | ClassCastException exception) {
+            entries.clear();
+            undone.clear();
+            return false;
         }
-        load(yaml.getMapList("entries"), entries);
-        load(yaml.getMapList("redo"), undone);
     }
 
     private void load(List<Map<?, ?>> maps, Deque<Entry> stack) {

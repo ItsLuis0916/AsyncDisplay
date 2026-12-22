@@ -18,7 +18,7 @@ All paths are relative to `plugins/AsyncDisplay/`.
 | `skins/` | Skin cache, rig parts in `skins/rig/` | |
 | `editor/` | Inventories of players in editor mode | Do not edit |
 | `trash/` | Deleted objects and templates, one folder per time | |
-| `history.yml` | Undo history and the earlier versions of objects, with the time of each change | |
+| `history.yml` | Undo history and the earlier versions of objects, with the time of each change. An unreadable one is kept as `history-broken-<time>.yml` | |
 
 A broken object file is reported and left untouched. If a file was changed by hand while you edit the same object in
 game, it is reloaded and nothing is overwritten.
@@ -36,7 +36,8 @@ keeps a copy of the version it shipped last in `.shipped/` and compares three wa
 - a value you never changed takes the new shipped value (texts, labels, defaults, whole lists such as the dialog
   buttons of a page),
 - a value you changed stays yours, even when the update changes it,
-- a key the update removed is removed if you never changed it.
+- a key the update removed is removed if you never changed it,
+- a key or section you deleted stays deleted.
 
 The console says how many keys were added or updated. `.shipped/` is written by the plugin, do not edit it. Before it
 exists (the first start with this version) only new keys are added, so a file from an older version keeps its old

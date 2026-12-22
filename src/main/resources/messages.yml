@@ -160,7 +160,7 @@ image:
   qr-too-long: "{prefix}<#FF0000>QR code {name}: the text is too long. At most 213 letters, umlauts count twice."
 
 capture:
-  done: "{prefix}Captured <#00B0FF>{count} <white>displays into <#00B0FF>{name}<white>."
+  done: "{prefix}Captured <#00B0FF>{count} <white>displays into <#00B0FF>{name}<white>. The originals are removed, /display undo does not bring them back."
   nothing: "{prefix}<#FF0000>No display entities found."
   too-many: "{prefix}<#FF0000>{count} displays, the limit per model is {limit}."
 
@@ -214,6 +214,7 @@ invalid:
   target: "{prefix}<#FF0000>{key}: there is no NPC or model called {value}. Nothing saved."
   waypoint: "{prefix}<#FF0000>{key}: {value} is not a waypoint (x y z pause-ms). Nothing saved."
   glow: "{prefix}<#FF0000>{key}: {value} is not a glow colour. Use a colour name like aqua or #RRGGBB. Nothing saved."
+  tint: "{prefix}<#FF0000>{key}: {value} is not a colour. Use a colour name like aqua or #RRGGBB. Nothing saved."
 
 log:
   merged: "{count} keys added or updated in {name} (values you changed stay)"
@@ -221,6 +222,7 @@ log:
   yml-broken: "{name} has a mistake in line {line}: {problem}. The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   yml-unreadable: "{name} could not be read (save it as UTF-8). The file stays as it is and nothing in it is updated. Until you fix it, the built-in values are used for it."
   scan-failed: "Could not read the objects folder: {name}"
+  history-broken: "history.yml is not readable. It is kept as {name} and the undo history starts empty."
   editor-save-failed: "Could not save the editor inventory backup of {name}"
   editor-restore-failed: "Could not restore the editor inventory of {name}. The file in the editor folder stays."
 

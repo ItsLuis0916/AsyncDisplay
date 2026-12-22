@@ -152,6 +152,7 @@ public final class Main extends JavaPlugin implements Listener {
             throw new UncheckedIOException(exception);
         }
         service = new ObjectService(this, store, () -> messages, () -> check);
+        if (store.brokenHistory() != null) service.warn("log.history-broken", store.brokenHistory());
         ClientCost.types(name -> {
             DisplayObject object = store.get(name);
             return object == null ? null : object.type();

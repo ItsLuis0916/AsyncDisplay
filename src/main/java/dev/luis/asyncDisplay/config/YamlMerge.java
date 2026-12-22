@@ -89,7 +89,7 @@ public final class YamlMerge {
         int changed = 0;
         for (String path : defaults.getKeys(true)) {
             Object value = defaults.get(path);
-            if (value instanceof ConfigurationSection || blocked(live, path)) continue;
+            if (value instanceof ConfigurationSection || blocked(live, path) || deleted(live, before, path)) continue;
             if (!live.contains(path, true)) {
                 live.set(path, value);
                 changed++;
@@ -107,6 +107,15 @@ public final class YamlMerge {
             }
         }
         return changed;
+    }
+
+    private static boolean deleted(ConfigurationSection live, ConfigurationSection before, String path) {
+        if (before == null) return false;
+        for (int dot = path.indexOf('.'); ; dot = path.indexOf('.', dot + 1)) {
+            String part = dot < 0 ? path : path.substring(0, dot);
+            if (before.contains(part, true) && !live.contains(part, true)) return true;
+            if (dot < 0) return false;
+        }
     }
 
     private static boolean untouched(ConfigurationSection live, ConfigurationSection before, String path) {

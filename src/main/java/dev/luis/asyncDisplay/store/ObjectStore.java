@@ -62,6 +62,7 @@ public final class ObjectStore {
     private final Path trashDir;
     private final Path backupDir;
     private final Path historyFile;
+    private final String brokenHistory;
     private final UndoStack undo;
     private final Map<String, DisplayObject> objects = new ConcurrentHashMap<>();
     private final Map<String, Seen> seen = new ConcurrentHashMap<>();
@@ -79,7 +80,22 @@ public final class ObjectStore {
         this.historyFile = root.resolve("history.yml");
         this.undo = new UndoStack(undoLimit);
         Files.createDirectories(objectsDir);
-        if (Files.exists(historyFile)) undo.load(Files.readString(historyFile, StandardCharsets.UTF_8));
+        this.brokenHistory = loadHistory();
+    }
+
+    public String brokenHistory() {
+        return brokenHistory;
+    }
+
+    private String loadHistory() throws IOException {
+        if (!Files.exists(historyFile)) return null;
+        try {
+            if (undo.load(Files.readString(historyFile, StandardCharsets.UTF_8))) return null;
+        } catch (CharacterCodingException ignored) {
+        }
+        String kept = "history-broken-" + System.currentTimeMillis() + ".yml";
+        Files.move(historyFile, historyFile.resolveSibling(kept));
+        return kept;
     }
 
     public DisplayObject get(String name) {
