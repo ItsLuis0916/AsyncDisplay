@@ -36,6 +36,7 @@ import dev.luis.asyncDisplay.editor.EditorGuard;
 import dev.luis.asyncDisplay.editor.EditorMode;
 import dev.luis.asyncDisplay.editor.Grabber;
 import dev.luis.asyncDisplay.editor.ToolItems;
+import dev.luis.asyncDisplay.interact.Gaze;
 import dev.luis.asyncDisplay.interact.InteractListener;
 import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.Templates;
@@ -98,6 +99,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 
 public final class Main extends JavaPlugin implements Listener {
+
+    private static final double NO_HINT = -1.0D;
 
     private volatile FileConfiguration config;
     private volatile Settings settings;
@@ -430,23 +433,27 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     private Viewer view(Player player) {
+        return view(player, NO_HINT);
+    }
+
+    private Viewer view(Player player, double hand) {
         Location camera = tours == null ? null : tours.viewEye(player.getUniqueId());
         if (camera != null) return new Viewer(player, camera, bedrock.is(player.getUniqueId()), Double.MAX_VALUE);
         Location eye = player.getEyeLocation();
-        double click = engine == null || clientReach == null ? 0.0D : clientReach.reach(player);
-        double widgets = engine == null ? 0.0D : engine.widgetReach();
-        double reach = engine == null ? 0.0D
-                : Math.max(Math.max(engine.lookReach(), engine.hintReach()), Math.max(click, widgets));
+        boolean flat = bedrock.is(player.getUniqueId());
+        if (engine == null) return new Viewer(player, eye, flat);
+        double click = clientReach == null ? 0.0D : clientReach.reach(player);
+        Gaze.Look look = engine.look(player.getUniqueId(), eye, hand, click, settings.clientReachCone());
         double sight = Double.MAX_VALUE;
-        if (reach > 0.0D) {
-            RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), reach,
+        if (look.ray() > 0.0D) {
+            RayTraceResult block = player.getWorld().rayTraceBlocks(eye, eye.getDirection(), look.ray(),
                     FluidCollisionMode.NEVER, true);
             if (block != null) sight = block.getHitPosition().distance(eye.toVector());
         }
-        if (clientReach != null) clientReach.aim(player, click > 0.0D
-                && (engine.facing(eye, settings.clientReachCone(), click)
-                || engine.aimed(eye, Math.min(sight, click)) || engine.menuAimed(player.getUniqueId())));
-        return new Viewer(player, eye, bedrock.is(player.getUniqueId()), sight, front(player, eye, sight, widgets));
+        if (clientReach != null) clientReach.aim(player, click > 0.0D && (look.facing()
+                || look.click() && engine.aimed(eye, Math.min(sight, click))
+                || look.widget() > 0.0D && engine.menuAimed(player.getUniqueId())));
+        return new Viewer(player, eye, flat, sight, front(player, eye, sight, look.widget()));
     }
 
     static double front(Player player, Location eye, double sight, double reach) {
@@ -466,9 +473,12 @@ public final class Main extends JavaPlugin implements Listener {
     private void track(Player player) {
         UUID uuid = player.getUniqueId();
         Consumer<ScheduledTask> body = run -> {
-            Viewer seen = view(player);
+            boolean hinting = player.getTicksLived() % settings.lookHintTicks() == 0
+                    && (tours == null || !tours.running(uuid));
+            double hand = hinting && engine.hinting() ? playerReach(player) : NO_HINT;
+            Viewer seen = view(player, hand);
             engine.viewer(seen);
-            if (player.getTicksLived() % settings.lookHintTicks() == 0 && (tours == null || !tours.running(uuid))) hint(player, seen);
+            if (hinting) hint(player, seen, hand);
             if (player.getTicksLived() % settings.conditionRefreshTicks() == 0) {
                 Conditions.refresh(player);
             }
@@ -480,12 +490,16 @@ public final class Main extends JavaPlugin implements Listener {
         if (previous != null) previous.cancel();
     }
 
-    private void hint(Player player, Viewer seen) {
+    private void hint(Player player, Viewer seen, double hand) {
         boolean off = !settings.lookHint() || editor.active(player.getUniqueId());
         HologramEngine.PageHint page = off ? null : engine.pageHint(player.getUniqueId());
-        LookHint.Spot spot = off || page != null ? null : engine.hinted(seen.eye(), playerReach(player), seen.sight());
+        LookHint.Spot spot = off || page != null || hand < 0.0D ? null : engine.hinted(seen.eye(), hand, seen.sight());
         if (spot != null && LookHint.BAR_KIND.equals(spot.kind())) spot = null;
-        String kind = page != null ? LookHint.BAR_KIND : spot == null ? LookHint.STANDARD_KIND : spot.kind();
+        if (page == null && spot == null) {
+            lookHint.show(player, null, null, 0L);
+            return;
+        }
+        String kind = page != null ? LookHint.BAR_KIND : spot.kind();
         String own = "look-hint." + kind + (seen.bedrock() ? LookHint.BEDROCK_SUFFIX : "");
         String standard = messages.yaml().isString(own) ? messages.yaml().getString(own)
                 : messages.yaml().getString("look-hint." + kind, messages.raw("look-hint.standard"));

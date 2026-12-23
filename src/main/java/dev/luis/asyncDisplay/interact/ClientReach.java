@@ -9,6 +9,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.resources.ResourceLocation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import dev.luis.asyncDisplay.config.Settings;
+import dev.luis.asyncDisplay.render.PacketDisplay;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
@@ -138,9 +139,10 @@ public final class ClientReach extends PacketListenerAbstract implements Listene
                     OPERATIONS[modifier.getOperation().ordinal()]));
         }
         double base = on ? Math.max(own.getBaseValue(), settings.get().clientReach()) : own.getBaseValue();
-        PacketEvents.getAPI().getPlayerManager().sendPacket(player, new WrapperPlayServerUpdateAttributes(
-                player.getEntityId(), List.of(new WrapperPlayServerUpdateAttributes.Property(
-                Attributes.ENTITY_INTERACTION_RANGE, base, modifiers))));
+        int id = player.getEntityId();
+        PacketDisplay.onConnection(player, () -> PacketEvents.getAPI().getPlayerManager().sendPacket(player,
+                new WrapperPlayServerUpdateAttributes(id, List.of(new WrapperPlayServerUpdateAttributes.Property(
+                        Attributes.ENTITY_INTERACTION_RANGE, base, modifiers)))));
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

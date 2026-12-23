@@ -2,6 +2,7 @@ package dev.luis.asyncDisplay.interact;
 
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.object.DisplayObject;
+import org.bukkit.Location;
 import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,10 @@ class LookHintTest {
             "side", new Target(null, new BoundingBox(4.0D, 0.0D, 2.0D, 5.0D, 2.0D, 3.0D), 64.0F));
 
     private static LookHint.Spot aim(List<LookHint.Spot> spots, float yaw, double playerReach, double sight) {
-        return LookHint.aimed(spots, TARGETS::get, null, 0.0D, 1.6D, 0.0D, yaw, 0.0F, playerReach, sight);
+        Gaze gaze = new Gaze();
+        for (LookHint.Spot spot : spots) gaze.hint(spot, TARGETS.get(spot.name()));
+        gaze.publish(6.0D, 0.5D);
+        return gaze.hinted(new Location(null, 0.0D, 1.6D, 0.0D, yaw, 0.0F), playerReach, sight);
     }
 
     @Test

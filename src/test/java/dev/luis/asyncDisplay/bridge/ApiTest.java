@@ -234,21 +234,21 @@ class ApiTest {
         Map<UUID, Viewer> online = new HashMap<>();
         online.put(uuid, new Viewer(null, new Location(null, 0, 0.5D, 0, 180, 0), false));
 
-        sensor.tick(online, name -> target);
+        sensor.after(online, name -> target);
         assertTrue(fired.isEmpty());
 
         sensor.watch("crate", 3.0D, 0.0D);
-        sensor.tick(online, name -> target);
-        sensor.tick(online, name -> target);
+        sensor.after(online, name -> target);
+        sensor.after(online, name -> target);
         assertEquals(List.of("crate:1:1"), fired);
 
         ApiHooks.audience("crate", Set.of());
-        sensor.tick(online, name -> target);
+        sensor.after(online, name -> target);
         assertEquals(List.of("crate:1:1", "crate:1:0"), fired);
 
         ApiHooks.audience("crate", null);
-        sensor.tick(online, name -> target);
-        sensor.tick(online, name -> null);
+        sensor.after(online, name -> target);
+        sensor.after(online, name -> null);
         assertEquals(List.of("crate:1:1", "crate:1:0", "crate:1:1", "crate:1:0"), fired);
 
         sensor.watch("crate", 0.0D, 0.0D);

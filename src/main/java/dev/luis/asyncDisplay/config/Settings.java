@@ -28,6 +28,8 @@ public final class Settings {
     private final Map<String, Double> doubles = new ConcurrentHashMap<>();
     private final Map<String, Boolean> booleans = new ConcurrentHashMap<>();
     private final Map<String, String> strings = new ConcurrentHashMap<>();
+    private volatile double clientReach = Double.NaN;
+    private volatile double clientReachCone = Double.NaN;
 
     public Settings(FileConfiguration file) {
         this.file = file;
@@ -422,7 +424,9 @@ public final class Settings {
     }
 
     public double clientReach() {
-        return Math.max(0.0D, real("life.click.client-reach", 6.0D));
+        double known = clientReach;
+        if (Double.isNaN(known)) clientReach = known = Math.max(0.0D, real("life.click.client-reach", 6.0D));
+        return known;
     }
 
     public boolean lookHint() {
@@ -460,8 +464,13 @@ public final class Settings {
     }
 
     public double clientReachCone() {
-        double degrees = real("life.click.client-reach-cone", 30.0D);
-        return degrees <= 0.0D ? 2.0D : Math.cos(Math.toRadians(Math.min(180.0D, degrees)));
+        double known = clientReachCone;
+        if (Double.isNaN(known)) {
+            double degrees = real("life.click.client-reach-cone", 30.0D);
+            known = degrees <= 0.0D ? 2.0D : Math.cos(Math.toRadians(Math.min(180.0D, degrees)));
+            clientReachCone = known;
+        }
+        return known;
     }
 
     public double entityGuardSlack() {

@@ -14,6 +14,7 @@ import dev.luis.asyncDisplay.image.ImageLayout;
 import dev.luis.asyncDisplay.image.ImageMaps;
 import dev.luis.asyncDisplay.image.ImageSpec;
 import dev.luis.asyncDisplay.interact.Actions;
+import dev.luis.asyncDisplay.interact.Gaze;
 import dev.luis.asyncDisplay.interact.LookHint;
 import dev.luis.asyncDisplay.life.LifeEngine;
 import dev.luis.asyncDisplay.life.LifeSettings;
@@ -101,6 +102,7 @@ public final class HologramEngine implements Stage {
     private static final String EDITOR_SUFFIX = "~e";
     private static final String NAMESPACE = "minecraft:";
     private static final int ATTACH_DEPTH = 8;
+    private static final double VANILLA_REACH = 6.0D;
     private static final String ATTACH_KEY = Attach.KEY;
     private static final List<String> ITEM_TRANSFORMS = List.of("NONE", "THIRDPERSON_LEFTHAND",
             "THIRDPERSON_RIGHTHAND", "FIRSTPERSON_LEFTHAND", "FIRSTPERSON_RIGHTHAND", "HEAD", "GUI", "GROUND", "FIXED");
@@ -161,7 +163,7 @@ public final class HologramEngine implements Stage {
     private volatile Map<String, List<Live>> children = Map.of();
     private final Map<String, HintSource> hintSpecs = new HashMap<>();
     private volatile List<LookHint.Spot> hints = List.of();
-    private volatile double hintReach;
+    private final Gaze gaze = new Gaze();
     private boolean attachments = true;
 
     private long ticks;
@@ -330,27 +332,36 @@ public final class HologramEngine implements Stage {
         return life.aimsAny(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), limit);
     }
 
-    public boolean facing(Location eye, double cos, double limit) {
-        return life.facing(eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(), eye.getPitch(), cos, limit);
+    public boolean hinting() {
+        return gaze.hints();
     }
 
-    public double lookReach() {
-        return life.lookReach();
+    public Gaze.Look look(UUID uuid, Location eye, double hand, double click, double cos) {
+        Gaze.Look look = gaze.look(eye, hand, click, cos);
+        double card = profiles.active(uuid) ? profiles.reach() : 0.0D;
+        return card <= look.widget() ? look
+                : new Gaze.Look(Math.max(look.ray(), card), card, look.click(), look.facing());
     }
 
-    public double hintReach() {
-        return hintReach;
+    public LookHint.Spot hinted(Location eye, double hand, double sight) {
+        return gaze.hinted(eye, hand, sight);
     }
 
-    public LookHint.Spot hinted(Location eye, double playerReach, double sight) {
-        return LookHint.aimed(hints, this::target, eye.getWorld(), eye.getX(), eye.getY(), eye.getZ(), eye.getYaw(),
-                eye.getPitch(), playerReach, sight);
+    private void gaze() {
+        life.gaze(gaze);
+        for (LookHint.Spot spot : hints) gaze.hint(spot, target(spot.name()));
+        ApiHooks.looks((name, reach) -> gaze.sight(name, target(name), reach));
+        menus.gaze(gaze);
+        live.forEach((name, entry) -> {
+            if (entry.pages != null) gaze.widget(name, entry.target, buttons.reach());
+            if (entry.rows != null) gaze.widget(name, entry.target, profiles.reach());
+        });
+        gaze.publish(Math.max(VANILLA_REACH, settings.clientReach()), lifeSettings.holdPadding());
     }
 
     private void hints() {
         if (!settings.lookHint()) {
             hints = List.of();
-            hintReach = 0.0D;
             hintSpecs.clear();
             return;
         }
@@ -362,10 +373,7 @@ public final class HologramEngine implements Stage {
         npcs.clickables(name -> hint(name, next, seen));
         models.clickables(name -> hint(name, next, seen));
         hintSpecs.keySet().retainAll(seen);
-        double reach = 0.0D;
-        for (LookHint.Spot spot : next) reach = Math.max(reach, spot.reach());
         hints = List.copyOf(next);
-        hintReach = reach;
     }
 
     private void hint(String name, List<LookHint.Spot> sink, Set<String> seen) {
@@ -396,10 +404,6 @@ public final class HologramEngine implements Stage {
 
     public boolean aims(boolean leftClick) {
         return life.reach(leftClick) > 0.0D || menus.active();
-    }
-
-    public double widgetReach() {
-        return Math.max(menus.reach(), Math.max(buttons.reach(), profiles.reach()));
     }
 
     public boolean menuAimed(UUID uuid) {
@@ -745,6 +749,7 @@ public final class HologramEngine implements Stage {
         Perf.stage(4, () -> life.tick(store.all(), snapshot, reborn, now, settings.tickPeriod()));
         ApiHooks.ticked(snapshot, this::target);
         if (rangeTick) hints();
+        gaze();
         if (rangeTick) Countdowns.sync(store.all());
         Perf.stage(5, () -> marks(snapshot, reborn, rangeTick));
         Perf.stage(6, wire::flush);

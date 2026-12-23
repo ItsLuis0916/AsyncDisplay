@@ -7,7 +7,9 @@ import dev.luis.asyncDisplay.config.Settings;
 import dev.luis.asyncDisplay.interact.Actions;
 import dev.luis.asyncDisplay.interact.ClickAction;
 import dev.luis.asyncDisplay.interact.ClickCommand;
+import dev.luis.asyncDisplay.interact.Gaze;
 import dev.luis.asyncDisplay.interact.Plane;
+import dev.luis.asyncDisplay.life.Panel;
 import dev.luis.asyncDisplay.life.Target;
 import dev.luis.asyncDisplay.menu.MenuFold;
 import dev.luis.asyncDisplay.menu.MenuLayout;
@@ -116,8 +118,6 @@ final class MenuEngine {
         this.wire = wire;
     }
 
-    private volatile double reach;
-
     synchronized void tick(Iterable<DisplayObject> objects, Map<UUID, Viewer> snapshot, long now,
                            BiFunction<DisplayObject, Attach, Position> where) {
         Set<String> present = new HashSet<>();
@@ -137,12 +137,19 @@ final class MenuEngine {
             drop(entry.getValue());
             iterator.remove();
         }
-        reach = menus.values().stream().mapToDouble(menu -> menu.spec == null ? 0.0D : menu.spec.reach())
-                .max().orElse(0.0D);
     }
 
-    double reach() {
-        return reach;
+    synchronized void gaze(Gaze gaze) {
+        for (Map.Entry<String, Menu> entry : menus.entrySet()) {
+            Menu menu = entry.getValue();
+            if (menu.spec == null || menu.origin == null) continue;
+            double scale = menu.style.scale();
+            Location at = menu.origin;
+            gaze.widget(entry.getKey(), new Target(at.getWorld(), box(entry.getKey()), menu.style.viewDistance(),
+                    new Panel(at.getX(), at.getY(), at.getZ(), at.getYaw(), menu.style.billboard(),
+                            Math.max(0.25D, menu.halfWidth * scale), menu.bottom * scale, menu.top * scale)),
+                    menu.spec.reach());
+        }
     }
 
     private void tickOne(DisplayObject object, Map<UUID, Viewer> snapshot, long now,

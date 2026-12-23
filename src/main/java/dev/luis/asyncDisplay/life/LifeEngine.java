@@ -5,6 +5,7 @@ import dev.luis.asyncDisplay.animation.Easing;
 import dev.luis.asyncDisplay.animation.TextEffect;
 import dev.luis.asyncDisplay.animation.TransitionType;
 import dev.luis.asyncDisplay.hologram.AnimationReader;
+import dev.luis.asyncDisplay.interact.Gaze;
 import dev.luis.asyncDisplay.object.Attach;
 import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.object.ObjectType;
@@ -186,7 +187,6 @@ public final class LifeEngine {
     private volatile List<Aimable> aims = List.of();
     private volatile double leftReach;
     private volatile double rightReach;
-    private volatile double lookReach;
     private boolean aimsDirty;
 
     private long ticks;
@@ -244,8 +244,28 @@ public final class LifeEngine {
         return left ? leftReach : rightReach;
     }
 
-    public double lookReach() {
-        return lookReach;
+    public void gaze(Gaze gaze) {
+        for (Subject subject : subjects.values()) {
+            if (!subject.looks && !subject.clicks) continue;
+            double look = 0.0D;
+            for (Reaction reaction : subject.reactions) {
+                if (reaction.trigger() != Trigger.LOOK && reaction.trigger() != Trigger.LOOK_AWAY) continue;
+                look = Math.max(look, reaction.range());
+            }
+            double click = subject.clicks ? Math.max(range(subject, true), range(subject, false)) : 0.0D;
+            for (int i = 0; i < subject.parts.length; i++) {
+                gaze.sight(subject.names[i], subject.parts[i], look);
+                gaze.click(subject.names[i], subject.parts[i], click);
+            }
+        }
+    }
+
+    private double range(Subject subject, boolean left) {
+        double range = subject.pages != null && subject.pages.clickable() ? settings.clickRange() : 0.0D;
+        for (Reaction reaction : subject.reactions) {
+            if (reaction.trigger().clicks(left)) range = Math.max(range, reaction.range());
+        }
+        return range;
     }
 
     public double distance(String name, World world, double x, double y, double z) {
@@ -302,34 +322,6 @@ public final class LifeEngine {
         return false;
     }
 
-    public boolean facing(World world, double x, double y, double z, float yaw, float pitch, double cos,
-                          double limit) {
-        if (cos > 1.0D) return false;
-        double yawRad = Math.toRadians(yaw);
-        double pitchRad = Math.toRadians(pitch);
-        double flat = Math.cos(pitchRad);
-        double dx = -Math.sin(yawRad) * flat;
-        double dy = -Math.sin(pitchRad);
-        double dz = Math.cos(yawRad) * flat;
-        List<Aimable> current = aims;
-        for (int i = 0; i < current.size(); i++) {
-            Aimable aimable = current.get(i);
-            double reach = Math.min(limit, Math.max(aimable.left(), aimable.right()));
-            if (reach <= 0.0D) continue;
-            for (Target part : aimable.parts()) {
-                if (part == null || part.world() != world) continue;
-                BoundingBox box = part.box();
-                if (Sight.distanceSquared(x, y, z, box) > reach * reach) continue;
-                double tx = box.getCenterX() - x;
-                double ty = box.getCenterY() - y;
-                double tz = box.getCenterZ() - z;
-                double length = Math.sqrt(tx * tx + ty * ty + tz * tz);
-                if (length < 1.0E-6D || tx * dx + ty * dy + tz * dz >= cos * length) return true;
-            }
-        }
-        return false;
-    }
-
     public boolean clicks(String name) {
         Subject subject = subjects.get(roots.getOrDefault(name, name));
         return subject != null && subject.clicks;
@@ -341,12 +333,7 @@ public final class LifeEngine {
 
     public double swingReach(String name) {
         Subject subject = subjects.get(roots.getOrDefault(name, name));
-        if (subject == null) return 0.0D;
-        double reach = subject.pages != null && subject.pages.clickable() ? settings.clickRange() : 0.0D;
-        for (Reaction reaction : subject.reactions) {
-            if (reaction.trigger().clicks(true)) reach = Math.max(reach, reaction.range());
-        }
-        return reach;
+        return subject == null ? 0.0D : range(subject, true);
     }
 
     public Stats stats() {
@@ -597,25 +584,11 @@ public final class LifeEngine {
         List<Aimable> next = new ArrayList<>();
         double left = 0.0D;
         double right = 0.0D;
-        double look = 0.0D;
         for (Map.Entry<String, Subject> entry : subjects.entrySet()) {
             Subject subject = entry.getValue();
-            for (Reaction reaction : subject.reactions) {
-                if (reaction.trigger() == Trigger.LOOK || reaction.trigger() == Trigger.LOOK_AWAY) {
-                    look = Math.max(look, reaction.range());
-                }
-            }
             if (!subject.clicks) continue;
-            double leftRange = 0.0D;
-            double rightRange = 0.0D;
-            for (Reaction reaction : subject.reactions) {
-                if (reaction.trigger().clicks(true)) leftRange = Math.max(leftRange, reaction.range());
-                if (reaction.trigger().clicks(false)) rightRange = Math.max(rightRange, reaction.range());
-            }
-            if (subject.pages != null && subject.pages.clickable()) {
-                leftRange = Math.max(leftRange, settings.clickRange());
-                rightRange = Math.max(rightRange, settings.clickRange());
-            }
+            double leftRange = range(subject, true);
+            double rightRange = range(subject, false);
             next.add(new Aimable(entry.getKey(), subject.parts.clone(), leftRange, rightRange));
             left = Math.max(left, leftRange);
             right = Math.max(right, rightRange);
@@ -623,7 +596,6 @@ public final class LifeEngine {
         aims = List.copyOf(next);
         leftReach = left;
         rightReach = right;
-        lookReach = look;
         aimsDirty = false;
     }
 

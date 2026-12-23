@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
 
 public final class ApiHooks {
 
@@ -18,6 +19,9 @@ public final class ApiHooks {
 
     public interface Tick {
         void after(Map<UUID, Viewer> online, Function<String, Target> targets);
+
+        default void looks(ObjDoubleConsumer<String> sink) {
+        }
     }
 
     private static final Map<String, Set<UUID>> AUDIENCE = new ConcurrentHashMap<>();
@@ -77,6 +81,10 @@ public final class ApiHooks {
 
     static boolean clicked(Player player, String name, boolean left) {
         return click.cancelled(player, name, left);
+    }
+
+    static void looks(ObjDoubleConsumer<String> sink) {
+        tick.looks(sink);
     }
 
     static void ticked(Map<UUID, Viewer> online, Function<String, Target> targets) {

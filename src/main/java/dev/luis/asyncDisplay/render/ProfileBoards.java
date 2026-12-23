@@ -652,6 +652,10 @@ final class ProfileBoards {
         return reach;
     }
 
+    boolean active(UUID uuid) {
+        return views.containsKey(uuid);
+    }
+
     boolean aimed(UUID uuid) {
         View view = views.get(uuid);
         return view != null && (view.flow != null ? view.backHot : view.hotName != null);

@@ -199,21 +199,6 @@ class ClickReachTest {
     }
 
     @Test
-    void aSmallConeAroundTheLookLiftsTheReachBeforeTheRayHits() throws Exception {
-        Setup setup = setup(MESSAGE_AND_SOUND);
-        double cone = Math.cos(Math.toRadians(30.0D));
-        assertTrue(setup.engine().facing(setup.world(), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, cone, 8.0D));
-        assertTrue(setup.engine().facing(setup.world(), 0.0D, 1.0D, -3.0D, 20.0F, 0.0F, cone, 8.0D));
-        assertFalse(setup.engine().facing(setup.world(), 0.0D, 1.0D, -3.0D, 60.0F, 0.0F, cone, 8.0D));
-        assertFalse(setup.engine().facing(setup.world(), 0.0D, 1.0D, -3.0D, 180.0F, 0.0F, cone, 8.0D));
-        assertFalse(setup.engine().facing(setup.world(), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, cone, 7.0D));
-        assertFalse(setup.engine().facing(setup.world(), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, 2.0D, 8.0D));
-        assertFalse(setup.engine().facing(fake(World.class, Map.of()), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, cone, 8.0D));
-        Setup quiet = setup("- {trigger: LOOK, effect: GLOW, color: '#00BFFC'}\n");
-        assertFalse(quiet.engine().facing(quiet.world(), 0.0D, 1.0D, -3.0D, 0.0F, 0.0F, cone, 8.0D));
-    }
-
-    @Test
     void eachReactionKeepsItsOwnRange() throws Exception {
         Setup setup = setup("""
                 - {trigger: LEFT_CLICK, effect: MESSAGE, value: hi}
@@ -430,7 +415,6 @@ class ClickReachTest {
             for (int tick = 0; tick < 30; tick++) engine.tick(objects, online, List.of(), now[0] += 50L, 1);
         };
         at.accept(-0.5D, Double.MAX_VALUE);
-        assertEquals(6.0D, engine.lookReach());
         assertEquals(1.5F, shown.get(uuid).scale());
         at.accept(-3.5D, Double.MAX_VALUE);
         assertTrue(shown.get(uuid).plain());

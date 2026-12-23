@@ -63,7 +63,7 @@ public final class ApiBridge implements AsyncDisplayAPI, Listener, DisplayView.A
 
     public void enable() {
         store().listen(this::changed);
-        ApiHooks.install(this::clicked, sensor::tick);
+        ApiHooks.install(this::clicked, sensor);
         plugin.getServer().getServicesManager().register(AsyncDisplayAPI.class, this, plugin, ServicePriority.Normal);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }

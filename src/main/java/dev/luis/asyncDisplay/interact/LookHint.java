@@ -9,7 +9,7 @@ import dev.luis.asyncDisplay.object.DisplayObject;
 import dev.luis.asyncDisplay.util.Placeholders;
 import dev.luis.asyncDisplay.util.TextFormat;
 import net.kyori.adventure.text.Component;
-import org.bukkit.World;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -17,7 +17,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 
 public final class LookHint {
 
@@ -92,25 +91,16 @@ public final class LookHint {
 
     private final Map<UUID, Shown> shown = new ConcurrentHashMap<>();
 
-    public static Spot aimed(List<Spot> spots, Function<String, Target> targets, World world, double x, double y,
-                             double z, float yaw, float pitch, double playerReach, double sight) {
-        Spot best = null;
-        double nearest = Double.MAX_VALUE;
-        for (int i = 0; i < spots.size(); i++) {
-            Spot spot = spots.get(i);
-            double reach = Math.min(sight, Math.max(playerReach, spot.reach()));
-            if (reach <= 0.0D) continue;
-            Target target = targets.apply(spot.name());
-            if (target == null || target.world() != world) continue;
-            if (target.panel() == null && Sight.distanceSquared(x, y, z, target.box()) > reach * reach) continue;
-            double distance = target.panel() == null
-                    ? Sight.hit(x, y, z, yaw, pitch, target.box(), 0.0D, reach)
-                    : Sight.hit(x, y, z, yaw, pitch, target.panel(), 0.0D, reach);
-            if (Double.isNaN(distance) || distance > reach || distance >= nearest) continue;
-            nearest = distance;
-            best = spot;
-        }
-        return best;
+    static double distance(Target target, Location eye, double reach) {
+        if (reach <= 0.0D) return Double.NaN;
+        double x = eye.getX();
+        double y = eye.getY();
+        double z = eye.getZ();
+        if (target.panel() == null && Sight.distanceSquared(x, y, z, target.box()) > reach * reach) return Double.NaN;
+        double distance = target.panel() == null
+                ? Sight.hit(x, y, z, eye.getYaw(), eye.getPitch(), target.box(), 0.0D, reach)
+                : Sight.hit(x, y, z, eye.getYaw(), eye.getPitch(), target.panel(), 0.0D, reach);
+        return distance > reach ? Double.NaN : distance;
     }
 
     static boolean resend(Shown last, String key, long now, long refreshMillis) {

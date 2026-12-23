@@ -33,6 +33,16 @@ import java.util.UUID;
 
 public final class PacketDisplay {
 
+    private static final ClassValue<Boolean> REAL = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> channel) {
+            for (Class<?> type = channel; type != null; type = type.getSuperclass()) {
+                if (type.getName().endsWith("EmbeddedChannel")) return false;
+            }
+            return true;
+        }
+    };
+
     private static final int IDX_INTERPOLATION_DELAY = 8;
     private static final int IDX_TRANSFORM_DURATION = 9;
     private static final int IDX_POS_ROT_DURATION = 10;
@@ -526,18 +536,14 @@ public final class PacketDisplay {
         this.counter = counter;
     }
 
-    static void onConnection(Player player, Runnable send) {
+    public static void onConnection(Player player, Runnable send) {
         if (PacketEvents.getAPI() == null || !reachable(player)) send.run();
         else ChannelHelper.runInEventLoop(PacketEvents.getAPI().getPlayerManager().getChannel(player), send);
     }
 
     static boolean reachable(Player player) {
         Object channel = PacketEvents.getAPI().getPlayerManager().getChannel(player);
-        if (channel == null) return false;
-        for (Class<?> type = channel.getClass(); type != null; type = type.getSuperclass()) {
-            if (type.getName().endsWith("EmbeddedChannel")) return false;
-        }
-        return true;
+        return channel != null && REAL.get(channel.getClass());
     }
 
     void send(Player player, PacketWrapper<?> packet) {

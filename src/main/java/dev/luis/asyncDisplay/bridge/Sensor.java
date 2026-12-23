@@ -11,9 +11,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
 import java.util.function.Supplier;
 
-final class Sensor {
+final class Sensor implements ApiHooks.Tick {
 
     static final int NEAR = 1;
     static final int LOOK = 2;
@@ -57,7 +58,13 @@ final class Sensor {
         watched.clear();
     }
 
-    synchronized void tick(Map<UUID, Viewer> online, Function<String, Target> targets) {
+    @Override
+    public void looks(ObjDoubleConsumer<String> sink) {
+        watched.forEach((name, watch) -> sink.accept(name, watch.look()));
+    }
+
+    @Override
+    public synchronized void after(Map<UUID, Viewer> online, Function<String, Target> targets) {
         if (watched.isEmpty()) {
             state.clear();
             return;
