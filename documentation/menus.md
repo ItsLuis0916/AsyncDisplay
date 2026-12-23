@@ -172,4 +172,5 @@ Every change is one undo step (`/display undo`) and goes into the version histor
   [Animations](animations.md#clickable-pages-old-format).
 - An invisible click box covers the menu, so clicks work with an empty hand too. It is as wide as the widest page,
   up to `interact.max-hitbox-width`.
-- Bedrock players see the same menu through Geyser. How item and block buttons look there depends on Geyser.
+- Bedrock is not confirmed yet. Older Geyser versions do not draw the menu at all, newer ones draw text displays. Give
+  Bedrock players another way in, for example an NPC with a command.
