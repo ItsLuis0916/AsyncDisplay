@@ -77,14 +77,15 @@ public final class InteractListener implements Listener {
                 && !event.getPlayer().getInventory().getItemInMainHand().getType().isAir()) return;
         if ((event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_AIR)
                 && uses.recent(event.getPlayer().getUniqueId(), true)) return;
+        Action action = event.getAction();
+        boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;
+        if (left && ClickPackets.followsUse(gate, uses, event.getPlayer().getUniqueId())) return;
         if (editor.active(event.getPlayer().getUniqueId())) return;
         if (touring.test(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);
             return;
         }
 
-        Action action = event.getAction();
-        boolean left = action == Action.LEFT_CLICK_AIR || action == Action.LEFT_CLICK_BLOCK;
         boolean right = action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK;
         if (!left && !right) return;
 

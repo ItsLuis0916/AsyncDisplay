@@ -65,6 +65,21 @@ class SwingSourceTest {
     }
 
     @Test
+    void theArmSwingAfterARightClickIsNoLeftClick() throws InterruptedException {
+        ClickGate gate = new ClickGate(() -> 20L);
+        Player player = stub(Player.class, UUID.randomUUID());
+        InteractListener listener = new InteractListener(null, () -> null, gate, new ClickGate(() -> 20L), uuid -> false);
+        PlayerInteractEvent air = new PlayerInteractEvent(player, Action.LEFT_CLICK_AIR, null, null, BlockFace.SELF);
+        PlayerInteractEvent block = new PlayerInteractEvent(player, Action.LEFT_CLICK_BLOCK, null, null, BlockFace.SELF);
+        long since = gate.hold(player.getUniqueId(), false);
+        Thread.sleep(60L);
+        assertDoesNotThrow(() -> listener.onInteract(air));
+        assertDoesNotThrow(() -> listener.onInteract(block));
+        gate.release(player.getUniqueId(), false, since);
+        assertThrows(NullPointerException.class, () -> listener.onInteract(air));
+    }
+
+    @Test
     void droppingAnItemIsNoLeftClick() {
         assertTrue(ClickPackets.drops(DiggingAction.DROP_ITEM));
         assertTrue(ClickPackets.drops(DiggingAction.DROP_ITEM_STACK));

@@ -62,6 +62,7 @@ public final class EditorGuard implements Listener {
         event.setCancelled(true);
         if (event.getHand() != EquipmentSlot.HAND) return;
         boolean right = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK;
+        if (!right && gate.recent(player.getUniqueId(), false)) return;
         if (!gate.recent(player.getUniqueId(), !right)) mode.click(player, right);
     }
 

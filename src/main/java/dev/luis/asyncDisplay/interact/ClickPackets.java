@@ -118,7 +118,11 @@ public final class ClickPackets extends PacketListenerAbstract {
     }
 
     static boolean swingCounts(ClickGate gate, ClickGate uses, UUID uuid) {
-        return !gate.recent(uuid, true) && !gate.recent(uuid, false) && !uses.recent(uuid, false);
+        return !gate.recent(uuid, true) && !followsUse(gate, uses, uuid);
+    }
+
+    static boolean followsUse(ClickGate gate, ClickGate uses, UUID uuid) {
+        return gate.recent(uuid, false) || uses.recent(uuid, false);
     }
 
     private void handle(Player player, String name, boolean left) {
