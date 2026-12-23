@@ -104,4 +104,5 @@ time, a slow address does not hold back other pictures.
 ## Bedrock
 
 Geyser turns the frames into Bedrock item frames. Bedrock has no invisible frames, so Bedrock players may see a frame
-border around each map. Not tested yet. `bedrock.visible: false` hides an image from Bedrock players.
+border around each map. Not confirmed yet: in an earlier version the frames stayed empty on Bedrock.
+`bedrock.visible: false` hides an image from Bedrock players.
