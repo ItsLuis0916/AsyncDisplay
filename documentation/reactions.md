@@ -54,7 +54,7 @@ stops at solid blocks, so a pop or sound only plays where a click would land.
 | `SHAKE` | Shake | A short wobble that dies down | `angle`, `period-millis`, `duration-millis` |
 | `BOUNCE` | Bounce | Hops, lower each time | `height`, `period-millis`, `duration-millis` |
 | `EMOTE` | Emote | NPC emote, or a chain `wave>bow` | `value` |
-| `ANIMATION` | Animation | Plays a model clip | `value` |
+| `ANIMATION` | Animation | Plays a model clip once, then the model goes back to its start pose (or its loop) | `value` |
 | `SOUND` | Sound | Sound for the player | `value`: `sound [volume] [pitch]` |
 | `PARTICLE` | Particles | Particles around the object (particles without extra data, or dust) | `value`, `count`, `color` |
 | `COMMAND` | Player command | The player runs a command | `value` |

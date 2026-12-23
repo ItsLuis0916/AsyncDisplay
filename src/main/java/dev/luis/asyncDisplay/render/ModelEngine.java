@@ -544,12 +544,7 @@ final class ModelEngine {
                     Viewer viewer = online.get(count.getKey());
                     watch = new Watch(viewer.player(), viewer.bedrock());
                     entry.watches.put(count.getKey(), watch);
-                    if (entry.clip != null && entry.spec.trigger() == ModelSpec.Trigger.LOOP) {
-                        watch.playback = new Playback(entry.loopStarted, true, entry.clip);
-                        watch.playback.cursor = Math.max(-1L,
-                                (now - entry.loopStarted) / MILLIS_PER_TICK - entry.clip.length());
-                        advance(entry, watch, now, false, false);
-                    }
+                    if (entry.clip != null && entry.spec.trigger() == ModelSpec.Trigger.LOOP) rejoin(entry, watch, now);
                 }
                 if (count.getValue() < watch.shown) hide(entry, watch, count.getValue());
                 else show(entry, watch, count.getValue());
@@ -592,6 +587,12 @@ final class ModelEngine {
                     0, settings.moveTicks()));
         }
         watch.states.clear();
+    }
+
+    private void rejoin(Live entry, Watch watch, long now) {
+        watch.playback = new Playback(entry.loopStarted, true, entry.clip);
+        watch.playback.cursor = Math.max(-1L, (now - entry.loopStarted) / MILLIS_PER_TICK - entry.clip.length());
+        advance(entry, watch, now, false, false);
     }
 
     private void requests(long now) {
@@ -667,11 +668,11 @@ final class ModelEngine {
         }
 
         playback.cursor = Math.max(playback.cursor, target);
-        if (playback.loop || playback.cursor < length - 1L) return;
-        watch.playback = null;
+        if (playback.loop || elapsed < length) return;
+        rest(entry, watch);
         if (entry.clip == null || entry.spec.trigger() != ModelSpec.Trigger.LOOP) return;
-        watch.playback = new Playback(entry.loopStarted, true, entry.clip);
-        watch.playback.cursor = Math.max(-1L, (now - entry.loopStarted) / MILLIS_PER_TICK - 1L);
+        rejoin(entry, watch, now);
+        if (send) resync(entry, watch);
     }
 
     private void apply(Live entry, Watch watch, Clip.Change change, boolean send) {
