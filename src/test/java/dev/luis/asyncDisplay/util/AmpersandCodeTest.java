@@ -45,6 +45,12 @@ class AmpersandCodeTest {
     }
 
     @Test
+    void severalValuesLandInTheirOwnPlace() {
+        assertEquals("[ADMIN] and [ADMIN]!", shown("<gray>%rank_prefix% and %rank_prefix%!"));
+        assertEquals("nothing here", shown("<gray>nothing here"));
+    }
+
+    @Test
     void legacyRowsKeepTheirCodes() {
         assertEquals("&cRED", TextFormat.placed("&7Rank", "&cRED"));
     }

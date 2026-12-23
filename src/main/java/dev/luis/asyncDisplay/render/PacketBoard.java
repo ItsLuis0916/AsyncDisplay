@@ -233,7 +233,9 @@ public final class PacketBoard {
             sink.accept(viewer, row.textPacket(last(uuid, row)));
         }
         sentText.remove(uuid);
-        sendPlaceholderLines(viewer);
+        perViewerText.forEach((index, raw) -> {
+            if (index < rows.size()) resolveCurrent(viewer, index, rows.get(index), raw);
+        });
     }
 
     public boolean covered(UUID viewer) {
@@ -848,14 +850,24 @@ public final class PacketBoard {
     }
 
     private void sendCurrent(Player viewer, int index, PacketDisplay display, String rawLine) {
+        String named = Placeholders.named(viewer, rawLine);
+        if (named != null) {
+            arrive(viewer, index, display, rawLine, named);
+            return;
+        }
+        resolveCurrent(viewer, index, display, rawLine);
+    }
+
+    private void resolveCurrent(Player viewer, int index, PacketDisplay display, String rawLine) {
         viewer.getScheduler().run(plugin, Perf.main(task -> {
             if (current(index, rawLine)) arrive(viewer, index, display, rawLine, Placeholders.apply(viewer, rawLine));
         }), null);
     }
 
     private void sendResolved(Player viewer, int index, PacketDisplay display, String source, String line) {
-        if (!Placeholders.has(line)) {
-            arrive(viewer, index, display, source, line);
+        String named = Placeholders.named(viewer, line);
+        if (named != null) {
+            arrive(viewer, index, display, source, named);
             return;
         }
         viewer.getScheduler().run(plugin, Perf.main(task ->
@@ -864,7 +876,7 @@ public final class PacketBoard {
 
     private void arrive(Player viewer, int index, PacketDisplay display, String source, String text) {
         Map<Integer, String> sent = sentText.get(viewer.getUniqueId());
-        if (sent != null && text.equals(sent.get(index)) && !lod.on()) return;
+        if (sent != null && text.equals(sent.get(index)) && !(lod.on() && distant.contains(viewer.getUniqueId()))) return;
         PacketDisplay.onConnection(viewer, () -> {
             if (current(index, source)) deliver(viewer, index, display, text);
         });
