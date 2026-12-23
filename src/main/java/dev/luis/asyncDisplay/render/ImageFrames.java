@@ -34,6 +34,7 @@ final class ImageFrames {
     private static final int IDX_ITEM = 9;
     private static final byte INVISIBLE = 0x20;
     private static final byte GLOWING = 0x40;
+    static final long BEDROCK_MAP_DELAY = 500L;
     private static final byte FIXED = DisplayStyle.billboard("FIXED");
 
     private final String name;
@@ -44,6 +45,7 @@ final class ImageFrames {
     private final boolean bedrock;
     private final Map<UUID, ImageLayout> shown = new ConcurrentHashMap<>();
     private final Map<UUID, Player> players = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> unpainted = new ConcurrentHashMap<>();
     private int[] ids = new int[0];
     private UUID[] uuids = new UUID[0];
     private ImageMaps.Tiles tiles;
@@ -86,7 +88,8 @@ final class ImageFrames {
         return shown.containsKey(viewer);
     }
 
-    void sync(Map<UUID, Viewer> online, boolean check, Position position, World world, DisplayStyle style) {
+    void sync(Map<UUID, Viewer> online, boolean check, Position position, World world, DisplayStyle style,
+              long now) {
         if (tiles == null) {
             if (!content.isDone() || content.isCompletedExceptionally()) return;
             ImageMaps.Tiles ready = content.getNow(null);
@@ -102,9 +105,11 @@ final class ImageFrames {
         shown.keySet().removeIf(uuid -> {
             if (online.containsKey(uuid)) return false;
             players.remove(uuid);
+            unpainted.remove(uuid);
             lit.remove(uuid);
             return true;
         });
+        paint(now);
         if (!check && !moved) return;
         double range = (double) style.viewDistance() * style.viewDistance();
         for (Map.Entry<UUID, Viewer> entry : online.entrySet()) {
@@ -122,8 +127,23 @@ final class ImageFrames {
                     : layout;
             if (wanted.equals(current)) continue;
             if (current != null) send(viewer.player(), new WrapperPlayServerDestroyEntities(ids));
-            show(viewer.player(), wanted);
+            show(viewer.player(), wanted, viewer.bedrock());
+            if (viewer.bedrock()) unpainted.put(uuid, now + BEDROCK_MAP_DELAY);
         }
+    }
+
+    private void paint(long now) {
+        unpainted.entrySet().removeIf(entry -> {
+            if (now < entry.getValue()) return false;
+            Player player = players.get(entry.getKey());
+            for (int i = 0; player != null && i < ids.length; i++) send(player, pixels(i));
+            return true;
+        });
+    }
+
+    private PacketWrapper<?> pixels(int tile) {
+        return new WrapperPlayServerMapData(tiles.ids()[tile], (byte) 0, false, true, List.of(),
+                128, 128, 0, 0, tiles.pixels().get(tile));
     }
 
     private org.bukkit.Location center(World world) {
@@ -143,14 +163,10 @@ final class ImageFrames {
         }
     }
 
-    private void show(Player player, ImageLayout layout) {
+    private void show(Player player, ImageLayout layout, boolean late) {
         UUID uuid = player.getUniqueId();
-        for (int i = 0; i < ids.length; i++) {
-            int mapId = tiles.ids()[i];
-            if (maps.mark(uuid, mapId)) {
-                send(player, new WrapperPlayServerMapData(mapId, (byte) 0, false, true, List.of(),
-                        128, 128, 0, 0, tiles.pixels().get(i)));
-            }
+        for (int i = 0; !late && i < ids.length; i++) {
+            if (maps.mark(uuid, tiles.ids()[i])) send(player, pixels(i));
         }
         for (int i = 0; i < ids.length; i++) {
             int[] block = layout.block(i % tiles.width(), i / tiles.width());
@@ -186,10 +202,12 @@ final class ImageFrames {
         send(player, new WrapperPlayServerDestroyEntities(ids));
         shown.remove(uuid);
         players.remove(uuid);
+        unpainted.remove(uuid);
     }
 
     void forget(UUID uuid) {
         lit.remove(uuid);
+        unpainted.remove(uuid);
         shown.remove(uuid);
         players.remove(uuid);
     }

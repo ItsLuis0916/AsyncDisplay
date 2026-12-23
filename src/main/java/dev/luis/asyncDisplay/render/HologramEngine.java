@@ -984,7 +984,7 @@ public final class HologramEngine implements Stage {
                         uuid -> budget.allows(uuid, admitted.key), spec.bedrockVisible());
                 entry.image.counter(packets);
             }
-            if (entry.image != null) entry.image.sync(snapshot, check, position, world, style);
+            if (entry.image != null) entry.image.sync(snapshot, check, position, world, style, now);
             interaction(entry, name, position, style, check || preview != null || attach != null);
             entry.dirty = false;
             return;
