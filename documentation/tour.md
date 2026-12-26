@@ -73,7 +73,7 @@ Everything is optional per station; an empty value switches that channel off.
 
 | Channel | Key | When |
 |---|---|---|
-| Speech bubble | `text` | From the moment the guide sets off until it has said everything. Max two lines are shown, the bubble grows with the distance to the camera, is readable through blocks and has a small pointer (`▼`) down to the guide. It has the final size of the page from the first letter; the text only types into it |
+| Speech bubble | `text` | From the moment the guide sets off until it has said everything. It sits just in front of the guide, wraps to about two lines (long pages get more) and grows with the distance to the camera. It has the final size of the page from the first letter; the text only types into it |
 | Chat | `chat` | When the camera arrives, one line per entry. MiniMessage works, so `<click:run_command:/kit>` makes a command clickable |
 | Sound | `sounds` | When the camera arrives |
 | Speaking sound | `voice` | A soft plop for every word. Missing = `tour.sounds.word`, `""` = off |

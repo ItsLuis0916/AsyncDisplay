@@ -71,6 +71,7 @@ final class TourSession {
     private static final byte FLAG_INVISIBLE = 0x20;
     private static final byte ARMOR_MARKER = 0x10;
     private static final int WRAP_OFF = 1000;
+    private static final float BUBBLE_FRONT = 0.5F;
 
     private final Plugin plugin;
     private final TourManager manager;
@@ -583,7 +584,7 @@ final class TourSession {
         bubbleSize = size;
         bubble.interpolation(0, 5);
         bubble.scale(new Vector3f(0.01F, 0.01F, 0.01F));
-        bubble.translation(new Vector3f(0.0F, -0.4F, 0.0F));
+        bubble.translation(new Vector3f(0.0F, -0.4F, BUBBLE_FRONT));
         bubble.location(new Location(world, nx, bubbleY(size), nz));
         bubbleAt = new double[]{nx, ny, nz};
         lastShown = -1;
@@ -601,7 +602,7 @@ final class TourSession {
         if (bubbleEnter) {
             bubbleEnter = false;
             bubble.scale(new Vector3f(size, size, size));
-            bubble.translation(new Vector3f());
+            bubble.translation(new Vector3f(0.0F, 0.0F, BUBBLE_FRONT));
             bubble.sendTransform(player, false);
         }
         boolean moved = nx != bubbleAt[0] || ny != bubbleAt[1] || nz != bubbleAt[2];
@@ -616,7 +617,7 @@ final class TourSession {
         if (!bubbleShown || bubbleLeave > 0L) return;
         bubble.interpolation(0, 6);
         bubble.scale(new Vector3f(0.01F, 0.01F, 0.01F));
-        bubble.translation(new Vector3f(0.0F, 0.5F, 0.0F));
+        bubble.translation(new Vector3f(0.0F, 0.5F, BUBBLE_FRONT));
         bubble.sendTransform(player, false);
         bubbleLeave = System.currentTimeMillis() + 350L;
     }
