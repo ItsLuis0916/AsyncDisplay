@@ -356,15 +356,15 @@ final class ModelEngine {
     }
 
     private void base(Live entry, PacketDisplay display, ModelPart part) {
-        Pose pose = pose(entry, part.matrix());
+        Pose pose = pose(entry, part.billboard(), part.matrix());
         display.translation(vector(pose.translation()));
         display.scale(vector(pose.scale()));
         display.rotation(quaternion(pose.left()), quaternion(pose.right()));
     }
 
-    private Pose pose(Live entry, Matrix4f matrix) {
+    private Pose pose(Live entry, String billboard, Matrix4f matrix) {
         return entry.poses.computeIfAbsent(matrix,
-                part -> Matrices.decompose(Matrices.placed(entry.yaw, entry.pitch, entry.scale, part)));
+                part -> Matrices.decompose(Matrices.placed(billboard, entry.yaw, entry.pitch, entry.scale, part)));
     }
 
     private PacketWrapper<?> posePacket(Live entry, Watch watch, int index, Matrix4f matrix, Integer delay,
@@ -373,10 +373,11 @@ final class ModelEngine {
             return entry.parts.get(index).posePacket(null, null, null, null, delay, duration);
         }
         Overlay overlay = watch.overlay;
-        Pose pose = overlay.transforms() ? Matrices.decompose(Matrices.placed(entry.yaw + overlay.spin(),
+        String billboard = entry.data.parts().get(index).billboard();
+        Pose pose = overlay.transforms() ? Matrices.decompose(Matrices.placed(billboard, entry.yaw + overlay.spin(),
                 entry.pitch, entry.scale * overlay.scale(), overlay.tilt() == 0.0F ? matrix
                         : new Matrix4f().rotateZ((float) Math.toRadians(overlay.tilt())).mul(matrix)))
-                : pose(entry, matrix);
+                : pose(entry, billboard, matrix);
         Vector3f translation = vector(pose.translation());
         if (overlay.lift() != 0.0F) {
             translation = new Vector3f(translation.getX(), translation.getY() + overlay.lift(), translation.getZ());

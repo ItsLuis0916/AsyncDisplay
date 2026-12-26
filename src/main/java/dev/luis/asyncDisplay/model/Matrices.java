@@ -39,6 +39,12 @@ public final class Matrices {
                 .mul(part);
     }
 
+    public static Matrix4f placed(String billboard, float yaw, float pitch, float scale, Matrix4f part) {
+        boolean center = billboard.equals("CENTER");
+        return placed(center || billboard.equals("VERTICAL") ? 0.0F : yaw,
+                center || billboard.equals("HORIZONTAL") ? 0.0F : pitch, scale, part);
+    }
+
     public static Matrix4f compose(Pose pose) {
         return new Matrix4f()
                 .translate(pose.translation())

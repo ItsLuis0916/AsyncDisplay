@@ -51,6 +51,15 @@ class ModelTest {
             """;
 
     @Test
+    void billboardPartsDoNotTurnWithTheModel() {
+        Matrix4f label = new Matrix4f().translate(0.0F, 2.0F, 0.0F);
+        assertArrayEquals(Matrices.toRowMajor(label),
+                Matrices.toRowMajor(Matrices.placed("CENTER", 180.0F, 0.0F, 1.0F, label)), 1.0E-6F);
+        assertArrayEquals(Matrices.toRowMajor(Matrices.placed(180.0F, 0.0F, 1.0F, label)),
+                Matrices.toRowMajor(Matrices.placed("FIXED", 180.0F, 0.0F, 1.0F, label)), 1.0E-6F);
+    }
+
+    @Test
     void passengersBecomeParts() {
         ModelData data = ModelReader.read(EXPORT, "spawn", 2, 100);
         assertEquals(3, data.parts().size());
