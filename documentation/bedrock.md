@@ -11,6 +11,8 @@ same output as Java players.
 - Text size (`style.scale`) is ignored, Bedrock draws every row at its own name tag size.
 - Transitions (FLIP, ROLL, SLIDE, ...) are a plain swap on Bedrock: the next frame appears at once.
 - `skin: viewer` shows Bedrock players a default skin instead of their own.
+- NPCs are plain player NPCs without a rig: emotes play the simple motions of [Emotes](emotes.md), and there is no glow
+  outline.
 - Image holograms are sent as item frames, Geyser may draw a frame border around each map, see
   [Images](images.md#bedrock).
 - Item and block holograms show `bedrock.text` instead. Text holograms and NPC names with `bedrock.text` show those rows

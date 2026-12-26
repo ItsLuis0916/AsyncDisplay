@@ -147,8 +147,9 @@ reactions:
 ## Glow, pop and motion
 
 A hex `color` is exact on model parts, holograms and rig NPCs (display glow colour). NPCs without a rig (also past
-`npc.rig.lod-distance`) and Bedrock players glow in a team colour, so they get the nearest of the 16 chat colours. A
-`GLOW` reaction lights the NPC or model only; labels linked to it grow with it but never get a coloured background.
+`npc.rig.lod-distance`) glow in a team colour, so they get the nearest of the 16 chat colours. Bedrock has no glow
+outline, Bedrock players see none. A `GLOW` reaction lights the NPC or model only; labels linked to it grow with it but
+never get a coloured background.
 
 `POP` on a player or mob NPC without a rig changes the scale attribute, which the client does not interpolate. It grows
 in small eased steps over `life.defaults.attribute-scale-ticks` (default 8); rigged NPCs, models and holograms
