@@ -516,7 +516,6 @@ public final class DisplayCommand implements TabExecutor {
         }
         int seconds = parsed.intValue();
         CommandSender target = sender instanceof Player ? sender : Bukkit.getConsoleSender();
-        long first = Bukkit.getCurrentTick();
         long hits = PacketDisplay.textCache().hits();
         long misses = PacketDisplay.textCache().misses();
         Perf.start();
@@ -524,7 +523,7 @@ public final class DisplayCommand implements TabExecutor {
         if (record && recording == null) plugin.messages().send(sender, "perf-record-failed");
         plugin.messages().send(sender, "perf-started", "seconds", String.valueOf(seconds));
         Bukkit.getGlobalRegionScheduler().runDelayed(plugin, task -> {
-            Perf.Report report = Perf.stop(Bukkit.getCurrentTick() - first);
+            Perf.Report report = Perf.stop(seconds * 20L);
             if (recording != null) recording.close();
             plugin.messages().send(target, "perf",
                     "seconds", fixed(report.seconds(), 1),
