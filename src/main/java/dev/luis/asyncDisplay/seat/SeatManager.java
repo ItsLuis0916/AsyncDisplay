@@ -19,6 +19,8 @@ import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -278,6 +280,11 @@ public final class SeatManager implements Listener {
                     created.setPersistent(false);
                     created.setSilent(true);
                     created.setSmall(true);
+                    AttributeInstance health = created.getAttribute(Attribute.MAX_HEALTH);
+                    if (health != null) {
+                        health.setBaseValue(1.0D);
+                        created.setHealth(1.0D);
+                    }
                     created.setRotation(spot.yaw(), 0.0F);
                 });
                 if (!stand.addPassenger(player)) {
