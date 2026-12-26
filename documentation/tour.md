@@ -6,7 +6,8 @@ while it walks: its speech bubble types the text of the next station as soon as 
 player gets a chat line and a sound. Only the player on the tour sees the camera, the guide and the bubble;
 everyone else sees nothing, not even the player (the tour player is hidden for them while the tour runs).
 
-Java players only. Bedrock players (Floodgate) skip the tour silently, see [Bedrock](bedrock.md).
+Java players only. Bedrock players (Floodgate) are never taken on the tour; `/tour` tells them it needs Java Edition
+(`tour.start-bedrock`), see [Bedrock](bedrock.md).
 
 ## How it works
 

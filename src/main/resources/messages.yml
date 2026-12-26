@@ -1068,6 +1068,7 @@ tour:
   start-world: "{prefix}<#FF0000>The tour only runs in its own world."
   start-far: "{prefix}<#FF0000>You are too far from the tour area. Go to the spawn and try again."
   start-dead: "{prefix}<#FF0000>The tour cannot start right now."
+  start-bedrock: "{prefix}<#FF0000>The tour is only available on Java Edition."
   command:
     description: "Starts the welcome tour, /tour skip ends it"
   editor:

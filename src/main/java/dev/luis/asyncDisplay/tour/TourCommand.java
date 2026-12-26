@@ -75,7 +75,6 @@ public final class TourCommand extends Command {
             if (!sender.getName().equals(name)) texts.send(sender, "tour.started-for", "player", name);
             return;
         }
-        if (result == TourManager.Start.BEDROCK) return;
         texts.send(sender, "tour.start-" + result.name().toLowerCase(Locale.ROOT));
     }
 
