@@ -27,7 +27,7 @@ More: [Showcase](documentation/showcase.md) with all pictures, the full [feature
 
 ## Install
 
-1. Build the jar with `mvn package` (JDK 25), put it into `plugins/` together with packetevents and start the server.
+1. Take the jar from [Releases](https://github.com/ItsLuis0916/AsyncDisplay/releases) (or build it with `mvn package`, JDK 25), put it into `plugins/` together with packetevents and start the server.
    Step by step: [Getting started](documentation/getting-started.md).
 2. Give editors `asyncdisplay.admin` (operators have it by default).
 
