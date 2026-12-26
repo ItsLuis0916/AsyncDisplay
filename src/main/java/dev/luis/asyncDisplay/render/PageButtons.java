@@ -30,7 +30,7 @@ final class PageButtons {
     }
 
     record Geometry(double x, double bedrockX, double y, double step, double size, double halfWidth,
-                    double halfHeight) {
+                    double halfHeight, double bedrockHalfWidth) {
 
         static Geometry of(double barPixels, double bedrockPixels, double arrowPixels, double scale,
                            PageBar.Buttons buttons, double pixel, double line) {
@@ -38,9 +38,10 @@ final class PageButtons {
             double arrow = arrowPixels * pixel * size / 2.0D;
             double halfHeight = line * size / 2.0D;
             double x = buttons.gap() * scale + arrow;
-            double bedrockX = Math.max(arrow, (bedrockPixels - arrowPixels) * pixel * scale / 2.0D);
+            double flat = line * buttons.size() / 2.0D;
+            double bedrockX = Math.max(flat, (bedrockPixels - arrowPixels) * pixel / 2.0D);
             double y = -buttons.below() * line * scale - halfHeight;
-            return new Geometry(x, bedrockX, y, line * scale, size, Math.max(arrow, halfHeight), halfHeight);
+            return new Geometry(x, bedrockX, y, line * scale, size, Math.max(arrow, halfHeight), halfHeight, flat);
         }
 
         double center(int below) {
@@ -59,7 +60,7 @@ final class PageButtons {
             double middle = bedrock ? below * step + step / 2.0D : center(below);
             if (Math.abs(up - middle) > halfHeight * padding) return 0;
             double side = bedrock ? bedrockX : x;
-            double reach = halfWidth * padding;
+            double reach = (bedrock ? bedrockHalfWidth : halfWidth) * padding;
             if (across > 0.0D && Math.abs(across - side) <= reach) return 1;
             if (across < 0.0D && Math.abs(across + side) <= reach) return -1;
             return 0;
@@ -72,7 +73,7 @@ final class PageButtons {
         boolean near(double across, double up, int below, double padding) {
             double top = below * step + step;
             double bottom = center(below) - halfHeight * padding;
-            return up <= top && up >= bottom && Math.abs(across) <= outer() * padding;
+            return up <= top && up >= bottom && Math.abs(across) <= Math.max(outer(), bedrockX + bedrockHalfWidth) * padding;
         }
     }
 

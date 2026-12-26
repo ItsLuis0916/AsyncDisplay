@@ -85,6 +85,17 @@ class PageButtonsTest {
     }
 
     @Test
+    void bedrockArrowsStayPutWhenTheTextIsScaled() {
+        for (double scale : new double[]{0.5D, 1.0D, 4.0D}) {
+            PageButtons.Geometry geometry = at(scale);
+            assertEquals(at(1.0D).bedrockX(), geometry.bedrockX(), 1.0E-9);
+            double up = LINE * scale / 2.0D;
+            assertEquals(1, geometry.hit(27.0D * PIXEL, up, 0, true, BUTTONS.padding()));
+            assertEquals(-1, geometry.hit(-27.0D * PIXEL, up, 0, true, BUTTONS.padding()));
+        }
+    }
+
+    @Test
     void hintNamesTheNextAndPreviousPage() throws Exception {
         YamlConfiguration board = new YamlConfiguration();
         board.loadFromString("""
