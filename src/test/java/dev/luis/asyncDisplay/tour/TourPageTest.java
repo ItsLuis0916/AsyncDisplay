@@ -68,6 +68,9 @@ class TourPageTest {
     void secondsRoundTrip() {
         assertEquals("3", TourPage.seconds(3000));
         assertEquals("2.5", TourPage.seconds(2500));
+        assertEquals("0.25", TourPage.seconds(250));
+        assertEquals("2.25", TourPage.seconds(2250));
+        assertEquals("0", TourPage.seconds(0));
         assertEquals(2500, TourPage.millis("2,5"));
         assertNull(TourPage.millis("nope"));
         assertNull(TourPage.millis(null));

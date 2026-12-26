@@ -4,6 +4,7 @@ import dev.luis.asyncDisplay.tour.Bubble;
 import dev.luis.asyncDisplay.tour.Station;
 import dev.luis.asyncDisplay.tour.TourConfig;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -66,8 +67,7 @@ public final class TourPage {
     }
 
     public static String seconds(long millis) {
-        double value = millis / 1000.0D;
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.format(Locale.ROOT, "%.1f", value);
+        return BigDecimal.valueOf(millis, 3).stripTrailingZeros().toPlainString();
     }
 
     public static Integer millis(String raw) {
