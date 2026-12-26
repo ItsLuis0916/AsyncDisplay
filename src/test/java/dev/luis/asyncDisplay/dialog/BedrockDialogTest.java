@@ -40,6 +40,13 @@ class BedrockDialogTest {
         assertEquals(io.papermc.paper.registry.data.dialog.DialogBase.DialogAfterAction.NONE, Dialogs.AFTER_CLICK);
     }
 
+    @Test
+    void percentSignsSurviveBedrockFormText() {
+        Component label = BedrockDialog.text(TextFormat.parse("<gray>%player% works <b>100%</b>"));
+        assertEquals("%%player%% works 100%%",
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(label));
+    }
+
     private static void collect(Component node, List<String> colours) {
         if (node.color() != null) colours.add(node.color().asHexString().toLowerCase(java.util.Locale.ROOT));
         node.children().forEach(child -> collect(child, colours));

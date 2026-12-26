@@ -12,6 +12,7 @@ import io.papermc.paper.registry.data.dialog.input.NumberRangeDialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.format.TextColor;
 
 import java.util.List;
@@ -19,12 +20,14 @@ import java.util.List;
 final class BedrockDialog {
 
     private static final double LIGHT = 150.0D;
+    private static final TextReplacementConfig PERCENT =
+            TextReplacementConfig.builder().matchLiteral("%").replacement("%%").build();
     static final DialogBase.DialogAfterAction AFTER_CLICK = DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE;
 
     private BedrockDialog() {}
 
     static Component text(Component component) {
-        return TextFormat.withoutObjects(component);
+        return component == null ? null : TextFormat.withoutObjects(component).replaceText(PERCENT);
     }
 
     static List<DialogBody> body(List<DialogBody> body) {
