@@ -668,7 +668,7 @@ final class NpcEngine {
             seen.grown = 0;
         }
         if (!Objects.equals(old.text(), overlay.text())) entry.board.show(seen.player, overlay.textOnly(), outbox::add);
-        if (entry.flat != null) entry.flat.show(seen.player, overlay, outbox::add);
+        if (entry.flat != null) entry.flat.show(seen.player, overlay.textOnly(), outbox::add);
     }
 
     Object handle(String name, UUID viewer) {

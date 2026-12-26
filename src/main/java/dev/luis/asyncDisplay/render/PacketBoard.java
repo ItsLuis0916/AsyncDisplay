@@ -58,6 +58,8 @@ public final class PacketBoard {
     private final Map<UUID, Double> lifts = new ConcurrentHashMap<>();
     private final Map<UUID, Float> factors = new ConcurrentHashMap<>();
     private final Set<UUID> carried = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Float> goals = new ConcurrentHashMap<>();
+    private final Map<UUID, Float> drawn = new ConcurrentHashMap<>();
     private final Set<UUID> retimed = new HashSet<>();
     private final Map<UUID, Map<Integer, String>> sentText = new ConcurrentHashMap<>();
     private final Map<UUID, BitSet> stale = new ConcurrentHashMap<>();
@@ -229,6 +231,7 @@ public final class PacketBoard {
             sink.accept(viewer, row.metadataPacket());
             if (!flat && transformed(uuid)) sink.accept(viewer, placedPacket(uuid, i, overlay, 0, 0, null));
             if (lifts.containsKey(uuid)) sink.accept(viewer, row.teleportPacket(lift(uuid)));
+            if (drawn.containsKey(uuid)) sink.accept(viewer, swollen(i, drawn.get(uuid)));
             if (!flat && overlay.glow() != null) sink.accept(viewer, row.glowPacket(overlay.glow(), glowAlpha));
             sink.accept(viewer, row.textPacket(last(uuid, row)));
         }
@@ -314,11 +317,11 @@ public final class PacketBoard {
     }
 
     private boolean popping(Overlay overlay) {
-        return flat && pop.mode() != BedrockPop.Mode.NONE && overlay != null && overlay.scale() != 1.0F;
+        return flat && pop.styles() && overlay != null && overlay.scale() != 1.0F;
     }
 
     private boolean popped(UUID viewer) {
-        return popping(overlays.get(viewer)) || flat && pop.mode() != BedrockPop.Mode.NONE && carried.contains(viewer);
+        return popping(overlays.get(viewer)) || flat && pop.styles() && carried.contains(viewer);
     }
 
     private boolean restyled(UUID viewer) {
@@ -383,6 +386,48 @@ public final class PacketBoard {
         if (!Objects.equals(old.text(), next.text())
                 || glowTint && !flat && !Objects.equals(old.glow(), next.glow())
                 || popping(old) != popping(next)) text(viewer, next);
+        if (flat && pop.scales() && old.scale() != next.scale()) swell(viewer, next.ticks(), sink);
+    }
+
+    private void swell(Player viewer, int ticks, BiConsumer<Player, PacketWrapper<?>> sink) {
+        UUID uuid = viewer.getUniqueId();
+        float goal = overlays.getOrDefault(uuid, Overlay.NONE).scale() * factor(uuid);
+        if (rows.isEmpty() || goals.getOrDefault(uuid, 1.0F) == goal) return;
+        goals.put(uuid, goal);
+        float[] sizes = steps(drawn.getOrDefault(uuid, 1.0F), goal, ticks);
+        draw(viewer, sizes[0], sink);
+        for (int step = 1; step < sizes.length; step++) {
+            float size = sizes[step];
+            viewer.getScheduler().runDelayed(plugin, Perf.main(task -> {
+                if (!Float.valueOf(goal).equals(goals.get(uuid))) return;
+                draw(viewer, size, (player, packet) -> {
+                    if (!rows.isEmpty()) rows.get(0).send(player, packet);
+                });
+            }), null, step);
+        }
+    }
+
+    static float[] steps(float from, float goal, int ticks) {
+        float[] sizes = new float[Math.max(1, ticks)];
+        for (int i = 0; i < sizes.length; i++) sizes[i] = from + (goal - from) * (i + 1) / sizes.length;
+        sizes[sizes.length - 1] = goal;
+        return sizes;
+    }
+
+    private void draw(Player viewer, float size, BiConsumer<Player, PacketWrapper<?>> sink) {
+        if (size == 1.0F) drawn.remove(viewer.getUniqueId());
+        else drawn.put(viewer.getUniqueId(), size);
+        for (int i = 0; i < rows.size(); i++) sink.accept(viewer, swollen(i, size));
+    }
+
+    private PacketWrapper<?> swollen(int index, float size) {
+        PacketDisplay row = rows.get(index);
+        Vector3f shift = row.translation();
+        Vector3f scale = row.scale();
+        float rise = (float) ((flatTop - index * flatSpacing * style.scale()) * (size - 1.0F));
+        return row.placedPacket(new Vector3f(shift.getX(), shift.getY() + rise, shift.getZ()),
+                new Vector3f(scale.getX() * size, scale.getY() * size, scale.getZ() * size),
+                combine(new float[]{0.0F, 0.0F, 0.0F, 1.0F}, row.leftRotation()), 0, 0, null);
     }
 
     private void placed(Player viewer, int index, Overlay overlay, int delay, int duration, Integer alpha) {
@@ -449,7 +494,13 @@ public final class PacketBoard {
     }
 
     private void transformAll(Player viewer) {
-        if (flat || !transformed(viewer.getUniqueId())) return;
+        if (flat) {
+            if (pop.scales()) swell(viewer, 0, (player, packet) -> {
+                if (!rows.isEmpty()) rows.get(0).send(player, packet);
+            });
+            return;
+        }
+        if (!transformed(viewer.getUniqueId())) return;
         Overlay overlay = overlays.getOrDefault(viewer.getUniqueId(), Overlay.NONE);
         for (int i = 0; i < rows.size(); i++) placed(viewer, i, overlay, 0, 0, null);
     }
@@ -501,6 +552,8 @@ public final class PacketBoard {
         overlays.remove(uuid);
         own.remove(uuid);
         settling.remove(uuid);
+        goals.remove(uuid);
+        drawn.remove(uuid);
     }
 
     int settlingTicks(UUID uuid) {
@@ -580,14 +633,14 @@ public final class PacketBoard {
 
     void follow(Player viewer, double offset, float factor, int ticks, BiConsumer<Player, PacketWrapper<?>> sink) {
         UUID uuid = viewer.getUniqueId();
-        float size = flat ? 1.0F : factor;
+        float size = flat && !pop.scales() ? 1.0F : factor;
         boolean moved = lift(uuid) != offset;
         boolean resized = factor(uuid) != size;
         boolean carry = flat && factor != 1.0F;
         if (carry != carried.contains(uuid)) {
             if (carry) carried.add(uuid);
             else carried.remove(uuid);
-            if (viewers.contains(uuid) && pop.mode() != BedrockPop.Mode.NONE) {
+            if (viewers.contains(uuid) && pop.styles()) {
                 text(viewer, overlays.getOrDefault(uuid, Overlay.NONE));
             }
         }
@@ -606,8 +659,9 @@ public final class PacketBoard {
                 sink.accept(viewer, row.moveDurationPacket(ticks));
                 sink.accept(viewer, row.teleportPacket(offset));
             }
-            if (resized) sink.accept(viewer, placedPacket(uuid, i, overlay, 0, ticks, null));
+            if (resized && !flat) sink.accept(viewer, placedPacket(uuid, i, overlay, 0, ticks, null));
         }
+        if (resized && flat) swell(viewer, ticks, sink);
     }
 
     private double lift(UUID uuid) {

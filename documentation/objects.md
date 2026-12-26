@@ -162,8 +162,8 @@ same curve. The label's own reactions join the group: a `TEXT` reaction still ch
 
 A linked label is part of the carrier's hitbox: its interaction box reaches down to the top of the carrier, and a left
 or right click on it runs the carrier's click reactions or click animation (model), the same as a click on the
-carrier. `attach` is read from YAML and JSON object files alike. On Bedrock, where labels cannot grow, a label takes
-the pop tint (`life.bedrock.pop`) while its carrier pops, so a look stays visible even when the NPC has no name.
+carrier. `attach` is read from YAML and JSON object files alike. On Bedrock a label grows with its carrier or takes
+the pop tint, as `life.bedrock.pop` says, so a look stays visible even when the NPC has no name.
 
 Deleting a carrier keeps what hangs on it: the attached objects stay exactly where they were shown and no longer follow
 anything. Delete and detach are one step, so `/display undo` brings the carrier back with its labels attached. An

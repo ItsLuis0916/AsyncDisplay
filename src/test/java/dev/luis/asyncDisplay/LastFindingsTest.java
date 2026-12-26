@@ -103,6 +103,8 @@ class LastFindingsTest {
     @Test
     void bedrockPopRestylesEveryPart() {
         YamlConfiguration config = resource("/config.yml");
+        assertEquals(BedrockPop.Mode.SCALE, BedrockPop.read(config).mode());
+        config.set("life.bedrock.pop", "tint");
         BedrockPop tint = BedrockPop.read(config);
         assertEquals(BedrockPop.Mode.TINT, tint.mode());
         Component text = Component.text("a").append(Component.text("b").decoration(TextDecoration.BOLD, false));

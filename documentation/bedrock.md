@@ -5,9 +5,11 @@ same output as Java players.
 
 - Text holograms and NPC names are rendered in a separate flat layout (row spacing `bedrock.line-spacing`, 0.28). Glow,
   bob and spin reactions are not applied to it.
-- `POP` does not scale that text on Bedrock. While a pop runs, the text changes instead: `life.bedrock.pop` is `tint`
-  (colour `life.bedrock.pop-color`, default `#FFFF55`), `bold` or `none`. `bold` shows nothing on text that is already
-  bold. A label attached to an NPC or model takes the same tint while its carrier pops.
+- `POP` grows the text on Bedrock too (`life.bedrock.pop: scale`, the default). Bedrock cannot interpolate, so the
+  server sends one size per tick. It needs a Geyser that draws text displays as scalable text (builds from December
+  2026 on). On an older Geyser nothing grows, use `tint` (colour `life.bedrock.pop-color`, default `#FFFF55`) or
+  `bold` instead, or `none`. `bold` shows nothing on text that is already bold. A label attached to an NPC or model
+  follows its carrier in the same way.
 - Text size (`style.scale`) is ignored, Bedrock draws every row at its own name tag size.
 - Transitions (FLIP, ROLL, SLIDE, ...) are a plain swap on Bedrock: the next frame appears at once.
 - `skin: viewer` shows Bedrock players a default skin instead of their own.
@@ -66,4 +68,4 @@ larger label.
 | `models.bedrock.text-scale` | `1.5` | Row spacing of the label |
 | `models.bedrock.text-background`, `text-shadow` | `#b0000000`, `true` | Look of the label |
 | `models.bedrock.fallback-text` | `[]` | Label of models without a visible part, `{name}` is the object name |
-| `life.bedrock.pop`, `life.bedrock.pop-color` | `tint`, `#FFFF55` | What `POP` does on Bedrock |
+| `life.bedrock.pop`, `life.bedrock.pop-color` | `scale`, `#FFFF55` | What `POP` does on Bedrock |

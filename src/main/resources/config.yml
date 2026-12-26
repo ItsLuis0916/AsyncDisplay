@@ -248,7 +248,7 @@ seats:
 
 life:
   bedrock:
-    pop: tint
+    pop: scale
     pop-color: "#FFFF55"
   look-ticks: 2
   near-ticks: 5

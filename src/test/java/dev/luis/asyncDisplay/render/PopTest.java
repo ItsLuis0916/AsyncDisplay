@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -106,6 +107,7 @@ class PopTest {
             config.load(reader);
         }
         PacketBoard label = board(true);
+        config.set("life.bedrock.pop", "tint");
         label.bedrockPop(BedrockPop.read(config));
         UUID uuid = UUID.randomUUID();
         Player player = player(uuid);
@@ -122,6 +124,16 @@ class PopTest {
         PacketBoard java = board(false);
         java.follow(player, 0.2D, 1.1F, 4, (viewer, packet) -> sent.add(packet));
         assertTrue(((Set<UUID>) field(java, "carried")).isEmpty(), "Java labels grow instead");
+    }
+
+    @Test
+    void bedrockGrowsInStepsBecauseItCannotInterpolate() {
+        assertEquals(4, PacketBoard.steps(1.0F, 1.25F, 4).length);
+        assertEquals(1.0625F, PacketBoard.steps(1.0F, 1.25F, 4)[0], 1.0E-6F);
+        assertEquals(1.25F, PacketBoard.steps(1.0F, 1.25F, 4)[3]);
+        assertArrayEquals(new float[]{1.0F}, PacketBoard.steps(1.25F, 1.0F, 0));
+        assertTrue(BedrockPop.read(new YamlConfiguration()).scales());
+        assertFalse(BedrockPop.read(new YamlConfiguration()).styles());
     }
 
     @Test

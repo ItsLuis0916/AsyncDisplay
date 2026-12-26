@@ -188,7 +188,7 @@ Reactions. See [Reactions](reactions.md).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `bedrock.pop`, `bedrock.pop-color` | `tint`, `#FFFF55` | What `POP` does on Bedrock |
+| `bedrock.pop`, `bedrock.pop-color` | `scale`, `#FFFF55` | What `POP` does on Bedrock |
 | `look-ticks` | `2` | Ticks between `LOOK` checks |
 | `near-ticks` | `5` | Ticks between `NEAR` checks |
 | `cell-size` | `16` | Size of the lookup grid cells (at least 4) |
