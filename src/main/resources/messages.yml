@@ -151,7 +151,7 @@ npc:
 
 model:
   fetching: "{prefix}Loading BDEngine export <#00B0FF>{id}<white>."
-  imported: "{prefix}<#00B0FF>{name} <white>imported, <#00B0FF>{parts} <white>parts, <#00B0FF>{animations} <white>animations."
+  imported: "{prefix}<#00B0FF>{name} <white>imported. Parts: <#00B0FF>{parts}<white>, animations: <#00B0FF>{animations}<white>."
   not-found: "{prefix}<#FF0000>Export {id} does not exist or is older than 10 minutes."
   rate-limited: "{prefix}<#FF0000>BDEngine rate limit. Try again in {seconds} seconds."
   failed: "{prefix}<#FF0000>BDEngine request failed: {reason}"
@@ -981,8 +981,8 @@ set-keys:
   - collision.padding
 
 import:
-  dry: "{prefix}Dry run: <#00B0FF>{npcs} <white>NPCs, <#00B0FF>{holograms} <white>holograms, <#00B0FF>{animations} <white>animations, <#00B0FF>{notes} <white>notes. Nothing written."
-  done: "{prefix}Imported <#00B0FF>{npcs} <white>NPCs, <#00B0FF>{holograms} <white>holograms, <#00B0FF>{animations} <white>animations, <#00B0FF>{notes} <white>notes."
+  dry: "{prefix}Dry run, nothing written. NPCs: <#00B0FF>{npcs}<white>, holograms: <#00B0FF>{holograms}<white>, animations: <#00B0FF>{animations}<white>, notes: <#00B0FF>{notes}<white>."
+  done: "{prefix}Import done. NPCs: <#00B0FF>{npcs}<white>, holograms: <#00B0FF>{holograms}<white>, animations: <#00B0FF>{animations}<white>, notes: <#00B0FF>{notes}<white>."
   note: "<gray>{source} ▷ <white>{reason}"
   more: "<gray>{count} more notes in the console."
   none: "{prefix}<#FF0000>No FancyNpcs, FancyHolograms or AsyncHoloAnim files found in the plugins folder."
